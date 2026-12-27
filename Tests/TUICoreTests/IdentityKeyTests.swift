@@ -57,6 +57,33 @@ struct IdentityKeyTests {
         #expect(identityKey(AnyHashable("row")) == "row")
     }
 
+    /// One loop can hold ids of several types (a `ForEach` whose id type is
+    /// `AnyHashable`), so text that spells what another type's id would is
+    /// marked as text, and by the value alone: a scroll request, which holds
+    /// its id erased, arrives at the key the row has.
+    @Test("text that spells another type's id has a key of its own")
+    func textIsToldFromOtherTypes() {
+        let uuid = UUID(uuidString: "3F2504E0-4F89-41D3-9A0C-0305E82C3301")!
+        #expect(identityKey("5") != identityKey(5))
+        #expect(identityKey("-7") != identityKey(-7))
+        #expect(identityKey("true") != identityKey(true))
+        #expect(identityKey(uuid.uuidString) != identityKey(uuid))
+        #expect(identityKey("5" as Substring) != identityKey(5))
+        #expect(identityKey(Character("5")) != identityKey(5))
+        #expect(identityKey("#x") != "#x")
+        // The same key however the id is held.
+        #expect(identityKey(AnyHashable("5")) == identityKey("5"))
+        #expect(identityKey(AnyHashable("5").base) == identityKey("5"))
+        #expect(identityKey("5" as Any) == identityKey("5"))
+        #expect(identityKey(AnyHashable(5)) == identityKey(5))
+        // Integers equal as `AnyHashable`s are one row.
+        #expect(identityKey(AnyHashable(Int8(5))) == identityKey(AnyHashable(5)))
+        // Distinct text stays distinct, marked or not.
+        #expect(identityKey("5") != identityKey("6"))
+        #expect(identityKey("5") != identityKey("#text:5"))
+        #expect(identityKey("row") == "row" && identityKey("total") == "total" && identityKey("").isEmpty)
+    }
+
     /// A type whose description names each value once is keyed by it alone;
     /// any other by its description and its hash value.
     @Test("one-to-one descriptions are the key; others gain the hash")

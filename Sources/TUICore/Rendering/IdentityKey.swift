@@ -89,6 +89,17 @@ private let detachedIdentityKeyTable = IdentityKeyTable()
 /// share a key. The hash is seeded per process, which is fine: a key lives no
 /// longer than the process (nothing persists one).
 ///
+/// **Ids of different types get distinct keys too**, since one loop can hold
+/// both: a `ForEach` whose id type is `AnyHashable` may have a row `5` and a
+/// row `"5"`. So text that spells what an id of another type would (a number,
+/// `true`, a UUID, or a key from the table, which starts with `#`) is not its
+/// own key: it is marked as text (``textIdentityKey(_:)``). That is decided
+/// from the value alone, here, so a row, a row's members, a list's and a
+/// form's extracted rows and a scroll request all arrive at the one key
+/// whatever the static type they hold the id by. (A mark made by the loop,
+/// from the id's type, was one the scroll requests could not make: they hold
+/// an erased id, and cannot tell a loop of `Int` from one of `AnyHashable`.)
+///
 /// The second reason for one function is cost. `String(describing:)` cannot
 /// print anything until it has probed the value for `TextOutputStreamable`,
 /// `CustomStringConvertible` and `CustomDebugStringConvertible` — three runtime
@@ -116,7 +127,7 @@ private let detachedIdentityKeyTable = IdentityKeyTable()
 ///   hash value unless its type describes each value differently.
 @MainActor
 package func identityKey<ID>(_ id: ID) -> String {
-    if ID.self == String.self, let value = id as? String { return value }
+    if ID.self == String.self, let value = id as? String { return textIdentityKey(value) }
     if ID.self == Int.self, let value = id as? Int { return String(value) }
     if ID.self == UUID.self, let value = id as? UUID { return value.uuidString }
     // A process's id, a database's row: `String(describing:)` finds its way to
@@ -134,14 +145,34 @@ package func identityKey<ID>(_ id: ID) -> String {
 private func erasedIdentityKey(_ id: Any) -> String {
     let type = Swift.type(of: id)
     if type == AnyHashable.self, let erased = id as? AnyHashable { return erasedIdentityKey(erased.base) }
-    if type == String.self, let value = id as? String { return value }
+    if type == String.self, let value = id as? String { return textIdentityKey(value) }
     if type == Int.self, let value = id as? Int { return String(value) }
     if type == UUID.self, let value = id as? UUID { return value.uuidString }
     if let spelled = id as? any IdentityKeySpelling { return spelled.identityKey }
+    if type == Character.self || type == Substring.self { return textIdentityKey(String(describing: id)) }
     if describesEachValueDifferently(type) { return String(describing: id) }
     guard let hashable = id as? AnyHashable else { return String(describing: id) }
     let table = AmbientApp.renderState?.identityKeyTable ?? detachedIdentityKeyTable
     return table.key(for: hashable, type: type)
+}
+
+/// The key of an id that is text: the text itself, unless an id of another
+/// type could be keyed by the same characters, when it is marked.
+///
+/// Marked more widely than it need be, for the price of one byte's look in
+/// the usual case: any text that starts with a digit, a minus sign or `#`,
+/// the two `Bool`s, and text of a UUID's length that is one. A mark where
+/// none was needed costs nothing, since every site keys text through here.
+private func textIdentityKey(_ text: String) -> String {
+    guard let first = text.utf8.first else { return text }
+    switch first {
+    case UInt8(ascii: "0")...UInt8(ascii: "9"), UInt8(ascii: "-"), UInt8(ascii: "#"):
+        return "#text:" + text
+    case UInt8(ascii: "t"), UInt8(ascii: "f"):
+        return text == "true" || text == "false" ? "#text:" + text : text
+    default:
+        return text.utf8.count == 36 && UUID(uuidString: text) != nil ? "#text:" + text : text
+    }
 }
 
 // PROFILE-ROUND-3 (2026-12-05): the Time Profiler trace behind this.

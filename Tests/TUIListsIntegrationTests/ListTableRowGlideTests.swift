@@ -39,6 +39,17 @@ private struct Row: Identifiable {
 @MainActor
 private final class ProxyBox {
     var proxy: ScrollViewProxy?
+
+    /// Scrolls to the row of `id`, named as `shape` names its rows: a
+    /// `String` for the list keyed by them, which an `Int` does not find,
+    /// as it does not in SwiftUI.
+    func scroll(to id: Int, in shape: LineGlideShape) {
+        if shape == .stringList {
+            proxy?.scrollTo("\(id)", anchor: .top)
+        } else {
+            proxy?.scrollTo(id, anchor: .top)
+        }
+    }
 }
 
 /// `ids` as the rows of `shape`, ten lines tall, in a reader whose proxy
@@ -217,7 +228,7 @@ struct ListTableRowGlideTests {
         let ids = Array(1...30)
         let box = ProxyBox()
         _ = frames.draw(GlidingRows(ids: ids, shape: shape, box: box), atMillis: 0)
-        box.proxy?.scrollTo(10, anchor: .top)
+        box.scroll(to: 10, in: shape)
         _ = frames.draw(GlidingRows(ids: ids, shape: shape, box: box), atMillis: 100)
         let before = frames.draw(GlidingRows(ids: ids, shape: shape, box: box), atMillis: 200)
         let top = try #require(line(of: 10, in: before), "scrolled to row 10: \(before)")
@@ -241,7 +252,7 @@ struct ListTableRowGlideTests {
         let start = frames.draw(after, atMillis: 1000, changed: true)
         let two = try #require(line(of: 2, in: start))
         #expect(line(of: 5, in: start) == two + 1, "row 5 starts just below row 2: \(start)")
-        box.proxy?.scrollTo(2, anchor: .top)
+        box.scroll(to: 2, in: shape)
         let half = frames.draw(after, atMillis: 1500)
         let scrolled = try #require(line(of: 2, in: half), "\(half)")
         #expect(scrolled == two - 1, "scrolled a row: \(half)")
@@ -262,7 +273,7 @@ struct ListTableRowGlideTests {
         let view = GlidingRows(ids: Array(1...40), shape: shape, box: box)
         _ = frames.draw(view, atMillis: 0)
         for (step, target) in [2, 3, 4, 12, 11, 30, 1].enumerated() {
-            box.proxy?.scrollTo(target, anchor: .top)
+            box.scroll(to: target, in: shape)
             for millis in [0, 50, 150, 300, 600] {
                 let at = 1000 * (step + 1) + millis
                 let lines = frames.draw(view, atMillis: at, changed: true)

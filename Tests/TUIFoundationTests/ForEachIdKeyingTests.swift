@@ -110,4 +110,37 @@ struct ForEachIdKeyingTests {
             .filter { !$0.isEmpty }
         #expect(lines == ["int", "str"], "AnyHashable(5) and AnyHashable(\"5\") must not share @State, got \(lines)")
     }
+
+    /// A row of several views is built by another path than a row of one, and
+    /// kept the plain key: the two rows' first views shared their state.
+    @Test("AnyHashable(5) and AnyHashable(\"5\") keep distinct state in rows of two views")
+    func anyHashableIntAndStringStayDistinctInTwoViewRows() {
+        let items: [AnyHashable] = [AnyHashable(5), AnyHashable("5")]
+        let view = VStack {
+            ForEach(items, id: \.self) { item in
+                Row(label: item.base is Int ? "int" : "str")
+                Text("-")
+            }
+        }
+        let lines = renderToBuffer(view, context: makeRenderContext(width: 20, height: 6))
+            .lines.map(\.stripped).map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        #expect(lines == ["int", "-", "str", "-"], "\(lines)")
+    }
+
+    /// The loop marked its rows' keys by the id's type, where the rest keyed
+    /// them plainly: the collection's key and the row's own disagreed.
+    @Test("A loop's rows are keyed as a request for them is", arguments: [true, false])
+    func rowsAreKeyedAsRequestsAre(erased: Bool) {
+        let ids: [AnyHashable] = [AnyHashable(5), AnyHashable("5"), AnyHashable("name")]
+        let loop = ForEach(ids, id: \.self) { _ in Text("row") }
+        let rows = resolveChildViews(from: loop, context: makeRenderContext(width: 20, height: 6))
+        #expect(rows.count == 3)
+        for (row, id) in zip(rows, ids) {
+            // As `ScrollViewReader`, and as `ScrollPosition` and `ScrollAnchor`.
+            let request = erased ? identityKey(id.base) : identityKey(id)
+            #expect(row.matchesSeekKey(request), "\(id)")
+        }
+        #expect(!rows[0].matchesSeekKey(identityKey("5")) && !rows[1].matchesSeekKey(identityKey(5)))
+    }
 }

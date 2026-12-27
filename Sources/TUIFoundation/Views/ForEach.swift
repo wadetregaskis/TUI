@@ -299,21 +299,8 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
     /// the cache. `identityType: Content.self` keeps the per-child
     /// identity exactly what it is unwrapped — the memo is identity-
     /// transparent (the wrapper is Renderable, adds no identity).
-    /// The stable row identity key for `element`. When the loop's static `ID`
-    /// type is `AnyHashable`, prefix the wrapped value's dynamic metatype so
-    /// `AnyHashable(5)` and `AnyHashable("5")` never collide on `"5"`.
-    private func rowIdentityKey(of element: Data.Element) -> String {
-        let id = elementID(of: element)
-        if ID.self == AnyHashable.self {
-            let erased = AnyHashable(id)
-            let tag = String(UInt(bitPattern: ObjectIdentifier(type(of: erased.base))), radix: 36)
-            return "#\(tag):\(identityKey(erased.base))"
-        }
-        return identityKey(id)
-    }
-
     func makeChild(for element: Data.Element, context: RenderContext) -> ChildView {
-        let key = rowIdentityKey(of: element)
+        let key = identityKey(elementID(of: element))
         // A row carrying an alignment guide is memoised like any other: the
         // memo reports its row's guides, building the row only when a container
         // asks for one (`_MemoizedRow`'s `AlignmentGuideQuerying`). It was
@@ -416,7 +403,7 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
             }
             return ChildViewCollection(
                 count: data.count * perElement,
-                key: { loop.rowIdentityKey(of: element($0)) },
+                key: { identityKey(loop.elementID(of: element($0))) },
                 anyID: { AnyHashable(loop.elementID(of: element($0))) },
                 dataSignature: listRowsSignature,
                 build: { loop.rowMember($0 % perElement, of: element($0), context: context) })
@@ -427,7 +414,7 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
             }
             return ChildViewCollection(
                 count: members.count,
-                key: { loop.rowIdentityKey(of: element($0)) },
+                key: { identityKey(loop.elementID(of: element($0))) },
                 anyID: { AnyHashable(loop.elementID(of: element($0))) },
                 dataSignature: listRowsSignature,
                 build: { members[$0] })
@@ -438,7 +425,7 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
             // than by a `content as? any WindowedListRowExtractor` at each ask.
             key: { ordinal in
                 let element = data[data.index(data.startIndex, offsetBy: ordinal)]
-                return loop.rowIdentityKey(of: element)
+                return identityKey(loop.elementID(of: element))
             },
             anyID: { ordinal in
                 let element = data[data.index(data.startIndex, offsetBy: ordinal)]

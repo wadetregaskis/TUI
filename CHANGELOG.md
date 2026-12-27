@@ -118,6 +118,10 @@ A `Table`'s double-click now also holds the input behind its primary action unti
 **A table of a tree no longer draws its first column's text raw.** `Table(_:children:)` drew the first column's strings without the
 sanitising every other cell gets, so an escape sequence in a name (a file's, say) reached the terminal. The column also missed
 `TUI_PLAIN_TEXT=transliterate` and the wrapping of a plain `Text` at a line limit above one. It now takes the same steps as every other cell.
+**`scrollTo`, `.scrollPosition(id:)` and a row anchor find the rows of a `ForEach` whose ids are `AnyHashable`.** They found none. And the
+ids `5` and `"5"` are different rows everywhere, in a row of several views too. One thing to check in your app: a number no longer finds a row
+whose id is the same digits as a `String`, as it doesn't in SwiftUI. Ask for `"5"`.
+
 **A row whose id is a NaN keeps its state.** An id that isn't equal to itself, a `Double.nan` or a value holding one, was given a new identity
 every time it was asked for, so the row lost its `@State` each frame.
 
