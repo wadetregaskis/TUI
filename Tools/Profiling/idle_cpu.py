@@ -174,6 +174,8 @@ def idle_wakeups_per_second(output, p, interval):
     return (counts[-1] - counts[0]) / ((len(counts) - 1) * interval)
 
 
+top = None
+sampler = None
 try:
     time.sleep(settle)
     if keys:
@@ -187,13 +189,11 @@ try:
             os.write(master, stroke)
             time.sleep(0.12)
         time.sleep(1.2)
-    top = None
     if args.wakeups:
         samples = max(2, int(window) + 1)
         top = subprocess.Popen(
             ["top", "-l", str(samples), "-s", "1", "-pid", str(pid), "-stats", "pid,cpu,idlew"],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    sampler = None
     if args.sample:
         sampler = subprocess.Popen(
             ["/usr/bin/sample", str(pid), str(max(1, int(window))), "-mayDie", "-file", args.sample],
@@ -217,6 +217,17 @@ try:
 finally:
     signal.alarm(0)
     stop.set()
+    for helper in (sampler, top):
+        if helper is not None and helper.poll() is None:
+            helper.terminate()
+            try:
+                helper.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                helper.kill()
+                try:
+                    helper.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    pass
     for sig in (signal.SIGTERM, signal.SIGKILL):
         try:
             os.killpg(pid, sig)
@@ -224,6 +235,12 @@ finally:
             pass
         if sig == signal.SIGTERM:
             time.sleep(0.2)
+    # Close the PTY master before blocking in waitpid: a full PTY can hold an
+    # exiting child even after SIGKILL (pty_harness rule 1).
+    try:
+        os.close(master)
+    except OSError:
+        pass
     try:
         os.waitpid(pid, 0)
     except ChildProcessError:

@@ -282,7 +282,7 @@ def quiesce_report():
     try:
         lines = subprocess.run(
             ["ps", "-Ao", "pcpu,comm", "-r"],
-            capture_output=True, text=True, check=True).stdout.splitlines()[1:4]
+            capture_output=True, text=True, check=True, timeout=10).stdout.splitlines()[1:4]
         busiest = "; ".join(
             f"{l.split(None, 1)[0]}% {os.path.basename(l.split(None, 1)[1])[:28]}"
             for l in lines if l.strip())
