@@ -17,7 +17,7 @@ import Testing
 struct TerminalColorsTests {
 
     private static func rgb(_ red: UInt8, _ green: UInt8, _ blue: UInt8) -> TerminalColors.RGB {
-        TerminalColors.RGB(red: red, green: green, blue: blue)
+        terminalRGB(red, green, blue)
     }
 
     /// Sixteen different colours, so a slot read from the wrong offset shows.
