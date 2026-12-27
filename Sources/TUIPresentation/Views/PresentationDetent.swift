@@ -100,13 +100,14 @@ public struct PresentationDetent: Hashable, Sendable {
     /// order, any fixed one, so the detent a sheet's step writes to its
     /// selection does not hang on a `Set`'s order.
     func precedes(_ other: Self) -> Bool {
-        func rank(_ kind: Kind) -> (Int, Double, String) {
+        func rank(_ kind: Kind) -> (Int, Int, Double, String) {
             switch kind {
-            case .large: (0, 0, "")
-            case .medium: (1, 0, "")
-            case .fraction(let fraction): (2, -fraction, "")
-            case .height(let rows): (3, -Double(rows), "")
-            case .custom(let custom): (4, 0, custom.name)
+            case .large: (0, 0, 0, "")
+            case .medium: (1, 0, 0, "")
+            case .fraction(let fraction):
+                fraction.isNaN ? (2, 1, 0, "") : (2, 0, -fraction, "")
+            case .height(let rows): (3, 0, -Double(rows), "")
+            case .custom(let custom): (4, 0, 0, custom.name)
             }
         }
         return rank(kind) < rank(other.kind)

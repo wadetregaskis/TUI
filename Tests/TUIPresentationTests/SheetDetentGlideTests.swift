@@ -11,7 +11,7 @@
 import Testing
 
 @testable import TUIFoundation
-import TUIPresentation
+@testable import TUIPresentation
 @testable import TUITestSupport
 
 /// A page presenting a dialog sheet at `detent`, one of two.
@@ -98,5 +98,14 @@ struct SheetDetentGlideTests {
             animation: reduceMotion ? .linear(duration: 1) : nil)
         let start = try #require(before)
         #expect(after.allSatisfy { $0 == start - 8 }, "\(after)")
+    }
+
+    @Test("PresentationDetent.precedes orders finite fractions before NaN deterministically")
+    func precedesOrdersFiniteBeforeNaN() {
+        let finite = PresentationDetent.fraction(0.0)
+        let nan = PresentationDetent.fraction(.nan)
+        #expect(finite.precedes(nan))
+        #expect(!nan.precedes(finite))
+        #expect(!nan.precedes(nan))
     }
 }
