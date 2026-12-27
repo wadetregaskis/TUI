@@ -925,70 +925,68 @@ extension FrameDiffWriter {
     /// blank cells differently from the erase pen (e.g. underline, blink,
     /// reverse, strike, or another background), or when there is nothing to trim.
     static func trimmedWholeLine(_ line: String) -> String {
-        let utf8 = line.utf8
-        guard utf8.count > 4 else { return line }
-        let r3 = utf8.index(before: utf8.endIndex)
-        let r2 = utf8.index(before: r3)
-        let r1 = utf8.index(before: r2)
-        let tailEnd = utf8.index(before: r1)
+        line.utf8.withContiguousStorageIfAvailable { unsafe trimWholeLineBytes($0, original: line) }
+            ?? Array(line.utf8).withUnsafeBufferPointer { unsafe trimWholeLineBytes($0, original: line) }
+    }
+
+    private static func trimWholeLineBytes(_ bytes: UnsafeBufferPointer<UInt8>, original line: String) -> String {
+        let count = bytes.count
+        let tailEnd = count - 4
         // Must end with ESC[0m preceded by at least one ASCII space.
-        guard utf8[tailEnd] == 0x1B, utf8[r1] == 0x5B, utf8[r2] == 0x30, utf8[r3] == 0x6D,
-            tailEnd > utf8.startIndex, utf8[utf8.index(before: tailEnd)] == 0x20
+        guard count > 4, unsafe bytes[tailEnd] == 0x1B, unsafe bytes[tailEnd + 1] == 0x5B,
+            unsafe bytes[tailEnd + 2] == 0x30, unsafe bytes[tailEnd + 3] == 0x6D, unsafe bytes[tailEnd - 1] == 0x20
         else { return line }
 
         var pen = SGRState()
         var eraseStyle: SGRState?
-        var lastContentEnd: String.UTF8View.Index?
-        var index = utf8.startIndex
+        var lastContentEnd = -1
+        var index = 0
         while index < tailEnd {
-            let byte = utf8[index]
+            let byte = unsafe bytes[index]
             if byte == 0x1B {
-                guard let parsed = parseWholeLineCSI(in: utf8, from: index, limit: tailEnd) else { return line }
+                guard let parsed = unsafe parseWholeLineCSI(in: bytes, from: index, limit: tailEnd) else { return line }
                 switch parsed.final {
                 case 0x6D:  // 'm' (SGR)
-                    guard let seq = String(bytes: utf8[index..<parsed.end], encoding: .utf8) else { return line }
-                    pen.apply(seq)
-                case 0x4B where parsed.params.elementsEqual([0x32]):  // ESC[2K
+                    unsafe pen.apply(utf8: UnsafeBufferPointer(rebasing: bytes[index..<parsed.end]))
+                case 0x4B where parsed.paramsEnd - parsed.paramsStart == 1 && (unsafe bytes[parsed.paramsStart]) == 0x32:
                     guard eraseStyle == nil else { return line }
                     eraseStyle = pen
                     lastContentEnd = parsed.end
                 case 0x43 where eraseStyle != nil:  // CSI n C
                     lastContentEnd = parsed.end
-                default:
-                    return line
+                default: return line
                 }
                 index = parsed.end
             } else if byte < 0x20 {
                 return line
             } else {
-                let next = utf8.index(after: index)
+                index += 1
                 if let eraseStyle, byte != 0x20 || !pen.paintsBlankCellsIdentically(to: eraseStyle) {
-                    lastContentEnd = next
+                    lastContentEnd = index
                 }
-                index = next
             }
         }
 
-        guard let eraseStyle, let trimPoint = lastContentEnd, trimPoint < tailEnd,
-            pen.paintsBlankCellsIdentically(to: eraseStyle),
-            let head = String(bytes: utf8[..<trimPoint], encoding: .utf8)
+        guard let eraseStyle, lastContentEnd >= 0, lastContentEnd < tailEnd,
+            pen.paintsBlankCellsIdentically(to: eraseStyle), let base = bytes.baseAddress
         else { return line }
-        return head + "\u{1B}[0m"
+        return String(unsafeUninitializedCapacity: lastContentEnd + 4) { buffer in
+            guard let dest = buffer.baseAddress else { return 0 }
+            unsafe dest.initialize(from: base, count: lastContentEnd)
+            unsafe (dest + lastContentEnd).initialize(from: [0x1B, 0x5B, 0x30, 0x6D], count: 4)
+            return lastContentEnd + 4
+        }
     }
 
     private static func parseWholeLineCSI(
-        in utf8: String.UTF8View, from start: String.UTF8View.Index, limit: String.UTF8View.Index
-    ) -> (params: Substring.UTF8View, final: UInt8, end: String.UTF8View.Index)? {
-        let bracket = utf8.index(after: start)
-        guard bracket < limit, utf8[bracket] == 0x5B else { return nil }
-        let paramsStart = utf8.index(after: bracket)
+        in bytes: UnsafeBufferPointer<UInt8>, from start: Int, limit: Int
+    ) -> (paramsStart: Int, paramsEnd: Int, final: UInt8, end: Int)? {
+        let paramsStart = start + 2
+        guard start + 1 < limit, unsafe bytes[start + 1] == 0x5B else { return nil }
         var cursor = paramsStart
-        while cursor < limit, !(0x40...0x7E).contains(utf8[cursor]) {
-            cursor = utf8.index(after: cursor)
-        }
+        while cursor < limit, !(0x40...0x7E).contains(unsafe bytes[cursor]) { cursor += 1 }
         guard cursor < limit else { return nil }
-        let end = utf8.index(after: cursor)
-        return (utf8[paramsStart..<cursor], utf8[cursor], end)
+        return (paramsStart, cursor, unsafe bytes[cursor], cursor + 1)
     }
 
     /// Computes which row indices have changed between two frames.
