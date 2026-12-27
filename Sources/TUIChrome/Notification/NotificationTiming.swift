@@ -118,16 +118,18 @@ enum NotificationTiming {
     ///   - visibleDuration: How long the notification stays fully visible.
     /// - Returns: The current opacity value between 0.0 and 1.0.
     static func opacity(elapsed: TimeInterval, visibleDuration: TimeInterval) -> Double {
+        guard elapsed > 0 else { return 0.0 }
         if elapsed < fadeInDuration {
             return min(1.0, elapsed / fadeInDuration)
         }
 
+        let visible = visibleDuration.isNaN ? 0.0 : max(0.0, visibleDuration)
         let afterFadeIn = elapsed - fadeInDuration
-        if afterFadeIn < visibleDuration {
+        if afterFadeIn < visible {
             return 1.0
         }
 
-        let afterVisible = afterFadeIn - visibleDuration
+        let afterVisible = afterFadeIn - visible
         if afterVisible < fadeOutDuration {
             return max(0.0, 1.0 - afterVisible / fadeOutDuration)
         }

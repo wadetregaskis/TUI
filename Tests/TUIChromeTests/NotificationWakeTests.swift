@@ -128,4 +128,19 @@ struct NotificationWakeTests {
         #expect(everyFrame == 105)
         #expect(wakes.count < everyFrame / 3, "\(wakes.count) wakes against \(everyFrame)")
     }
+
+    @Test("opacity clamps negative/NaN elapsed and negative/NaN visibleDuration into 0...1")
+    func opacityClampsNegativeAndNonFiniteInputs() {
+        #expect(NotificationTiming.opacity(elapsed: -0.1, visibleDuration: 3.0) == 0.0)
+        #expect(NotificationTiming.opacity(elapsed: .nan, visibleDuration: 3.0) == 0.0)
+        let fading = NotificationTiming.opacity(
+            elapsed: NotificationTiming.fadeInDuration + NotificationTiming.fadeOutDuration / 2,
+            visibleDuration: -5.0)
+        #expect(fading > 0.4 && fading < 0.6, "negative visibleDuration should still fade out cleanly, got \(fading)")
+        let nanVisible = NotificationTiming.opacity(
+            elapsed: NotificationTiming.fadeInDuration + NotificationTiming.fadeOutDuration / 2,
+            visibleDuration: .nan)
+        #expect(nanVisible > 0.4 && nanVisible < 0.6, "NaN visibleDuration should still fade out cleanly, got \(nanVisible)")
+        #expect(NotificationTiming.opacity(elapsed: 100.0, visibleDuration: .infinity) == 1.0)
+    }
 }
