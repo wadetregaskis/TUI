@@ -326,7 +326,8 @@ struct GridTests {
                 }
             },
             context: makeRenderContext(width: 0, height: 0))
-        #expect(buffer.width >= 0)
+        #expect(buffer.width == 0)
+        #expect(buffer.height == 0)
     }
 
     @Test("A modifier on one row leaves the grid's columns alone")
