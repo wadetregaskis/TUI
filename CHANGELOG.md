@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A huge `COLUMNS` or `LINES` no longer stops an app from starting.** `LINES=1000000000000` was taken as the screen's height, and the first
+frame ran out of memory. A value past 10000 is now left to the terminal, as 0 is.
+
 **A program your app hands the terminal to always gets the terminal as its standard error.** On macOS, one started by
 `handOffTerminal(running:)` while a picture was still being decoded got `/dev/null` instead, for as long as it ran: a build showed no errors, and
 a shell no prompt.

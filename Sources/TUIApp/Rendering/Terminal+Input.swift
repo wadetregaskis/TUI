@@ -903,7 +903,7 @@ extension Terminal {
         let fields = bytes[2..<(bytes.count - 1)].split(separator: 0x3B, omittingEmptySubsequences: false)
             .map { field in String(bytes: field, encoding: .utf8).flatMap { Int($0) } }
         guard fields.count >= 3, fields[0] == 48, let rows = fields[1], let columns = fields[2],
-            rows > 0, columns > 0, rows <= 10_000, columns <= 10_000
+            rows > 0, columns > 0, rows <= maximumDimension, columns <= maximumDimension
         else { return nil }
         return (columns, rows)
     }

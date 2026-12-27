@@ -102,15 +102,23 @@ extension Terminal {
         environment[name].flatMap(Self.terminalDimension)
     }
 
-    /// `raw` as a terminal dimension, accepting only a positive count; `nil` when
-    /// unparseable or non-positive.
+    /// The most columns or rows a terminal is taken to have, whoever says so: a
+    /// variable or an in-band report (``windowSizeReport(_:)``). A frame has a
+    /// row of storage for each of its rows and a cell for each column, so
+    /// `LINES=1000000000000` reserved rows until the process was killed, having
+    /// drawn nothing. No window is near this.
+    static let maximumDimension = 10_000
+
+    /// `raw` as a terminal dimension, accepting only a count from 1 to
+    /// ``maximumDimension``; `nil` when unparseable or outside that.
     ///
     /// Validated, not just parsed: `COLUMNS` / `LINES` are ordinary environment
     /// variables that anything may set, and `Int("0")` succeeds, so an unvalidated
-    /// parse hands back a 0-row terminal. Only a positive value is a size; anything
-    /// else leaves the axis to the terminal, and then to the 80x24 default.
+    /// parse hands back a 0-row terminal, and `Int("1000000000000")` one no frame
+    /// can be made for. Only a value in that range is a size; anything else leaves
+    /// the axis to the terminal, and then to the 80x24 default.
     private static func terminalDimension(_ raw: String) -> Int? {
-        guard let value = Int(raw), value > 0 else { return nil }
+        guard let value = Int(raw), value > 0, value <= maximumDimension else { return nil }
         return value
     }
 

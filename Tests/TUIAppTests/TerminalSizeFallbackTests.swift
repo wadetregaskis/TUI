@@ -33,6 +33,10 @@ struct TerminalSizeFallbackTests {
             ("abc", nil),        // garbage
             ("40x100", nil),     // wrong shape
             (" 40", nil),        // Int(" 40") is nil — no silent trimming
+            ("10000", 10_000),   // the most a terminal is taken to have
+            ("10001", nil),      // past it: no frame is made that size
+            ("1000000000000", nil),        // reserved 10^12 rows, and drew nothing
+            ("9223372036854775807", nil),  // Int.max parses too
         ] as [(String, Int?)])
     func onlyPositiveValuesAreSizes(raw: String, expected: Int?) {
         let terminal = Terminal()

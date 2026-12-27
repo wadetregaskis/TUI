@@ -148,8 +148,8 @@ These tables are generated from the same text an app's man page gets, so the pag
 
 | Variable | Values | Effect |
 |---|---|---|
-| `COLUMNS` | A whole number above 0 | How many columns wide to draw, instead of the window's width. Unset, the window's width, or 80 where there's no window, such as when the output goes down a pipe. While it's set the program doesn't follow the window as you resize it, so if a program draws at the wrong size, look for a leftover export with `echo $COLUMNS` and clear it with `unset COLUMNS`. |
-| `LINES` | A whole number above 0 | How many lines tall to draw, instead of the window's height. Unset, the window's height, or 24 where there's no window. While it's set the program doesn't follow the window as you resize it, so if a program draws at the wrong size, look for a leftover export with `echo $LINES` and clear it with `unset LINES`. |
+| `COLUMNS` | A whole number from 1 to 10000 | How many columns wide to draw, instead of the window's width. Unset, the window's width, or 80 where there's no window, such as when the output goes down a pipe. While it's set the program doesn't follow the window as you resize it, so if a program draws at the wrong size, look for a leftover export with `echo $COLUMNS` and clear it with `unset COLUMNS`. |
+| `LINES` | A whole number from 1 to 10000 | How many lines tall to draw, instead of the window's height. Unset, the window's height, or 24 where there's no window. While it's set the program doesn't follow the window as you resize it, so if a program draws at the wrong size, look for a leftover export with `echo $LINES` and clear it with `unset LINES`. |
 | `TUI_FORCE_ESCAPES` | `0`, or any other value | For a program that prints once and exits, rather than taking over the screen. `0` prints plain text. Anything else prints styled text, even into a file or down a pipe, as in `TUI_FORCE_ESCAPES=1 mytool > out.txt`. `NO_COLOR` still takes the colours out. |
 
 ### Links, notifications and the clipboard
