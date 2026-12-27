@@ -555,7 +555,7 @@ extension Terminal {
                 consume(i)
                 return nil
             }
-            if b >= 0x40 && b <= 0x7E {
+            if (b >= 0x40 && b <= 0x7E) || endsRxvtShiftedKey(at: i) {
                 var bytes = [UInt8]()
                 bytes.reserveCapacity(i + 1)
                 for j in 0...i { bytes.append(input[j]) }
@@ -579,6 +579,24 @@ extension Terminal {
         // wait each read starts again.)
         noteSequenceWalk(stoppedAt: i)
         return nil
+    }
+
+    /// Whether the byte at `index` of a CSI being walked is the `$` that ends one
+    /// of rxvt's shifted editing keys: `ESC [ <digits> $`, as terminfo's `rxvt`
+    /// spells Shift-Home (`kHOM=\E[7$`), Shift-End (`\E[8$`), Shift-Delete
+    /// (`\E[3$`), Shift-Insert, the paging keys and Shift-F11 and F12
+    /// (`KeyEvent` reads them).
+    ///
+    /// `$` is an intermediate byte in ECMA-48, not a final one, so the walk went
+    /// on into whatever was typed next: a letter ended the "sequence" and was
+    /// dropped with it, and a digit or Return was held with it and dropped when
+    /// the wait ran out. Only digits before it: a reply that has a `$` (a mode
+    /// report, `CSI ? 2026 ; 2 $ y`, or `CSI 4 ; 1 $ y`) has a `?` or a `;`
+    /// first, and is walked on to its final byte as before.
+    private func endsRxvtShiftedKey(at index: Int) -> Bool {
+        guard input[index] == 0x24, index > 2 else { return false }
+        for digit in 2..<index where !(0x30...0x39).contains(input[digit]) { return false }
+        return true
     }
 
     // `ESC [ [` was taken for a whole CSI until 2026-11-23.

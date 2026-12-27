@@ -624,11 +624,8 @@ extension KeyEvent {
             return KeyEvent(key: .home, ctrl: modifiers.ctrl, alt: modifiers.alt, shift: modifiers.shift)
         case ASCIIByte.end:
             return KeyEvent(key: .end, ctrl: modifiers.ctrl, alt: modifiers.alt, shift: modifiers.shift)
-        case ASCIIByte.tilde:
-            // `CSI 27 ; mods ; code ~`: xterm's modifyOtherKeys spelling,
-            // whose first number names no key of its own.
-            if params.starts(with: [0x32, 0x37, 0x3B]) { return parseModifiedOtherKey(params) }
-            return parseExtendedKey(params, modifiers: modifiers)
+        case ASCIIByte.tilde, 0x24:  // '~', and rxvt's '$'
+            return parseNumberedKey(params, modifiers: modifiers)
         case 0x75:  // 'u': `CSI code ; mods u`, the other spelling
             return parseModifiedOtherKey(params)
         case ASCIIByte.shiftTab:
@@ -734,6 +731,23 @@ extension KeyEvent {
         return (shift: shift, alt: alt, ctrl: ctrl)
     }
 
+    /// A key named by a number: `CSI n ~`, with its modifiers; xterm's
+    /// modifyOtherKeys spelling, `CSI 27 ; mods ; code ~`, whose first number
+    /// names no key of its own; and rxvt's Shift with an editing key,
+    /// `CSI n $` (terminfo `rxvt`: `kHOM=\E[7$`, `kEND`, `kDC`, `kPRV`, `kNXT`,
+    /// `kf21`, `kf22`), whose numbers are the `~` keys' own and which holds
+    /// nothing else.
+    private static func parseNumberedKey(
+        _ params: [UInt8], modifiers: (shift: Bool, alt: Bool, ctrl: Bool)
+    ) -> KeyEvent? {
+        if params.last == 0x24 {
+            guard !params.contains(0x3B) else { return nil }
+            return parseExtendedKey(params, modifiers: (shift: true, alt: false, ctrl: false))
+        }
+        if params.starts(with: [0x32, 0x37, 0x3B]) { return parseModifiedOtherKey(params) }
+        return parseExtendedKey(params, modifiers: modifiers)
+    }
+
     // The complexity is the VT-key switch itself; splitting it into
     // per-group helpers fragments the table without simplifying. The
     // suppression is in block form so the doc comment stays adjacent to
@@ -744,6 +758,7 @@ extension KeyEvent {
     /// These are VT-style sequences where `n` is a numeric key identifier:
     /// - 1=Home, 2=Insert, 3=Delete, 4=End, 5=PageUp, 6=PageDown
     /// - 7=Home and 8=End, as rxvt and urxvt send them (terminfo `rxvt`)
+    /// - the same numbers before a `$` in place of the `~`: rxvt's, with Shift
     /// - 11-15=F1-F5, 17-21=F6-F10, 23-24=F11-F12, 25-34=F13-F20
     ///
     /// The gaps are historical: 16, 22, 27 and 30 were never assigned.

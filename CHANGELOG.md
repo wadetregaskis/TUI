@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**In rxvt, Shift-Home, Shift-End, Shift-Delete and Shift with the paging keys work, and no longer swallow the key typed after them.** rxvt
+sends these ending in `$`, which TUI didn't take for the end of a key, so a letter typed straight after one was lost.
+
 **Copy and paste keep accented letters and emoji on macOS whatever locale the app was started in.** With no `LANG`, or with `LC_ALL=C`,
 text copied from a field reached other apps garbled, and text with anything but ASCII in it could not be pasted in.
 

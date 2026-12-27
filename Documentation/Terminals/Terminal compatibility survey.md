@@ -1598,9 +1598,13 @@ Ghostty 1.4.0; Warp not read); not pressed. ⌃F1 rejected (macOS keyboard-acces
   `CSI 27;m;code~` or `CSI code;m u`; off/on send legacy bytes; Control letters stay C0. Open: what iTerm2 and Ghostty
   send tmux.
 - DOCUMENTED (terminfo): rxvt Home/End `ESC[7~`/`ESC[8~`, ⇧arrows `ESC[a`…, ⌃arrows `ESC O a`…; Linux console F1–F5
-  `ESC[[A`…`E`, ⇧⇥ `ESC TAB`.
-- TUI reads both extended spellings (`KeyEvent.parseModifiedOtherKey`), the console's F1–F5, rxvt Home/End and arrows;
-  not rxvt's `$ ^ @` modified forms. `ESC TAB` is ⌥⇥ on purpose (`escTabIsAltTab`).
+  `ESC[[A`…`E`, ⇧⇥ `ESC TAB`. rxvt's ⇧ with an editing key ends in `$`, not `~` (`kHOM=\E[7$`, `kEND=\E[8$`,
+  `kDC=\E[3$`, `kIC=\E[2$`, `kPRV=\E[5$`, `kNXT=\E[6$`, `kf21=\E[23$`, `kf22=\E[24$`), ⌃ in `^` and ⌃⇧ in `@`.
+  NOT MEASURED on an rxvt: run `Tools/TerminalProbes/` there before relying on more than terminfo says.
+- TUI reads both extended spellings (`KeyEvent.parseModifiedOtherKey`), the console's F1–F5, rxvt Home/End and arrows,
+  and rxvt's `$` forms as the key with ⇧; not its `^ @` forms, which are dropped whole (their last byte is a final
+  byte). `$` is an intermediate byte, so `ESC [ <digits> $` is ended at the `$` (`endsRxvtShiftedKey`): walked on to
+  a final byte, it took the next key typed with it. `ESC TAB` is ⌥⇥ on purpose (`escTabIsAltTab`).
 
 ## The kitty keyboard protocol
 
