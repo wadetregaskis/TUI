@@ -153,6 +153,10 @@ final class DatePickerHandler: PersistedFocusable {
             // field's goes on to the page.
             guard let onActivate else { return false }
             digitBuffer = ""
+            // The calendar takes the keys only once it is drawn: noted, so a
+            // key read right behind this one waits for that frame and goes to
+            // the calendar, not to this field, whose arrows change the date.
+            AmbientApp.renderState?.noteControlActivated()
             onActivate()
             return true
         case .character(let character):

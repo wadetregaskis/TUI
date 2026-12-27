@@ -55,6 +55,10 @@ frame ran out of memory. A value past 10000 is now left to the terminal, as 0 is
 **A program your app hands the terminal to always gets the terminal as its standard error.** On macOS, one started by
 `handOffTerminal(running:)` while a picture was still being decoded got `/dev/null` instead, for as long as it ran: a build showed no errors, and
 a shell no prompt.
+**Keys typed right behind the Return that opens a compact `DatePicker`'s calendar go to the calendar.** Typed quickly, or over a slow
+connection, Return then Down changed the field's month instead of moving a week on in the calendar; and a key behind the Return that
+closes the calendar went to the calendar that was closing.
+
 **A `NavigationSplitView` sized to its content takes the width it is proposed.** Measured in a `Grid` cell or a custom `Layout`, it laid
 its columns out across the container's whole width, so its height was that of a wider split than the one drawn.
 

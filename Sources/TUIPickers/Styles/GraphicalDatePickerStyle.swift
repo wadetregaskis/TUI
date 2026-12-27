@@ -115,6 +115,10 @@ final class _DatePickerCalendarHandler: PersistedFocusable {
         case .pageDown: select(calendar.date(byAdding: .month, value: 1, to: current))
         case .enter:
             guard let onReturn else { return false }
+            // Closing hands the keys back to the field once a frame is drawn:
+            // noted, so a key behind this one does not reach the calendar
+            // that is going.
+            AmbientApp.renderState?.noteControlActivated()
             onReturn()
         case .home: select(calendar.dateInterval(of: .month, for: current)?.start.keepingTime(of: current, in: calendar))
         case .end:
