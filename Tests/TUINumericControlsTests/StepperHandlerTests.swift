@@ -36,38 +36,48 @@ struct StepperHandlerTests {
 
     // MARK: - Increment/Decrement
 
-    @Test("Right arrow increments value by step")
-    func rightArrowIncrements() {
-        var value = 5
-        let binding = Binding(get: { value }, set: { value = $0 })
-        let handler = StepperHandler(
-            focusID: "test",
-            value: binding,
-            bounds: 0...10,
-            step: 1
-        )
-
-        let handled = handler.handleKeyEvent(KeyEvent(key: .right))
-
-        #expect(handled == true)
-        #expect(value == 6)
+    struct KeyCase: Sendable, CustomTestStringConvertible {
+        let description: String
+        let initial: Int
+        let bounds: ClosedRange<Int>?
+        let step: Int
+        let key: Key
+        let handled: Bool
+        let expected: Int
+        var testDescription: String { description }
     }
 
-    @Test("Left arrow decrements value by step")
-    func leftArrowDecrements() {
-        var value = 5
+    @Test(
+        "Key handling steps, clamps, jumps to bounds, and ignores unhandled keys",
+        arguments: [
+            KeyCase(description: "right arrow increments", initial: 5, bounds: 0...10, step: 1, key: .right, handled: true, expected: 6),
+            KeyCase(description: "left arrow decrements", initial: 5, bounds: 0...10, step: 1, key: .left, handled: true, expected: 4),
+            KeyCase(description: "plus increments", initial: 5, bounds: 0...10, step: 1, key: .character("+"), handled: true, expected: 6),
+            KeyCase(description: "minus decrements", initial: 5, bounds: 0...10, step: 1, key: .character("-"), handled: true, expected: 4),
+            KeyCase(description: "increment clamps at upper bound", initial: 9, bounds: 0...10, step: 2, key: .right, handled: true, expected: 10),
+            KeyCase(description: "decrement clamps at lower bound", initial: 1, bounds: 0...10, step: 2, key: .left, handled: true, expected: 0),
+            KeyCase(description: "home jumps to minimum", initial: 5, bounds: 0...10, step: 1, key: .home, handled: true, expected: 0),
+            KeyCase(description: "end jumps to maximum", initial: 5, bounds: 0...10, step: 1, key: .end, handled: true, expected: 10),
+            KeyCase(description: "home does nothing without bounds", initial: 5, bounds: nil, step: 1, key: .home, handled: false, expected: 5),
+            KeyCase(description: "end does nothing without bounds", initial: 5, bounds: nil, step: 1, key: .end, handled: false, expected: 5),
+            KeyCase(description: "unhandled character returns false", initial: 5, bounds: 0...10, step: 1, key: .character("x"), handled: false, expected: 5),
+            KeyCase(description: "enter is not handled", initial: 5, bounds: 0...10, step: 1, key: .enter, handled: false, expected: 5),
+        ]
+    )
+    func singleKeyHandling(_ testCase: KeyCase) {
+        var value = testCase.initial
         let binding = Binding(get: { value }, set: { value = $0 })
         let handler = StepperHandler(
             focusID: "test",
             value: binding,
-            bounds: 0...10,
-            step: 1
+            bounds: testCase.bounds,
+            step: testCase.step
         )
 
-        let handled = handler.handleKeyEvent(KeyEvent(key: .left))
+        let handled = handler.handleKeyEvent(KeyEvent(key: testCase.key))
 
-        #expect(handled == true)
-        #expect(value == 4)
+        #expect(handled == testCase.handled)
+        #expect(value == testCase.expected)
     }
 
     @Test("Shift+arrow steps by the multiplier, clamping to bounds")
@@ -91,144 +101,6 @@ struct StepperHandlerTests {
         value = 98
         _ = handler.handleKeyEvent(KeyEvent(key: .right, shift: true))
         #expect(value == 100, "clamps to the upper bound: \(value)")
-    }
-
-    @Test("Plus key increments value")
-    func plusKeyIncrements() {
-        var value = 5
-        let binding = Binding(get: { value }, set: { value = $0 })
-        let handler = StepperHandler(
-            focusID: "test",
-            value: binding,
-            bounds: 0...10,
-            step: 1
-        )
-
-        let handled = handler.handleKeyEvent(KeyEvent(key: .character("+")))
-
-        #expect(handled == true)
-        #expect(value == 6)
-    }
-
-    @Test("Minus key decrements value")
-    func minusKeyDecrements() {
-        var value = 5
-        let binding = Binding(get: { value }, set: { value = $0 })
-        let handler = StepperHandler(
-            focusID: "test",
-            value: binding,
-            bounds: 0...10,
-            step: 1
-        )
-
-        let handled = handler.handleKeyEvent(KeyEvent(key: .character("-")))
-
-        #expect(handled == true)
-        #expect(value == 4)
-    }
-
-    // MARK: - Bounds Clamping
-
-    @Test("Increment clamps at upper bound")
-    func incrementClampsAtUpperBound() {
-        var value = 9
-        let binding = Binding(get: { value }, set: { value = $0 })
-        let handler = StepperHandler(
-            focusID: "test",
-            value: binding,
-            bounds: 0...10,
-            step: 2
-        )
-
-        _ = handler.handleKeyEvent(KeyEvent(key: .right))
-
-        #expect(value == 10)
-    }
-
-    @Test("Decrement clamps at lower bound")
-    func decrementClampsAtLowerBound() {
-        var value = 1
-        let binding = Binding(get: { value }, set: { value = $0 })
-        let handler = StepperHandler(
-            focusID: "test",
-            value: binding,
-            bounds: 0...10,
-            step: 2
-        )
-
-        _ = handler.handleKeyEvent(KeyEvent(key: .left))
-
-        #expect(value == 0)
-    }
-
-    // MARK: - Home/End Keys
-
-    @Test("Home key jumps to minimum")
-    func homeKeyJumpsToMinimum() {
-        var value = 5
-        let binding = Binding(get: { value }, set: { value = $0 })
-        let handler = StepperHandler(
-            focusID: "test",
-            value: binding,
-            bounds: 0...10,
-            step: 1
-        )
-
-        let handled = handler.handleKeyEvent(KeyEvent(key: .home))
-
-        #expect(handled == true)
-        #expect(value == 0)
-    }
-
-    @Test("End key jumps to maximum")
-    func endKeyJumpsToMaximum() {
-        var value = 5
-        let binding = Binding(get: { value }, set: { value = $0 })
-        let handler = StepperHandler(
-            focusID: "test",
-            value: binding,
-            bounds: 0...10,
-            step: 1
-        )
-
-        let handled = handler.handleKeyEvent(KeyEvent(key: .end))
-
-        #expect(handled == true)
-        #expect(value == 10)
-    }
-
-    @Test("Home key does nothing without bounds")
-    func homeKeyNoBounds() {
-        var value = 5
-        let binding = Binding(get: { value }, set: { value = $0 })
-        let handler = StepperHandler(
-            focusID: "test",
-            value: binding,
-            bounds: nil,
-            step: 1
-        )
-
-        let handled = handler.handleKeyEvent(KeyEvent(key: .home))
-
-        #expect(handled == false)
-        #expect(value == 5)
-    }
-
-    @Test("End key does nothing without bounds")
-    func endKeyNoBounds() {
-        var value = 5
-        let binding = Binding(get: { value }, set: { value = $0 })
-        let handler = StepperHandler(
-            focusID: "test",
-            value: binding,
-            bounds: nil,
-            step: 1
-        )
-
-        let handled = handler.handleKeyEvent(KeyEvent(key: .end))
-
-        #expect(handled == false)
-        #expect(value == 5)
     }
 
     // MARK: - Custom Step Size
@@ -270,41 +142,6 @@ struct StepperHandlerTests {
         _ = handler.handleKeyEvent(KeyEvent(key: .left))
         _ = handler.handleKeyEvent(KeyEvent(key: .left))
         #expect(value == -1)
-    }
-
-    // MARK: - Unhandled Keys
-
-    @Test("Unhandled key returns false")
-    func unhandledKeyReturnsFalse() {
-        var value = 5
-        let binding = Binding(get: { value }, set: { value = $0 })
-        let handler = StepperHandler(
-            focusID: "test",
-            value: binding,
-            bounds: 0...10,
-            step: 1
-        )
-
-        let handled = handler.handleKeyEvent(KeyEvent(key: .character("x")))
-
-        #expect(handled == false)
-        #expect(value == 5)
-    }
-
-    @Test("Enter key is not handled")
-    func enterKeyNotHandled() {
-        var value = 5
-        let binding = Binding(get: { value }, set: { value = $0 })
-        let handler = StepperHandler(
-            focusID: "test",
-            value: binding,
-            bounds: 0...10,
-            step: 1
-        )
-
-        let handled = handler.handleKeyEvent(KeyEvent(key: .enter))
-
-        #expect(handled == false)
     }
 
     // MARK: - Custom Callbacks
