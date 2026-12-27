@@ -162,9 +162,16 @@ final class AttributedTextSource {
     /// which writes every break as the layout's: so each break of another
     /// kind is made that one here too, in its own attributes
     /// (``unifyingLineBreaks(of:to:)``).
+    ///
+    /// The breaks are made one kind before the replacements, not after. In
+    /// the value as it stands a break is one character, as the layout counts
+    /// it. An edit can put two breaks side by side, though (Return at the end
+    /// of an LF line of a text whose break is CR), and a CR before an LF is
+    /// one character: unified after, the pair became one break, and the value
+    /// lost a break the editor's text has.
     func stage(_ replacements: [TextEditorReplacement], in layout: EditorLayout) {
-        let text = replacing(replacements, in: layout)
-        staged = (layout.hasOneLineEnding ? text : Self.unifyingLineBreaks(of: text, to: layout.lineEnding), false)
+        let text = layout.hasOneLineEnding ? value : Self.unifyingLineBreaks(of: value, to: layout.lineEnding)
+        staged = (replacing(replacements, in: layout, of: text), false)
     }
 
     /// `text` with every line break that is not `ending` made `ending`, each
@@ -194,10 +201,13 @@ final class AttributedTextSource {
         return result
     }
 
-    /// The value with `replacements` made in it, each placed by `layout`.
-    private func replacing(_ replacements: [TextEditorReplacement], in layout: EditorLayout) -> AttributedString {
+    /// `value`, the source's value with its breaks as `layout` counts them,
+    /// with `replacements` made in it, each placed by `layout`.
+    private func replacing(
+        _ replacements: [TextEditorReplacement], in layout: EditorLayout, of value: AttributedString
+    ) -> AttributedString {
         if TextEditorReplacement.areDescending(replacements) {
-            return replacingDescending(replacements, in: layout)
+            return replacingDescending(replacements, in: layout, of: value)
         }
         var text = value
         // The lines the replacements before leave, as the handler makes them
@@ -235,8 +245,9 @@ final class AttributedTextSource {
     /// between its matches. Each is placed in the text before any of them,
     /// by `layout`, and found from the one before it, so the value is walked
     /// once however many there are.
-    private func replacingDescending(_ replacements: [TextEditorReplacement], in layout: EditorLayout) -> AttributedString {
-        let text = value
+    private func replacingDescending(
+        _ replacements: [TextEditorReplacement], in layout: EditorLayout, of text: AttributedString
+    ) -> AttributedString {
         var result = AttributedString()
         var (taken, takenOffset) = (text.startIndex, 0)
         for replacement in replacements.reversed() {

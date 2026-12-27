@@ -55,6 +55,11 @@ frame ran out of memory. A value past 10000 is now left to the terminal, as 0 is
 **A program your app hands the terminal to always gets the terminal as its standard error.** On macOS, one started by
 `handOffTerminal(running:)` while a picture was still being decoded got `/dev/null` instead, for as long as it ran: a build showed no errors, and
 a shell no prompt.
+**An attributed `TextEditor` over a text with more than one kind of line break no longer loses a break.** Return at the end of a line
+ended by a line feed, in a text that also has lone carriage returns, was missing from the value the binding was handed; the editor then
+drew the lines after it a character out and could stop the app reading past the value's end. The first edit still makes every break the
+text's one kind.
+
 **A double-click leaves a single-selection row selected.** In a `List` or `Table` with an optional selection, the second click of a
 double-click cleared what the first had selected, and a double-click that ran the row's primary action left the opened row unselected.
 A double-click is now one gesture: the row ends selected, as on macOS. A second, separate click on the selected row still clears it.

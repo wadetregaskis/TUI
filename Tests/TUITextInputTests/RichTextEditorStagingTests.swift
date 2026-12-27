@@ -102,4 +102,28 @@ struct RichTextEditorStagingTests {
         #expect(String(above.value.characters) == "xone\rTWO\rthree")
         #expect(inks(above.value) == [Runs.red] + inksAbove)
     }
+
+    /// The edit put a CR beside the line's own LF, and the two are one
+    /// character: made the text's break after the edit, the pair became one
+    /// break, and every offset after it was one too far in the value.
+    @Test("An edit that puts two breaks side by side in a text that mixes them keeps both in the value")
+    func mixedLineBreaksKeepEveryBreak() {
+        let text = Box(AttributedString("a\rb\nc"))
+        let handler = editor(text)
+        handler.moveCursor(toLine: 1, column: 1)
+        _ = handler.handleKeyEvent(KeyEvent(key: .enter))
+        #expect(String(text.value.characters) == "a\rb\r\rc")
+        // The last line's styles are read at the value's own offsets.
+        _ = handler.attributedStyles(ofLine: 3)
+        handler.moveCursor(toLine: 2, column: 0)
+        _ = handler.handleKeyEvent(KeyEvent(key: .character("x")))
+        #expect(String(text.value.characters) == "a\rb\rx\rc")
+
+        // A line between a CR and an LF, emptied.
+        let emptied = Box(AttributedString("a\rb\nc"))
+        let second = editor(emptied)
+        second.moveCursor(toLine: 1, column: 1)
+        _ = second.handleKeyEvent(KeyEvent(key: .backspace))
+        #expect(String(emptied.value.characters) == "a\r\rc")
+    }
 }
