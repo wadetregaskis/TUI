@@ -34,6 +34,15 @@ import TUIFoundation
 /// | ``bordered`` | **TUI-specific.** Box-drawn folder tabs joined to a box around the content; in a compact size class, ``compact``'s strip. |
 /// | ``page`` | One page at a time, with a row of dots beneath that marks which; ← and → turn the page. See ``PageTabViewStyle``. |
 ///
+/// ```text
+/// .compact / .automatic   ▐ General ▌  Account   Billing
+/// .bordered / .grouped    ╭─────────╮─────────┬─────────╮
+///                         │ General │ Account │ Billing │
+///                         │         ╰─────────┴─────────┤
+/// .sidebarAdaptable       ▸ General │ (selected tab content)
+/// .page                   (page content)        ● ○ ○
+/// ```
+///
 /// The folder tabs of ``bordered`` and ``grouped`` minimise to the strip in a
 /// horizontally compact size class under ``View/tabBarMinimizeBehavior(_:)``'s
 /// `.automatic`, the default: in a terminal narrower than 80 columns, or

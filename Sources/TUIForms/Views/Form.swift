@@ -75,6 +75,15 @@ import TUIFoundation
 ///     }
 /// }
 /// ```
+///
+/// ```text
+/// .columns (default)             .grouped
+///  Profile                       ╭─ Profile ──────────────╮
+///     Name  Ada                  │ Name               Ada │
+///                                ╰────────────────────────╯
+///  Notifications                 ╭─ Notifications ────────╮
+///           ■ Push               │ Push                 ■ │
+/// ```
 nonisolated public struct Form<Content: View>: View {
     let content: Content
 

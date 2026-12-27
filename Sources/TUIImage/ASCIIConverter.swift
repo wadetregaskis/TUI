@@ -44,6 +44,14 @@ public enum ASCIICharacterSet: Sendable, Equatable {
 
     /// The pixel-subdivision resolutions of the (non-shape-aware) block
     /// modes — the block charset's discrete "size" axis.
+    ///
+    /// ```text
+    /// .coarse   ░▒▓█  (5-level shade ramp, 1 px/cell, works without colour)
+    /// .solid    ████  (full-cell background colour, 1 px/cell, gap-free)
+    /// .fine     ▄▄▄▄  (half-block fg/bg pair, 1×2 px/cell — default)
+    /// .braille  ⣶⣿⣤  (2×4 dots/cell, 256 patterns, highest detail)
+    /// .ramp     ▁▄█▌▏ (15 eighth-block levels, stylised tone curve)
+    /// ```
     public enum BlockStyle: Sendable, Equatable {
         /// Shade glyphs (`" ░▒▓█"`) mapped from luminance, one image pixel
         /// per cell. The lowest-resolution block mode, and the only one

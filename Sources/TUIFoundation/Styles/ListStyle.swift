@@ -24,6 +24,15 @@
 /// - ``SurfaceListStyle`` (`.surface`): TUI's own, a prototype — `.inset`
 ///   on a surface of its own, the title and section headers a step stronger.
 ///
+/// ```text
+/// .bordered / .automatic / .insetGrouped     .plain / .grouped / .sidebar
+/// ╭────────────────────╮                     ▸ Apples
+/// │▸ Apples            │                       Bananas
+/// │  Bananas           │                     .inset / .surface
+/// ╰────────────────────╯                      ▸ Apples   (1-cell inset)
+///                                               Bananas
+/// ```
+///
 /// # Usage
 ///
 /// ```swift

@@ -427,6 +427,30 @@ List(notes, selection: $selected) { note in Text(note.title) }
     }
 ```
 
+```text
+Centred modal sheet (page dimmed & inert):
+┌────────────────────────────────────────────┐
+│  (dimmed page behind sheet)                │
+│      ╭─ Details ───────────────────╮       │
+│      │ Name:   Ganymede            ║       │
+│      │ Radius: 2,634 km            ║       │
+│      │                             ║       │
+│      ╰───────────═══════───────────╝       │
+│  (dimmed page behind sheet)                │
+└────────────────────────────────────────────┘
+
+Bottom-docked detented sheet (live page above):
+┌────────────────────────────────────────────┐
+│ ▸ Ganymede            (live, focusable)    │
+│   Europa                                   │
+│   Callisto                                 │
+│╭─ Note Detail ────────═══════─────────────╮│
+││ Largest moon in the solar system.        ││
+││ Press ↑/↓ on grabber to change detent.   ││
+│╰──────────────────────────────────────────╯│
+└────────────────────────────────────────────┘
+```
+
 - **The sheet is a band.** It spans the content area, as a split view's pane
   does: its box — a `Dialog`, `Panel`, `Card` or `.border()` — takes the
   whole width, at every detent. A ``View/presentationSizing(_:)`` the content

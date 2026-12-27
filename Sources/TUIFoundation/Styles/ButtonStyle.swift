@@ -150,6 +150,15 @@ public struct ButtonStyleConfiguration {
 /// - ``DestructiveButtonStyle`` (``destructive``) — error-coloured.
 /// - ``SuccessButtonStyle`` (``success``) — success-coloured.
 ///
+/// ```text
+/// .bordered / .automatic   ▐ Save ▌   (half-block caps, tinted face)
+/// .borderedProminent       ▐ Save ▌   (solid accent fill, bold label)
+/// .borderless                Save     (accent text, no face)
+/// .plain                     Save     (focus marker ● when focused)
+/// .link                      Save     (underlined accent text)
+/// .destructive / .success  ▐ Delete ▌ (error / success tint)
+/// ```
+///
 /// ## Custom Styles
 ///
 /// Conform to `ButtonStyle` and return a view from

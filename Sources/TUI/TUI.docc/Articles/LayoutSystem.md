@@ -21,6 +21,13 @@ VStack(alignment: .leading) {
 }
 ```
 
+```text
+Groceries
+Apples                  3
+▲                       ▲
+└─ leading    Spacer() ─┴─ trailing
+```
+
 A ``Spacer`` takes up all the room left over, which is how `3` ends up at the far right. Stacks centre their views unless you pass an `alignment:`.
 
 `VStack` puts no blank row between its views, and `HStack` puts one column. Pass `spacing:` to change that, in cells:
@@ -97,6 +104,12 @@ Grid(alignment: .leading) {
 }
 ```
 
+```text
+Name   Size Kind
+────────────────────
+README 2 KB Markdown
+```
+
 Spacings are whole cells, defaulting to one column and no rows. A cell can span
 with ``View/gridCellColumns(_:)``; one wider than the columns it covers widens
 them equally, as SwiftUI's does. Placement precedence runs
@@ -143,6 +156,14 @@ FlowLayout(spacing: 1) {
         Text(" \(tag) ").inverted()
     }
 }
+```
+
+In a 24-column space, each tag keeps its ideal width and wraps onto the next row when it would overflow:
+
+```text
+│←────── 24 columns ──────→│
+ swift   terminal
+ layout   tui   macos
 ```
 
 Each subview keeps its ideal size, and each line is as tall as its tallest

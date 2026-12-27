@@ -212,6 +212,22 @@ The edge column needs the split to be at
 least one cell wider than its visible columns; narrower than that it is left
 out, so it never pushes the columns' content out of the split.
 
+```text
+Expanded (.all):
+╭─ Folders ─╮ ╭─ Notes ───╮ ╭─ Preview ─────────╮
+│ ▸ Inbox   │◦│ Meeting   │◦│ Q4 Roadmap        │
+│   Drafts  │◀│ Roadmap   │◦│                   │
+│   Archive │◦│ Ideas     │◦│ Ships in March…   │
+╰───────────╯ ╰───────────╯ ╰───────────────────╯
+
+Sidebar hidden (.doubleColumn):
+ ╭─ Notes ───╮ ╭─ Preview ──────────────────────╮
+ │ Meeting   │◦│ Q4 Roadmap                     │
+▶│ Roadmap   │◀│                                │
+ │ Ideas     │◦│ Ships in March…                │
+ ╰───────────╯ ╰────────────────────────────────╯
+```
+
 ```swift
 NavigationSplitView {
     List(categories, selection: $categoryID) { … }

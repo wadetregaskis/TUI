@@ -31,6 +31,15 @@
 /// | ``accessoryCircularCapacity`` | A ring dial whose arc fills from the minimum to the value |
 /// | ``accessoryCircularTiny`` | A single compact pie glyph (`○◔◑◕●`) — where clarity matters less than size |
 ///
+/// ```text
+/// .linearCapacity (.automatic)  0 ▓▓▓▓▓▓▓▓░░░░ 100
+/// .accessoryLinear              ─────●──────
+/// .accessoryLinearCapacity      ████████▌
+/// .accessoryCircular[Capacity]  ╭─────╮   .accessoryCircularTiny  ◕ 70%
+///                               │ 70% │
+///                               ╰─   ─╯
+/// ```
+///
 /// The **capacity** styles are cumulative: they fill the range from the
 /// minimum up to the current value. The **non-capacity** styles mark only the
 /// value's *position* (a point / a marker on the ring). This mirrors SwiftUI's
