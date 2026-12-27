@@ -17,16 +17,7 @@ import TUINavigation
 import TUITesting
 @testable import TUITestSupport
 
-/// A split view's column visibility, by reference so the binding a frame built
-/// reaches it. Each app has its own, so suites running side by side share
-/// nothing.
-private final class Visibility: @unchecked Sendable {
-    var value: NavigationSplitViewVisibility
-    init(_ value: NavigationSplitViewVisibility) { self.value = value }
-    var binding: Binding<NavigationSplitViewVisibility> {
-        Binding(get: { self.value }, set: { self.value = $0 })
-    }
-}
+private typealias Visibility = SplitVisibilityBox
 
 /// Where a page declares its sidebar button.
 private enum Arrangement {
@@ -151,9 +142,7 @@ struct SidebarToggleBarButtonTests {
     /// are first declared, and the split leaves out its edge column the frame
     /// after the bar first draws the button.
     private func running<A: App>(_ app: A) -> TestApp {
-        let headless = TestApp(app, width: 50, height: 12)
-        for index in 1...5 { headless.frame(atNanos: Int64(index) * 16_666_667) }
-        return headless
+        runningNavigationApp(app)
     }
 
     /// Two more frames of `app`, after an input.
@@ -175,8 +164,7 @@ struct SidebarToggleBarButtonTests {
     }
 
     private func click(_ app: TestApp, at point: (row: Int, column: Int)) {
-        _ = app.send(MouseEvent(button: .left, phase: .pressed, x: point.column, y: point.row))
-        _ = app.send(MouseEvent(button: .left, phase: .released, x: point.column, y: point.row))
+        clickNavigationApp(app, at: point)
     }
 
     @Test("Declared in the detail column, a hidden sidebar's button shows ▶ in the bar, and the edge column goes")

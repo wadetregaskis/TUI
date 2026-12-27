@@ -105,9 +105,7 @@ struct InspectorToggleTests {
     /// `app` after five frames: a bar is adopted a frame or two after its items
     /// are first declared.
     private func running<A: App>(_ app: A) -> TestApp {
-        let headless = TestApp(app, width: 60, height: 12)
-        for index in 1...5 { headless.frame(atNanos: Int64(index) * 16_666_667) }
-        return headless
+        runningNavigationApp(app, width: 60)
     }
 
     private func settle(_ app: TestApp, from frame: Int) {
@@ -130,8 +128,7 @@ struct InspectorToggleTests {
     }
 
     private func click(_ app: TestApp, at point: (row: Int, column: Int)) {
-        _ = app.send(MouseEvent(button: .left, phase: .pressed, x: point.column, y: point.row))
-        _ = app.send(MouseEvent(button: .left, phase: .released, x: point.column, y: point.row))
+        clickNavigationApp(app, at: point)
     }
 
     @Test("The divider before a shown inspector carries a ▶ that hides it")

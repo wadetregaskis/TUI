@@ -17,16 +17,7 @@ import TUIApp
 import TUITesting
 @testable import TUITestSupport
 
-/// A split view's column visibility, by reference so the binding a frame built
-/// reaches it. Each app has its own, so suites running side by side share
-/// nothing.
-private final class Visibility: @unchecked Sendable {
-    var value: NavigationSplitViewVisibility
-    init(_ value: NavigationSplitViewVisibility) { self.value = value }
-    var binding: Binding<NavigationSplitViewVisibility> {
-        Binding(get: { self.value }, set: { self.value = $0 })
-    }
-}
+private typealias Visibility = SplitVisibilityBox
 
 private struct ThreeColumns: View {
     let visibility: Visibility
@@ -96,9 +87,7 @@ private struct TwoColumnApp: App {
 @Suite("A three-column split view's content-column button", .rendersEnglishUI)
 struct ContentColumnToggleTests {
     private func running<A: App>(_ app: A) -> TestApp {
-        let headless = TestApp(app, width: 60, height: 12)
-        for index in 1...5 { headless.frame(atNanos: Int64(index) * 16_666_667) }
-        return headless
+        runningNavigationApp(app, width: 60)
     }
 
     private func rows(_ app: TestApp) -> [String] {
@@ -119,8 +108,7 @@ struct ContentColumnToggleTests {
         let columns = line.indices.filter { line[$0] == "◀" || line[$0] == "▶" }
         let column = try #require(ordinal < columns.count ? columns[ordinal] : nil, "\(line)")
         let x = line.distance(from: line.startIndex, to: column)
-        _ = app.send(MouseEvent(button: .left, phase: .pressed, x: x, y: row))
-        _ = app.send(MouseEvent(button: .left, phase: .released, x: x, y: row))
+        clickNavigationApp(app, at: (row: row, column: x))
         for index in 6...8 { app.frame(atNanos: Int64(index) * 16_666_667) }
     }
 
