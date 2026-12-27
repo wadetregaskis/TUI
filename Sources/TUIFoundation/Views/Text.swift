@@ -1129,6 +1129,7 @@ package struct TextStyle: Sendable, Equatable {
     }
 
     public func renderToBuffer(context: RenderContext) -> FrameBuffer {
+        if context.isFocusWalkProbe, !mayRegisterFocus { return FrameBuffer() }
         // A change under an animation dissolves where a content transition
         // that dissolves is in force (`ContentDissolve`, decisions B61). A
         // text that draws another in its place (a relocalized or a live text)

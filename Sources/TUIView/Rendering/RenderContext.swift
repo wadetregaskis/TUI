@@ -205,6 +205,14 @@ public struct RenderContext {
     /// which is a maximum over every row and is not.
     public var isMeasuring: Bool = false
 
+    /// Whether this render is a lazy stack's focus-walk probe
+    /// (`_VStackCore.nearestFocusableRow`), asking only whether a row
+    /// registers a focusable element. Non-focusable leaf views (`Text` with no
+    /// links or live/localized runs, `Divider`) may return an empty buffer,
+    /// and value memos read live entries (replaying focus registrations) but
+    /// never store probe results into `RenderCache`.
+    package var isFocusWalkProbe: Bool = false
+
     // Bit 7 is the IDEAL-WIDTH mark.
     /// Which generation of the environment a measurement belongs to — the
     /// measure memo's only handle on an environment change.

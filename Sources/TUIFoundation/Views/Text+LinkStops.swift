@@ -117,6 +117,17 @@ final class TextLinkSpans {
 // MARK: - Drawing a text
 
 @MainActor extension Text {
+    /// Whether this text could register a focus stop (`TextLinkStops`): a
+    /// localized text may expand to markdown links, and a multi-run text may
+    /// carry link or live runs. A plain text with none of those never
+    /// registers focus and can skip layout/wrapping/escaping during a focus
+    /// walk probe.
+    var mayRegisterFocus: Bool {
+        if localization != nil { return true }
+        guard let runs else { return false }
+        return runs.contains { $0.link != nil || $0.live != nil }
+    }
+
     /// The text drawn.
     ///
     /// - Parameters:

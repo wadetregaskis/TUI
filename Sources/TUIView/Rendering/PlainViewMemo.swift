@@ -356,7 +356,9 @@ extension RenderContext {
     @inline(__always)
     @MainActor
     func plainMemoComparison<V: View>(of _: V.Type) -> ValueComparison? {
-        guard let cache = renderCache, cache.plainMemo.isOn, cache.volatileReadTracker != nil else { return nil }
+        guard !isFocusWalkProbe, let cache = renderCache, cache.plainMemo.isOn, cache.volatileReadTracker != nil else {
+            return nil
+        }
         return cache.plainMemo.comparison(forRoot: V.self, plans: cache.valueHashPlans)
     }
 }

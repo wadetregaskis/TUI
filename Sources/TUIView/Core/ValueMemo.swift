@@ -139,7 +139,7 @@ func renderValueMemoized<Key: Equatable, Row>(
         // served subtree is a row a control did not have to compose.
         unsafe cache.rowWork.served &+= 1
         if !context.isMeasuring { unsafe cache.rowWork.servedDrawing &+= 1 }
-        if RenderCache.verifiesRenderMemo {
+        if RenderCache.verifiesRenderMemo, !context.isFocusWalkProbe {
             return verifyServe(
                 entry, viewType: viewType, context: context, cache: cache, render: { render(build(), $0) })
         } else if !entry.effects.isEmpty, !context.isMeasuring {
@@ -148,6 +148,14 @@ func renderValueMemoized<Key: Equatable, Row>(
             replayEffects(entry.effects, context: context, cache: cache)
         }
         return entry.buffer
+    }
+
+    // Focus-walk probes never store into the cache (leaf views such as plain
+    // `Text` return empty buffers under `isFocusWalkProbe`), so skip journal,
+    // animation, departure and lease bookkeeping on a miss.
+    if context.isFocusWalkProbe {
+        unsafe cache.rowWork.rendered &+= 1
+        return render(build(), context)
     }
 
     // Miss: render under a volatile-read tracker (reusing an ancestor's, so

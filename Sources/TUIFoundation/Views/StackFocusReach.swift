@@ -93,6 +93,7 @@ import TUIView
         scratch.suppressesAutoFocus = true
         var probeContext = isolated
         probeContext.environment.focusManager = scratch
+        probeContext.isFocusWalkProbe = true
         var steps = 0
         return probeContext.withVolatileReadTracker(VolatileReadTracker()) { probeContext in
             while rows.contains(probe), steps < cap ?? Int.max {
