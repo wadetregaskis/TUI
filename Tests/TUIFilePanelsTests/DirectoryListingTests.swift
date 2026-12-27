@@ -239,7 +239,15 @@ struct FileBrowserTests {
         // read that beat this loop back to the main actor, which would otherwise spin
         // here for good.
         let path = alpha.standardizedFileURL.path
-        while browser.foldersReading[path] == nil, browser.folderRows[path] == nil { await Task.yield() }
+        let deadline = ContinuousClock.now + .seconds(5)
+        while browser.foldersReading[path] == nil, browser.folderRows[path] == nil,
+            ContinuousClock.now < deadline
+        {
+            await Task.yield()
+        }
+        #expect(
+            browser.foldersReading[path] != nil || browser.folderRows[path] != nil,
+            "loadFolder neither started nor finished within 5 seconds for \(path)")
         first.cancel()
         await browser.loadFolder(alpha)
         await first.value

@@ -74,9 +74,13 @@ struct FileBrowserReadCancellationTests {
             await browser.loadFolder(folder)
         }
         let path = folder.standardizedFileURL.path
-        while browser.foldersReading[path] == nil && !finished {
+        let deadline = ContinuousClock.now + .seconds(5)
+        while browser.foldersReading[path] == nil && !finished && ContinuousClock.now < deadline {
             await Task.yield()
         }
+        #expect(
+            browser.foldersReading[path] != nil || finished,
+            "loadFolder neither started nor finished within 5 seconds for \(path)")
         let entry = try #require(
             browser.foldersReading[path],
             "loadFolder finished before an in-flight read task could be observed for \(path)"

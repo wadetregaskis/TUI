@@ -23,16 +23,7 @@ import Testing
 @Suite("File panel memo", .serialized)
 struct FilePanelMemoTests {
     private func panel(_ fixture: FilePanelFixture, caller: FilePanelCaller, store: MockStorageBackend) -> some View {
-        FilePanelPresenter(
-            content: Text("Page"), isPresented: caller.binding,
-            request: {
-                FilePanelRequest(
-                    purpose: .open(allowsMultipleSelection: false), rule: FileChoiceRule(), title: "Open",
-                    confirmationLabel: "Open", startDirectory: fixture.root, homeDirectory: fixture.root)
-            },
-            onChoose: { caller.chose($0) }, onCancel: { caller.cancelled() }
-        )
-        .defaultAppStorage(store)
+        makeOpenFilePanel(fixture, caller: caller, store: store)
     }
 
     /// The bodies a still frame ran, in the list view with the preview shown

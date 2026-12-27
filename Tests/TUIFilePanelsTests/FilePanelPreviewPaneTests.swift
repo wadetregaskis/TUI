@@ -27,16 +27,7 @@ struct FilePanelPreviewPaneTests {
     /// kept in `store`: a fresh one, unlike the driver's, which keeps the
     /// preview closed.
     private func panel(_ fixture: FilePanelFixture, caller: FilePanelCaller, store: MockStorageBackend) -> some View {
-        FilePanelPresenter(
-            content: Text("Page"), isPresented: caller.binding,
-            request: {
-                FilePanelRequest(
-                    purpose: .open(allowsMultipleSelection: false), rule: FileChoiceRule(), title: "Open",
-                    confirmationLabel: "Open", startDirectory: fixture.root, homeDirectory: fixture.root)
-            },
-            onChoose: { caller.chose($0) }, onCancel: { caller.cancelled() }
-        )
-        .defaultAppStorage(store)
+        makeOpenFilePanel(fixture, caller: caller, store: store)
     }
 
     /// A store keeping `visibility`, and the view `mode`.

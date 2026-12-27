@@ -30,7 +30,7 @@ import Testing
     @Suite("Exporting several files", .serialized)
     struct SeveralExportsTests {
         private func contents(_ url: URL) -> String? {
-            (try? Data(contentsOf: url)).flatMap { String(bytes: $0, encoding: .utf8) }
+            utf8Contents(at: url)
         }
 
         /// Opens Alpha (the first row), presses Save (past the hidden-files

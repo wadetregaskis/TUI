@@ -146,7 +146,7 @@ struct SavePanelTests {
         }
 
         private func contents(_ url: URL) -> String? {
-            (try? Data(contentsOf: url)).flatMap { String(bytes: $0, encoding: .utf8) }
+            utf8Contents(at: url)
         }
 
         @Test("The name field offers the item's suggested name; Return saves it there")

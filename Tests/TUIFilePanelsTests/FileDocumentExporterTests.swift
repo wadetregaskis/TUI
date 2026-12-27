@@ -61,7 +61,7 @@ struct BrokenFile: FileDocument {
 @Suite("File document exporter", .serialized)
 struct FileDocumentExporterTests {
     private func contents(_ url: URL) -> String? {
-        (try? Data(contentsOf: url)).flatMap { String(bytes: $0, encoding: .utf8) }
+        utf8Contents(at: url)
     }
 
     @Test("A document is saved as Untitled with its type's extension, through its file wrapper")

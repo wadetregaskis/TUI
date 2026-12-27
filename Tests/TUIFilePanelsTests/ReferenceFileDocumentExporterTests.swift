@@ -47,7 +47,7 @@ final class TextObject: ReferenceFileDocument, @unchecked Sendable {
 @Suite("Reference file document exporter", .serialized)
 struct ReferenceFileDocumentExporterTests {
     private func contents(_ url: URL) -> String? {
-        (try? Data(contentsOf: url)).flatMap { String(bytes: $0, encoding: .utf8) }
+        utf8Contents(at: url)
     }
 
     @Test("A document is saved through its snapshot, as Untitled with its type's extension")
