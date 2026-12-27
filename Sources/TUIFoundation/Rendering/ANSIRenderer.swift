@@ -121,7 +121,7 @@ extension ANSIRenderer {
         // `String.+=` calls while keeping `<= 15`-byte sequences as inline
         // small Strings (zero heap allocations) and allocating exact size once
         // for longer truecolour sequences.
-        unsafe withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 80) { buffer in
+        withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 80) { buffer in
             var writer = unsafe SGRByteWriter(buffer)
             if style.isBold == true { unsafe writer.addASCII(0x31) }  // "1"
             if style.isDim == true { unsafe writer.addASCII(0x32) }  // "2"
@@ -213,7 +213,7 @@ extension ANSIRenderer {
         checkOpaque(color)
         let params = color.uncheckedBackgroundParameters()
         guard params != .none else { return "" }
-        return unsafe withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 24) { buffer in
+        return withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 24) { buffer in
             var writer = unsafe SGRByteWriter(buffer)
             unsafe writer.add(params, extendedTens: 0x34)
             return unsafe writer.finish() ?? ""
@@ -714,50 +714,50 @@ private struct SGRByteWriter {
     private var length = 0
 
     init(_ buffer: UnsafeMutableBufferPointer<UInt8>) {
-        self.buffer = unsafe buffer
+        unsafe self.buffer = buffer
     }
 
     @inline(__always)
     private mutating func put(_ byte: UInt8) {
         unsafe buffer[length] = byte
-        length += 1
+        unsafe length += 1
     }
 
     @inline(__always)
     private mutating func openParameter() {
-        if length == 0 {
-            put(0x1B)  // ESC
-            put(0x5B)  // '['
+        if unsafe length == 0 {
+            unsafe put(0x1B)  // ESC
+            unsafe put(0x5B)  // '['
         } else {
-            put(0x3B)  // ';'
+            unsafe put(0x3B)  // ';'
         }
     }
 
     @inline(__always)
     private mutating func putUInt8(_ value: UInt8) {
         if value >= 100 {
-            put(0x30 &+ value / 100)
+            unsafe put(0x30 &+ value / 100)
             let rem = value % 100
-            put(0x30 &+ rem / 10)
-            put(0x30 &+ rem % 10)
+            unsafe put(0x30 &+ rem / 10)
+            unsafe put(0x30 &+ rem % 10)
         } else if value >= 10 {
-            put(0x30 &+ value / 10)
-            put(0x30 &+ value % 10)
+            unsafe put(0x30 &+ value / 10)
+            unsafe put(0x30 &+ value % 10)
         } else {
-            put(0x30 &+ value)
+            unsafe put(0x30 &+ value)
         }
     }
 
     @inline(__always)
     mutating func addASCII(_ byte: UInt8) {
-        openParameter()
-        put(byte)
+        unsafe openParameter()
+        unsafe put(byte)
     }
 
     mutating func addUTF8(_ parameter: String) {
-        openParameter()
+        unsafe openParameter()
         for byte in parameter.utf8 {
-            put(byte)
+            unsafe put(byte)
         }
     }
 
@@ -768,30 +768,30 @@ private struct SGRByteWriter {
         case .none:
             break
         case .code(let code):
-            openParameter()
-            putUInt8(code)
+            unsafe openParameter()
+            unsafe putUInt8(code)
         case .indexed(let index):
-            openParameter()
-            put(extendedTens)
-            put(0x38)  // '8'
-            put(0x3B)  // ';'
-            put(0x35)  // '5'
-            put(0x3B)  // ';'
-            putUInt8(index)
+            unsafe openParameter()
+            unsafe put(extendedTens)
+            unsafe put(0x38)  // '8'
+            unsafe put(0x3B)  // ';'
+            unsafe put(0x35)  // '5'
+            unsafe put(0x3B)  // ';'
+            unsafe putUInt8(index)
         // A pattern over parameters already decided, not a colour drawn.
         // swiftlint:disable:next framework_colour_literal
         case .rgb(let red, let green, let blue):
-            openParameter()
-            put(extendedTens)
-            put(0x38)  // '8'
-            put(0x3B)  // ';'
-            put(0x32)  // '2'
-            put(0x3B)  // ';'
-            putUInt8(red)
-            put(0x3B)  // ';'
-            putUInt8(green)
-            put(0x3B)  // ';'
-            putUInt8(blue)
+            unsafe openParameter()
+            unsafe put(extendedTens)
+            unsafe put(0x38)  // '8'
+            unsafe put(0x3B)  // ';'
+            unsafe put(0x32)  // '2'
+            unsafe put(0x3B)  // ';'
+            unsafe putUInt8(red)
+            unsafe put(0x3B)  // ';'
+            unsafe putUInt8(green)
+            unsafe put(0x3B)  // ';'
+            unsafe putUInt8(blue)
         }
     }
 
@@ -805,43 +805,43 @@ private struct SGRByteWriter {
             break
         case .code(let code):
             guard (30...37).contains(code) || (90...97).contains(code) else { break }
-            openParameter()
-            put(0x35)  // '5'
-            put(0x38)  // '8'
-            put(0x3A)  // ':'
-            put(0x35)  // '5'
-            put(0x3A)  // ':'
-            putUInt8(code % 10 + (code >= 90 ? 8 : 0))
+            unsafe openParameter()
+            unsafe put(0x35)  // '5'
+            unsafe put(0x38)  // '8'
+            unsafe put(0x3A)  // ':'
+            unsafe put(0x35)  // '5'
+            unsafe put(0x3A)  // ':'
+            unsafe putUInt8(code % 10 + (code >= 90 ? 8 : 0))
         case .indexed(let index):
-            openParameter()
-            put(0x35)  // '5'
-            put(0x38)  // '8'
-            put(0x3A)  // ':'
-            put(0x35)  // '5'
-            put(0x3A)  // ':'
-            putUInt8(index)
+            unsafe openParameter()
+            unsafe put(0x35)  // '5'
+            unsafe put(0x38)  // '8'
+            unsafe put(0x3A)  // ':'
+            unsafe put(0x35)  // '5'
+            unsafe put(0x3A)  // ':'
+            unsafe putUInt8(index)
         // A pattern over parameters already decided, not a colour drawn.
         // swiftlint:disable:next framework_colour_literal
         case .rgb(let red, let green, let blue):
-            openParameter()
-            put(0x35)  // '5'
-            put(0x38)  // '8'
-            put(0x3A)  // ':'
-            put(0x32)  // '2'
-            put(0x3A)  // ':'
-            put(0x3A)  // ':'
-            putUInt8(red)
-            put(0x3A)  // ':'
-            putUInt8(green)
-            put(0x3A)  // ':'
-            putUInt8(blue)
+            unsafe openParameter()
+            unsafe put(0x35)  // '5'
+            unsafe put(0x38)  // '8'
+            unsafe put(0x3A)  // ':'
+            unsafe put(0x32)  // '2'
+            unsafe put(0x3A)  // ':'
+            unsafe put(0x3A)  // ':'
+            unsafe putUInt8(red)
+            unsafe put(0x3A)  // ':'
+            unsafe putUInt8(green)
+            unsafe put(0x3A)  // ':'
+            unsafe putUInt8(blue)
         }
     }
 
     /// The finished sequence, or `nil` when no parameter was added.
     mutating func finish() -> String? {
-        guard length > 0 else { return nil }
-        put(0x6D)  // 'm'
+        guard unsafe length > 0 else { return nil }
+        unsafe put(0x6D)  // 'm'
         return unsafe String.utf8Decoded(UnsafeBufferPointer(start: buffer.baseAddress, count: length))
     }
 }
