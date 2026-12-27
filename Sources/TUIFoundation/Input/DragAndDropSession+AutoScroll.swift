@@ -163,8 +163,9 @@ extension DragAndDropSession {
             }
 
             guard dy != 0 || dx != 0 else { continue }
-            let area = rect.width * rect.height
-            if best == nil || area <= best!.area {
+            let (rawArea, overflowed) = rect.width.multipliedReportingOverflow(by: rect.height)
+            let area = overflowed ? Int.max : rawArea
+            if best.map({ area <= $0.area }) ?? true {
                 best = (AutoScrollStep(zone: zone, dy: dy, dx: dx), area)
             }
         }

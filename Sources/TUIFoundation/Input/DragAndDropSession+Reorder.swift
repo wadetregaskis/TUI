@@ -255,8 +255,9 @@ extension DragAndDropSession {
                 cursor.y >= rect.offsetY, cursor.y < rect.offsetY + rect.height,
                 canReceiveDrag(zone, rect: rect, dispatcher: dispatcher)
             else { continue }
-            let area = rect.width * rect.height
-            if best == nil || area <= best!.area { best = (zone, area) }
+            let (rawArea, overflowed) = rect.width.multipliedReportingOverflow(by: rect.height)
+            let area = overflowed ? Int.max : rawArea
+            if best.map({ area <= $0.area }) ?? true { best = (zone, area) }
         }
         return best?.zone
     }

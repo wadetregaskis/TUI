@@ -90,7 +90,7 @@ struct AnimationSchedulerTests {
         s.endFrame()
         var t: Int64 = -1
         var firings: [Int64] = []
-        while let next = s.nextFiring(after: t), next < second {
+        while let next = s.nextFiring(after: t), next < second, firings.count < 128 {
             firings.append(next)
             t = next
         }

@@ -175,15 +175,28 @@ extension FrameBuffer {
         guard !boxes.isEmpty else { return nil }
         // The larger box last, so it is the one a doubly covered cell keeps.
         boxes.sort { ($0.reachX * 2 + 1) * ($0.reachY * 2 + 1) < ($1.reachX * 2 + 1) * ($1.reachY * 2 + 1) }
-        let covered = (
-            columns: boxes.map(\.columns.lowerBound).min()!..<boxes.map(\.columns.upperBound).max()!,
-            rows: boxes.map(\.rows.lowerBound).min()!..<boxes.map(\.rows.upperBound).max()!)
-        let readColumns =
-            max(0, boxes.map { $0.columns.lowerBound - $0.reachX }.min()!)
-            ..< min(width, boxes.map { $0.columns.upperBound + $0.reachX }.max()!)
-        let readRows =
-            max(0, boxes.map { $0.rows.lowerBound - $0.reachY }.min()!)
-            ..< min(lines.count, boxes.map { $0.rows.upperBound + $0.reachY }.max()!)
+        guard let first = boxes.first else { return nil }
+        var covLeft = first.columns.lowerBound
+        var covRight = first.columns.upperBound
+        var covTop = first.rows.lowerBound
+        var covBottom = first.rows.upperBound
+        var readLeft = first.columns.lowerBound - first.reachX
+        var readRight = first.columns.upperBound + first.reachX
+        var readTop = first.rows.lowerBound - first.reachY
+        var readBottom = first.rows.upperBound + first.reachY
+        for box in boxes.dropFirst() {
+            covLeft = min(covLeft, box.columns.lowerBound)
+            covRight = max(covRight, box.columns.upperBound)
+            covTop = min(covTop, box.rows.lowerBound)
+            covBottom = max(covBottom, box.rows.upperBound)
+            readLeft = min(readLeft, box.columns.lowerBound - box.reachX)
+            readRight = max(readRight, box.columns.upperBound + box.reachX)
+            readTop = min(readTop, box.rows.lowerBound - box.reachY)
+            readBottom = max(readBottom, box.rows.upperBound + box.reachY)
+        }
+        let covered = (columns: covLeft..<covRight, rows: covTop..<covBottom)
+        let readColumns = max(0, readLeft)..<min(width, readRight)
+        let readRows = max(0, readTop)..<min(lines.count, readBottom)
         var parsedRows: [Int: [RowCell?]] = [:]
         let table = Self.summedEffectiveColours(
             of: lines, columns: readColumns, rows: readRows, surface: surface, defaultForeground: defaultForeground,
