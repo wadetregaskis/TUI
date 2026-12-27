@@ -19,11 +19,6 @@ import Testing
 
 @Suite("secure field clipboard refusal")
 struct SecureFieldClipboardTests {
-    private final class TextBox: @unchecked Sendable {
-        var text: String
-        init(_ text: String) { self.text = text }
-    }
-
     private func makeHandler(
         _ initial: String, secure: Bool, clipboard: FakeClipboard
     ) -> (TextFieldHandler, TextBox) {

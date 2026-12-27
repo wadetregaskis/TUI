@@ -19,11 +19,6 @@ import Testing
 
 /// The string a control is bound to, which a test can replace the way an app
 /// would.
-private final class TextBox: @unchecked Sendable {
-    var text: String
-    init(_ text: String) { self.text = text }
-}
-
 private func typed(_ character: Character) -> KeyEvent {
     KeyEvent(key: .character(character))
 }

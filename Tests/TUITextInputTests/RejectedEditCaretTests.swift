@@ -17,12 +17,6 @@ import Testing
 @testable import TUITestSupport
 @testable import TUITextInput
 
-/// The string a control is bound to.
-private final class TextBox: @unchecked Sendable {
-    var text: String
-    init(_ text: String) { self.text = text }
-}
-
 @MainActor
 @Suite("A rejected edit leaves the caret where it was")
 struct RejectedEditCaretTests {

@@ -18,12 +18,6 @@ import TUIApp
 @testable import TUITextInput
 
 /// The string an editor or a field is bound to.
-private final class TextBox: @unchecked Sendable {
-    var text: String
-    init(_ text: String) { self.text = text }
-    var binding: Binding<String> { Binding(get: { self.text }, set: { self.text = $0 }) }
-}
-
 @MainActor
 @Suite("TextEditor keeps its selection through a key it has no use for")
 struct TextEditorKeptSelectionTests {

@@ -14,12 +14,6 @@ import Testing
 @testable import TUITestSupport
 @testable import TUITextInput
 
-/// The string an editor is bound to.
-private final class TextBox: @unchecked Sendable {
-    var text: String
-    init(_ text: String) { self.text = text }
-}
-
 private let tab = KeyEvent(key: .tab)
 private let shiftTab = KeyEvent(key: .tab, shift: true)
 private let undo = KeyEvent(key: .character("z"), ctrl: true)

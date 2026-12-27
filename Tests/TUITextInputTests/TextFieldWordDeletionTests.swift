@@ -18,11 +18,6 @@ import Testing
 @testable import TUITextInput
 
 /// The string a control is bound to.
-private final class TextBox: @unchecked Sendable {
-    var text: String
-    init(_ text: String) { self.text = text }
-}
-
 private let optionBackspace = KeyEvent(key: .backspace, alt: true)
 private let optionDelete = KeyEvent(key: .delete, alt: true)
 

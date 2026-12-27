@@ -21,11 +21,6 @@ import Testing
 @testable import TUITextInput
 
 /// The string a field is bound to.
-private final class TextBox: @unchecked Sendable {
-    var text: String
-    init(_ text: String) { self.text = text }
-}
-
 /// A word command, where the caret starts, and what a TextField and a
 /// SecureField leave: the text, and the caret.
 struct WordCommandCase: Sendable, CustomTestStringConvertible {

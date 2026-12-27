@@ -17,11 +17,6 @@ import Testing
 @testable import TUITextInput
 
 /// The string an editor or a field is bound to.
-private final class TextBox: @unchecked Sendable {
-    var text: String
-    init(_ text: String) { self.text = text }
-}
-
 /// Pastes with nothing in them to insert.
 private let nothings = ["", "\u{1B}", "\u{0}\u{7}"]
 

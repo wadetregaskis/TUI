@@ -17,11 +17,6 @@ import Testing
 @testable import TUITextInput
 
 /// The string an editor is bound to.
-private final class TextBox: @unchecked Sendable {
-    var text: String
-    init(_ text: String) { self.text = text }
-}
-
 private func typed(_ character: Character) -> KeyEvent {
     KeyEvent(key: .character(character))
 }

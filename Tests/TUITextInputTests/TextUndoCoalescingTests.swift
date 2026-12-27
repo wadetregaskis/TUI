@@ -28,11 +28,6 @@ import TUIApp
 @MainActor
 @Suite("Text controls: a run of typing is one undo step")
 struct TextUndoCoalescingTests {
-    private final class TextBox: @unchecked Sendable {
-        var text: String
-        init(_ text: String) { self.text = text }
-    }
-
     /// The two text controls, behind one interface: keys in, text out.
     enum Control: CaseIterable, Sendable {
         case field, editor

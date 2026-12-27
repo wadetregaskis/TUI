@@ -20,11 +20,6 @@ import Testing
 @Suite("Text content type filtering, from the view down")
 struct TextContentTypeFilteringTests {
 
-    private final class TextBox: @unchecked Sendable {
-        var text: String
-        init(_ text: String) { self.text = text }
-    }
-
     /// A handler on its own binding and clipboard, so these run in parallel
     /// with everything else — the shape `SecureFieldClipboardTests` uses.
     private func makeHandler(
