@@ -20,6 +20,7 @@ extension ItemListHandler {
     /// whole span from the anchor to the new cursor. The first extension
     /// anchors at the pre-move cursor.
     func extendSelection(movingBy delta: Int) {
+        guard itemCount > 0 else { return }
         if selectionAnchor == nil { selectionAnchor = focusedIndex }
         moveFocus(by: delta, wrap: false)
         applyAnchoredSpan()
@@ -28,6 +29,7 @@ extension ItemListHandler {
     /// Extends the selection to `index` (Home/End): the cursor jumps there
     /// and the span from the anchor is selected.
     package func extendSelection(to index: Int) {
+        guard itemCount > 0 else { return }
         if selectionAnchor == nil { selectionAnchor = focusedIndex }
         focusedIndex = max(0, min(itemCount - 1, index))
         ensureFocusedItemVisible()

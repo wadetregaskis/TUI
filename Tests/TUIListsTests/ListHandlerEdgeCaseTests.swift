@@ -93,4 +93,32 @@ struct ListHandlerEdgeCaseTests {
         #expect(handled)
         #expect(handler.columnFocus == "b")
     }
+
+    @Test("extendSelection on an empty list does not latch a stale selectionAnchor")
+    func extendSelectionOnEmptyListLeavesAnchorNil() {
+        let handler = ItemListHandler<Int>(focusID: "list", itemCount: 0, viewportHeight: 5, selectionMode: .multi)
+        var selected: Set<Int> = []
+        handler.multiSelection = Binding(get: { selected }, set: { selected = $0 })
+
+        handler.extendSelection(movingBy: 1)
+        #expect(handler.selectionAnchor == nil)
+        #expect(selected.isEmpty)
+
+        handler.extendSelection(to: 5)
+        #expect(handler.selectionAnchor == nil)
+        #expect(selected.isEmpty)
+    }
+
+    @Test("extendSelection on a single-row list clamps cleanly to row 0")
+    func extendSelectionOnSingleRowClampsToZero() {
+        let handler = ItemListHandler<Int>(focusID: "list", itemCount: 1, viewportHeight: 5, selectionMode: .multi)
+        handler.itemIDs = [42]
+        var selected: Set<Int> = []
+        handler.multiSelection = Binding(get: { selected }, set: { selected = $0 })
+
+        handler.extendSelection(to: 10)
+        #expect(handler.focusedIndex == 0)
+        #expect(handler.selectionAnchor == 0)
+        #expect(selected == [42])
+    }
 }
