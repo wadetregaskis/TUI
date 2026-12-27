@@ -609,13 +609,16 @@ struct ImageLoadErrorTests {
     /// The rendering options of ``Image``'s own documentation, as it spells
     /// them: it said `.imageCharacterSet(.braille)`, which has no such member.
     @MainActor
-    @Test("The rendering options in Image's documentation compile")
+    @Test("The rendering options in Image's documentation compile and render at the framed size")
     func documentedRenderingOptions() {
-        _ = Image(.file("photo.png"))
+        let view = Image(.file("photo.png"))
             .imageCharacterSet(.blocks(.braille))
             .imageColorMode(.trueColor)
             .imageDithering(.floydSteinberg)
-            .frame(width: 80, height: 40)
+            .frame(width: 20, height: 6)
+        let buffer = renderToBuffer(view, context: makeBareRenderContext(width: 30, height: 10))
+        #expect(buffer.width == 20)
+        #expect(buffer.height == 6)
     }
 }
 
