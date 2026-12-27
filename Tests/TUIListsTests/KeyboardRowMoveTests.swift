@@ -46,24 +46,16 @@ struct KeyboardRowMoveTests {
         var items = ["a", "b", "c", "d", "e"]
     }
 
-    private func press(_ handler: ItemListHandler<String>, _ key: Key, ctrl: Bool = false) -> Bool {
-        handler.handleKeyEvent(KeyEvent(key: key, ctrl: ctrl))
-    }
-
-    private func pickUp(_ handler: ItemListHandler<String>) -> Bool {
-        press(handler, .character("r"), ctrl: true)
-    }
-
     // MARK: - The gesture
 
     @Test("Pick up, move down twice, place")
     func moveDown() {
         let rows = RowBox()
         let handler = makeHandler(rows)
-        #expect(pickUp(handler))
-        #expect(press(handler, .down))
-        #expect(press(handler, .down))
-        #expect(press(handler, .enter))
+        #expect(pickUpListRow(handler))
+        #expect(pressListKey(handler, .down))
+        #expect(pressListKey(handler, .down))
+        #expect(pressListKey(handler, .enter))
         #expect(rows.items == ["b", "c", "a", "d", "e"] as [String])
         #expect(!handler.isKeyboardMove, "and the row is out of hand")
     }
@@ -73,10 +65,10 @@ struct KeyboardRowMoveTests {
         let rows = RowBox()
         let handler = makeHandler(rows)
         handler.focusedIndex = 1
-        #expect(pickUp(handler))
-        #expect(press(handler, .down))
-        #expect(press(handler, .down))
-        #expect(press(handler, .escape))
+        #expect(pickUpListRow(handler))
+        #expect(pressListKey(handler, .down))
+        #expect(pressListKey(handler, .down))
+        #expect(pressListKey(handler, .escape))
         #expect(rows.items == ["a", "b", "c", "d", "e"] as [String])
         #expect(handler.focusedIndex == 1, "…and the cursor goes back with it")
     }
@@ -88,14 +80,14 @@ struct KeyboardRowMoveTests {
         let rows = RowBox()
         let handler = makeHandler(rows)
         handler.focusedIndex = 2
-        #expect(pickUp(handler))
-        #expect(press(handler, .end))
-        #expect(press(handler, .enter))
+        #expect(pickUpListRow(handler))
+        #expect(pressListKey(handler, .end))
+        #expect(pressListKey(handler, .enter))
         #expect(rows.items == ["a", "b", "d", "e", "c"])
 
-        #expect(pickUp(handler))
-        #expect(press(handler, .home))
-        #expect(press(handler, .enter))
+        #expect(pickUpListRow(handler))
+        #expect(pressListKey(handler, .home))
+        #expect(pressListKey(handler, .enter))
         #expect(rows.items.first == "c")
     }
 
@@ -103,9 +95,9 @@ struct KeyboardRowMoveTests {
     func pickUpTogglesPlace() {
         let rows = RowBox()
         let handler = makeHandler(rows)
-        #expect(pickUp(handler))
-        #expect(press(handler, .down))
-        #expect(pickUp(handler))
+        #expect(pickUpListRow(handler))
+        #expect(pressListKey(handler, .down))
+        #expect(pickUpListRow(handler))
         #expect(!handler.isKeyboardMove)
         #expect(rows.items == ["b", "a", "c", "d", "e"])
     }
@@ -114,7 +106,7 @@ struct KeyboardRowMoveTests {
     func withoutOnMove() {
         let rows = RowBox()
         let handler = makeHandler(rows, reorderable: false)
-        #expect(!pickUp(handler), "unhandled, so an app binding on Ctrl-R still works")
+        #expect(!pickUpListRow(handler), "unhandled, so an app binding on Ctrl-R still works")
         #expect(!handler.isKeyboardMove)
     }
 
@@ -124,8 +116,8 @@ struct KeyboardRowMoveTests {
     func focusLossCancels() {
         let rows = RowBox()
         let handler = makeHandler(rows)
-        #expect(pickUp(handler))
-        #expect(press(handler, .down))
+        #expect(pickUpListRow(handler))
+        #expect(pressListKey(handler, .down))
         handler.onFocusLost()
         #expect(!handler.isKeyboardMove)
         #expect(rows.items == ["a", "b", "c", "d", "e"] as [String], "put back, not left half-moved")
@@ -195,11 +187,11 @@ struct KeyboardRowMoveTests {
         let rows = RowBox()  // a b c d e
         let handler = multiHandler(rows, selected: ["b", "d", "e"])
         handler.focusedIndex = 3  // d — one of the selected rows
-        #expect(pickUp(handler))
+        #expect(pickUpListRow(handler))
         #expect(handler.heldRowCount == 3, "the whole selection came")
 
-        #expect(press(handler, .home))
-        #expect(press(handler, .enter))
+        #expect(pressListKey(handler, .home))
+        #expect(pressListKey(handler, .enter))
         #expect(rows.items == ["b", "d", "e", "a", "c"] as [String], "one block, original order")
     }
 
@@ -210,10 +202,10 @@ struct KeyboardRowMoveTests {
         let rows = RowBox()
         let handler = multiHandler(rows, selected: ["b", "d"])
         handler.focusedIndex = 0  // a, not selected
-        #expect(pickUp(handler))
+        #expect(pickUpListRow(handler))
         #expect(handler.heldRowCount == 1)
-        #expect(press(handler, .end))
-        #expect(press(handler, .enter))
+        #expect(pressListKey(handler, .end))
+        #expect(pressListKey(handler, .enter))
         #expect(rows.items == ["b", "c", "d", "e", "a"] as [String])
     }
 
@@ -226,11 +218,11 @@ struct KeyboardRowMoveTests {
         let handler = multiHandler(rows, selected: ["b", "c"])
         handler.reorderFeedback = .live
         handler.focusedIndex = 1
-        #expect(pickUp(handler))
+        #expect(pickUpListRow(handler))
         #expect(handler.effectiveReorderFeedback == .dimmed)
-        #expect(press(handler, .end))
+        #expect(pressListKey(handler, .end))
         #expect(rows.items == ["a", "b", "c", "d", "e"] as [String], "nothing moved yet")
-        #expect(press(handler, .escape))
+        #expect(pressListKey(handler, .escape))
         #expect(rows.items == ["a", "b", "c", "d", "e"], "and the cancel is free")
     }
 
@@ -280,13 +272,13 @@ struct KeyboardRowMoveTests {
         let rows = RowBox()
         let handler = makeHandler(rows)
         handler.focusedIndex = 2
-        #expect(press(handler, .down, ctrl: true))
+        #expect(pressListKey(handler, .down, ctrl: true))
         #expect(rows.items == ["a", "b", "d", "c", "e"] as [String])
         #expect(handler.focusedIndex == 3, "the cursor rides along with the row")
         #expect(!handler.isKeyboardMove, "nothing to leave")
 
-        #expect(press(handler, .up, ctrl: true))
-        #expect(press(handler, .up, ctrl: true))
+        #expect(pressListKey(handler, .up, ctrl: true))
+        #expect(pressListKey(handler, .up, ctrl: true))
         #expect(rows.items == ["a", "c", "b", "d", "e"] as [String])
     }
 
@@ -295,10 +287,10 @@ struct KeyboardRowMoveTests {
         let rows = RowBox()
         let handler = makeHandler(rows)
         handler.focusedIndex = 0
-        #expect(press(handler, .up, ctrl: true))
+        #expect(pressListKey(handler, .up, ctrl: true))
         #expect(rows.items == ["a", "b", "c", "d", "e"] as [String], "nowhere above the first row")
         handler.focusedIndex = 4
-        #expect(press(handler, .down, ctrl: true))
+        #expect(pressListKey(handler, .down, ctrl: true))
         #expect(rows.items == ["a", "b", "c", "d", "e"] as [String], "nor below the last")
     }
 
@@ -309,7 +301,7 @@ struct KeyboardRowMoveTests {
     func nudgeNeedsOnMove() {
         let rows = RowBox()
         let handler = makeHandler(rows, reorderable: false)
-        #expect(!press(handler, .down, ctrl: true))
+        #expect(!pressListKey(handler, .down, ctrl: true))
         #expect(rows.items == ["a", "b", "c", "d", "e"] as [String])
         #expect(handler.focusedIndex == 0, "neither the cursor nor the rows moved")
     }
@@ -320,11 +312,11 @@ struct KeyboardRowMoveTests {
     func nudgeMovesTheSlotWhileHeld() {
         let rows = RowBox()
         let handler = makeHandler(rows, feedback: .dimmed)
-        #expect(pickUp(handler))
-        #expect(press(handler, .down, ctrl: true))
+        #expect(pickUpListRow(handler))
+        #expect(pressListKey(handler, .down, ctrl: true))
         #expect(rows.items == ["a", "b", "c", "d", "e"] as [String], "the slot moved, not the data")
         #expect(handler.reorderPlaceholder?.slot == 1)
-        #expect(press(handler, .enter))
+        #expect(pressListKey(handler, .enter))
         #expect(rows.items == ["b", "a", "c", "d", "e"] as [String])
     }
 
@@ -378,12 +370,12 @@ struct KeyboardRowMoveTests {
         let handler = makeHandler(rows, feedback: .dimmed)
         handler.shiftStepMultiplier = 3
         handler.focusedIndex = 0
-        #expect(pickUp(handler))
+        #expect(pickUpListRow(handler))
         // The bare arrows belong to the mode, so Shift cannot arrive as a bound
         // chord — the multiplier has to be applied on that path as well.
         #expect(handler.handleKeyEvent(KeyEvent(key: .down, shift: true)))
         #expect(handler.reorderPlaceholder?.slot == 3, "three slots down, not one")
-        #expect(press(handler, .enter))
+        #expect(pressListKey(handler, .enter))
         #expect(rows.items == ["b", "c", "d", "a", "e"] as [String])
     }
 
@@ -397,20 +389,20 @@ struct KeyboardRowMoveTests {
     func feedbackDecidesWhenTheDataMoves() {
         let live = RowBox()
         let liveHandler = makeHandler(live, feedback: .live)
-        #expect(pickUp(liveHandler))
+        #expect(pickUpListRow(liveHandler))
         #expect(liveHandler.effectiveReorderFeedback == .dimmed)
-        #expect(press(liveHandler, .down))
+        #expect(pressListKey(liveHandler, .down))
         #expect(live.items == ["a", "b", "c", "d", "e"] as [String], "not yet — the slot moved")
-        #expect(press(liveHandler, .enter))
+        #expect(pressListKey(liveHandler, .enter))
         #expect(live.items == ["b", "a", "c", "d", "e"] as [String], "…now")
 
         let dimmed = RowBox()
         let dimmedHandler = makeHandler(dimmed, feedback: .dimmed)
-        #expect(pickUp(dimmedHandler))
-        #expect(press(dimmedHandler, .down))
+        #expect(pickUpListRow(dimmedHandler))
+        #expect(pressListKey(dimmedHandler, .down))
         #expect(dimmed.items == ["a", "b", "c", "d", "e"] as [String], "not yet — the slot moved")
         #expect(dimmedHandler.reorderPlaceholder?.slot == 1)
-        #expect(press(dimmedHandler, .enter))
+        #expect(pressListKey(dimmedHandler, .enter))
         #expect(dimmed.items == ["b", "a", "c", "d", "e"] as [String], "…now")
     }
 
@@ -422,7 +414,7 @@ struct KeyboardRowMoveTests {
         let rows = RowBox()
         let handler = makeHandler(rows, feedback: .cursor)
         #expect(handler.effectiveReorderFeedback == .cursor, "…while nothing is moving")
-        #expect(pickUp(handler))
+        #expect(pickUpListRow(handler))
         #expect(handler.effectiveReorderFeedback == .dimmed)
         #expect(handler.reorderFloatingRow == nil, "nothing rides a pointer that isn't there")
     }
@@ -446,8 +438,8 @@ struct KeyboardRowMoveTests {
     func unclaimedKeysFallThrough() {
         let rows = RowBox()
         let handler = makeHandler(rows)
-        #expect(pickUp(handler))
-        #expect(!press(handler, .tab), "Tab still moves focus onward")
+        #expect(pickUpListRow(handler))
+        #expect(!pressListKey(handler, .tab), "Tab still moves focus onward")
         #expect(handler.isKeyboardMove)
     }
 
@@ -495,15 +487,15 @@ struct KeyboardRowMoveTests {
         let handler = makeHandler(rows, feedback: .dimmed)
         handler.focusedIndex = 1
         #expect(handler.isCursorRow(1), "before the pick-up, the cursor is a row")
-        #expect(pickUp(handler))
-        #expect(press(handler, .down))
+        #expect(pickUpListRow(handler))
+        #expect(pressListKey(handler, .down))
         #expect(handler.isHoldingRow)
         for index in rows.items.indices {
             #expect(
                 !handler.isCursorRow(index),
                 "no DATA row is the cursor while one is in hand (index \(index))")
         }
-        #expect(press(handler, .enter))
+        #expect(pressListKey(handler, .enter))
         #expect(handler.isCursorRow(handler.focusedIndex), "and it comes back on the drop")
     }
 
@@ -513,8 +505,8 @@ struct KeyboardRowMoveTests {
         let handler = makeHandler(rows)
         handler.shortcuts = RowShortcuts([.pickUpRow: [KeyboardShortcut("g", modifiers: .control)]])
             .lookup(commandKey: .control)
-        #expect(!pickUp(handler), "Ctrl-R was rebound away")
-        #expect(press(handler, .character("g"), ctrl: true))
+        #expect(!pickUpListRow(handler), "Ctrl-R was rebound away")
+        #expect(pressListKey(handler, .character("g"), ctrl: true))
         #expect(handler.isKeyboardMove)
     }
 
@@ -544,14 +536,14 @@ struct KeyboardRowMoveTests {
         let rows = RowBox()
         let handler = sectionedHandler(rows, selected: ["a2", "a3"])
         handler.focusedIndex = 3  // a3
-        #expect(pickUp(handler))
+        #expect(pickUpListRow(handler))
         #expect(handler.heldRowCount == 2)
-        #expect(press(handler, .end))
+        #expect(pressListKey(handler, .end))
         #expect(handler.reorder?.targetOffset == 4)
         let drawn = handler.reorderDrawnRows(0..<10)
         let slot = try #require(drawn.firstIndex(of: .slot))
         #expect(drawn[slot + 1] == .row(6), "the slot is drawn above B's header: \(drawn)")
-        #expect(press(handler, .enter))
+        #expect(pressListKey(handler, .enter))
         #expect(rows.items == ["hdrA", "a1", "a4", "a5", "a2", "a3", "hdrB", "b1", "b2", "b3"])
         #expect(rows.items[handler.focusedIndex] == "a3", "the cursor stays on the row it held")
     }
@@ -561,10 +553,10 @@ struct KeyboardRowMoveTests {
         let rows = RowBox()
         let handler = sectionedHandler(rows, selected: ["a2", "a3"])
         handler.focusedIndex = 3
-        #expect(pickUp(handler))
-        for _ in 0..<5 { #expect(press(handler, .down)) }
+        #expect(pickUpListRow(handler))
+        for _ in 0..<5 { #expect(pressListKey(handler, .down)) }
         #expect(handler.reorder?.targetOffset == 4)
-        #expect(press(handler, .up))
+        #expect(pressListKey(handler, .up))
         #expect(handler.reorder?.targetOffset == 3)
     }
 
@@ -576,12 +568,12 @@ struct KeyboardRowMoveTests {
         let handler = multiHandler(rows, selected: ["b", "c"])
         handler.reorderFeedback = .dimmed
         handler.focusedIndex = 1
-        #expect(pickUp(handler))
-        #expect(press(handler, .end))
+        #expect(pickUpListRow(handler))
+        #expect(pressListKey(handler, .end))
         #expect(handler.reorder?.targetOffset == 3)
-        #expect(press(handler, .up))
+        #expect(pressListKey(handler, .up))
         #expect(handler.reorder?.targetOffset == 2, "one Up is one place")
-        #expect(press(handler, .enter))
+        #expect(pressListKey(handler, .enter))
         #expect(rows.items == ["a", "d", "b", "c", "e"] as [String])
     }
 
@@ -610,7 +602,7 @@ struct KeyboardRowMoveTests {
             }
         }
         handler.focusedIndex = 3  // x2a
-        #expect(press(handler, .down, ctrl: true))
+        #expect(pressListKey(handler, .down, ctrl: true))
         #expect(moves == 0)
         #expect(rows.items == ["hdrA", "x1a", "x1b", "x2a", "x2b", "hdrB", "y1a", "y1b"] as [String])
         #expect(handler.focusedIndex == 3)

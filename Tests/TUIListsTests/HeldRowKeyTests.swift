@@ -48,22 +48,13 @@ struct HeldRowKeyTests {
         return handler
     }
 
-    @discardableResult
-    private func press(_ handler: ItemListHandler<String>, _ key: Key, ctrl: Bool = false) -> Bool {
-        handler.handleKeyEvent(KeyEvent(key: key, ctrl: ctrl))
-    }
-
-    private func pickUp(_ handler: ItemListHandler<String>) -> Bool {
-        press(handler, .character("r"), ctrl: true)
-    }
-
     @Test("Delete with the slot moved down deletes no row")
     func deleteBelowTheSlot() {
         let rows = Rows()
         let handler = makeHandler(rows)
-        #expect(pickUp(handler))
-        #expect(press(handler, .down))
-        #expect(press(handler, .delete), "Delete is the list's while a row is in hand")
+        #expect(pickUpListRow(handler))
+        #expect(pressListKey(handler, .down))
+        #expect(pressListKey(handler, .delete), "Delete is the list's while a row is in hand")
         #expect(rows.items == ["a", "b", "c", "d", "e"] as [String])
         #expect(handler.isKeyboardMove, "and the row stays in hand")
     }
@@ -72,11 +63,11 @@ struct HeldRowKeyTests {
     func deleteAboveTheSlotThenPlace() {
         let rows = Rows()
         let handler = makeHandler(rows)
-        #expect(pickUp(handler))
-        #expect(press(handler, .up))
-        press(handler, .backspace)
+        #expect(pickUpListRow(handler))
+        #expect(pressListKey(handler, .up))
+        pressListKey(handler, .backspace)
         #expect(rows.items == ["a", "b", "c", "d", "e"] as [String])
-        #expect(press(handler, .enter))
+        #expect(pressListKey(handler, .enter))
         #expect(rows.items == ["a", "c", "b", "d", "e"] as [String])
         #expect(!handler.isKeyboardMove)
     }
@@ -85,10 +76,10 @@ struct HeldRowKeyTests {
     func typedLetterDoesNotTypeSelect() {
         let rows = Rows()
         let handler = makeHandler(rows)
-        #expect(pickUp(handler))
-        #expect(press(handler, .down))
+        #expect(pickUpListRow(handler))
+        #expect(pressListKey(handler, .down))
         let cursor = handler.focusedIndex
-        #expect(press(handler, .character("a")), "a letter is taken, as type select takes it")
+        #expect(pressListKey(handler, .character("a")), "a letter is taken, as type select takes it")
         #expect(handler.pendingTypeSelect == nil, "and names no row to find")
         #expect(handler.focusedIndex == cursor)
         #expect(handler.isKeyboardMove)
@@ -98,11 +89,11 @@ struct HeldRowKeyTests {
     func otherKeysKeepTheirMeaning() {
         let rows = Rows()
         let handler = makeHandler(rows)
-        #expect(pickUp(handler))
-        #expect(press(handler, .down))
-        #expect(!press(handler, .tab))
+        #expect(pickUpListRow(handler))
+        #expect(pressListKey(handler, .down))
+        #expect(!pressListKey(handler, .tab))
         #expect(handler.isKeyboardMove)
-        #expect(press(handler, .escape))
+        #expect(pressListKey(handler, .escape))
         #expect(rows.items == ["a", "b", "c", "d", "e"] as [String])
         #expect(handler.focusedIndex == 2)
     }
@@ -111,7 +102,7 @@ struct HeldRowKeyTests {
     func deleteWithNothingInHand() {
         let rows = Rows()
         let handler = makeHandler(rows)
-        #expect(press(handler, .delete))
+        #expect(pressListKey(handler, .delete))
         #expect(rows.items == ["a", "b", "d", "e"] as [String])
     }
 }

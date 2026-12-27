@@ -85,31 +85,40 @@ struct ListDragSelectionTests {
         harness.mouse(MouseEvent(button: .left, phase: .released, x: zone.x + 2, y: zone.y, shift: shift))
     }
 
-    @Test("Dragging one of several selected rows drops them all, in the list's order")
-    func carriesTheSelection() {
-        let model = Model(["damson", "banana"])
-        let dropped = Dropped()
-        let harness = InputChainHarness(width: 30, height: 12)
-        drag("damson", harness: harness) { tree(model, dropped) }
-        #expect(dropped.drops == [["banana", "damson"]])
+    struct DragSelectionCase: Sendable, CustomTestStringConvertible {
+        let description: String
+        let initialSelection: Set<String>
+        let dragged: String
+        let expectedDrop: [String]
+        var testDescription: String { description }
     }
 
-    @Test("Dragging a row that is not selected drops that row alone")
-    func unselectedRowDragsAlone() {
-        let model = Model(["banana", "cherry"])
+    @Test(
+        "Dragging a row drops either the full selection in list order or that row alone",
+        arguments: [
+            DragSelectionCase(
+                description: "selected row carries whole selection in list order",
+                initialSelection: ["damson", "banana"],
+                dragged: "damson",
+                expectedDrop: ["banana", "damson"]),
+            DragSelectionCase(
+                description: "unselected row drags alone",
+                initialSelection: ["banana", "cherry"],
+                dragged: "elder",
+                expectedDrop: ["elder"]),
+            DragSelectionCase(
+                description: "lone selected row drags alone",
+                initialSelection: ["cherry"],
+                dragged: "cherry",
+                expectedDrop: ["cherry"]),
+        ]
+    )
+    func dragDropsExpectedRows(_ testCase: DragSelectionCase) {
+        let model = Model(testCase.initialSelection)
         let dropped = Dropped()
         let harness = InputChainHarness(width: 30, height: 12)
-        drag("elder", harness: harness) { tree(model, dropped) }
-        #expect(dropped.drops == [["elder"]])
-    }
-
-    @Test("A lone selected row drags alone")
-    func loneSelectionDragsAlone() {
-        let model = Model(["cherry"])
-        let dropped = Dropped()
-        let harness = InputChainHarness(width: 30, height: 12)
-        drag("cherry", harness: harness) { tree(model, dropped) }
-        #expect(dropped.drops == [["cherry"]])
+        drag(testCase.dragged, harness: harness) { tree(model, dropped) }
+        #expect(dropped.drops == [testCase.expectedDrop])
     }
 
     @Test("Shift held as the drag starts extends the selection to the row first, as a Shift-click does")

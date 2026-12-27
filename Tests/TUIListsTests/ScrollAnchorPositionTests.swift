@@ -363,24 +363,41 @@ struct ScrollAnchorPositionTests {
 
     @Test("A bound .window anchor reaches the render path and takes effect")
     func modifierReachesTheRenderPath() {
-        let tui = TUIContext()
-        var env = EnvironmentValues()
-        env.applyRuntimeServices(from: tui)
-        env.focusManager = FocusManager()
+        func renderRows(anchor: ScrollAnchor<Int>?) -> String {
+            let tui = TUIContext()
+            var env = EnvironmentValues()
+            env.applyRuntimeServices(from: tui)
+            env.focusManager = FocusManager()
 
-        let view = ScrollView {
-            VStack(spacing: 0) {
-                ForEach(0..<40, id: \.self) { Text("row \($0)") }
+            let scroll = ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(0..<40, id: \.self) { Text("row \($0)") }
+                }
             }
-        }
-        .defaultScrollAnchor(.bottom)
-        .anchorPosition(.constant(ScrollAnchor<Int>.window))
-        .frame(height: 6)
+            .defaultScrollAnchor(.bottom)
 
-        var context = RenderContext(
-            availableWidth: 20, availableHeight: 8, environment: env, tuiContext: tui)
-        context.hasExplicitHeight = true
-        let buffer = renderToBuffer(view, context: context)
-        #expect(!buffer.lines.isEmpty, "renders with a bound anchor in scope")
+            var context = RenderContext(
+                availableWidth: 20, availableHeight: 8, environment: env, tuiContext: tui)
+            context.hasExplicitHeight = true
+            let buffer =
+                if let anchor {
+                    renderToBuffer(
+                        scroll.anchorPosition(.constant(anchor)).frame(height: 6),
+                        context: context)
+                } else {
+                    renderToBuffer(scroll.frame(height: 6), context: context)
+                }
+            return buffer.lines.map(\.stripped).joined(separator: "\n")
+        }
+
+        let defaulted = renderRows(anchor: nil)
+        #expect(
+            defaulted.contains("row 39") && !defaulted.contains("row 0"),
+            "control: .defaultScrollAnchor(.bottom) alone opens at the bottom:\n\(defaulted)")
+
+        let overridden = renderRows(anchor: .window)
+        #expect(
+            overridden.contains("row 0") && !overridden.contains("row 39"),
+            "a bound .window anchor must override .defaultScrollAnchor(.bottom):\n\(overridden)")
     }
 }

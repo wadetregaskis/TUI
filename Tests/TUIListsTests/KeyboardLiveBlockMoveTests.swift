@@ -46,17 +46,12 @@ struct KeyboardLiveBlockMoveTests {
         return handler
     }
 
-    @discardableResult
-    private func press(_ handler: ItemListHandler<String>, _ key: Key, ctrl: Bool = false) -> Bool {
-        handler.handleKeyEvent(KeyEvent(key: key, ctrl: ctrl))
-    }
-
     @Test("Down moves the whole selection down a place, gathered, the cursor on its row")
     func downMovesTheBlock() {
         let rows = Rows()
         let handler = makeHandler(rows)
-        #expect(press(handler, .character("r"), ctrl: true))
-        #expect(press(handler, .down))
+        #expect(pressListKey(handler, .character("r"), ctrl: true))
+        #expect(pressListKey(handler, .down))
         #expect(rows.items == ["a", "b", "d", "g", "c", "e", "f", "h"] as [String])
         #expect(handler.focusedIndex == 6, "the cursor stays on \"f\"")
     }
@@ -65,10 +60,10 @@ struct KeyboardLiveBlockMoveTests {
     func endReachesTheLastPlaces() {
         let rows = Rows()
         let handler = makeHandler(rows)
-        press(handler, .character("r"), ctrl: true)
-        #expect(press(handler, .end))
+        pressListKey(handler, .character("r"), ctrl: true)
+        #expect(pressListKey(handler, .end))
         #expect(rows.items == ["a", "b", "d", "g", "h", "c", "e", "f"] as [String])
-        #expect(press(handler, .enter))
+        #expect(pressListKey(handler, .enter))
         #expect(rows.items == ["a", "b", "d", "g", "h", "c", "e", "f"] as [String])
         #expect(handler.focusedIndex == 7)
     }
@@ -77,10 +72,10 @@ struct KeyboardLiveBlockMoveTests {
     func upAndHome() {
         let rows = Rows()
         let handler = makeHandler(rows)
-        press(handler, .character("r"), ctrl: true)
-        #expect(press(handler, .up))
+        pressListKey(handler, .character("r"), ctrl: true)
+        #expect(pressListKey(handler, .up))
         #expect(rows.items == ["a", "b", "c", "e", "f", "d", "g", "h"] as [String])
-        #expect(press(handler, .home))
+        #expect(pressListKey(handler, .home))
         #expect(rows.items == ["c", "e", "f", "a", "b", "d", "g", "h"] as [String])
         #expect(handler.focusedIndex == 2)
     }
@@ -90,11 +85,11 @@ struct KeyboardLiveBlockMoveTests {
         let rows = Rows()
         rows.selection = ["d", "e", "f"]
         let handler = makeHandler(rows)
-        press(handler, .character("r"), ctrl: true)
-        press(handler, .down)
-        press(handler, .down)
+        pressListKey(handler, .character("r"), ctrl: true)
+        pressListKey(handler, .down)
+        pressListKey(handler, .down)
         #expect(rows.items == ["a", "b", "c", "g", "h", "d", "e", "f"] as [String])
-        #expect(press(handler, .escape))
+        #expect(pressListKey(handler, .escape))
         #expect(rows.items == ["a", "b", "c", "d", "e", "f", "g", "h"] as [String])
         #expect(handler.focusedIndex == 5, "the cursor back on \"f\"")
     }
@@ -104,10 +99,10 @@ struct KeyboardLiveBlockMoveTests {
         let rows = Rows()
         rows.selection = []
         let handler = makeHandler(rows)
-        press(handler, .character("r"), ctrl: true)
-        press(handler, .down)
+        pressListKey(handler, .character("r"), ctrl: true)
+        pressListKey(handler, .down)
         #expect(rows.items == ["a", "b", "c", "d", "e", "g", "f", "h"] as [String])
-        press(handler, .escape)
+        pressListKey(handler, .escape)
         #expect(rows.items == ["a", "b", "c", "d", "e", "f", "g", "h"] as [String])
     }
 
