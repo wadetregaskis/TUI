@@ -60,7 +60,7 @@ extension View {
     ///   - isActive: Whether it would be, right now.
     /// - Returns: A view that says so while it is drawn.
     nonisolated public func quitWarning(_ reasonKey: LocalizedStringKey, isActive: Bool = true) -> some View {
-        preference(key: QuitWarningsKey.self, value: isActive ? [reasonKey.localized] : [])
+        quitWarning(reasonKey.localized, isActive: isActive)
     }
 
     /// States that quitting now would lose something, in words as written.
@@ -71,6 +71,8 @@ extension View {
     /// - Returns: A view that says so while it is drawn.
     @_disfavoredOverload
     nonisolated public func quitWarning<S: StringProtocol>(_ reason: S, isActive: Bool = true) -> some View {
-        preference(key: QuitWarningsKey.self, value: isActive ? [String(reason)] : [])
+        // Not `preference(key:value:)`, whose value replaces its content's: a
+        // warning round another would silence it, and an inactive one too.
+        transformPreference(QuitWarningsKey.self) { if isActive { $0.append(String(reason)) } }
     }
 }

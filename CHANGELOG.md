@@ -118,6 +118,8 @@ A `Table`'s double-click now also holds the input behind its primary action unti
 **A table of a tree no longer draws its first column's text raw.** `Table(_:children:)` drew the first column's strings without the
 sanitising every other cell gets, so an escape sequence in a name (a file's, say) reached the terminal. The column also missed
 `TUI_PLAIN_TEXT=transliterate` and the wrapping of a plain `Text` at a line limit above one. It now takes the same steps as every other cell.
+**Every active quit warning is listed, wherever it's written.** A `.quitWarning(_:isActive:)` on a view replaced the warnings of the views
+inside it, so an inactive one round an active one silenced it, and of two active ones only the outer was named. Each now adds its own.
 
 **You can open a menu or a pop-up picker from code.** `Menu` and `Picker` take an optional `isPresented:` binding, just before `content:`:
 `Menu("Actions", isPresented: $isShowingActions) { … }` and `Picker("Theme", selection: $theme, isPresented: $isChoosingTheme) { … }`. Set it
