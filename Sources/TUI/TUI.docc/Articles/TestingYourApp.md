@@ -297,8 +297,8 @@ struct Loader: View {
 ```
 
 ``TestApp/wait(for:timeout:)`` returns as soon as the screen shows the text. ``TestApp/wait(until:timeout:)`` waits for a
-condition of your own. The timeout only ends a test that would otherwise hang, so it is long, and a test that passes
-takes only as long as the work does.
+condition of your own. The timeout defaults to 15 seconds — long enough to stay out of the way of slow runs, short enough
+to end a test that would otherwise hang — and a test that passes takes only as long as the work does.
 
 While it waits, the clock moves on a frame (1/60 s) each time it looks again, never ahead of the machine's clock, as a
 running app's does, so a toast the work posts fades in and an animation it starts plays. How far the clock has gone by the end depends on how long the
