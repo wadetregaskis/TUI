@@ -15,7 +15,7 @@ import Testing
 @testable import TUIFoundation
 @testable import TUINavigation
 import TUITesting
-import TUITestSupport
+@testable import TUITestSupport
 
 /// The size the split came out at, by reference so the frame's closure reaches it.
 @MainActor private final class SplitSize { var value: CellSize? }
@@ -111,5 +111,25 @@ struct NavigationSplitViewNaturalHeightTests {
         }
         let shortScreen = shortApp.screen
         #expect(short.value == CellSize(width: 60, height: 23), "\(shortScreen)")
+    }
+
+    /// A row proposes a width and leaves the context at its own: the columns
+    /// were laid out across the context's.
+    @Test("Proposed a width in a wider context, it is as tall as in a context of that width")
+    func proposedWidthIsTheSplitsWidth() {
+        let split = NavigationSplitView {
+            Text("Sidebar")
+        } detail: {
+            Text(String(repeating: "word ", count: 60))
+        }
+        .inRegularSizeClasses()
+        func content(width: Int) -> RenderContext {
+            makeRenderContext(width: width, height: naturalExtentStartingBudget(forVisible: 0))
+        }
+        let proposal = ProposedViewSize(width: 69, height: nil)
+        let narrow = measureChild(split, proposal: proposal, context: content(width: 69)).height
+        let wide = measureChild(split, proposal: .unspecified, context: content(width: 100)).height
+        #expect(narrow > wide, "the detail wraps further at 69 than at 100")
+        #expect(measureChild(split, proposal: proposal, context: content(width: 100)).height == narrow)
     }
 }

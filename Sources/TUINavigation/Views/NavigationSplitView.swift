@@ -313,7 +313,12 @@ struct _NavigationSplitViewCore<Sidebar: View, Content: View, Detail: View>: Vie
         // Offered a height, one line and flexible: it takes what it is given.
         // Offered none (scroll content, `.fixedSize`), its tallest visible
         // column's height, still flexible, as `HSplitView` answers.
-        let height = proposal.height == nil ? naturalHeight(context: context) : 1
+        // At the width proposed: a row proposes one and leaves the context at
+        // the whole row's, where the columns were laid out, and whether the
+        // split collapses was decided, at a width it is not drawn at.
+        var grounded = context
+        grounded.availableWidth = proposal.width ?? context.availableWidth
+        let height = proposal.height == nil ? naturalHeight(context: grounded) : 1
         return ViewSize(width: minWidth, height: height, isWidthFlexible: true, isHeightFlexible: true)
     }
 

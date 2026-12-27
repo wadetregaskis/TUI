@@ -55,6 +55,9 @@ frame ran out of memory. A value past 10000 is now left to the terminal, as 0 is
 **A program your app hands the terminal to always gets the terminal as its standard error.** On macOS, one started by
 `handOffTerminal(running:)` while a picture was still being decoded got `/dev/null` instead, for as long as it ran: a build showed no errors, and
 a shell no prompt.
+**A `NavigationSplitView` sized to its content takes the width it is proposed.** Measured in a `Grid` cell or a custom `Layout`, it laid
+its columns out across the container's whole width, so its height was that of a wider split than the one drawn.
+
 **A `List` sized to its rows beside another view counts its rows at its own width.** In a row of scroll content the list measured its rows
 at the row's whole width, came out too short where they wrapped, and scrolled inside itself.
 
