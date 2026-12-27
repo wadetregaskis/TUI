@@ -85,6 +85,13 @@ public final class JSONFileStorage: StorageBackend {
         self.backing = table.store(at: fileURL)
     }
 
+    /// A store over `fileURL`, alone in `table`, whose backing writes the file
+    /// with `writeFile`: a test's, to have a write fail.
+    init(fileURL: URL, table: JSONFileStorageTable, writeFile: @escaping @Sendable (Data, URL) throws -> Void) {
+        self.fileURL = fileURL
+        self.backing = table.store(at: fileURL, making: { JSONFileBacking(fileURL: $0, writeFile: writeFile) })
+    }
+
     #if !canImport(WASILibc)
         /// A store at `fileURL` that saves on `saveQueue` if it is the first
         /// live store over its file: a test's, which it can hold, to know no

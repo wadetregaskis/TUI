@@ -74,6 +74,10 @@ final class JSONFileBacking: StorageBackend {
 
     private let state = Mutex(State())
 
+    /// Writes a whole file. The backing's own, except in a test that needs a
+    /// write to fail.
+    private let writeFile: @Sendable (Data, URL) throws -> Void
+
     /// Whether this store is another's ``sceneStateStore``, and so its own.
     private let isSceneState: Bool
 
@@ -103,9 +107,16 @@ final class JSONFileBacking: StorageBackend {
     #endif
 
     /// A backing for `fileURL`, loaded from it.
-    init(fileURL: URL) {
+    convenience init(fileURL: URL) {
+        self.init(fileURL: fileURL, writeFile: { try $0.writeAtomicallyWherePossible(to: $1) })
+    }
+
+    /// A backing for `fileURL`, loaded from it, which writes the file with
+    /// `writeFile`: a test's, to have a write fail.
+    init(fileURL: URL, writeFile: @escaping @Sendable (Data, URL) throws -> Void) {
         self.fileURL = fileURL
         self.isSceneState = false
+        self.writeFile = writeFile
         #if !canImport(WASILibc)
             self.saveQueue = Self.makeSaveQueue()
         #endif
@@ -118,6 +129,7 @@ final class JSONFileBacking: StorageBackend {
         init(fileURL: URL, saveQueue: DispatchQueue) {
             self.fileURL = fileURL
             self.isSceneState = false
+            self.writeFile = { try $0.writeAtomicallyWherePossible(to: $1) }
             self.saveQueue = saveQueue
             loadFromDisk()
         }
@@ -128,6 +140,7 @@ final class JSONFileBacking: StorageBackend {
     private init(fileURL: URL, isSceneState: Bool) {
         self.fileURL = fileURL
         self.isSceneState = isSceneState
+        self.writeFile = { try $0.writeAtomicallyWherePossible(to: $1) }
         #if !canImport(WASILibc)
             self.saveQueue = Self.makeSaveQueue()
         #endif
@@ -398,24 +411,21 @@ extension JSONFileBacking {
         // persisted state). Read as `[String: String]`, one such value failed
         // the cast and this write erased every key it had not made itself.
         //
-        // A file that is there and cannot be read as settings is not an empty
-        // one: a file cut short, or mistyped in an edit by hand, written over with the
-        // keys that changed, lost every other setting it held. It is set
-        // aside whole first, and every setting held here written in its
-        // place; where it cannot be set aside, nothing is written.
+        // A file that is there and is not settings is not an empty one: a
+        // file cut short, or mistyped in an edit by hand, written over with
+        // the keys that changed, lost every other setting it held. Every
+        // setting held here is written in its place, and it is set aside
+        // whole (`replaceDamagedFile`). One that cannot be read at all says
+        // nothing of what it holds (no descriptors left, an input error, a
+        // network home gone stale), so nothing is moved or written for it.
         var serializable: [String: Any] = [:]
+        var isDamaged = false
         switch fileOnDisk() {
         case .none: break
         case .settings(let onDisk): serializable = onDisk
+        case .unreadable(let error): return stillToWrite(changed, after: error)
         case .damaged:
-            do {
-                try setDamagedFileAside()
-            } catch {
-                state.withLock { state in
-                    for (key, _) in changed { state.dirtyKeys.insert(key) }
-                }
-                return StorageFailure(operation: .save, path: fileURL.path, underlying: error)
-            }
+            isDamaged = true
             let held: [(String, Data)] = state.withLock { state in
                 state.entries.compactMap { held in held.value.data.map { (held.key, $0) } }
             }
@@ -429,19 +439,62 @@ extension JSONFileBacking {
 
         do {
             let data = try JSONSerialization.data(withJSONObject: serializable, options: .prettyPrinted)
-            // Atomically where the platform can: a half-written settings file
-            // is worse than a stale one. Not on WASI, which has no atomic write.
-            try data.writeAtomicallyWherePossible(to: fileURL)
+            if isDamaged {
+                try replaceDamagedFile(with: data)
+            } else {
+                // Atomically where the platform can: a half-written settings
+                // file is worse than a stale one. Not on WASI, which has no
+                // atomic write.
+                try writeFile(data, fileURL)
+            }
             return nil
         } catch {
-            // Still this instance's to write: the next flush tries them again.
-            state.withLock { state in
-                for (key, _) in changed { state.dirtyKeys.insert(key) }
-            }
             // The write that just failed is the whole point of the API: without
             // this report the app shows a saved setting that will not survive
             // the next launch.
-            return StorageFailure(operation: .save, path: fileURL.path, underlying: error)
+            return stillToWrite(changed, after: error)
+        }
+    }
+
+    /// Keeps `changed` as this instance's to write, so the next flush tries
+    /// them again, and gives the failure to report.
+    private func stillToWrite(_ changed: [(String, Data?)], after error: any Error) -> StorageFailure {
+        state.withLock { state in
+            for (key, _) in changed { state.dirtyKeys.insert(key) }
+        }
+        return StorageFailure(operation: .save, path: fileURL.path, underlying: error)
+    }
+
+    /// Puts `data` where the damaged file is, and the damaged file aside.
+    ///
+    /// The new file is written first, beside it, and the damaged one moved
+    /// only once that has succeeded. Moved first, a write that then failed (a
+    /// full disk, which a rename does not need) left no file at all, and the
+    /// next flush, finding none, wrote only the keys that had changed since.
+    /// Now a failure leaves the damaged file where it was, to be found damaged
+    /// again and replaced whole by the next flush.
+    private func replaceDamagedFile(with data: Data) throws {
+        let replacement = URL(fileURLWithPath: fileURL.path + ".replacement")
+        do {
+            try writeFile(data, replacement)
+        } catch {
+            try? FileManager.default.removeItem(at: replacement)
+            throw error
+        }
+        let aside: URL
+        do {
+            aside = try setDamagedFileAside()
+        } catch {
+            try? FileManager.default.removeItem(at: replacement)
+            throw error
+        }
+        do {
+            try FileManager.default.moveItem(at: replacement, to: fileURL)
+        } catch {
+            // Back where it was, for the next flush to find it damaged still.
+            try? FileManager.default.moveItem(at: aside, to: fileURL)
+            try? FileManager.default.removeItem(at: replacement)
+            throw error
         }
     }
 
@@ -451,13 +504,20 @@ extension JSONFileBacking {
         case none
         /// The settings it holds, every value as it is.
         case settings([String: Any])
-        /// A file that cannot be read, or is not a JSON object.
+        /// A file that was read, and is not a JSON object.
         case damaged
+        /// A file that could not be read, and why. What it holds is unknown.
+        case unreadable(any Error)
     }
 
     private func fileOnDisk() -> FileOnDisk {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return .none }
-        guard let data = try? Data(contentsOf: fileURL) else { return .damaged }
+        let data: Data
+        do {
+            data = try Data(contentsOf: fileURL)
+        } catch {
+            return .unreadable(error)
+        }
         if data.isEmpty { return .none }
         guard let onDisk = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return .damaged }
         return .settings(onDisk)
@@ -466,7 +526,9 @@ extension JSONFileBacking {
     /// Moves the file aside, to its name with `.damaged` after it, or with a
     /// number after that where an earlier one is there: never over one, so
     /// that what a person can still mend is never lost.
-    private func setDamagedFileAside() throws {
+    ///
+    /// - Returns: Where it now is.
+    private func setDamagedFileAside() throws -> URL {
         var aside = URL(fileURLWithPath: fileURL.path + ".damaged")
         var number = 2
         while FileManager.default.fileExists(atPath: aside.path) {
@@ -474,5 +536,6 @@ extension JSONFileBacking {
             number += 1
         }
         try FileManager.default.moveItem(at: fileURL, to: aside)
+        return aside
     }
 }
