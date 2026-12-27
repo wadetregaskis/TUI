@@ -23,12 +23,6 @@ import TUITesting
 @testable import TUITestSupport
 @testable import TUIView
 
-/// What the pages read: a count, written once a frame.
-@Observable
-private final class Ticker {
-    var tick = 0
-}
-
 private struct Entry: Identifiable, Equatable {
     let id: Int
     let text: String

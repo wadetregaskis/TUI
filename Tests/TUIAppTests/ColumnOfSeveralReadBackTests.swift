@@ -165,10 +165,6 @@ struct ColumnOfSeveralReadBackTests {
     }
 
     /// The proxy a reader hands its content.
-    @MainActor private final class ProxyBox {
-        var proxy: ScrollViewProxy?
-    }
-
     /// Under H-71 alone the column was taken whatever the count where nothing
     /// read its rows back, and below the threshold it drew as an eager stack,
     /// which found no row of its loop: `scrollTo` moved nowhere.

@@ -29,12 +29,6 @@ import TUITesting
 @testable import TUITestSupport
 @testable import TUIView
 
-/// What the pages read: a count, written once a frame.
-@Observable
-private final class Ticker {
-    var tick = 0
-}
-
 /// How many times the paragraphs' builder ran.
 private final class Builds {
     var count = 0

@@ -22,10 +22,6 @@ import Testing
 @testable import TUIView
 
 /// Counts row-builder invocations. @unchecked: driven on the main actor.
-private final class BuildCounter: @unchecked Sendable {
-    var calls = 0
-}
-
 @MainActor
 @Suite("uniform seek windowing")
 struct UniformSeekWindowTests {

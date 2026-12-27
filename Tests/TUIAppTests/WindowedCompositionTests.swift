@@ -19,10 +19,6 @@ import Testing
 @testable import TUITestSupport
 @testable import TUIView
 
-private final class ProxyBox: @unchecked Sendable {
-    var proxy: ScrollViewProxy?
-}
-
 @MainActor
 @Suite("windowed pipeline compositions")
 struct WindowedCompositionTests {

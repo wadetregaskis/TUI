@@ -20,10 +20,6 @@ import Testing
 @testable import TUITestSupport
 @testable import TUIView
 
-private final class ProxyBox: @unchecked Sendable {
-    var proxy: ScrollViewProxy?
-}
-
 @MainActor
 @Suite("scroll interaction edges")
 struct ScrollInteractionEdgeTests {

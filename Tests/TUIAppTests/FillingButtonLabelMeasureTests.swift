@@ -47,12 +47,6 @@ private struct DrawCounter: View, Renderable, Layoutable {
     }
 }
 
-/// What the page reads: a count, written once a frame.
-@Observable
-private final class Ticker {
-    var tick = 0
-}
-
 /// A button whose label fills its row, redrawn at every tick.
 private struct LinkRowPage: View {
     let ticker: Ticker

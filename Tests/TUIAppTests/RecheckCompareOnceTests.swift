@@ -21,12 +21,6 @@ import TUITesting
 @testable import TUITestSupport
 @testable import TUIView
 
-/// What the page reads: a count, written once a frame.
-@Observable
-private final class Ticker {
-    var tick = 0
-}
-
 /// How many times rows were compared.
 private final class Comparisons {
     var count = 0

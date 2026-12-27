@@ -22,10 +22,6 @@ import Testing
 // closure, where `_ =` is not a statement the builder accepts.
 // swiftlint:disable redundant_discardable_let
 
-private final class ProxyBox: @unchecked Sendable {
-    var proxy: ScrollViewProxy?
-}
-
 @MainActor
 @Suite("A negative padding on a scroll view's content")
 struct ScrollNegativePaddingTests {

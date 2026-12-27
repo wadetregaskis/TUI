@@ -23,12 +23,6 @@ import TUICore
 @Suite("DisclosureGroup")
 struct DisclosureGroupTests {
 
-    /// A counter reachable from an escaping `@ViewBuilder` closure.
-    @MainActor
-    private final class BuildCounter {
-        var calls = 0
-    }
-
     /// A mutable flag reachable from an escaping closure, exposed as a real
     /// `Binding` — `.constant(…)` cannot observe a write, so a test using one
     /// passes against a group that never toggles anything.
