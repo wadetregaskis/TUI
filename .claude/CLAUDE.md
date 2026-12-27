@@ -78,9 +78,55 @@
 4. Am I duplicating logic? Refactor into a shared utility
 5. **Never implement features in isolation**: maximise consistency and minimise maintenance burden
 
+#### Correctness before speed or tidiness (non-negotiable)
+Each of these was broken by a change that looked like an improvement.
+
+- **Never hide a broken invariant.** Where code says "this is always here" (`context.stateStorage!`), don't make it
+  quiet with `?? StateStorage()`, `?? LifecycleManager()` or `?.`: the call then writes to a throwaway object or does
+  nothing, and the frame is wrong with nothing to show why. If the value really can be absent, give that case a real
+  behaviour and a test of it. If it can't, keep it loud: the unwrap, or an `assertionFailure` beside a fallback that
+  is correct. The same goes for a clamp or a `guard … else { return }` added "for safety": say which input reaches
+  it, and test that input. A guard for a value that cannot occur is noise, and its test proves nothing.
+- **Never crash on input** an app or a person can give: a size of 0 or 1, an empty collection, NaN, a huge number.
+  That is the reason for a guard, and each one names its input.
+- **Never read uninitialised bytes**, padding included: no comparing or hashing a value by its raw bytes unless every
+  byte is one the code wrote. Reorder fields or compare field by field. With `unsafeUninitializedCapacity` and its
+  kin, every byte is written before it is read, for a count of 0 too.
+- **Text from data never reaches the terminal raw.** Strings an app shows (a file's name, a cell's value) can hold
+  escape sequences; every path that draws text passes it through the same sanitising the `Text` view does
+  (`Text+Transliteration.swift`). A fast path that draws a string itself keeps that step, with transliteration, the
+  style cascade and wrapping.
+- **A fast path equals the slow path, or it isn't taken.** Its conditions are exactly those under which both give the
+  same result: wide glyphs, combining marks, escape sequences in the string, empty input, width 0, a background
+  colour, a hyperlink, another character set (`.toggleCharacterSet(.ascii)`, `TUI_PLAIN_TEXT`). Test the two against
+  each other across those, not on the default alone.
+- **Measure and render share their code.** A measure written as a hand copy of the render drifts from it. If a copy
+  is unavoidable, a test holds the two equal in every configuration the control has.
+- **A cache's key holds everything its function reads** (environment, width, palette, focus, locale, the terminal,
+  the content's own state), it is bounded, and something drops it. Say all three in a comment at the cache. A new
+  process-wide table needs the owner's grant ("No Singletons" above), however it is keyed.
+- **Change every site of a convention in one commit.** When a key's format, an id's spelling or a helper's contract
+  changes, `grep` for every reader and writer and change them together: a new row key applied where rows are made
+  and not where `scrollTo` looks them up is a row that can't be found.
+- **A refactor called a move is a move.** No behaviour, access level or doc comment changes ride along; a doc comment
+  stays on its declaration when another is inserted above it.
+
 ### Workflow
 - **NEVER merge PRs autonomously**: stop after creating, let user merge
 - **Run `Tools/Dev/quick.py preflight` on the exact `HEAD` commit before handing off commits to push** (`--fast` during iteration, default `preflight` before pushing, and `--full` before major hand-offs or releases; see [`Tools/Dev/README.md`](../Tools/Dev/README.md) for the full check list). Do **not** skip full tests or rely on targeted suites alone before pushing, and if you make *any* follow-up commit after `preflight` (even a one-line fix), re-run `preflight` on the new `HEAD`. Do **not** install git `pre-push` hooks or set `core.hooksPath`, since pushes happen from a separate machine where local build/test checks do not work.
+- **Every commit builds, tests included, and "verified" means that commit.** Build the test targets before
+  committing a test (`swift build --build-tests`): a test that doesn't compile stops its whole target from running.
+  Commits brought onto `main` from a branch or another worktree are new commits there: what passed in a lane has not
+  passed on `main`, so run `preflight` on the `main` commit they produce, however small each one was. Never write
+  "tests pass", a count, or "certified" in a commit message or a status note for a tree you did not build and run
+  at that commit; say what was run, and on what.
+- **A commit message says what the diff does.** One change per commit; behaviour, its tests, its documentation and
+  its `CHANGELOG.md` entry (top of `## Unreleased`, for anything an app author can see) in that same commit.
+- **Leave nothing behind.** No uncommitted edits in a worktree, no unmerged commits without a note of what they are
+  and why they stopped, no build folders once their result is read. An item in a work queue is closed with the commit
+  that did it and what was measured; a question for the owner is asked, never closed unasked.
+- **The rule files are the owner's.** `.claude/CLAUDE.md`, `AGENTS.md`, `.swiftlint.yml`, the ratchets and CI are
+  changed when the owner asks, or proposed to them. A lint exclusion is a last resort with its reason beside it.
 - **When touching `RenderCache`, `BodyKeep`, `FrameBodyKeep`, or `PropertyWalk` (`Sources/TUIView/`):** test with `TUI_KEEP_BODIES=all` (run automatically by `preflight` when `Sources/TUIView/` changes) so kept-body bugs do not hide behind the 20 µs timing threshold on idle local machines, and check `Stress --check-counts` (re-recording `Sources/Stress/Cases/RecordedCounts.txt` with per-case rationale in the commit if a correctness fix intentionally shifts counts).
 
 ### Performance & profiling (non-negotiable)
@@ -104,6 +150,11 @@
   This keeps the rationale attached to the change it produced and
   discoverable via `git log` / `git blame`, at zero repo cost. (Commits
   not motivated by profiling — tooling, unrelated fixes — are exempt.)
+- **Measure the path people use.** A number for a made-up case, or for a function nothing hot calls, is not a
+  result; nor is a faster benchmark whose real caller is unchanged. A decision recorded with measurements (a table in
+  a design doc, `Documentation/Performance/Optimisations that did not pay.md`) is reversed only by a new measurement,
+  quoted. `Sources/Stress/Cases/RecordedCounts.txt` is re-recorded with each case's reason in the commit message, and
+  a count that got worse is explained or fixed, never just recorded.
 
 ### Terminal-specific behaviour (non-negotiable)
 - **Consult and update `Documentation/Terminals/Terminal compatibility survey.md`** for any
@@ -112,6 +163,11 @@
   It is the canonical, version-stamped record of measured terminal
   behaviour; new observations about any terminal go there, measured with
   the probes in `Tools/TerminalProbes/` where possible.
+- **A test double is not a terminal.** A change to the bytes TUI sends (a shorter cursor move, padding left to an
+  erase, a different SGR spelling) rests on what real terminals do with them: measure first, on the hosts the survey
+  lists and under tmux and GNU screen, record it, and gate the change on a per-host fact where hosts differ. If a
+  suite fails because `InMemoryTerminal` or `VTScreenModel` disagrees with the new bytes, the double is changed only
+  to match a measurement, never to make the suite pass. An unidentified terminal gets the conservative bytes.
 
 ### SwiftUI API Parity (non-negotiable)
 Public APIs MUST match SwiftUI signatures exactly unless terminal constraints require deviation (document why in comments).
@@ -124,6 +180,11 @@ Public APIs MUST match SwiftUI signatures exactly unless terminal constraints re
 | Trailing closures | `@ViewBuilder () -> T`, not `String` |
 
 **Before implementing:** Look up exact SwiftUI signature first.
+**Any change to public API** (added, removed, renamed, narrowed to `package`, a default changed) arrives with, in the
+same commit: its doc comment and DocC page, its row in `Documentation/SwiftUI parity/` (the compatibility guide, and
+the deviations doc if it differs from SwiftUI), its `CHANGELOG.md` entry, and the regenerated
+`Tools/Release/api-baseline`. Removing or narrowing something an app could name, and adding a SwiftUI name where
+SwiftUI doesn't have it (a `View` modifier offered on `Scene`, say), is the owner's decision: ask first.
 **TUI-specific APIs:** OK to add as modifiers, extra initialisers or defaulted parameters on SwiftUI's own
 initialisers, so long as no SwiftUI declaration is shadowed, renamed or made ambiguous ("Extending SwiftUI's API" below).
 

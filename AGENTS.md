@@ -50,9 +50,35 @@ CI also builds and tests on Linux and Windows (Windows's jobs for the console la
 
 ## Habits that matter here
 
-- **Run `Tools/Dev/quick.py preflight` on the final `HEAD` commit before handing off commits to push** (`--fast` during iteration, default `preflight` — never targeted suites or `--no-tests` alone — before any push, and `--full` before major hand-offs; re-run after any follow-up commit). Do not wire it to a git `pre-push` hook (`core.hooksPath`), since pushes run from a different machine without the local build and toolchain setup.
-- **Change behaviour and its documentation in one commit,** and keep each commit to one change.
-- **Test through the real thing.** A test that can't fail when the feature breaks is worse than none. Prefer driving the app with `TUITesting`, and use the PTY smokes for what only a terminal shows.
+The rules are in `.claude/CLAUDE.md`; these are the working habits around them. Each is here because skipping it has
+cost real time: a run of several hundred commits made without them left a test target that did not compile, compiler
+warnings on `main`, tests that could not fail, and behaviour changed with no record.
+
+**Verifying**
+- **Run `Tools/Dev/quick.py preflight` on the final `HEAD` commit before handing off commits to push** (`--fast` during iteration, default `preflight` — never targeted suites or `--no-tests` alone — before any push, and `--full` before major hand-offs; re-run after any follow-up commit, and after bringing commits over from another branch or worktree). Do not wire it to a git `pre-push` hook (`core.hooksPath`), since pushes run from a different machine without the local build and toolchain setup.
+- **Say only what you ran.** "Tests pass" names the commit and the command. A result from another branch, an earlier commit or a subset is reported as that.
 - **Measure before claiming.** Say what you measured and what you inferred, and don't state a cause you haven't established.
-- **A performance change quotes its profile in the commit message.** Never commit `.trace` bundles.
-- **Mark what is unsafe.** Swift 6.4 builds with strict memory safety: write `unsafe` where the compiler asks, and never `@safe` (SwiftLint `safe_escape`). Remove the unsafe storage, or mark the type `@unsafe`.
+- **Find the cause before working round it.** A test that stalls under load is not fixed by running the suite serially or lengthening a timeout. If the cause can't be found, say so where the work-round is, and leave a note to come back.
+
+**Testing**
+- **Test through the real thing.** A test that can't fail when the feature breaks is worse than none. Prefer driving the app with `TUITesting`, and use the PTY smokes for what only a terminal shows.
+- **See a new test fail first.** Run it without the fix (or trace exactly why it would fail), then with. A test for a guard exercises the input the guard is for.
+- **A test changes for a reason of its own.** When code and its test change together so the test passes, say in the commit why the old expectation was wrong. Don't loosen an assertion to an `||`, drop a timeout from a bounded wait, or delete a passing regression test without saying what now covers it.
+- **Test every configuration, not the default.** A control with another character set, a plain-text mode, a compact size or a right-to-left layout is measured and drawn in each.
+- **Timeouts carry their reasons.** Change the number and the comment together, or neither.
+
+**Changing things**
+- **Change behaviour and its documentation in one commit,** `CHANGELOG.md` included, and keep each commit to one change. The message describes what the diff does.
+- **Don't quiet a failure.** Replacing `x!` with `x ?? Default()` or `x?.` turns a crash that names its cause into a wrong frame that doesn't (`.claude/CLAUDE.md`, "Correctness before speed or tidiness").
+- **Ask before changing what an app can see or name.** New, removed or narrowed public API, a changed default, a control that looks or behaves differently: put it to the owner, and record the answer ([`Documentation/Open owner decisions.md`](<Documentation/Open owner decisions.md>)).
+- **A performance change quotes its profile in the commit message,** measured on a path people use. Never commit `.trace` bundles.
+- **Mark what is unsafe.** Swift 6.4 builds with strict memory safety, and Xcode's compiler doesn't warn where it does: write `unsafe` where the compiler asks, and never `@safe` (SwiftLint `safe_escape`). Remove the unsafe storage, or mark the type `@unsafe`. Only `preflight` (or a Swift 6.4 build) shows whether you have it right.
+- **Move documentation, don't lose it.** A section "moved" exists at its new place, and what linked to it links there. Don't delete a note of an open problem (a `TUI-FEEDBACK.md` entry, a work-round's comment) until the fix is in the revision the reader builds against and the work-round is gone.
+
+**Finishing**
+- **Leave the place clean:** no uncommitted edits, stray worktrees or build folders; unfinished work noted where the next person will look.
+- **Close what you opened.** A queue item is closed with its commit and result; a question for the owner is asked.
+
+## The apps built on TUI
+
+fun, bonsai, tablo, wym, overdu, am and remora live in their own repositories, each with an `AGENTS.md` of its own for what is particular to it (what must never be run, what its tests may touch). Everything on this page applies there too. Two things go wrong most often: committing a `Package.swift` or `Package.resolved` that points at a local TUI checkout, and letting `DESIGN.md` and `README.md` fall behind the code.
