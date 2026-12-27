@@ -465,13 +465,13 @@ extension Terminal {
     /// it answering wrongly (`TerminalClient.modeVerdicts`).
     func queryColors(
         timeout: Double = TerminalColorQuery.startupTimeout, askingModes: Bool = false,
-        askingMIMEClipboard: Bool = false
+        askingMIMEClipboard: Bool = false, askingTextAreaSize: Bool = false
     ) -> TerminalColorReport? {
         guard isatty(STDIN_FILENO) == 1, isRawMode else { return nil }
         return askColors(
             isTmux: TerminalHost.isTmux, timeout: timeout, askingKeyboardFlags: asksKeyboardProtocol,
             probingAmbiguousWidth: getSize().height >= TerminalAmbiguousWidthQuery.row, askingModes: askingModes,
-            askingMIMEClipboard: askingMIMEClipboard)
+            askingMIMEClipboard: askingMIMEClipboard, askingTextAreaSize: askingTextAreaSize)
     }
 
     /// The exchange behind ``queryColors(timeout:askingModes:askingMIMEClipboard:)``, without its guard.
@@ -498,9 +498,13 @@ extension Terminal {
     ///   5522 (kitty's OSC 5522 clipboard protocol) on the same exchange,
     ///   saving a separate startup round trip. The answer goes to
     ///   ``mimeClipboardAnswer``.
+    /// - Parameter askingTextAreaSize: Whether to also ask iTerm2's `CSI 14 t`
+    ///   text-area size question on the same exchange, saving a separate
+    ///   startup round trip. The answer goes to ``textAreaSizeAnswer``.
     func askColors(
         isTmux: Bool, timeout: Double = TerminalColorQuery.startupTimeout, askingKeyboardFlags: Bool = false,
-        probingAmbiguousWidth: Bool = false, askingModes: Bool = false, askingMIMEClipboard: Bool = false
+        probingAmbiguousWidth: Bool = false, askingModes: Bool = false, askingMIMEClipboard: Bool = false,
+        askingTextAreaSize: Bool = false
     ) -> TerminalColorReport {
         let probe = probingAmbiguousWidth ? TerminalAmbiguousWidthQuery.request : ""
         let question = askingKeyboardFlags ? KeyboardProtocolQuery.question : ""
@@ -508,8 +512,9 @@ extension Terminal {
         let askingMIME = askingMIMEClipboard && !echoesModeQueries
         let modes = askingModes ? TerminalModeReport.request : ""
         let mime = askingMIME ? TerminalModeReport.question(TerminalModeQuery.mimeClipboard) : ""
+        let textArea = askingTextAreaSize ? TerminalTextAreaQuery.question : ""
         let collected = fencedExchange(
-            request: probe + question + modes + mime + TerminalColorQuery.startupRequest(isTmux: isTmux),
+            request: probe + question + modes + mime + textArea + TerminalColorQuery.startupRequest(isTmux: isTmux),
             timeout: timeout, sawFence: TerminalQueryReplies.sawStatusFence)
         handBackUnconsumed(
             from: collected,
@@ -517,6 +522,7 @@ extension Terminal {
                 TerminalColorQuery.isReply($0) || (askingKeyboardFlags && KeyboardProtocolQuery.isReply($0))
                     || (probingAmbiguousWidth && TerminalAmbiguousWidthQuery.isReply($0))
                     || ((askingModes || askingMIME) && TerminalModeReport.isReply($0))
+                    || (askingTextAreaSize && TerminalTextAreaQuery.isReply($0))
             },
             isFence: TerminalQueryReplies.isStatusFence)
         if askingKeyboardFlags { keyboardProtocolAnswer = KeyboardProtocolQuery.flags(in: collected) }
@@ -530,6 +536,10 @@ extension Terminal {
             if TerminalModeReport.echoed(in: collected, modes: [TerminalModeQuery.mimeClipboard]) {
                 echoesModeQueries = true
             }
+        }
+        if askingTextAreaSize {
+            askedTextAreaSize = true
+            textAreaSizeAnswer = TerminalTextAreaQuery.parse(collected)
         }
         return TerminalColorQuery.parse(collected)
     }
@@ -559,7 +569,10 @@ extension TerminalClient {
         let askingMIMEClipboard =
             !TerminalHost.isTmux && !TerminalHost.isInsideSessionKeeper(environment: environment)
             && mayAskMIMEClipboard
-        let report = terminal.queryColors(askingModes: askingModes, askingMIMEClipboard: askingMIMEClipboard)
+        let askingTextAreaSize = TerminalHost.program == .iTerm2 && terminal.cellPixelSize() != nil
+        let report = terminal.queryColors(
+            askingModes: askingModes, askingMIMEClipboard: askingMIMEClipboard,
+            askingTextAreaSize: askingTextAreaSize)
         if askingMIMEClipboard {
             mimeClipboardDetected = terminal.mimeClipboardAnswer?.isSupported ?? false
         }

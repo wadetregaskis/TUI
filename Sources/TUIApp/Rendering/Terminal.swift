@@ -361,6 +361,12 @@ final class Terminal: HostStateKeeping {
     /// asked or unanswered.
     var mimeClipboardAnswer: TerminalModeQuery.State?
 
+    /// Whether the startup colour exchange carried iTerm2's `CSI 14 t`
+    /// text-area size question (`TerminalTextAreaQuery`), and the size it
+    /// answered (`nil` where unanswered).
+    var askedTextAreaSize = false
+    var textAreaSizeAnswer: (width: Int, height: Int)?
+
     /// Whether the terminal sent a DECRQM question back as input: it is then
     /// never asked a mode again (``queryMode(_:timeout:)``).
     var echoesModeQueries = false

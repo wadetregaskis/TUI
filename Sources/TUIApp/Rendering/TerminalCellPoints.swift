@@ -74,8 +74,12 @@ extension EnvironmentValues {
 /// and one pressed during the exchange would end it before the answer and be
 /// lost as the fence (see ``TerminalIdentityQuery``).
 enum TerminalTextAreaQuery {
+    /// The unfenced `CSI 14 t` question, for riding on the startup colour
+    /// exchange.
+    static let question = "\u{1B}[14t"
+
     /// The question and its fence.
-    static let request = "\u{1B}[14t" + TerminalQueryReplies.statusFence
+    static let request = question + TerminalQueryReplies.statusFence
 
     /// The text area's size, from the reply `CSI 4 ; height ; width t`, or
     /// `nil` where `bytes` carries none.
@@ -161,7 +165,11 @@ extension TerminalClient {
             program: TerminalHost.program,
             reportedCell: terminal.cellPixelSize(),
             grid: terminal.windowGrid(),
-            textArea: { TerminalHost.program == .iTerm2 ? terminal.queryTextAreaSize() : nil },
+            textArea: {
+                guard TerminalHost.program == .iTerm2 else { return nil }
+                if terminal.askedTextAreaSize { return terminal.textAreaSizeAnswer }
+                return terminal.queryTextAreaSize()
+            },
             localDisplayScale: { localDisplayScale(environment: environment) })
     }
 

@@ -325,6 +325,32 @@ struct TerminalColorQueryTests {
             ] as [TerminalInput])
     }
 
+    @Test("CSI 14 t text-area size rides on the startup colour exchange without leaking as input")
+    func textAreaSizeRidesOnColorExchange() {
+        let reply =
+            "\u{1B}[4;680;1120t\u{1B}]10;rgb:0000/0000/0000\u{07}"
+            + "\u{1B}]11;rgb:ffff/ffff/ffff\u{07}x" + Self.fence
+        let (terminal, script) = makeTerminal(reads: [reply])
+        let report = terminal.askColors(isTmux: true, timeout: 5, askingTextAreaSize: true)
+
+        #expect(script.requests.count == 1)
+        #expect(script.requests[0].contains(TerminalTextAreaQuery.question))
+        #expect(terminal.askedTextAreaSize)
+        #expect(terminal.textAreaSizeAnswer?.width == 1120)
+        #expect(terminal.textAreaSizeAnswer?.height == 680)
+        #expect(report.foreground == RGB(red: 0, green: 0, blue: 0))
+        #expect(report.background == RGB(red: 255, green: 255, blue: 255))
+        #expect(events(terminal) == [.key(KeyEvent(character: "x"))] as [TerminalInput])
+    }
+
+    @Test("Unanswered CSI 14 t still marks askedTextAreaSize so startup does not re-ask")
+    func unansweredTextAreaSizeMarksAsked() {
+        let (terminal, _) = makeTerminal(reads: [Self.fence])
+        _ = terminal.askColors(isTmux: true, timeout: 5, askingTextAreaSize: true)
+        #expect(terminal.askedTextAreaSize)
+        #expect(terminal.textAreaSizeAnswer == nil)
+    }
+
     // MARK: - Resolution
 
     private static let black = RGB(red: 0, green: 0, blue: 0)
