@@ -248,7 +248,7 @@ private enum _FormRowShapeKind {
                 if cache.valueHashPlans.comparison(for: Content.self) != nil {
                     !cache.valueHashPlans.valuesEqual(previous, content, strict: false)
                 } else {
-                    !Self.rawBytesMatch(previous, content)
+                    !Self.definedBytesMatch(previous, content, plans: cache.valueHashPlans)
                 }
             } else {
                 true
@@ -283,16 +283,21 @@ private enum _FormRowShapeKind {
         return keeper.current
     }
 
-    /// Byte-for-byte check for uncomparable `Form` content (for example, forms
-    /// containing `ForEach` closures): when the form itself was not rebuilt
-    /// (such as on a hover or tooltip redraw), the stored `Content` matches
-    /// identically and does not spuriously renew the walk version.
-    private static func rawBytesMatch(_ lhs: Content, _ rhs: Content) -> Bool {
-        withUnsafeBytes(of: lhs) { left in
-            withUnsafeBytes(of: rhs) { right in
-                guard left.count == right.count else { return false }
-                return unsafe left.elementsEqual(right)
-            }
-        }
+    /// Whether two values of uncomparable `Form` content (one holding a
+    /// `ForEach`'s closure, say) say the same: when the form itself was not
+    /// rebuilt (a hover or tooltip redraw), the stored `Content` is the same
+    /// value, and does not renew the walk version for nothing.
+    ///
+    /// By their value hashes, which read the bytes every value of the type
+    /// defines and never the padding between its fields
+    /// (``ValueHashPlans/valueHash(at:)``): compared byte for byte, padding
+    /// included, two values equal in every field could differ in bytes
+    /// nothing wrote. A type the hash cannot read without such bytes has no
+    /// hash, and its values count as changed: a renewal, never a stale row.
+    static func definedBytesMatch(_ lhs: Content, _ rhs: Content, plans: ValueHashPlans) -> Bool {
+        let left = unsafe withUnsafePointer(to: lhs) { unsafe plans.valueHash(at: $0) }
+        let right = unsafe withUnsafePointer(to: rhs) { unsafe plans.valueHash(at: $0) }
+        guard let left, let right else { return false }
+        return left == right
     }
 }
