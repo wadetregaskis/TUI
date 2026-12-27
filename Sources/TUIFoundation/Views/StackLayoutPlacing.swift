@@ -52,6 +52,24 @@
     /// touch for the same reason (`AnchoredWindowFrame.pitch`); this is the
     /// same mark on the path below that threshold, bounded by the rows this
     /// stack holds. An eager stack draws every row, so the render marks them.
+    /// The measuring context for `renderViewportWindow`'s `naturalRowSlots`
+    /// walk: raises `availableHeight` to the natural-extent ladder's starting
+    /// budget (minus any relayed vertical chrome) when the canvas sits below
+    /// it, so every row hits the measure memo `ScrollView.contentExtents`
+    /// populated instead of missing because `availableHeight` shrank to
+    /// `extents.height`.
+    static func windowSlotMeasureContext(
+        for window: ScrollContentWindow, from childContext: RenderContext
+    ) -> RenderContext {
+        guard !window.isPulled, window.contentIdentity != nil else { return childContext }
+        let startBudget = naturalExtentStartingBudget(forVisible: window.viewportHeight)
+        guard childContext.availableHeight < startBudget else { return childContext }
+        var slotContext = childContext
+        let insetV = max(0, window.linesAbove) + max(0, window.linesBelow)
+        slotContext.availableHeight = max(1, startBudget - insetV)
+        return slotContext
+    }
+
     func naturalRowSlots(width: Int?, context: RenderContext, keepsMeasuresLive: Bool = false) -> [RowSlot] {
         // An eager column lays out no room for a view that has left (`StackGlide`).
         let children =

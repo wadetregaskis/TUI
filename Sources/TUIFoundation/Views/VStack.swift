@@ -949,7 +949,9 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         // visitors): the window predicate below and any locate/enumerate
         // query agree on every row's y by construction. Width-aware, so a
         // wrapping row's slot is its wrapped height.
-        let slots = naturalRowSlots(width: width, context: childContext, keepsMeasuresLive: true)
+        let slots = naturalRowSlots(
+            width: width, context: Self.windowSlotMeasureContext(for: window, from: childContext),
+            keepsMeasuresLive: true)
 
         // A pending scrollTo, a designated row, or else the row at the top
         // re-aims the window before the render set is chosen — exact on this
