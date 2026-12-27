@@ -54,7 +54,7 @@
                         written.signal()
                     }.start()
                     // A report that waited for the draw would never be written.
-                    guard written.wait(timeout: .now() + 20) == .success else { exit(3) }
+                    guard written.wait(timeout: .now() + 10) == .success else { exit(3) }
                     try? FileHandle.standardError.write(contentsOf: Data("[stray]".utf8))
                     StandardError.lock.withLock { _ = dup2(STDOUT_FILENO, $0.descriptor) }
                 }
