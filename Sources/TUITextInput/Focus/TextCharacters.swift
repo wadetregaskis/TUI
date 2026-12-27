@@ -187,7 +187,7 @@ struct TextCharacters {
     /// Whether `other` is the same characters, byte for byte and split the
     /// same: not `==`, which takes canonically equivalent characters for one.
     func hasSameBytes(as other: Self) -> Bool {
-        starts == other.starts && storage.utf8.elementsEqual(other.storage.utf8)
+        starts == other.starts && TextEdit.sameBytes(storage, other.storage)
     }
 
     /// The `String.Index` range of `bytes` in ``storage``.
