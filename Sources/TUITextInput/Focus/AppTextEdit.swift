@@ -93,12 +93,28 @@ struct AppTextEdit: Equatable {
     /// This edit with its UTF-8 byte bounds rounded outward to valid
     /// `Character` (grapheme cluster) boundaries in both `old` and `new`, so
     /// callers never split a multi-byte scalar or combining sequence.
+    ///
+    /// The two ends move out by the same number of bytes, so they still name
+    /// one place in the tail the texts share and the edit's change in length
+    /// is the texts': rounded each by itself, an end inside a character of one
+    /// text only (the LF of a CRLF, where the other text has a lone LF) moved
+    /// alone, and everything carried past the edit landed a byte off.
     private func aligned(old: CharacterEdges, new: CharacterEdges) -> Self {
         let start = min(old.roundDown(change.start), new.roundDown(change.start))
         let earliest = min(start, min(old.roundDown(earliestStart), new.roundDown(earliestStart)))
-        let oldEnd = max(start, old.roundUp(change.oldEnd))
-        let newEnd = max(start, new.roundUp(change.newEnd))
-        return Self(change: EditorMarkEdit(start: start, oldEnd: oldEnd, newEnd: newEnd), earliestStart: earliest)
+        var (oldEnd, newEnd) = (change.oldEnd, change.newEnd)
+        while true {
+            // How far each end is from the next edge of a character in its
+            // own text: nothing at the texts' ends, which the two reach
+            // together.
+            let step = max(old.roundUp(oldEnd) - oldEnd, new.roundUp(newEnd) - newEnd)
+            guard step > 0 else { break }
+            oldEnd += step
+            newEnd += step
+        }
+        return Self(
+            change: EditorMarkEdit(start: start, oldEnd: max(start, oldEnd), newEnd: max(start, newEnd)),
+            earliestStart: earliest)
     }
 
     init(change: EditorMarkEdit, earliestStart: Int) {

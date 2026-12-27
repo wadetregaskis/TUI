@@ -40,6 +40,32 @@ struct TextInputEdgeCaseBugTests {
         #expect(edit.change.newEnd == new.utf8.count)
     }
 
+    /// The shared tail of a CRLF text and its LF twin starts inside a CRLF,
+    /// one character, in the first only: its end rounded by itself, the edit
+    /// was a byte longer than the texts differ by.
+    @Test("An edit's two ends are rounded together, so what it carries lands where it was")
+    func appTextEditRoundsItsEndsTogether() throws {
+        let (crlf, lf) = ("one\r\ntwo\r\nthree", "one\ntwo\nthree")
+        let toLF = try #require(AppTextEdit(from: crlf, to: lf))
+        #expect(toLF.carry(10..<10) == .moved(8..<8), "the caret at the start of the last line")
+        #expect(toLF.carry(10..<15) == .moved(8..<13), "the last line selected")
+        #expect(toLF.carry(15..<15) == .moved(13..<13), "the caret at the text's end")
+        let toCRLF = try #require(AppTextEdit(from: lf, to: crlf))
+        #expect(toCRLF.carry(8..<8) == .moved(10..<10))
+        #expect(toCRLF.carry(8..<13) == .moved(10..<15))
+        // The edit changes the length by what the texts differ by, whatever its ends were rounded to.
+        let pairs = [
+            (crlf, lf), (lf, crlf), ("é", "è"), ("ae\u{301}z", "aez"), ("a\r\nb", "a\nb"), ("x\r\n", "x\n"),
+            ("\r\nx", "\nx"), ("a👍🏽b", "a👍b"),
+        ]
+        for (old, new) in pairs {
+            let edit = try #require(AppTextEdit(from: old, to: new))
+            #expect(
+                edit.change.newEnd - edit.change.oldEnd == new.utf8.count - old.utf8.count,
+                "\(old.debugDescription) to \(new.debugDescription): \(edit.change)")
+        }
+    }
+
     @Test("Option-Tab and Option-Return replace active selection in TextEditorHandler")
     func optionTabAndOptionReturnReplaceSelection() {
         var text = "hello"

@@ -55,6 +55,9 @@ frame ran out of memory. A value past 10000 is now left to the terminal, as 0 is
 **A program your app hands the terminal to always gets the terminal as its standard error.** On macOS, one started by
 `handOffTerminal(running:)` while a picture was still being decoded got `/dev/null` instead, for as long as it ran: a build showed no errors, and
 a shell no prompt.
+**An app that converts a text's line endings no longer shifts the caret.** With a `TextEditor` or vertical `TextField` bound to a text
+the app rewrote from CRLF to LF, or back, the caret or selection after the last line break landed a character off.
+
 **Hiding the shown tab of a `TabView` with no selection shows its neighbour.** A tab hidden with `.hidden(true)` while it was shown sent
 the tab view to its first tab, even a disabled one, and back again when the tab was unhidden. It now moves to the next tab and stays there,
 as it does when the tab is removed.
