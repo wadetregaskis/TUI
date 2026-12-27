@@ -273,4 +273,12 @@ struct ResamplingEquivalenceTests {
         }
         #expect(image.width == 0 && image.height == 0 && image.pixels.isEmpty)
     }
+
+    @Test("RGBAImage.addError clamps extreme Int16 errors without overflowing Int16 and preserves alpha")
+    func addErrorClampsExtremeInt16() {
+        var image = RGBAImage(width: 1, height: 1, pixels: [RGBA(r: 255, g: 0, b: 128, a: 77)])
+        image.addError(at: 0, 0, rError: .max, gError: .min, bError: .max)
+        let pixel = image.pixel(at: 0, 0)
+        #expect(pixel == RGBA(r: 255, g: 0, b: 255, a: 77))
+    }
 }

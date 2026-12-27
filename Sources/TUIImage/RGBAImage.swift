@@ -73,7 +73,9 @@ public struct RGBAImage: Sendable {
     ///   - height: Image height in pixels.
     ///   - pixels: Pixel data in row-major order. Must contain `width * height` elements.
     public init(width: Int, height: Int, pixels: [RGBA]) {
-        precondition(pixels.count == width * height, "Pixel count must match width * height")
+        precondition(width >= 0 && height >= 0, "Image dimensions must be non-negative")
+        let (expectedCount, overflowed) = width.multipliedReportingOverflow(by: height)
+        precondition(!overflowed && pixels.count == expectedCount, "Pixel count must match width * height")
         self.width = width
         self.height = height
         self.pixels = pixels
@@ -140,9 +142,9 @@ extension RGBAImage {
         // would default it to opaque — the defect that made every dithered
         // picture with transparency come out solid.
         pixels[index] = RGBA(
-            r: UInt8(clamping: Int16(pixel.r) + rError),
-            g: UInt8(clamping: Int16(pixel.g) + gError),
-            b: UInt8(clamping: Int16(pixel.b) + bError),
+            r: UInt8(clamping: Int(pixel.r) + Int(rError)),
+            g: UInt8(clamping: Int(pixel.g) + Int(gError)),
+            b: UInt8(clamping: Int(pixel.b) + Int(bError)),
             a: pixel.a
         )
     }

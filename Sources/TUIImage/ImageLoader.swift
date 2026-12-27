@@ -307,7 +307,13 @@ extension PlatformImageLoader {
             defer { unsafe stbi_image_free(pixels) }
 
             // Again, in case the decode and the header disagree.
-            let pixelCount = Int(width) * Int(height)
+            guard width > 0, height > 0 else {
+                throw ImageLoadError.decodingFailed("stb_image: non-positive dimensions \(width)x\(height)")
+            }
+            let (pixelCount, overflowed) = Int(width).multipliedReportingOverflow(by: Int(height))
+            if overflowed {
+                throw ImageLoadError.imageTooLarge(pixelCount: .max, limit: maxPixelCount ?? .max)
+            }
             if let limit = maxPixelCount, pixelCount > limit {
                 throw ImageLoadError.imageTooLarge(pixelCount: pixelCount, limit: limit)
             }
