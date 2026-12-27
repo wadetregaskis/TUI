@@ -99,7 +99,8 @@ extension RowFillRule {
             if let degrees {
                 inHue =
                     chroma < 0.03
-                    ? hues.isEmpty : !hues.isEmpty && hues.map { Self.hueGap(hue, $0) }.min()! <= degrees
+                    ? hues.isEmpty
+                    : hues.map { Self.hueGap(hue, $0) }.min().map { $0 <= degrees } ?? false
             } else {
                 inHue = true
             }
@@ -153,8 +154,8 @@ extension RowFillRule {
         // lowest.
         func emphasisDim(over selection: Swatch) -> Swatch? { entries.first { off($0, selection) } }
         func emphasisHasRoom(_ selection: Swatch) -> Bool {
-            guard let dim = emphasisDim(over: selection) else { return false }
-            return lift(entries.last!, dim) >= 12
+            guard let dim = emphasisDim(over: selection), let peak = entries.last else { return false }
+            return lift(peak, dim) >= 12
         }
         func focusDimFits(_ selection: Swatch) -> Bool {
             let fits = { (dim: Swatch) in off(dim, page) && dim != selection && self.lift(selection, dim) >= 2 }

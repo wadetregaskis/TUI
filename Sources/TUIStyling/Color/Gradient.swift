@@ -341,7 +341,11 @@ extension Gradient {
         var worst: (color: Color, ratio: Double)?
         for stop in stops {
             let ratio = stop.color.contrastRatio(against: background)
-            if worst == nil || ratio < worst!.ratio { worst = (stop.color, ratio) }
+            if let current = worst {
+                if ratio < current.ratio { worst = (stop.color, ratio) }
+            } else {
+                worst = (stop.color, ratio)
+            }
         }
         return worst?.color ?? representative
     }
