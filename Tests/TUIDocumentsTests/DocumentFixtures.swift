@@ -403,7 +403,7 @@ extension TestApp {
     /// records that it never did.
     func seeEdited(sourceLocation: SourceLocation = #_sourceLocation) async {
         do {
-            try await wait(until: { self.saysEdited }, timeout: .seconds(30))
+            try await wait(until: { self.saysEdited }, timeout: .seconds(15))
         } catch {
             Issue.record("\(error)\n\(self.title)", sourceLocation: sourceLocation)
         }
@@ -415,7 +415,7 @@ extension TestApp {
     /// Draws frames until the screen shows `text`, or records that it never did.
     func see(_ text: String, sourceLocation: SourceLocation = #_sourceLocation) async {
         do {
-            try await wait(for: text, timeout: .seconds(30))
+            try await wait(for: text, timeout: .seconds(15))
         } catch {
             Issue.record("\(error)\n\(self.text)", sourceLocation: sourceLocation)
         }

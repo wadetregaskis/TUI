@@ -96,14 +96,14 @@ struct DocumentOpeningFocusTests {
             defaultsToTable
             ? TestApp(DefaultingApp(), width: 60, height: 16) : TestApp(SearchingApp(), width: 60, height: 16)
         app.advance(by: .zero)
-        try await app.wait(for: "file=none", timeout: .seconds(30))
+        try await app.wait(for: "file=none", timeout: .seconds(15))
         return app
     }
 
     /// Opens `probe.url` with F5 and waits until it is drawn.
     private func open(_ name: String, in app: TestApp) async throws {
         app.press(.f5)
-        try await app.wait(for: "file=\(name)", timeout: .seconds(30))
+        try await app.wait(for: "file=\(name)", timeout: .seconds(15))
         app.advance(by: .zero)
     }
 
