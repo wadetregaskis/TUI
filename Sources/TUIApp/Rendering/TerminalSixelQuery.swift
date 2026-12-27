@@ -56,8 +56,15 @@ enum SixelGeometryQuery {
         return (text[2] == 0x3F && text.last == 0x53) || (text[2] == 0x36 && text.last == 0x74)
     }
 
+    /// The most pixels a cell is taken to have, either way. The largest measured is
+    /// 16 x 34; a reply past this is a broken host's or a mangled one, and a picture
+    /// resampled to it (`6;30000;30000` made a ten-cell picture 300,000 pixels wide)
+    /// asked for more memory than there is.
+    static let maximumCellPixels = 512
+
     /// The numbers in `bytes`: a register count clamped to what a palette can use, and
-    /// a cell, where they came.
+    /// a cell, where they came and the cell is one a terminal could have
+    /// (``maximumCellPixels``).
     static func parse(_ bytes: [UInt8]) -> (registers: Int?, cell: TerminalCellPixels?) {
         let text = String.utf8Decoded(bytes)
         var registers: Int?
@@ -73,7 +80,9 @@ enum SixelGeometryQuery {
                 }
             } else if body.hasPrefix("6;"), body.hasSuffix("t") {
                 let fields = body.dropFirst(2).dropLast().split(separator: ";")
-                if fields.count == 2, let height = Int(fields[0]), let width = Int(fields[1]), width > 0, height > 0 {
+                if fields.count == 2, let height = Int(fields[0]), let width = Int(fields[1]),
+                    (1...maximumCellPixels).contains(width), (1...maximumCellPixels).contains(height)
+                {
                     cell = TerminalCellPixels(width: width, height: height)
                 }
             }

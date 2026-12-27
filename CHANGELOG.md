@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A terminal that reports an absurd cell size can no longer crash an app that draws pictures by Sixel.** A reported cell of more than 512
+pixels either way is ignored.
+
 **A huge `COLUMNS` or `LINES` no longer stops an app from starting.** `LINES=1000000000000` was taken as the screen's height, and the first
 frame ran out of memory. A value past 10000 is now left to the terminal, as 0 is.
 

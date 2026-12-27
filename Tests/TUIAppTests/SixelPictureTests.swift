@@ -94,6 +94,23 @@ struct SixelHostTests {
         #expect(failed.cell == nil)
         #expect(SixelGeometryQuery.parse(Array("\u{1B}[?1;0;4096S".utf8)).registers == 256)
     }
+
+    @Test(
+        "A cell-size reply no terminal's cell could be is no answer",
+        arguments: [
+            ("6;20;10", TerminalCellPixels(width: 10, height: 20)),
+            ("6;512;512", TerminalCellPixels(width: 512, height: 512)),
+            ("6;513;10", nil),
+            ("6;20;513", nil),
+            // No overflow, and 180 GB for a picture of ten cells by five.
+            ("6;30000;30000", nil),
+            // Trapped on overflow at the first picture.
+            ("6;9000000000000000000;9000000000000000000", nil),
+            ("6;0;10", nil),
+        ] as [(String, TerminalCellPixels?)])
+    func cellReplyIsBounded(body: String, expected: TerminalCellPixels?) {
+        #expect(SixelGeometryQuery.parse(Array("\u{1B}[\(body)t".utf8)).cell == expected)
+    }
 }
 
 // MARK: - The encoder
