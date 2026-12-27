@@ -19,14 +19,6 @@ import Testing
 @testable import TUIImage
 @testable import TUITestSupport
 
-private struct PageApp<Page: View>: App {
-    let page: @MainActor () -> Page
-    /// `App`'s requirement; these apps are built with ``init(_:)``.
-    init() { self.page = { fatalError("built with init(_:)") } }
-    init(@ViewBuilder _ page: @escaping @MainActor () -> Page) { self.page = page }
-    var body: some Scene { WindowGroup { page() } }
-}
-
 /// What the page shows, for a test to change between frames.
 @Observable
 @MainActor
@@ -330,17 +322,21 @@ struct TerminalPlayedImageTests {
                 try await untilPlaying(app, at: 0)
                 // Past the first pass, in which each path sends the frames.
                 var now: Int64 = 0
-                while let next = app.nextWake(after: now), next <= milli(400) {
+                var warmupSteps = 0
+                while let next = app.nextWake(after: now), next <= milli(400), warmupSteps < 64 {
                     now = next
                     draw(app, at: now)
+                    warmupSteps += 1
                 }
+                #expect(warmupSteps < 64)
                 let before = app.bytesWritten
                 var ticks = 0
-                while let next = app.nextWake(after: now), next <= milli(800) {
+                while let next = app.nextWake(after: now), next <= milli(800), ticks < 64 {
                     now = next
                     draw(app, at: now)
                     ticks += 1
                 }
+                #expect(ticks < 64)
                 return ticks == 0 ? 0 : (app.bytesWritten - before) / ticks
             }
         }

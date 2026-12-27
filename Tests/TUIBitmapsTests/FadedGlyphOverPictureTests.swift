@@ -22,13 +22,7 @@ import Testing
 @MainActor
 @Suite("A faded glyph over a terminal picture")
 struct FadedGlyphOverPictureTests {
-    private func signature(_ label: String) -> TerminalImageSignature {
-        TerminalImageSignature(
-            source: .file(label), rawWidth: 8, rawHeight: 8, pixelWidth: 8, pixelHeight: 8,
-            colorMode: .trueColor, toneCurve: nil, edgeContrast: 0, dithering: .none,
-            monoInk: RGBA(r: 255, g: 255, b: 255), monoPaper: RGBA(r: 0, g: 0, b: 0),
-            terminalColors: .unknown)
-    }
+    private func signature(_ label: String) -> TerminalImageSignature { testImageSignature(label) }
 
     /// A store holding one 4 × 2 picture, a mid grey, its pending escapes taken.
     private func storeWithPicture() -> (TerminalImageStore, [String]) {
@@ -47,12 +41,8 @@ struct FadedGlyphOverPictureTests {
         return FrameBuffer.cells(in: plain, through: plain.strippedLength, defaultForeground: .white, surface: .black)
     }
 
-    /// The image cells of `line`, read back.
     private func pictureCells(_ line: String) -> [KittyGraphics.PlaceholderCell?] {
-        cells(line).map { cell in
-            guard let cell, let ink = cell.foreground?.rgbComponents else { return nil }
-            return KittyGraphics.placeholderCell(cell.character, foreground: ink)
-        }
+        kittyPictureCells(in: line, strippingMarkers: true)
     }
 
     /// The picture's first row with `caption`, two cells wide, composited over

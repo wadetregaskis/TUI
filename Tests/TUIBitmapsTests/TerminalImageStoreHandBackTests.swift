@@ -21,14 +21,7 @@ import Testing
 @Suite("Terminal image store hand-back")
 struct TerminalImageStoreHandBackTests {
 
-    private func signature(_ label: String) -> TerminalImageSignature {
-        TerminalImageSignature(
-            source: .file(label), rawWidth: 8, rawHeight: 8,
-            pixelWidth: 8, pixelHeight: 8,
-            colorMode: .trueColor, toneCurve: nil, edgeContrast: 0, dithering: .none,
-            monoInk: RGBA(r: 255, g: 255, b: 255), monoPaper: RGBA(r: 0, g: 0, b: 0),
-            terminalColors: .unknown)
-    }
+    private func signature(_ label: String) -> TerminalImageSignature { testImageSignature(label) }
 
     /// One picture drawn by `token`, its rows as a frame would write them.
     @discardableResult

@@ -30,12 +30,7 @@ struct TerminalImageStoreTests {
     private func signature(_ label: String, pixelWidth: Int = 8, pixelHeight: Int = 8)
         -> TerminalImageSignature
     {
-        TerminalImageSignature(
-            source: .file(label), rawWidth: 8, rawHeight: 8,
-            pixelWidth: pixelWidth, pixelHeight: pixelHeight,
-            colorMode: .trueColor, toneCurve: nil, edgeContrast: 0, dithering: .none,
-            monoInk: RGBA(r: 255, g: 255, b: 255), monoPaper: RGBA(r: 0, g: 0, b: 0),
-            terminalColors: .unknown)
+        testImageSignature(label, pixelWidth: pixelWidth, pixelHeight: pixelHeight)
     }
 
     @Test("A first draw transmits the image and places it")

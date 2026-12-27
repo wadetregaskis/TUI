@@ -21,13 +21,7 @@ import Testing
 @MainActor
 @Suite("Derived copies of a terminal picture")
 struct DerivedImageTests {
-    private func signature(_ label: String) -> TerminalImageSignature {
-        TerminalImageSignature(
-            source: .file(label), rawWidth: 8, rawHeight: 8, pixelWidth: 8, pixelHeight: 8,
-            colorMode: .trueColor, toneCurve: nil, edgeContrast: 0, dithering: .none,
-            monoInk: RGBA(r: 255, g: 255, b: 255), monoPaper: RGBA(r: 0, g: 0, b: 0),
-            terminalColors: .unknown)
-    }
+    private func signature(_ label: String) -> TerminalImageSignature { testImageSignature(label) }
 
     /// A store holding one 4 × `rows` picture, its pending escapes taken.
     private func storeWithPicture(rows count: Int = 2) -> (TerminalImageStore, [String]) {
@@ -39,18 +33,9 @@ struct DerivedImageTests {
         return (store, rows ?? [])
     }
 
-    /// Whether `escapes` name image `id` — exactly, not as the start of a longer id.
-    private func names(_ escapes: String, _ id: KittyGraphics.ImageID) -> Bool {
-        [",", ";", "\u{1B}"].contains { escapes.contains("i=\(id)\($0)") }
-    }
+    private func names(_ escapes: String, _ id: KittyGraphics.ImageID) -> Bool { kittyEscapes(escapes, names: id) }
 
-    /// The image cells of `line`, read back.
-    private func pictureCells(_ line: String) -> [KittyGraphics.PlaceholderCell?] {
-        FrameBuffer.cells(in: line, through: line.strippedLength, defaultForeground: .white, surface: .black).map { cell in
-            guard let cell, let ink = cell.foreground?.rgbComponents else { return nil }
-            return KittyGraphics.placeholderCell(cell.character, foreground: ink)
-        }
-    }
+    private func pictureCells(_ line: String) -> [KittyGraphics.PlaceholderCell?] { kittyPictureCells(in: line) }
 
     @Test("A placeholder cell reads back as the image, row and column it names")
     func placeholderRoundTrip() {

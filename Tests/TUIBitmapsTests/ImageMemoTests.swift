@@ -73,14 +73,6 @@ private struct RemoteRow: View, @MainActor Equatable {
     }
 }
 
-private struct PageApp<Content: View>: App {
-    let page: @MainActor () -> Content
-    /// `App`'s requirement; these apps are built with ``init(_:)``.
-    init() { self.page = { fatalError("built with init(_:)") } }
-    init(@ViewBuilder _ page: @escaping @MainActor () -> Content) { self.page = page }
-    var body: some Scene { WindowGroup { page() } }
-}
-
 @MainActor
 @Suite("A loaded image is served from the render memo")
 struct ImageMemoTests {

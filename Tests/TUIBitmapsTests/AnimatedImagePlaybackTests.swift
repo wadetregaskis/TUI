@@ -19,14 +19,6 @@ import Testing
 @testable import TUITestSupport
 import TUIView
 
-private struct PageApp<Page: View>: App {
-    let page: @MainActor () -> Page
-    /// `App`'s requirement; these apps are built with ``init(_:)``.
-    init() { self.page = { fatalError("built with init(_:)") } }
-    init(@ViewBuilder _ page: @escaping @MainActor () -> Page) { self.page = page }
-    var body: some Scene { WindowGroup { page() } }
-}
-
 /// Draws its content, throws that drawing away, and draws it again, on every
 /// walk: what a geometry owner does whose reader drew from a wrong answer
 /// (`CoordinateSpaceModifier`), here on every frame rather than on the odd one.
@@ -177,12 +169,16 @@ struct AnimatedImagePlaybackTests {
         // A loop's worth of wakes, as the loop would follow them.
         var now: Int64 = 0
         var last: [String] = []
-        while let next = app.nextWake(after: now) {
+        var steps = 0
+        while let next = app.nextWake(after: now), steps < 64 {
+            #expect(next > now, "wake must advance")
             #expect(next <= plays * milli(400) + 16_666_667, "past the plays")
             now = next
             app.frame(atNanos: now)
             last = app.screen
+            steps += 1
         }
+        #expect(steps < 64, "loop should terminate cleanly")
         #expect(now >= plays * milli(400))
         let written = app.bytesWritten
         app.frame(atNanos: now + milli(5_000))
@@ -380,11 +376,14 @@ struct AnimatedImagePlaybackTests {
         // A loop at the first setting, so every frame has been drawn at it.
         var now: Int64 = 0
         var looks: [[String]] = [app.screen]
-        while let next = app.nextWake(after: now), next < milli(400) {
+        var steps = 0
+        while let next = app.nextWake(after: now), next < milli(400), steps < 64 {
             now = next
             app.frame(atNanos: now)
             looks.append(app.screen)
+            steps += 1
         }
+        #expect(steps < 64)
         try #require(looks.count == 3)
         mode.picture = false
         app.frame(atNanos: now)
@@ -413,11 +412,14 @@ struct AnimatedImagePlaybackTests {
         try await untilPlaying(app, at: 0)
         var now: Int64 = 0
         var grounds: [String] = []
-        while let next = app.nextWake(after: now), next < milli(400) {
+        var steps = 0
+        while let next = app.nextWake(after: now), next < milli(400), steps < 64 {
             now = next
             app.frame(atNanos: now)
             grounds.append(app.screen[3])
+            steps += 1
         }
+        #expect(steps < 64)
         #expect(grounds.count == 3)
         #expect(Set(grounds).count == 1, "the ground, frame by frame: \(grounds)")
     }
@@ -434,16 +436,22 @@ struct AnimatedImagePlaybackTests {
         var now = start
         let began = app.bytesWritten
         let oneLoopLater = start + milli(400)
-        while let next = app.nextWake(after: now), next <= oneLoopLater {
+        var firstSteps = 0
+        while let next = app.nextWake(after: now), next <= oneLoopLater, firstSteps < 64 {
             now = next
             drawn { app.frame(atNanos: now) }
+            firstSteps += 1
         }
+        #expect(firstSteps < 64)
         let firstLoop = app.bytesWritten - began
         let secondBegan = app.bytesWritten
-        while let next = app.nextWake(after: now), next <= oneLoopLater + milli(400) {
+        var secondSteps = 0
+        while let next = app.nextWake(after: now), next <= oneLoopLater + milli(400), secondSteps < 64 {
             now = next
             drawn { app.frame(atNanos: now) }
+            secondSteps += 1
         }
+        #expect(secondSteps < 64)
         return (firstLoop, app.bytesWritten - secondBegan)
     }
 
@@ -557,10 +565,13 @@ struct AnimatedImagePlaybackTests {
                 })
                 // Drive through all frames so the terminal takes handover.
                 var now: Int64 = 0
-                while let next = app.nextWake(after: now), now < milli(600) {
+                var steps = 0
+                while let next = app.nextWake(after: now), now < milli(600), steps < 64 {
                     now = next
                     app.frame(atNanos: now)
+                    steps += 1
                 }
+                #expect(steps < 64)
                 #expect(app.nextWake(after: now) == nil, "handed over to terminal at coarse reduction")
 
                 // Grow past a power of two -> re-decode lands, releases old handed-over

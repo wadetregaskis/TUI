@@ -19,14 +19,6 @@ import Testing
 @testable import TUITestSupport
 import TUIView
 
-private struct PageApp<Page: View>: App {
-    let page: @MainActor () -> Page
-    /// `App`'s requirement; these apps are built with ``init(_:)``.
-    init() { self.page = { fatalError("built with init(_:)") } }
-    init(@ViewBuilder _ page: @escaping @MainActor () -> Page) { self.page = page }
-    var body: some Scene { WindowGroup { page() } }
-}
-
 @MainActor
 @Suite("Views of one animated file share its frames")
 struct SharedAnimationTests {
