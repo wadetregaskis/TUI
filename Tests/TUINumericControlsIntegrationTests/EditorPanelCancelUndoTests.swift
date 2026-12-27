@@ -133,10 +133,14 @@ struct EditorPanelCancelUndoTests {
         #expect(driver.value == opening)
         #expect(!driver.manager.canUndo, "a cancelled edit is still to be undone")
         #expect(!driver.manager.canRedo)
-        while driver.manager.canUndo {
+        var steps = 0
+        let maxUndoSteps = 100
+        while driver.manager.canUndo, steps < maxUndoSteps {
+            steps += 1
             driver.manager.undo()
             #expect(driver.value == opening, "an undo brought a cancelled edit back")
         }
+        #expect(!driver.manager.canUndo, "undo stack did not drain within \(maxUndoSteps) steps")
     }
 
     @Test("An edit undone in the panel is not there to be redone after Cancel", arguments: Panel.allCases)
@@ -171,7 +175,13 @@ struct EditorPanelCancelUndoTests {
         try driver.click("Done", offset: 2)
         #expect(driver.value != opening)
         #expect(driver.manager.canUndo)
-        while driver.manager.canUndo { driver.manager.undo() }
+        var steps = 0
+        let maxUndoSteps = 100
+        while driver.manager.canUndo, steps < maxUndoSteps {
+            steps += 1
+            driver.manager.undo()
+        }
+        #expect(!driver.manager.canUndo, "undo stack did not drain within \(maxUndoSteps) steps")
         #expect(driver.value == opening)
     }
 }
