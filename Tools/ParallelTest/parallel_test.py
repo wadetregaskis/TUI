@@ -118,10 +118,10 @@ LOCK_PATH = os.environ.get(
     os.path.join(tempfile.gettempdir(), "tui-parallel-test.lock") if WINDOWS
     else "/tmp/tui-parallel-test.lock")
 # How long a test process may write nothing before it counts as hung (`kill_stalled`).
-# Measured full-suite -j 8 runs show ~61 s inter-event gaps during @MainActor bursts
-# (and 3-core CI runs -j 4 with ~147 s groups), so 120 s gives ~2x headroom while
-# still catching genuinely hung tests 15x faster than the old 1800 s limit.
-STALL_SECONDS = int(os.environ.get("TUI_PARALLEL_TEST_STALL_SECONDS", "120"))
+# Measured full-suite -j 8 runs show ~133 s inter-event gaps during @MainActor bursts
+# (and 3-core CI runs -j 4 with ~147 s groups), so 300 s gives >2x headroom while
+# still catching genuinely hung tests 6x faster than the old 1800 s limit.
+STALL_SECONDS = int(os.environ.get("TUI_PARALLEL_TEST_STALL_SECONDS", "300"))
 
 # swift-testing's final line. Everything after "seconds" is one clause built
 # from a three-way switch on (any error, any warning, any known issue), and it
@@ -1170,6 +1170,9 @@ def kill_stalled(running, now=time.time, limit=None):
     limit = STALL_SECONDS if limit is None else limit
     for slot, r in running.values():
         size = os.path.getsize(r["log"])
+        events_path = r.get("events")
+        if events_path and os.path.exists(events_path):
+            size += os.path.getsize(events_path)
         if size != r.get("logged"):
             r["logged"] = size
             r["grew"] = now()
@@ -1596,9 +1599,10 @@ def main():
     os.makedirs(os.path.join(WORK, "out"), exist_ok=True)
     plan = plan_invocations(patterns, owner, binaries)
     for inv in plan:
+        inv["events"] = os.path.join(WORK, "out", "%s.jsonl" % inv["tag"])
         inv["cmd"] = test_cmd(tc, inv["path"], inv["pattern"],
                               xunit=os.path.join(WORK, "out", "%s.xml" % inv["tag"]),
-                              events=os.path.join(WORK, "out", "%s.jsonl" % inv["tag"]),
+                              events=inv["events"],
                               serial=args.calibrate)
     procs, wall = run_processes(plan, tc, lambda inv: inv["group"])
     procs.sort(key=lambda r: (r["group"], r["binary"]))
