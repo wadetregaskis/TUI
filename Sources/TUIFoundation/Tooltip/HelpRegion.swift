@@ -95,7 +95,7 @@ package enum HelpRegion {
                 let arrival = Int64(bitPattern: dispatcher?.nowNanos() ?? MonotonicClock.nowNanoseconds)
                 let deferredInvalidation: (() -> Void)? =
                     (!trigger.showsEverything && !captured.isEmpty) ? { drawing.changed() } : nil
-                tooltips.hovering(
+                let displacedShowing = tooltips.hovering(
                     captured, owner: owner, handlerID: idBox.id, nowNanos: arrival,
                     style: capturedStyle, delaySeconds: capturedDelay,
                     pendingInvalidation: deferredInvalidation)
@@ -104,8 +104,11 @@ package enum HelpRegion {
                 // For a positive delay, the run loop holds `pendingDeadlineNanos`
                 // and fires `pendingInvalidation` when the deadline arrives, so
                 // sweeping the pointer across views with `.help(_:)` draws no
-                // frames until the pointer rests.
-                if trigger.showsEverything
+                // frames until the pointer rests. And when this view took the
+                // pointer from one around it whose tooltip is up: that one
+                // describes the container, not this, and stayed on screen
+                // until this view's delay ended (for ever, with empty help).
+                if trigger.showsEverything || displacedShowing
                     || (!captured.isEmpty && tooltips.isCandidateDue(owner: owner, text: captured, nowNanos: arrival))
                 {
                     drawing.changed()

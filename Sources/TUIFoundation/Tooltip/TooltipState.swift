@@ -306,11 +306,16 @@ public final class TooltipState {
     ///   - handlerID: The view's hit region, for a popover to anchor to.
     ///   - nowNanos: The frame's monotonic clock, which the hover delay is
     ///     measured from.
+    /// - Returns: Whether the view took the pointer from a candidate whose
+    ///   tooltip was showing: a container's, when the pointer moves onto a
+    ///   view inside it with help of its own. That tooltip is to go at once,
+    ///   whenever the new one is due.
+    @discardableResult
     package func hovering(
         _ text: String, owner: String? = nil, handlerID: HitTestRegion.HandlerID?, nowNanos: Int64,
         style: TooltipStyle = .popover, delaySeconds: Double = 0,
         pendingInvalidation: (() -> Void)? = nil
-    ) {
+    ) -> Bool {
         // Re-entering the SAME region must not restart the delay: the
         // dispatcher synthesises `.entered` whenever the cursor crosses a
         // boundary, and a region that was re-registered at a different id this
@@ -341,7 +346,7 @@ public final class TooltipState {
             hoveredViews.removeAll(where: isSame)
             hoveredViews.append(held)
             self.held = nil
-            return
+            return false
         }
         if let index = hoveredViews.firstIndex(where: isSame) {
             hoveredViews[index].text = text
@@ -353,14 +358,16 @@ public final class TooltipState {
             } else if nowNanos >= hoveredViews[index].showAtNanos {
                 hoveredViews[index].pendingInvalidation = nil
             }
-            return
+            return false
         }
+        let displacedShowing = hoveredViews.last.map { !$0.text.isEmpty && nowNanos >= $0.showAtNanos } ?? false
         let showAt = Self.showAt(nowNanos: nowNanos, delaySeconds: delaySeconds)
         let deferred = (showAt > nowNanos && showAt != .max && !text.isEmpty) ? pendingInvalidation : nil
         hoveredViews.append(
             Candidate(
                 text: text, handlerID: handlerID, owner: owner, sinceNanos: nowNanos,
                 showAtNanos: showAt, style: style, pendingInvalidation: deferred))
+        return displacedShowing
     }
 
     /// Whether the hover candidate published by `owner` / `text` is already due

@@ -201,4 +201,39 @@ struct NestedHelpTests {
         tooltips.leaving("X", owner: "a")
         #expect(tooltips.hovered == nil, "found by the text and gone")
     }
+
+    /// The arriving view asked for a frame only when its own tooltip was due,
+    /// so the container's stayed up, over a view it does not describe, until
+    /// the inner delay ended.
+    @Test("The outer's tooltip goes as the pointer moves onto the inner view, before the inner's is due")
+    func outerTooltipGoesOnEnteringTheInner() throws {
+        let app = TestApp(width: 50, height: 10) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("inner row").help("INNER-HELP")
+                Text("outer row")
+            }
+            .help("OUTER-HELP")
+            .tooltipDelay(1)
+        }
+        app.advance(by: .milliseconds(16))
+        func cell(_ text: String) throws -> (x: Int, y: Int) {
+            let y = try #require(app.screen.lines.firstIndex { $0.contains(text) })
+            return (app.screen.lines[y].prefix { $0 == " " }.count + 1, y)
+        }
+        let (outer, inner) = (try cell("outer row"), try cell("inner row"))
+        app.send(MouseEvent(button: .none, phase: .moved, x: outer.x, y: outer.y))
+        app.advance(by: .seconds(2))
+        #expect(app.screen.contains("OUTER-HELP"), "precondition: \(app.screen.lines)")
+
+        // The move itself asks for the frame: one drawn for another reason
+        // took the tooltip down, and with none it stayed.
+        _ = app.takeFrameRequest()
+        let asked = app.send(MouseEvent(button: .none, phase: .moved, x: inner.x, y: inner.y))
+        #expect(asked || app.takeFrameRequest(), "arriving on the inner view asks for a frame")
+        app.advance(by: .milliseconds(16))
+        #expect(!app.screen.contains("OUTER-HELP"), "\(app.screen.lines)")
+        #expect(!app.screen.contains("INNER-HELP"), "not yet due: \(app.screen.lines)")
+        app.advance(by: .seconds(2))
+        #expect(app.screen.contains("INNER-HELP"), "\(app.screen.lines)")
+    }
 }
