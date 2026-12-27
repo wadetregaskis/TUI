@@ -28,7 +28,7 @@ import time
 
 # How long an edge may take before it is called missed: far past any healthy
 # run, which is well under a second, so only a hang or a broken app meets it.
-BOUND = 60.0
+BOUND = 30.0
 
 
 def read_some(fd, timeout):

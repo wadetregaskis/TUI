@@ -59,9 +59,9 @@ def run(binary, scratch, name):
     env = {k: v for k, v in os.environ.items() if k not in ("LANG", "LC_ALL", "LC_MESSAGES")}
     env.update({"LANGUAGE": "de", "TUI_CONFIG_DIR": config, "TERM": "xterm-256color"})
     try:
-        result = subprocess.run([binary, *SESSION], env=env, capture_output=True, text=True, timeout=120)
+        result = subprocess.run([binary, *SESSION], env=env, capture_output=True, text=True, timeout=30)
     except subprocess.TimeoutExpired:
-        return "did not finish in 120 s", ""
+        return "did not finish in 30 s", ""
     output = result.stdout + result.stderr
     if result.returncode < 0:
         return f"stopped by signal {-result.returncode}", output

@@ -55,7 +55,7 @@ BINARY = sys.argv[1] if len(sys.argv) > 1 else "./.build/debug/Example"
 # The probe ends at its first failed wait, since every later check waits on
 # that one. The one window in which something must NOT happen (Ctrl-Z does not
 # stop the app) stays short, and is counted from the first frame.
-EVENT_WAIT = 600.0
+EVENT_WAIT = 45.0
 NO_STOP_WINDOW = 1.5
 
 # Past the worst run: one failed wait, and the rest passing.

@@ -102,7 +102,7 @@ BINARY = sys.argv[1] if len(sys.argv) > 1 else "./.build/debug/IdleProbe"
 # 9c121f3f9), and one such stall during a quit failed every timed check of the
 # case at once, for an app that quits when run alone (gate 91c, 2026-11-28).
 # Not a window a thing must NOT happen in: those stay short.
-EVENT_WAIT = 600.0
+EVENT_WAIT = 45.0
 
 EXIT_ALT = b"\x1b[?1049l"
 SHOW_CURSOR = b"\x1b[?25h"

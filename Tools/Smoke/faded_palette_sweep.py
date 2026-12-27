@@ -160,7 +160,10 @@ def visit(binary, index, alpha, config_root, pace=1.0):
     except subprocess.TimeoutExpired:
         # A page that did NOT trap is still running, which is the healthy case.
         process.kill()
-        process.wait()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
 
     chunks = []
     while True:
@@ -202,7 +205,11 @@ def main(argv, pace=1.0):
     # the drift `ci-pty-smoke.sh` had when it carried the counts as literals. A
     # derivation that silently yielded nothing would sweep zero pages and pass,
     # which is the failure that replaced, so it is checked rather than trusted.
-    counted = subprocess.run([binary, "--pages"], capture_output=True, text=True).stdout.strip()
+    try:
+        counted = subprocess.run([binary, "--pages"], capture_output=True, text=True, timeout=15).stdout.strip()
+    except subprocess.TimeoutExpired:
+        print("error: Example --pages timed out after 15 s", file=sys.stderr)
+        return 1
     if not counted.isdigit() or int(counted) == 0:
         print(f"error: could not read Example's page count (got {counted!r})", file=sys.stderr)
         return 1

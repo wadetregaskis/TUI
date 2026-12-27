@@ -110,7 +110,7 @@ def drain(master, seconds):
 # because a stall of every process on the machine outlasts any short window (gate 96, 2026-11-28: every case here
 # "got None, after 9.0 s" while a 2.3 GB toolchain package was unpacked; alone, each exits in 0.0 s). No case waits
 # for the app NOT to end. As quit_key_smoke.py's EVENT_WAIT (1e54125fb).
-EXIT_WAIT = 600.0
+EXIT_WAIT = 45.0
 
 
 def run(env, stdin, stdout, stderr=subprocess.PIPE, timeout=EXIT_WAIT, preexec=None):
@@ -241,7 +241,10 @@ collected = bytearray()
 ended = pty_harness.wait_until(lambda: process.poll() is not None, pty_harness.pump_into(master, collected.extend))
 if not ended:
     process.kill()
-    process.wait()
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        pass
 out = bytes(collected) + drain(master, 0.2)
 check(process.returncode == 7, f"renderOnce on a terminal: the status (got {process.returncode}, {ended})")
 check(ALT_SCREEN not in out, "renderOnce on a terminal: no alternate screen")

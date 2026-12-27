@@ -73,7 +73,7 @@ atexit.register(shutil.rmtree, SCRATCH, ignore_errors=True)
 # first failed wait, since every later check of it waits on that one, so a broken
 # case costs one EVENT_WAIT, not one a check. The only window in which something
 # must NOT happen ("and is not stopped") stays short.
-EVENT_WAIT = 600.0
+EVENT_WAIT = 45.0
 
 # Past the cases' worst: one failed wait each, and the rest passing.
 faulthandler.dump_traceback_later(3 * EVENT_WAIT + 300, exit=True)
@@ -96,7 +96,7 @@ def stopped(pid):
                 return handle.read().rsplit(")", 1)[1].split()[0] == "T"
         except (OSError, IndexError):
             return False
-    result = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True)
+    result = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True, timeout=10)
     return result.stdout.strip().startswith("T")
 
 
@@ -187,7 +187,13 @@ class Session:
         leaves a stopped job's group orphaned, which the kernel sends SIGHUP
         and SIGCONT."""
         try:
-            subprocess.run(["pkill", "-KILL", "-s", str(self.pid)], capture_output=True)
+            subprocess.run(["pkill", "-KILL", "-s", str(self.pid)], capture_output=True, timeout=10)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        # Close the master BEFORE blocking in waitpid: a full PTY can hold an
+        # exiting child even after SIGKILL (pty_harness rule 1).
+        try:
+            os.close(self.master)
         except OSError:
             pass
         if self.status is None:
@@ -196,10 +202,6 @@ class Session:
                 os.waitpid(self.pid, 0)
             except OSError:
                 pass
-        try:
-            os.close(self.master)
-        except OSError:
-            pass
 
 
 def under_a_wrapper():

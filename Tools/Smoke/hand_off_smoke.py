@@ -266,7 +266,7 @@ def stopped(pid):
                 return handle.read().rsplit(")", 1)[1].split()[0] == "T"
         except (OSError, IndexError):
             return False
-    result = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True)
+    result = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True, timeout=10)
     return result.stdout.strip().startswith("T")
 
 
