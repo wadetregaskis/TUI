@@ -102,10 +102,14 @@ struct ScrollTransitionGlideTests {
         #expect(requested.last == resting.last, "drawn where the view stands: \(requested) vs \(resting)")
         var seen: [Double] = []
         var now = start
-        while let wake = scheduler.nextFiring(after: now) {
+        var wakes = 0
+        let maxWakes = 200
+        while let wake = scheduler.nextFiring(after: now), wakes < maxWakes {
+            wakes += 1
             now = wake
             if let value = frame(at: wake).last { seen.append(value) }
         }
+        #expect(wakes < maxWakes, "scroll transition never settled within \(maxWakes) wakes")
         // Row 4 moves from four lines down a seven-line view to its top: its
         // value passes each line's on the way.
         #expect(Set(seen).count >= 3, "intermediate lines: \(seen)")
