@@ -1047,6 +1047,21 @@ class KillStalledTests(unittest.TestCase):
                 fh.write(b'Test "finalTail()" started.\n\n')
             self.assertEqual(pt.last_log_line(large), 'Test "finalTail()" started.')
 
+    def test_last_log_line_handles_missing_empty_and_large_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(pt.last_log_line(os.path.join(folder, "missing.log")), "")
+
+            empty = os.path.join(folder, "empty.log")
+            with open(empty, "wb") as fh:
+                fh.write(b"   \n\n\t\n")
+            self.assertEqual(pt.last_log_line(empty), "")
+
+            large = os.path.join(folder, "large.log")
+            with open(large, "wb") as fh:
+                fh.write(b"prefix line\n" * 1000)
+                fh.write(b'Test "finalTail()" started.\n\n')
+            self.assertEqual(pt.last_log_line(large), 'Test "finalTail()" started.')
+
     def test_kill_stalled_prints_last_log_line_before_killing(self):
         with tempfile.TemporaryDirectory() as folder:
             log = os.path.join(folder, "g0.log")
