@@ -140,6 +140,48 @@ struct SystemClipboardTests {
         #expect(text == "a\n")
     }
 
+    /// pbcopy(1): "pbcopy and pbpaste use locale environment variables to
+    /// determine the encoding to be used for input and output… If an encoding
+    /// cannot be determined from the locale, the standard C encoding will be
+    /// used." TUI writes and reads UTF-8 whatever the app's locale is.
+    @Test(
+        "A helper that follows the locale is run in a UTF-8 one, whatever the app was started with",
+        arguments: [
+            ["LC_ALL": "C", "LANG": "C", "HOME": "/h"],
+            ["HOME": "/h"],
+            ["LC_CTYPE": "ISO8859-1", "LANG": "fr_FR.ISO8859-1", "HOME": "/h"],
+        ])
+    func localeFollowingHelperGetsUTF8(appEnvironment: [String: String]) throws {
+        let helper = SystemClipboard.Helper(
+            copyTool: "/usr/bin/pbcopy", copyArguments: [], pasteTool: "/usr/bin/pbpaste", pasteArguments: [],
+            followsLocale: true)
+        let environment = try #require(helper.environment(from: appEnvironment))
+        #expect(environment["LC_ALL"] == nil, "it would outrank LC_CTYPE")
+        #expect(environment["LC_CTYPE"] == "UTF-8")
+        #expect(environment["LANG"] == appEnvironment["LANG"])
+        #expect(environment["HOME"] == "/h")
+        // And it is what the helper is started with.
+        let seen = SystemClipboard.textFromHelper(
+            tool: "/bin/sh", arguments: ["-c", "printf '%s/%s' \"$LC_CTYPE\" \"${LC_ALL-unset}\""],
+            deadline: Self.generousDeadline, environment: environment)
+        #expect(seen == "UTF-8/unset")
+    }
+
+    @Test("A helper that passes bytes through keeps the app's environment, its display included")
+    func byteHelperKeepsTheEnvironment() {
+        let helper = SystemClipboard.Helper(
+            copyTool: "/usr/bin/xclip", copyArguments: [], pasteTool: "/usr/bin/xclip", pasteArguments: [])
+        #expect(helper.environment(from: ["LC_ALL": "C", "DISPLAY": ":0"]) == nil)
+    }
+
+    #if os(macOS)
+        @Test("macOS's pbcopy and pbpaste are the helper that follows the locale")
+        func pasteboardHelperFollowsLocale() {
+            let helpers = SystemClipboard.helpers(environment: [:], exists: { _ in true })
+            #expect(helpers.map(\.followsLocale) == [true])
+        }
+    #endif
+
     @Test("A missing tool reports failure instead of throwing")
     func missingTool() {
         let result = SystemClipboard.run(

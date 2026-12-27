@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Copy and paste keep accented letters and emoji on macOS whatever locale the app was started in.** With no `LANG`, or with `LC_ALL=C`,
+text copied from a field reached other apps garbled, and text with anything but ASCII in it could not be pasted in.
+
 **A link that starts with a dash is opened as a file, never read as an option.** In Markdown your app didn't write, `[details](-aCalculator)`
 made macOS's `open` start the calculator. Such a link is now passed as `./-aCalculator`.
 

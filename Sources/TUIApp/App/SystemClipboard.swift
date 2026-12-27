@@ -182,6 +182,28 @@ enum SystemClipboard {
         let copyArguments: [String]
         let pasteTool: String
         let pasteArguments: [String]
+        /// Whether the helper reads and writes text in its locale's character
+        /// set, and so is run in a UTF-8 one (``environment(from:)``).
+        var followsLocale = false
+
+        /// The environment the helper is run with, made from the app's:
+        /// `nil`, the app's own, unless it ``followsLocale``.
+        ///
+        /// `pbcopy` and `pbpaste` take the encoding of their text from the
+        /// locale, and "the standard C encoding" where it names none
+        /// (pbcopy(1)). TUI hands them UTF-8 and reads UTF-8 back, so in an
+        /// app started with no `LANG`, or with `LC_ALL=C`, a copied `café`
+        /// arrived as `caf√©` and a pasted one not at all. `LC_CTYPE=UTF-8` is
+        /// the value macOS itself sets for this; `LC_ALL` would outrank it.
+        /// The Linux helpers pass bytes through, and need the environment as
+        /// it is (`DISPLAY`, `WAYLAND_DISPLAY`, `XAUTHORITY`).
+        func environment(from environment: [String: String]) -> [String: String]? {
+            guard followsLocale else { return nil }
+            var environment = environment
+            environment["LC_ALL"] = nil
+            environment["LC_CTYPE"] = "UTF-8"
+            return environment
+        }
     }
 
     /// The helpers that can reach a clipboard here, in the order they are
@@ -201,7 +223,7 @@ enum SystemClipboard {
             return [
                 Helper(
                     copyTool: "/usr/bin/pbcopy", copyArguments: [], pasteTool: "/usr/bin/pbpaste",
-                    pasteArguments: [])
+                    pasteArguments: [], followsLocale: true)
             ]
         #else
             return linuxHelpers(environment: environment, exists: exists)
@@ -260,7 +282,7 @@ enum SystemClipboard {
         processHelpers.contains { helper in
             run(
                 tool: helper.copyTool, arguments: helper.copyArguments, writing: Data(text.utf8),
-                readsOutput: false) != nil
+                readsOutput: false, environment: helper.environment(from: ProcessInfo.processInfo.environment)) != nil
         }
     }
 
@@ -268,7 +290,10 @@ enum SystemClipboard {
     /// available, the helper misbehaves, or the content isn't UTF-8.
     static func paste() -> String? {
         for helper in processHelpers {
-            if let text = textFromHelper(tool: helper.pasteTool, arguments: helper.pasteArguments) {
+            if let text = textFromHelper(
+                tool: helper.pasteTool, arguments: helper.pasteArguments,
+                environment: helper.environment(from: ProcessInfo.processInfo.environment))
+            {
                 return text
             }
         }
@@ -285,11 +310,13 @@ enum SystemClipboard {
     /// whole line keeps it, and pastes as a line rather than joined to the
     /// next one.
     static func textFromHelper(
-        tool: String, arguments: [String], deadline: TimeInterval = defaultDeadline
+        tool: String, arguments: [String], deadline: TimeInterval = defaultDeadline,
+        environment: [String: String]? = nil
     ) -> String? {
         guard
             let data = run(
-                tool: tool, arguments: arguments, writing: nil, readsOutput: true, deadline: deadline)
+                tool: tool, arguments: arguments, writing: nil, readsOutput: true, deadline: deadline,
+                environment: environment)
         else { return nil }
         return String(bytes: data, encoding: .utf8)
     }
@@ -310,13 +337,16 @@ enum SystemClipboard {
         arguments: [String],
         writing input: Data?,
         readsOutput: Bool,
-        deadline: TimeInterval = defaultDeadline
+        deadline: TimeInterval = defaultDeadline,
+        environment: [String: String]? = nil
     ) -> Data? {
         _ = ignoreSIGPIPE
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: tool)
         process.arguments = arguments
+        // `nil` leaves the app's own (``Helper/environment(from:)``).
+        if let environment { process.environment = environment }
         process.standardError = FileHandle.nullDevice
 
         let stdinPipe = input != nil ? Pipe.notInherited() : nil
