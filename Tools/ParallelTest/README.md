@@ -128,7 +128,7 @@ It still differs from `swift test` in three ways worth knowing:
 |---|---|
 | `SWIFT` | the `swift` to build, list and run with, e.g. `xcrun --toolchain org.swift.640202609131a swift`; default `swift` from `PATH` |
 | `TUI_PARALLEL_TEST_LOCK` | the run lock's path (see below) |
-| `TUI_PARALLEL_TEST_STALL_SECONDS` | seconds a test process may write nothing before `kill_stalled` kills it and prints its last log line; default `45` |
+| `TUI_PARALLEL_TEST_STALL_SECONDS` | seconds a test process may write nothing before `kill_stalled` kills it and prints its last log line; default `120` |
 
 The build runs in a fixed environment, not yours (`build_environment`):
 `HOME`, `TMPDIR`, `USER`, `LOGNAME`, what picks the toolchain, SDK and package

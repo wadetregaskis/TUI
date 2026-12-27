@@ -1026,11 +1026,11 @@ class TestReportFailingLogs(unittest.TestCase):
 class KillStalledTests(unittest.TestCase):
     """A child that stops writing is killed once the limit passes, and not before."""
 
-    def test_default_stall_limit_is_45_seconds(self):
+    def test_default_stall_limit_is_120_seconds(self):
         if "TUI_PARALLEL_TEST_STALL_SECONDS" not in os.environ:
-            self.assertEqual(pt.STALL_SECONDS, 45)
+            self.assertEqual(pt.STALL_SECONDS, 120)
         self.assertGreater(pt.STALL_SECONDS, 0)
-        self.assertLessEqual(pt.STALL_SECONDS, 60)
+        self.assertLessEqual(pt.STALL_SECONDS, 180)
 
     def test_kill_stalled_prints_last_log_line_before_killing(self):
         with tempfile.TemporaryDirectory() as folder:

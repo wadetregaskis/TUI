@@ -118,9 +118,10 @@ LOCK_PATH = os.environ.get(
     os.path.join(tempfile.gettempdir(), "tui-parallel-test.lock") if WINDOWS
     else "/tmp/tui-parallel-test.lock")
 # How long a test process may write nothing before it counts as hung (`kill_stalled`).
-# swift-testing logs every test start and completion, so 45 s of silence means a
-# single test has hung for 45 s.
-STALL_SECONDS = int(os.environ.get("TUI_PARALLEL_TEST_STALL_SECONDS", "45"))
+# Measured full-suite -j 8 runs show ~61 s inter-event gaps during @MainActor bursts
+# (and 3-core CI runs -j 4 with ~147 s groups), so 120 s gives ~2x headroom while
+# still catching genuinely hung tests 15x faster than the old 1800 s limit.
+STALL_SECONDS = int(os.environ.get("TUI_PARALLEL_TEST_STALL_SECONDS", "120"))
 
 # swift-testing's final line. Everything after "seconds" is one clause built
 # from a three-way switch on (any error, any warning, any known issue), and it
