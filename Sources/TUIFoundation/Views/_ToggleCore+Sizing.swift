@@ -70,7 +70,11 @@ extension _ToggleCore {
     private func indicatorWidth(isSwitch: Bool, isOnValue: Bool, context: RenderContext) -> Int {
         let style = context.environment.effectiveToggleCharacterSet
         if !isSwitch {
-            let mark = context.spelled(style.mark(isOn: isOnValue))
+            // The three parts `styledToggleIndicator` draws, the mark as it
+            // draws it: the mixed one where the toggle is mixed, and none of
+            // them spelled again. (`style.mark(isOn:)` has the brackets in it
+            // already, so `[x]` measured five cells.)
+            let mark = proxy.contains(.isMixed) ? style.mixedMark : isOnValue ? style.onMark : style.offMark
             return style.openBracket.strippedLength + mark.strippedLength + style.closeBracket.strippedLength
         }
         if !style.openBracket.isEmpty {

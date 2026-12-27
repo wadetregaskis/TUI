@@ -118,6 +118,9 @@ A `Table`'s double-click now also holds the input behind its primary action unti
 **A table of a tree no longer draws its first column's text raw.** `Table(_:children:)` drew the first column's strings without the
 sanitising every other cell gets, so an escape sequence in a name (a file's, say) reached the terminal. The column also missed
 `TUI_PLAIN_TEXT=transliterate` and the wrapping of a plain `Text` at a line limit above one. It now takes the same steps as every other cell.
+**A checkbox in the ASCII character set is as wide as it's drawn.** `[x] Label` was measured four cells wider than it is, which left a gap
+after it in a row and wrapped a label that fitted.
+
 **A shape behind a view animates.** In `.background(.teal, in: RoundedRectangle(cornerRadius: radius))`, a `radius` changed inside
 `withAnimation` jumped to its new value; it moves now, as the same shape on its own does.
 
