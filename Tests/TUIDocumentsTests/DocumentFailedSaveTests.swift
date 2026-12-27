@@ -200,7 +200,7 @@ struct DocumentFailedSaveTests {
     private func saveAndFail(_ session: DocumentSession, _ store: Store, then outcome: Outcome) async {
         let before = store.answered
         session.save(then: outcome.work)
-        await settle(until: { store.answered > before && !session.isWriting }, timeout: .seconds(20))
+        await settle(until: { store.answered > before && !session.isWriting }, timeout: .seconds(15))
     }
 
     /// The failure abandoned it at once, so a quit that waited on the save

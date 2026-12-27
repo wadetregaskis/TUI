@@ -267,7 +267,7 @@ struct DocumentSessionSupersedingAndPromptTests {
 
         await store.finishSave(for: fileA)
         #expect(session.isEdited, "the first save had not the edit made since")
-        await settle(until: { store.pendingSaves.count == 1 }, timeout: .seconds(20))
+        await settle(until: { store.pendingSaves.count == 1 }, timeout: .seconds(15))
         await store.finishSave(for: fileA)
         for _ in 0..<200 { await Task.yield() }
         #expect(store.completedSaves == [fileA, fileA] as [URL])
@@ -294,7 +294,7 @@ struct DocumentSessionSupersedingAndPromptTests {
         session.save()
         for _ in 0..<200 { await Task.yield() }
         await store.finishSave(for: fileB)
-        await settle(until: { store.pendingSaves.count == 1 }, timeout: .seconds(20))
+        await settle(until: { store.pendingSaves.count == 1 }, timeout: .seconds(15))
         #expect(store.pendingSaves.map(\.url) == [fileB] as [URL])
         await store.finishSave(for: fileB)
         for _ in 0..<200 { await Task.yield() }
@@ -323,7 +323,7 @@ struct DocumentSessionSupersedingAndPromptTests {
         for _ in 0..<200 { await Task.yield() }
         #expect(store.pendingSaves.map(\.url) == [fileB] as [URL])
         await store.finishSave(for: fileB)
-        await settle(until: { store.pendingSaves.count == 1 }, timeout: .seconds(20))
+        await settle(until: { store.pendingSaves.count == 1 }, timeout: .seconds(15))
         #expect(session.failure?.title.contains("b.txt") == true)
         #expect(store.pendingSaves.map(\.url) == [fileA] as [URL])
         await store.finishSave(for: fileA)
@@ -348,7 +348,7 @@ struct DocumentSessionSupersedingAndPromptTests {
         session.save()
         #expect(!session.isSavePanelShown)
         await store.finishSave(for: fileB)
-        await settle(until: { store.pendingSaves.count == 1 }, timeout: .seconds(20))
+        await settle(until: { store.pendingSaves.count == 1 }, timeout: .seconds(15))
         #expect(store.pendingSaves.map(\.url) == [fileB] as [URL])
         await store.finishSave(for: fileB)
         #expect(session.fileURL == fileB)

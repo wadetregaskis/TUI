@@ -227,7 +227,7 @@ struct DocumentSessionRaceTests {
         await settle(until: { store.saving != nil })
         session.noteEdit()
         await store.finishSaving()
-        await settle(until: { session.isAskingToSave || session.documentNumber != shown || quit }, timeout: .seconds(20))
+        await settle(until: { session.isAskingToSave || session.documentNumber != shown || quit }, timeout: .seconds(15))
 
         // The document typed in is still there, and asked about.
         #expect(session.isAskingToSave)
@@ -238,7 +238,7 @@ struct DocumentSessionRaceTests {
         // Answered, the work goes on.
         session.isAskingToSave = false
         session.answerDontSave()
-        await settle(until: { session.documentNumber != shown || quit }, timeout: .seconds(20))
+        await settle(until: { session.documentNumber != shown || quit }, timeout: .seconds(15))
         #expect(work == "quit" ? quit : session.documentNumber != shown)
     }
 

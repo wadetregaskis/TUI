@@ -71,7 +71,7 @@ struct DocumentSessionSaveTargetTests {
 
         session.save()
         await settle(
-            until: { session.isAskingAboutFormat || session.isSavePanelShown || !store.saved.isEmpty }, timeout: .seconds(20))
+            until: { session.isAskingAboutFormat || session.isSavePanelShown || !store.saved.isEmpty }, timeout: .seconds(15))
         // Nothing to write over the file as: the question has no Replace File.
         #expect(session.isAskingAboutFormat)
         #expect(session.formatAsked == FormatQuestion(present: .commaSeparatedText, inPlace: nil))
@@ -86,7 +86,7 @@ struct DocumentSessionSaveTargetTests {
         session.noteEdit()
         session.save()
         await settle(
-            until: { session.isAskingAboutFormat || session.isSavePanelShown || !store.saved.isEmpty }, timeout: .seconds(20))
+            until: { session.isAskingAboutFormat || session.isSavePanelShown || !store.saved.isEmpty }, timeout: .seconds(15))
     }
 
     @Test("Save of a file read as a looser type than the app writes asks before it writes the first type of that kind")
@@ -100,7 +100,7 @@ struct DocumentSessionSaveTargetTests {
         #expect(session.formatAsked == FormatQuestion(present: .data, inPlace: .plainText))
         #expect(store.saved.isEmpty, "written unasked as \(store.savedTypes)")
         session.answerReplaceFile()
-        await settle(until: { !store.saved.isEmpty }, timeout: .seconds(20))
+        await settle(until: { !store.saved.isEmpty }, timeout: .seconds(15))
         #expect(store.saved == [notes] as [URL])
         #expect(store.savedTypes == [.plainText])
 
@@ -114,7 +114,7 @@ struct DocumentSessionSaveTargetTests {
         #expect(listSession.formatAsked == FormatQuestion(present: .propertyList, inPlace: .xmlPropertyList))
         #expect(lists.saved.isEmpty, "written unasked as \(lists.savedTypes)")
         listSession.answerReplaceFile()
-        await settle(until: { !lists.saved.isEmpty }, timeout: .seconds(20))
+        await settle(until: { !lists.saved.isEmpty }, timeout: .seconds(15))
         #expect(lists.saved == [plist] as [URL])
         #expect(lists.savedTypes == [.xmlPropertyList])
     }
@@ -149,7 +149,7 @@ struct DocumentSessionSaveTargetTests {
         session.save()
         #expect(session.isSavePanelShown)
         session.savePanelChose(folder.url(session.nameToSaveAs))
-        await settle(until: { !store.saved.isEmpty }, timeout: .seconds(20))
+        await settle(until: { !store.saved.isEmpty }, timeout: .seconds(15))
         #expect(store.savedTypes == [Self.markdown])
     }
 
@@ -168,7 +168,7 @@ struct DocumentSessionSaveTargetTests {
         store.replaceDocument(with: Note(text: text))
         session.noteEdit()
         session.save()
-        await settle(until: { session.isAskingAboutChangedFile || !session.isEdited }, timeout: .seconds(20))
+        await settle(until: { session.isAskingAboutChangedFile || !session.isEdited }, timeout: .seconds(15))
     }
 
     /// Nothing remembered what the file was when it was read, so a save
@@ -197,7 +197,7 @@ struct DocumentSessionSaveTargetTests {
         #expect(session.isAskingAboutChangedFile)
         session.isAskingAboutChangedFile = false
         session.answerSaveAnyway()
-        await settle(until: { !session.isEdited }, timeout: .seconds(20))
+        await settle(until: { !session.isEdited }, timeout: .seconds(15))
         #expect(folder.read("a.txt") == "mine")
 
         // The file is now as this document left it: the next save asks nothing.
@@ -219,7 +219,7 @@ struct DocumentSessionSaveTargetTests {
         session.pastChanges(.init(run: { outcome = "ran" }, abandoned: { outcome = "abandoned" }))
         session.isAskingToSave = false
         session.answerSave()
-        await settle(until: { session.isAskingAboutChangedFile || !session.isEdited }, timeout: .seconds(20))
+        await settle(until: { session.isAskingAboutChangedFile || !session.isEdited }, timeout: .seconds(15))
         #expect(session.isAskingAboutChangedFile)
         session.isAskingAboutChangedFile = false
         session.answerKeepFile()
@@ -228,10 +228,10 @@ struct DocumentSessionSaveTargetTests {
         session.pastChanges(.init(run: { outcome = "ran" }, abandoned: { outcome = "abandoned" }))
         session.isAskingToSave = false
         session.answerSave()
-        await settle(until: { session.isAskingAboutChangedFile || !session.isEdited }, timeout: .seconds(20))
+        await settle(until: { session.isAskingAboutChangedFile || !session.isEdited }, timeout: .seconds(15))
         session.isAskingAboutChangedFile = false
         session.answerSaveAnyway()
-        await settle(until: { outcome == "ran" }, timeout: .seconds(20))
+        await settle(until: { outcome == "ran" }, timeout: .seconds(15))
         #expect(folder.read("a.txt") == "mine")
     }
 
@@ -246,7 +246,7 @@ struct DocumentSessionSaveTargetTests {
 
         session.saveAs()
         session.savePanelChose(folder.url("b.txt"))
-        await settle(until: { session.isAskingAboutChangedFile || !session.isEdited }, timeout: .seconds(20))
+        await settle(until: { session.isAskingAboutChangedFile || !session.isEdited }, timeout: .seconds(15))
         #expect(!session.isAskingAboutChangedFile)
         #expect(folder.read("b.txt") == "mine")
         #expect(folder.read("a.txt") == "theirs, and longer")
