@@ -51,7 +51,7 @@ final class _PickerMenuHandler: PersistedFocusable {
         }
     }
 
-    /// The `.menuPresented(_:)` binding attached on the latest render pass.
+    /// The picker's `isPresented:` binding, as of the latest render pass.
     var presentedBinding: Binding<Bool>?
 
     /// The last value synced with ``presentedBinding``.

@@ -81,7 +81,35 @@ import TUIFoundation
 ///
 /// A menu with a `primaryAction:` splits its control: the label performs the
 /// action, and the menu opens from the caret beside it or by the Down arrow —
-/// see ``init(content:label:primaryAction:)``.
+/// see ``init(isPresented:content:label:primaryAction:)``.
+///
+/// ## Opening a menu from code
+///
+/// Every initialiser that takes the menu's items also takes an optional
+/// `isPresented:` binding, just before `content:`. It is TUI's own: SwiftUI's
+/// `Menu` has no such parameter, and a menu written without it behaves as
+/// SwiftUI's does.
+///
+/// ```swift
+/// @State private var isShowingActions = false
+///
+/// Menu("Actions", isPresented: $isShowingActions) {
+///     Button("Rename") { rename() }
+///     Button("Duplicate") { duplicate() }
+/// }
+/// Button("Show Actions") { isShowingActions = true }
+/// ```
+///
+/// Setting the binding to `true` opens the menu, with the keyboard, wherever
+/// the focus is. Choosing an item, Escape or a click outside closes it and
+/// sets the binding to `false`, and so does setting it to `false` yourself.
+/// Opening the menu by hand sets it to `true`. A disabled menu doesn't open,
+/// and sets the binding back to `false`.
+///
+/// The binding is this menu's alone: a submenu among its items and a menu
+/// beside it are not opened by it. An inline menu has nothing to open, and a
+/// menu that is a submenu of another opens from its row, so both ignore the
+/// binding and never write it.
 nonisolated public struct Menu<Label: View, Content: View>: View {
     let content: Content
     let label: Label
@@ -93,18 +121,30 @@ nonisolated public struct Menu<Label: View, Content: View>: View {
     /// What a primary interaction does, from a `primaryAction:` initialiser.
     var primaryAction: (() -> Void)?
 
+    /// Whether the pop-up menu is open, where the app keeps that
+    /// (`isPresented:`), or `nil`.
+    var isPresented: Binding<Bool>?
+
     /// Makes a menu whose control shows `label`.
     ///
+    /// `isPresented` opens and closes the menu from code: see "Opening a menu
+    /// from code" in ``Menu``.
+    ///
     /// - Parameters:
+    ///   - isPresented: A binding to whether the menu is open, or `nil` to
+    ///     leave that to the menu. An inline menu and a submenu ignore it.
+    ///     TUI's own: SwiftUI has no such parameter.
     ///   - content: The menu's items — `Button`s, `Toggle`s and `Divider`s,
     ///     and `Menu`s and `Picker`s, which are submenus.
     ///   - label: What the menu's control shows.
     public init(
+        isPresented: Binding<Bool>? = nil,
         @ViewBuilder content: () -> Content,
         @ViewBuilder label: () -> Label
     ) {
         self.content = content()
         self.label = label()
+        self.isPresented = isPresented
     }
 
     @MainActor public var body: some View {
@@ -117,7 +157,7 @@ nonisolated public struct Menu<Label: View, Content: View>: View {
                     // items can flatten into the style's column — see the
                     // `ChildViewProvider` conformance on the configuration.
                     children: { resolveChildViews(from: content, context: $0) }),
-                primaryAction: primaryAction))
+                primaryAction: primaryAction, isPresented: isPresented))
     }
 }
 
@@ -129,9 +169,15 @@ extension Menu where Label == Text {
     ///
     /// - Parameters:
     ///   - titleKey: The key for the menu's title.
+    ///   - isPresented: A binding to whether the menu is open, or `nil` to
+    ///     leave that to the menu. An inline menu and a submenu ignore it.
+    ///     TUI's own: SwiftUI has no such parameter.
     ///   - content: The menu's items — `Button`s, `Toggle`s and `Divider`s.
-    public init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
-        self.init(content: content) { Text(titleKey) }
+    public init(
+        _ titleKey: LocalizedStringKey, isPresented: Binding<Bool>? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.init(isPresented: isPresented, content: content) { Text(titleKey) }
     }
 
     /// Makes a menu whose control shows a title, as written.
@@ -142,10 +188,13 @@ extension Menu where Label == Text {
     ///
     /// - Parameters:
     ///   - title: The menu's title.
+    ///   - isPresented: A binding to whether the menu is open, or `nil` to
+    ///     leave that to the menu. An inline menu and a submenu ignore it.
+    ///     TUI's own: SwiftUI has no such parameter.
     ///   - content: The menu's items — `Button`s, `Toggle`s and `Divider`s.
     @_disfavoredOverload
-    public init<S: StringProtocol>(_ title: S, @ViewBuilder content: () -> Content) {
-        self.init(content: content) { Text(String(title)) }
+    public init<S: StringProtocol>(_ title: S, isPresented: Binding<Bool>? = nil, @ViewBuilder content: () -> Content) {
+        self.init(isPresented: isPresented, content: content) { Text(String(title)) }
     }
 }
 
@@ -171,49 +220,60 @@ extension Menu {
     /// ```
     ///
     /// - Parameters:
+    ///   - isPresented: A binding to whether the menu is open, or `nil` to
+    ///     leave that to the menu. An inline menu and a submenu ignore it.
+    ///     TUI's own: SwiftUI has no such parameter.
     ///   - content: The menu's items — `Button`s, `Toggle`s and `Divider`s.
     ///   - label: What the menu's control shows.
     ///   - primaryAction: What pressing the label does; the menu opens from
     ///     the caret beside it instead.
     public init(
+        isPresented: Binding<Bool>? = nil,
         @ViewBuilder content: () -> Content,
         @ViewBuilder label: () -> Label,
         primaryAction: @escaping () -> Void
     ) {
-        self.init(content: content, label: label)
+        self.init(isPresented: isPresented, content: content, label: label)
         self.primaryAction = primaryAction
     }
 }
 
 extension Menu where Label == Text {
     /// Creates a menu with a localized title and a primary action — see
-    /// ``init(content:label:primaryAction:)``.
+    /// ``init(isPresented:content:label:primaryAction:)``.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the menu's title.
+    ///   - isPresented: A binding to whether the menu is open, or `nil` to
+    ///     leave that to the menu. An inline menu and a submenu ignore it.
+    ///     TUI's own: SwiftUI has no such parameter.
     ///   - content: The menu's items.
     ///   - primaryAction: What pressing the label does; the menu opens from
     ///     the caret beside it instead.
     public init(
-        _ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content,
+        _ titleKey: LocalizedStringKey, isPresented: Binding<Bool>? = nil, @ViewBuilder content: () -> Content,
         primaryAction: @escaping () -> Void
     ) {
-        self.init(content: content, label: { Text(titleKey) }, primaryAction: primaryAction)
+        self.init(isPresented: isPresented, content: content, label: { Text(titleKey) }, primaryAction: primaryAction)
     }
 
     /// Creates a menu with a title, shown as written, and a primary action —
-    /// see ``init(content:label:primaryAction:)``.
+    /// see ``init(isPresented:content:label:primaryAction:)``.
     ///
     /// - Parameters:
     ///   - title: The menu's title.
+    ///   - isPresented: A binding to whether the menu is open, or `nil` to
+    ///     leave that to the menu. An inline menu and a submenu ignore it.
+    ///     TUI's own: SwiftUI has no such parameter.
     ///   - content: The menu's items.
     ///   - primaryAction: What pressing the label does; the menu opens from
     ///     the caret beside it instead.
     @_disfavoredOverload
     public init<S: StringProtocol>(
-        _ title: S, @ViewBuilder content: () -> Content, primaryAction: @escaping () -> Void
+        _ title: S, isPresented: Binding<Bool>? = nil,
+        @ViewBuilder content: () -> Content, primaryAction: @escaping () -> Void
     ) {
-        self.init(content: content, label: { Text(title) }, primaryAction: primaryAction)
+        self.init(isPresented: isPresented, content: content, label: { Text(title) }, primaryAction: primaryAction)
     }
 }
 
@@ -225,9 +285,17 @@ extension Menu where Label == TUIFoundation.Label<Text, _SymbolIcon> {
     /// - Parameters:
     ///   - titleKey: The key for the menu's title.
     ///   - systemImage: The SF Symbol name for the label's icon.
+    ///   - isPresented: A binding to whether the menu is open, or `nil` to
+    ///     leave that to the menu. An inline menu and a submenu ignore it.
+    ///     TUI's own: SwiftUI has no such parameter.
     ///   - content: The menu's items.
-    public init(_ titleKey: LocalizedStringKey, systemImage: String, @ViewBuilder content: () -> Content) {
-        self.init(content: content) { TUIFoundation.Label(titleKey, systemImage: systemImage) }
+    public init(
+        _ titleKey: LocalizedStringKey, systemImage: String, isPresented: Binding<Bool>? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.init(isPresented: isPresented, content: content) {
+            TUIFoundation.Label(titleKey, systemImage: systemImage)
+        }
     }
 
     /// Creates a menu whose label is a title, shown as written, and an SF
@@ -236,27 +304,38 @@ extension Menu where Label == TUIFoundation.Label<Text, _SymbolIcon> {
     /// - Parameters:
     ///   - title: The menu's title.
     ///   - systemImage: The SF Symbol name for the label's icon.
+    ///   - isPresented: A binding to whether the menu is open, or `nil` to
+    ///     leave that to the menu. An inline menu and a submenu ignore it.
+    ///     TUI's own: SwiftUI has no such parameter.
     ///   - content: The menu's items.
     @_disfavoredOverload
-    public init<S: StringProtocol>(_ title: S, systemImage: String, @ViewBuilder content: () -> Content) {
-        self.init(content: content) { TUIFoundation.Label(title, systemImage: systemImage) }
+    public init<S: StringProtocol>(
+        _ title: S, systemImage: String, isPresented: Binding<Bool>? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.init(isPresented: isPresented, content: content) { TUIFoundation.Label(title, systemImage: systemImage) }
     }
 
     /// Creates a menu whose label is a localized title and an SF Symbol, with a
-    /// primary action — see ``init(content:label:primaryAction:)``.
+    /// primary action — see ``init(isPresented:content:label:primaryAction:)``.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the menu's title.
     ///   - systemImage: The SF Symbol name for the label's icon.
+    ///   - isPresented: A binding to whether the menu is open, or `nil` to
+    ///     leave that to the menu. An inline menu and a submenu ignore it.
+    ///     TUI's own: SwiftUI has no such parameter.
     ///   - content: The menu's items.
     ///   - primaryAction: What pressing the label does; the menu opens from
     ///     the caret beside it instead.
     public init(
-        _ titleKey: LocalizedStringKey, systemImage: String, @ViewBuilder content: () -> Content,
+        _ titleKey: LocalizedStringKey, systemImage: String, isPresented: Binding<Bool>? = nil,
+        @ViewBuilder content: () -> Content,
         primaryAction: @escaping () -> Void
     ) {
         self.init(
-            content: content, label: { TUIFoundation.Label(titleKey, systemImage: systemImage) },
+            isPresented: isPresented, content: content,
+            label: { TUIFoundation.Label(titleKey, systemImage: systemImage) },
             primaryAction: primaryAction)
     }
 }

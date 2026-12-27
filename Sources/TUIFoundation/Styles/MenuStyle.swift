@@ -60,12 +60,22 @@ public struct MenuStyleConfiguration {
     /// it on.
     package var primaryAction: (() -> Void)?
 
+    /// Whether the pop-up menu is open, where the app keeps that — `Menu`'s
+    /// `isPresented:` — or `nil`. Not public, as SwiftUI's configuration has
+    /// no such member; the default style reads it, and `Menu(configuration)`
+    /// carries it on. It is this menu's alone: nothing below the menu, a
+    /// submenu among its items included, can read it.
+    package var isPresented: Binding<Bool>?
+
     /// The memberwise initializer, spelled out because the synthesized one is internal and ``Menu``
     /// (TUIMenus) makes these.
-    package init(label: Label, content: Content, primaryAction: (() -> Void)? = nil) {
+    package init(
+        label: Label, content: Content, primaryAction: (() -> Void)? = nil, isPresented: Binding<Bool>? = nil
+    ) {
         self.label = label
         self.content = content
         self.primaryAction = primaryAction
+        self.isPresented = isPresented
     }
 }
 

@@ -23,7 +23,7 @@ final class MenuPopupState {
             if let stateBox { stateBox.value = self }
         }
     }
-    /// The `.menuPresented(_:)` binding attached on the latest render pass.
+    /// The menu's `isPresented:` binding, as of the latest render pass.
     var presentedBinding: Binding<Bool>?
     /// The last value synced with ``presentedBinding``.
     var lastBoundPresented: Bool?
@@ -72,6 +72,11 @@ struct _MenuPopupCore: View, Renderable, Layoutable {
     /// What a primary interaction does, or `nil` when every interaction opens
     /// the menu — see `trigger`.
     var primaryAction: (() -> Void)?
+
+    /// Whether the menu is open, where the app keeps that — `Menu`'s
+    /// `isPresented:` — or `nil`. Read as a pop-up button only: a menu drawn
+    /// as a submenu's row has no state of its own to open.
+    var isPresented: Binding<Bool>?
 
     /// StateStorage property indices. A free enum on the type because the
     /// state box is fetched from two different methods.
@@ -161,9 +166,9 @@ struct _MenuPopupCore: View, Renderable, Layoutable {
         return buffer
     }
 
-    /// Syncs `state.isOpen` two-way with ``EnvironmentValues/menuPresented``.
+    /// Syncs `state.isOpen` two-way with ``isPresented``.
     private func syncPresentedBinding(_ state: MenuPopupState, context: RenderContext) {
-        let binding = context.environment.menuPresented
+        let binding = isPresented
         state.presentedBinding = binding
         guard let binding else {
             state.lastBoundPresented = nil

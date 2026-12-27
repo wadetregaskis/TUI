@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**You can open a menu or a pop-up picker from code.** `Menu` and `Picker` take an optional `isPresented:` binding, just before `content:`:
+`Menu("Actions", isPresented: $isShowingActions) { … }` and `Picker("Theme", selection: $theme, isPresented: $isChoosingTheme) { … }`. Set it
+to `true` and the menu opens with the keyboard, wherever the focus is, even in a text field; choosing an item or pressing Escape sets it back to
+`false`. It opens that one menu or picker, not the submenus in it. SwiftUI has no such parameter, and code written without it behaves as before.
+
 **You can select and copy a notification's text.** Drag over it, double-click a word, or press F6 to move to the notification and ⌃C to copy
 the whole message. It stays up while its text is selected. A click on it does what it did, and ⌃C is still your app's own while no
 notification has the focus.

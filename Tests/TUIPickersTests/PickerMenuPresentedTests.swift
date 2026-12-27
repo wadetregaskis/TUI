@@ -1,6 +1,10 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  PickerMenuPresentedTests.swift
 //
+//  A `Picker`'s `isPresented:` binding: the app opens and closes a pop-up
+//  picker's drop-down with it, the picker writes it back, it is that picker's
+//  alone, and a picker of another style ignores it.
+//
 //  Created by Wade Tregaskis
 //  License: MIT
 
@@ -16,24 +20,34 @@ import TUITesting
 private final class PickerPresentedModel {
     var isOpen = false
     var kind = "String"
+    var unit = "Metre"
+
+    var isOpenBinding: Binding<Bool> {
+        Binding(get: { self.isOpen }, set: { self.isOpen = $0 })
+    }
+    var kindBinding: Binding<String> {
+        Binding(get: { self.kind }, set: { self.kind = $0 })
+    }
+    var unitBinding: Binding<String> {
+        Binding(get: { self.unit }, set: { self.unit = $0 })
+    }
 }
 
 @MainActor
-@Suite("menuPresented on pop-up Picker")
+@Suite("isPresented on pop-up Picker")
 struct PickerMenuPresentedTests {
-    @Test("Opening an unfocused/non-focusable pop-up Picker via .menuPresented(_:)")
+    @Test("Opening an unfocused/non-focusable pop-up Picker via isPresented:")
     func opensUnfocusedPickerProgrammatically() {
         let model = PickerPresentedModel()
         let app = TestApp(width: 40, height: 12) {
             VStack {
                 Button("Host") {}
-                Picker("Type", selection: Binding(get: { model.kind }, set: { model.kind = $0 })) {
+                Picker("Type", selection: model.kindBinding, isPresented: model.isOpenBinding) {
                     Text("String").tag("String")
                     Text("Number").tag("Number")
                     Text("Boolean").tag("Boolean")
                 }
                 .focusable(false)
-                .menuPresented(Binding(get: { model.isOpen }, set: { model.isOpen = $0 }))
             }
         }
 
@@ -58,5 +72,46 @@ struct PickerMenuPresentedTests {
         _ = app.screen
         #expect(!model.isOpen)
         #expect(model.kind == "Number")
+    }
+
+    // The binding was once a modifier that reached every picker below it.
+    @Test("The binding opens its own picker, not the picker beside it")
+    func opensOnlyItsOwnPicker() {
+        let model = PickerPresentedModel()
+        let app = TestApp(width: 40, height: 14) {
+            VStack {
+                Picker("Type", selection: model.kindBinding, isPresented: model.isOpenBinding) {
+                    Text("String").tag("String")
+                    Text("Number").tag("Number")
+                }
+                Picker("Unit", selection: model.unitBinding) {
+                    Text("Metre").tag("Metre")
+                    Text("Furlong").tag("Furlong")
+                }
+            }
+        }
+
+        model.isOpen = true
+        let open = app.screen.text
+        #expect(open.contains("Number"), "the picker's drop-down is open\n\(open)")
+        #expect(!open.contains("Furlong"), "the drop-down of the picker beside it is closed\n\(open)")
+    }
+
+    @Test("A picker of another style ignores the binding and leaves it as the app set it")
+    func otherStylesIgnoreTheBinding() {
+        let model = PickerPresentedModel()
+        let app = TestApp(width: 40, height: 12) {
+            Picker("Type", selection: model.kindBinding, isPresented: model.isOpenBinding) {
+                Text("String").tag("String")
+                Text("Number").tag("Number")
+            }
+            .pickerStyle(.segmented)
+        }
+
+        let before = app.screen.text
+        model.isOpen = true
+        #expect(app.screen.text == before, "nothing opened\n\(app.screen.text)")
+        #expect(model.isOpen, "and nothing wrote the binding")
+        #expect(model.kind == "String")
     }
 }

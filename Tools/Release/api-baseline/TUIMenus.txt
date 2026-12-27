@@ -63,15 +63,15 @@ Menu | conforms to View
 Menu | nonisolated struct Menu<Label, Content> where Label : View, Content : View
 Menu.body | @MainActor var body: some View { get }
 Menu.init(_:) | init(_ configuration: MenuStyleConfiguration) [extension where Label == MenuStyleConfiguration.Label, Content == MenuStyleConfiguration.Content]
-Menu.init(_:content:) | init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) [extension where Label == Text, Content : View]
-Menu.init(_:content:) | init<S>(_ title: S, @ViewBuilder content: () -> Content) where S : StringProtocol [extension where Label == Text, Content : View]
-Menu.init(_:content:primaryAction:) | init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content, primaryAction: @escaping () -> Void) [extension where Label == Text, Content : View]
-Menu.init(_:content:primaryAction:) | init<S>(_ title: S, @ViewBuilder content: () -> Content, primaryAction: @escaping () -> Void) where S : StringProtocol [extension where Label == Text, Content : View]
-Menu.init(_:systemImage:content:) | init(_ titleKey: LocalizedStringKey, systemImage: String, @ViewBuilder content: () -> Content) [extension where Label == Label<Text, _SymbolIcon>, Content : View]
-Menu.init(_:systemImage:content:) | init<S>(_ title: S, systemImage: String, @ViewBuilder content: () -> Content) where S : StringProtocol [extension where Label == Label<Text, _SymbolIcon>, Content : View]
-Menu.init(_:systemImage:content:primaryAction:) | init(_ titleKey: LocalizedStringKey, systemImage: String, @ViewBuilder content: () -> Content, primaryAction: @escaping () -> Void) [extension where Label == Label<Text, _SymbolIcon>, Content : View]
-Menu.init(content:label:) | init(@ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label)
-Menu.init(content:label:primaryAction:) | init(@ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label, primaryAction: @escaping () -> Void) [extension where Label : View, Content : View]
+Menu.init(_:isPresented:content:) | init(_ titleKey: LocalizedStringKey, isPresented: Binding<Bool>? = nil, @ViewBuilder content: () -> Content) [extension where Label == Text, Content : View]
+Menu.init(_:isPresented:content:) | init<S>(_ title: S, isPresented: Binding<Bool>? = nil, @ViewBuilder content: () -> Content) where S : StringProtocol [extension where Label == Text, Content : View]
+Menu.init(_:isPresented:content:primaryAction:) | init(_ titleKey: LocalizedStringKey, isPresented: Binding<Bool>? = nil, @ViewBuilder content: () -> Content, primaryAction: @escaping () -> Void) [extension where Label == Text, Content : View]
+Menu.init(_:isPresented:content:primaryAction:) | init<S>(_ title: S, isPresented: Binding<Bool>? = nil, @ViewBuilder content: () -> Content, primaryAction: @escaping () -> Void) where S : StringProtocol [extension where Label == Text, Content : View]
+Menu.init(_:systemImage:isPresented:content:) | init(_ titleKey: LocalizedStringKey, systemImage: String, isPresented: Binding<Bool>? = nil, @ViewBuilder content: () -> Content) [extension where Label == Label<Text, _SymbolIcon>, Content : View]
+Menu.init(_:systemImage:isPresented:content:) | init<S>(_ title: S, systemImage: String, isPresented: Binding<Bool>? = nil, @ViewBuilder content: () -> Content) where S : StringProtocol [extension where Label == Label<Text, _SymbolIcon>, Content : View]
+Menu.init(_:systemImage:isPresented:content:primaryAction:) | init(_ titleKey: LocalizedStringKey, systemImage: String, isPresented: Binding<Bool>? = nil, @ViewBuilder content: () -> Content, primaryAction: @escaping () -> Void) [extension where Label == Label<Text, _SymbolIcon>, Content : View]
+Menu.init(isPresented:content:label:) | init(isPresented: Binding<Bool>? = nil, @ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label)
+Menu.init(isPresented:content:label:primaryAction:) | init(isPresented: Binding<Bool>? = nil, @ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label, primaryAction: @escaping () -> Void) [extension where Label : View, Content : View]
 MenuControlGroupStyle | conforms to ControlGroupStyle
 MenuControlGroupStyle | conforms to Swift.Equatable
 MenuControlGroupStyle | conforms to Swift.Sendable

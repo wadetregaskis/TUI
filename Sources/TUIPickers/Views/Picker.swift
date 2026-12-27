@@ -91,6 +91,33 @@ enum _PickerEntry<SelectionValue: Hashable> {
 ///   ``ControlSize`` as a button's face does on one row: `▐S│M│L▌` at
 ///   `.small`, `S│M│L` at `.mini`.
 ///
+/// ## Opening the drop-down from code
+///
+/// Every initialiser takes an optional `isPresented:` binding, after
+/// `selection:`. It is TUI's own: SwiftUI's `Picker` has no such parameter,
+/// and one written without it behaves as SwiftUI's does.
+///
+/// ```swift
+/// @State private var isChoosingTheme = false
+///
+/// Picker("Theme", selection: $theme, isPresented: $isChoosingTheme) {
+///     Text("Light").tag(Theme.light)
+///     Text("Dark").tag(Theme.dark)
+/// }
+/// Button("Choose Theme…") { isChoosingTheme = true }
+/// ```
+///
+/// Setting the binding to `true` opens the pop-up picker's drop-down, with the
+/// keyboard, wherever the focus is: the arrow keys, type select, Return and
+/// Escape are the drop-down's until it closes. Choosing an option, Escape, Tab
+/// or a click outside closes it and sets the binding to `false`, and so does
+/// setting it to `false` yourself. Opening the drop-down by hand sets it to
+/// `true`. A picker that is disabled or has no options doesn't open, and sets
+/// the binding back to `false`.
+///
+/// Only the pop-up (menu) style has a drop-down. A picker of any other style,
+/// and one written in a ``Menu``, ignores the binding and never writes it.
+///
 /// ## Keyboard
 ///
 /// The picker is focusable with Tab. For a menu picker, Enter or Space opens
@@ -125,6 +152,11 @@ public struct Picker<Label: View, SelectionValue: Hashable, Content: View> {
     /// show every option, the current one marked, and have no use for it.
     var currentValueLabel: AnyView?
 
+    /// Whether the drop-down is open, where the app keeps that
+    /// (`isPresented:`), or `nil`. The pop-up (menu) presentation's alone:
+    /// handed to its core and to nothing else the picker draws.
+    var isPresented: Binding<Bool>?
+
     /// `Picker(sources:)` over values that disagree: no option is marked.
     var isMixed = false
 
@@ -142,12 +174,20 @@ public struct Picker<Label: View, SelectionValue: Hashable, Content: View> {
 
     /// Creates a picker with a custom label.
     ///
+    /// `isPresented` opens and closes a pop-up picker's drop-down from code:
+    /// see "Opening the drop-down from code" in ``Picker``.
+    ///
     /// - Parameters:
     ///   - selection: A binding to the selected value.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     ///   - label: A view builder for the picker's label.
     public init(
         selection: Binding<SelectionValue>,
+        isPresented: Binding<Bool>? = nil,
         @ViewBuilder content: () -> Content,
         @ViewBuilder label: () -> Label
     ) {
@@ -157,6 +197,7 @@ public struct Picker<Label: View, SelectionValue: Hashable, Content: View> {
         self.focusID = nil
         self.isDisabled = false
         self.currentValueLabel = nil
+        self.isPresented = isPresented
     }
 
     /// The content and behavior of this view.
@@ -253,7 +294,8 @@ public struct Picker<Label: View, SelectionValue: Hashable, Content: View> {
                         focusID: focusID,
                         isDisabled: isDisabled,
                         currentValueLabel: currentValueLabel,
-                        isMixed: isMixed
+                        isMixed: isMixed,
+                        isPresented: isPresented
                     )
                 }
             }
@@ -329,13 +371,18 @@ extension Picker where Label == Text {
     /// - Parameters:
     ///   - titleKey: The key for the picker's label.
     ///   - selection: A binding to the selected value.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     public init(
         _ titleKey: LocalizedStringKey,
         selection: Binding<SelectionValue>,
+        isPresented: Binding<Bool>? = nil,
         @ViewBuilder content: () -> Content
     ) {
-        self.init(selection: selection, content: content, label: { Text(titleKey) })
+        self.init(selection: selection, isPresented: isPresented, content: content, label: { Text(titleKey) })
     }
 
     /// Creates a picker with a text label, displayed as written.
@@ -347,14 +394,19 @@ extension Picker where Label == Text {
     /// - Parameters:
     ///   - title: The picker's label text.
     ///   - selection: A binding to the selected value.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     @_disfavoredOverload
     public init<S: StringProtocol>(
         _ title: S,
         selection: Binding<SelectionValue>,
+        isPresented: Binding<Bool>? = nil,
         @ViewBuilder content: () -> Content
     ) {
-        self.init(selection: selection, content: content, label: { Text(title) })
+        self.init(selection: selection, isPresented: isPresented, content: content, label: { Text(title) })
     }
 }
 

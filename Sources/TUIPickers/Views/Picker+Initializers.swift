@@ -21,16 +21,21 @@ extension Picker {
     ///
     /// - Parameters:
     ///   - selection: A binding to the selected value.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     ///   - label: A view builder for the picker's label.
     ///   - currentValueLabel: A view builder for the current value's label.
     public init(
         selection: Binding<SelectionValue>,
+        isPresented: Binding<Bool>? = nil,
         @ViewBuilder content: () -> Content,
         @ViewBuilder label: () -> Label,
         @ViewBuilder currentValueLabel: () -> some View
     ) {
-        self.init(selection: selection, content: content, label: label)
+        self.init(selection: selection, isPresented: isPresented, content: content, label: label)
         self.currentValueLabel = AnyView(currentValueLabel())
     }
 }
@@ -42,16 +47,21 @@ extension Picker where Label == Text {
     /// - Parameters:
     ///   - titleKey: The key for the picker's label.
     ///   - selection: A binding to the selected value.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     ///   - currentValueLabel: A view builder for the current value's label.
     public init(
         _ titleKey: LocalizedStringKey,
         selection: Binding<SelectionValue>,
+        isPresented: Binding<Bool>? = nil,
         @ViewBuilder content: () -> Content,
         @ViewBuilder currentValueLabel: () -> some View
     ) {
         self.init(
-            selection: selection, content: content, label: { Text(titleKey) },
+            selection: selection, isPresented: isPresented, content: content, label: { Text(titleKey) },
             currentValueLabel: currentValueLabel)
     }
 
@@ -61,17 +71,22 @@ extension Picker where Label == Text {
     /// - Parameters:
     ///   - title: The picker's label text.
     ///   - selection: A binding to the selected value.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     ///   - currentValueLabel: A view builder for the current value's label.
     @_disfavoredOverload
     public init<S: StringProtocol>(
         _ title: S,
         selection: Binding<SelectionValue>,
+        isPresented: Binding<Bool>? = nil,
         @ViewBuilder content: () -> Content,
         @ViewBuilder currentValueLabel: () -> some View
     ) {
         self.init(
-            selection: selection, content: content, label: { Text(title) },
+            selection: selection, isPresented: isPresented, content: content, label: { Text(title) },
             currentValueLabel: currentValueLabel)
     }
 }
@@ -89,17 +104,22 @@ extension Picker where Label == TUIFoundation.Label<Text, _SymbolIcon> {
     ///   - titleKey: The key for the picker's title.
     ///   - systemImage: The SF Symbol name for the label's icon.
     ///   - selection: A binding to the selected value.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     ///   - currentValueLabel: A view builder for the current value's label.
     public init(
         _ titleKey: LocalizedStringKey,
         systemImage: String,
         selection: Binding<SelectionValue>,
+        isPresented: Binding<Bool>? = nil,
         @ViewBuilder content: () -> Content,
         @ViewBuilder currentValueLabel: () -> some View
     ) {
         self.init(
-            selection: selection, content: content,
+            selection: selection, isPresented: isPresented, content: content,
             label: { TUIFoundation.Label(titleKey, systemImage: systemImage) },
             currentValueLabel: currentValueLabel)
     }
@@ -111,6 +131,10 @@ extension Picker where Label == TUIFoundation.Label<Text, _SymbolIcon> {
     ///   - title: The picker's title.
     ///   - systemImage: The SF Symbol name for the label's icon.
     ///   - selection: A binding to the selected value.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     ///   - currentValueLabel: A view builder for the current value's label.
     @_disfavoredOverload
@@ -118,11 +142,12 @@ extension Picker where Label == TUIFoundation.Label<Text, _SymbolIcon> {
         _ title: S,
         systemImage: String,
         selection: Binding<SelectionValue>,
+        isPresented: Binding<Bool>? = nil,
         @ViewBuilder content: () -> Content,
         @ViewBuilder currentValueLabel: () -> some View
     ) {
         self.init(
-            selection: selection, content: content,
+            selection: selection, isPresented: isPresented, content: content,
             label: { TUIFoundation.Label(title, systemImage: systemImage) },
             currentValueLabel: currentValueLabel)
     }
@@ -152,11 +177,12 @@ extension Picker {
     /// disagree, empty when there are none. Read when the picker is made, which
     /// is every evaluation of the body holding it.
     nonisolated fileprivate init<C: RandomAccessCollection>(
-        sources: C, selection: KeyPath<C.Element, Binding<SelectionValue>>,
+        sources: C, selection: KeyPath<C.Element, Binding<SelectionValue>>, isPresented: Binding<Bool>?,
         content: () -> Content, label: () -> Label, currentValueLabel: AnyView?
     ) {
         let bindings = sources.map { $0[keyPath: selection] }
-        self.init(selection: collectiveSelection(bindings), content: content, label: label)
+        self.init(
+            selection: collectiveSelection(bindings), isPresented: isPresented, content: content, label: label)
         self.currentValueLabel = currentValueLabel
         hasNoSources = bindings.isEmpty
         isMixed = Set(bindings.map(\.wrappedValue)).count > 1
@@ -172,13 +198,19 @@ extension Picker {
     /// - Parameters:
     ///   - sources: The values the picker selects for.
     ///   - selection: The key path from a source to its selection binding.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     ///   - label: A view builder for the picker's label.
     public init<C: RandomAccessCollection>(
         sources: C, selection: KeyPath<C.Element, Binding<SelectionValue>>,
-        @ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label
+        isPresented: Binding<Bool>? = nil, @ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label
     ) {
-        self.init(sources: sources, selection: selection, content: content, label: label, currentValueLabel: nil)
+        self.init(
+            sources: sources, selection: selection, isPresented: isPresented, content: content, label: label,
+            currentValueLabel: nil)
     }
 
     /// Creates a picker that selects for a collection of values, with a custom
@@ -187,16 +219,20 @@ extension Picker {
     /// - Parameters:
     ///   - sources: The values the picker selects for.
     ///   - selection: The key path from a source to its selection binding.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     ///   - label: A view builder for the picker's label.
     ///   - currentValueLabel: A view builder for the current value's label.
     nonisolated public init<C: RandomAccessCollection>(
         sources: C, selection: KeyPath<C.Element, Binding<SelectionValue>>,
-        @ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label,
+        isPresented: Binding<Bool>? = nil, @ViewBuilder content: () -> Content, @ViewBuilder label: () -> Label,
         @ViewBuilder currentValueLabel: () -> some View
     ) {
         self.init(
-            sources: sources, selection: selection, content: content, label: label,
+            sources: sources, selection: selection, isPresented: isPresented, content: content, label: label,
             currentValueLabel: AnyView(currentValueLabel()))
     }
 }
@@ -209,12 +245,19 @@ extension Picker where Label == Text {
     ///   - titleKey: The key for the picker's label.
     ///   - sources: The values the picker selects for.
     ///   - selection: The key path from a source to its selection binding.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     public init<C: RandomAccessCollection>(
         _ titleKey: LocalizedStringKey, sources: C, selection: KeyPath<C.Element, Binding<SelectionValue>>,
+        isPresented: Binding<Bool>? = nil,
         @ViewBuilder content: () -> Content
     ) {
-        self.init(sources: sources, selection: selection, content: content, label: { Text(titleKey) })
+        self.init(
+            sources: sources, selection: selection, isPresented: isPresented, content: content,
+            label: { Text(titleKey) })
     }
 
     /// Creates a picker that selects for a collection of values, with a
@@ -225,14 +268,20 @@ extension Picker where Label == Text {
     ///   - titleKey: The key for the picker's label.
     ///   - sources: The values the picker selects for.
     ///   - selection: The key path from a source to its selection binding.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     ///   - currentValueLabel: A view builder for the current value's label.
     public init<C: RandomAccessCollection>(
         _ titleKey: LocalizedStringKey, sources: C, selection: KeyPath<C.Element, Binding<SelectionValue>>,
+        isPresented: Binding<Bool>? = nil,
         @ViewBuilder content: () -> Content, @ViewBuilder currentValueLabel: () -> some View
     ) {
         self.init(
-            sources: sources, selection: selection, content: content, label: { Text(titleKey) },
+            sources: sources, selection: selection, isPresented: isPresented, content: content,
+            label: { Text(titleKey) },
             currentValueLabel: currentValueLabel)
     }
 
@@ -243,13 +292,19 @@ extension Picker where Label == Text {
     ///   - title: The picker's label text.
     ///   - sources: The values the picker selects for.
     ///   - selection: The key path from a source to its selection binding.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     @_disfavoredOverload
     public init<C: RandomAccessCollection, S: StringProtocol>(
         _ title: S, sources: C, selection: KeyPath<C.Element, Binding<SelectionValue>>,
+        isPresented: Binding<Bool>? = nil,
         @ViewBuilder content: () -> Content
     ) {
-        self.init(sources: sources, selection: selection, content: content, label: { Text(title) })
+        self.init(
+            sources: sources, selection: selection, isPresented: isPresented, content: content, label: { Text(title) })
     }
 
     /// Creates a picker that selects for a collection of values, with a label
@@ -260,15 +315,20 @@ extension Picker where Label == Text {
     ///   - title: The picker's label text.
     ///   - sources: The values the picker selects for.
     ///   - selection: The key path from a source to its selection binding.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     ///   - currentValueLabel: A view builder for the current value's label.
     @_disfavoredOverload
     public init<C: RandomAccessCollection, S: StringProtocol>(
         _ title: S, sources: C, selection: KeyPath<C.Element, Binding<SelectionValue>>,
+        isPresented: Binding<Bool>? = nil,
         @ViewBuilder content: () -> Content, @ViewBuilder currentValueLabel: () -> some View
     ) {
         self.init(
-            sources: sources, selection: selection, content: content, label: { Text(title) },
+            sources: sources, selection: selection, isPresented: isPresented, content: content, label: { Text(title) },
             currentValueLabel: currentValueLabel)
     }
 }
@@ -282,13 +342,18 @@ extension Picker where Label == TUIFoundation.Label<Text, _SymbolIcon> {
     ///   - systemImage: The SF Symbol name for the label's icon.
     ///   - sources: The values the picker selects for.
     ///   - selection: The key path from a source to its selection binding.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     public init<C: RandomAccessCollection>(
         _ titleKey: LocalizedStringKey, systemImage: String, sources: C,
-        selection: KeyPath<C.Element, Binding<SelectionValue>>, @ViewBuilder content: () -> Content
+        selection: KeyPath<C.Element, Binding<SelectionValue>>, isPresented: Binding<Bool>? = nil,
+        @ViewBuilder content: () -> Content
     ) {
         self.init(
-            sources: sources, selection: selection, content: content,
+            sources: sources, selection: selection, isPresented: isPresented, content: content,
             label: { TUIFoundation.Label(titleKey, systemImage: systemImage) })
     }
 
@@ -301,15 +366,20 @@ extension Picker where Label == TUIFoundation.Label<Text, _SymbolIcon> {
     ///   - systemImage: The SF Symbol name for the label's icon.
     ///   - sources: The values the picker selects for.
     ///   - selection: The key path from a source to its selection binding.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     ///   - currentValueLabel: A view builder for the current value's label.
     public init<C: RandomAccessCollection>(
         _ titleKey: LocalizedStringKey, systemImage: String, sources: C,
-        selection: KeyPath<C.Element, Binding<SelectionValue>>, @ViewBuilder content: () -> Content,
+        selection: KeyPath<C.Element, Binding<SelectionValue>>, isPresented: Binding<Bool>? = nil,
+        @ViewBuilder content: () -> Content,
         @ViewBuilder currentValueLabel: () -> some View
     ) {
         self.init(
-            sources: sources, selection: selection, content: content,
+            sources: sources, selection: selection, isPresented: isPresented, content: content,
             label: { TUIFoundation.Label(titleKey, systemImage: systemImage) }, currentValueLabel: currentValueLabel)
     }
 
@@ -321,14 +391,19 @@ extension Picker where Label == TUIFoundation.Label<Text, _SymbolIcon> {
     ///   - systemImage: The SF Symbol name for the label's icon.
     ///   - sources: The values the picker selects for.
     ///   - selection: The key path from a source to its selection binding.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     @_disfavoredOverload
     public init<C: RandomAccessCollection, S: StringProtocol>(
         _ title: S, systemImage: String, sources: C,
-        selection: KeyPath<C.Element, Binding<SelectionValue>>, @ViewBuilder content: () -> Content
+        selection: KeyPath<C.Element, Binding<SelectionValue>>, isPresented: Binding<Bool>? = nil,
+        @ViewBuilder content: () -> Content
     ) {
         self.init(
-            sources: sources, selection: selection, content: content,
+            sources: sources, selection: selection, isPresented: isPresented, content: content,
             label: { TUIFoundation.Label(title, systemImage: systemImage) })
     }
 
@@ -341,16 +416,21 @@ extension Picker where Label == TUIFoundation.Label<Text, _SymbolIcon> {
     ///   - systemImage: The SF Symbol name for the label's icon.
     ///   - sources: The values the picker selects for.
     ///   - selection: The key path from a source to its selection binding.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     ///   - currentValueLabel: A view builder for the current value's label.
     @_disfavoredOverload
     public init<C: RandomAccessCollection, S: StringProtocol>(
         _ title: S, systemImage: String, sources: C,
-        selection: KeyPath<C.Element, Binding<SelectionValue>>, @ViewBuilder content: () -> Content,
+        selection: KeyPath<C.Element, Binding<SelectionValue>>, isPresented: Binding<Bool>? = nil,
+        @ViewBuilder content: () -> Content,
         @ViewBuilder currentValueLabel: () -> some View
     ) {
         self.init(
-            sources: sources, selection: selection, content: content,
+            sources: sources, selection: selection, isPresented: isPresented, content: content,
             label: { TUIFoundation.Label(title, systemImage: systemImage) }, currentValueLabel: currentValueLabel)
     }
 }

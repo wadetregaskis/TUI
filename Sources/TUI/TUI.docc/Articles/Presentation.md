@@ -561,6 +561,22 @@ Button("Details") { showing = true }
 A pop-up of *choices* anchored to a control is still better spelled ``Menu`` or
 `contextMenu(menuItems:)`; `.popover` is for arbitrary content.
 
+A ``Menu`` and a pop-up ``Picker`` can be opened from code too. Each takes an
+optional `isPresented:` binding, an extra of TUI's that SwiftUI doesn't have:
+
+```swift
+Menu("Actions", isPresented: $isShowingActions) {
+    Button("Rename") { rename() }
+}
+Picker("Theme", selection: $theme, isPresented: $isChoosingTheme) {
+    Text("Light").tag(Theme.light)
+    Text("Dark").tag(Theme.dark)
+}
+```
+
+Set the binding to `true` and the menu opens with the keyboard, wherever the
+focus was. Choosing an item or pressing <kbd>Esc</kbd> sets it back to `false`.
+
 ## Full-screen covers
 
 `fullScreenCover(isPresented:onDismiss:content:)` replaces the page rather than

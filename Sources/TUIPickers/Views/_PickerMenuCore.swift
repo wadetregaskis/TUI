@@ -66,6 +66,10 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     /// option is checked and the control shows none.
     var isMixed = false
 
+    /// Whether the drop-down is open, where the app keeps that — `Picker`'s
+    /// `isPresented:` — or `nil`.
+    var isPresented: Binding<Bool>?
+
     var body: Never {
         fatalError("_PickerMenuCore renders via Renderable")
     }
@@ -307,11 +311,11 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         return handler
     }
 
-    /// Syncs `handler.isOpen` two-way with ``EnvironmentValues/menuPresented``.
+    /// Syncs `handler.isOpen` two-way with ``isPresented``.
     private func syncPresentedBinding(
         _ handler: _PickerMenuHandler, isDisabled: Bool, context: RenderContext
     ) {
-        let binding = context.environment.menuPresented
+        let binding = isPresented
         handler.presentedBinding = binding
         guard let binding else {
             handler.lastBoundPresented = nil
@@ -372,7 +376,7 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         context.environment.statusBar?.itemActionsSuppressed = true
         let sectionID = "picker-dropdown-\(context.identity.path)"
         context.environment.keyEventDispatcher?.grabInput(sectionID: sectionID)
-        // When opened programmatically via `.menuPresented(_:)` while unfocused
+        // When opened programmatically via `isPresented:` while unfocused
         // (e.g. from a table row key while the picker is `.focusable(false)`),
         // route keys and type-select directly to the handler on the grabbed
         // section without stealing focus from the enclosing view.

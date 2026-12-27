@@ -58,7 +58,7 @@ nonisolated public struct DefaultMenuStyle: MenuStyle, Equatable, Sendable {
     @MainActor public func makeBody(configuration: Configuration) -> some View {
         _MenuPopupCore(
             label: configuration.label, content: configuration.content,
-            primaryAction: configuration.primaryAction)
+            primaryAction: configuration.primaryAction, isPresented: configuration.isPresented)
     }
 }
 

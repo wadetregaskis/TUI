@@ -20,14 +20,19 @@ extension Picker where Label == TUIFoundation.Label<Text, _SymbolIcon> {
     ///   - titleKey: The key for the picker's label.
     ///   - systemImage: The SF Symbol name, e.g. `"paintpalette"`.
     ///   - selection: A binding to the selected value.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     public init(
         _ titleKey: LocalizedStringKey,
         systemImage: String,
         selection: Binding<SelectionValue>,
+        isPresented: Binding<Bool>? = nil,
         @ViewBuilder content: () -> Content
     ) {
-        self.init(selection: selection, content: content) {
+        self.init(selection: selection, isPresented: isPresented, content: content) {
             TUIFoundation.Label(titleKey, systemImage: systemImage)
         }
     }
@@ -38,15 +43,20 @@ extension Picker where Label == TUIFoundation.Label<Text, _SymbolIcon> {
     ///   - title: The picker's label text.
     ///   - systemImage: The SF Symbol name, e.g. `"paintpalette"`.
     ///   - selection: A binding to the selected value.
+    ///   - isPresented: A binding to whether the drop-down is open, or `nil` to
+    ///     leave that to the picker. Only the pop-up (menu) style has a
+    ///     drop-down: the other styles ignore it. TUI's own: SwiftUI has no
+    ///     such parameter.
     ///   - content: A view builder of options, each carrying a ``View/tag(_:includeOptional:)``.
     @_disfavoredOverload
     public init<S: StringProtocol>(
         _ title: S,
         systemImage: String,
         selection: Binding<SelectionValue>,
+        isPresented: Binding<Bool>? = nil,
         @ViewBuilder content: () -> Content
     ) {
-        self.init(selection: selection, content: content) {
+        self.init(selection: selection, isPresented: isPresented, content: content) {
             TUIFoundation.Label(title, systemImage: systemImage)
         }
     }
