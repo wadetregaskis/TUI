@@ -35,16 +35,21 @@ extension AppRunner {
         renderer.keepHostStateAlive(atNanos: nowSigned)
         let hostDeadline = renderer.hostState.keepAliveDeadline
         let tooltipDeadline = tuiContext.tooltipState.pendingDeadlineNanos(nowNanos: nowSigned)
-        let soonest: Int64? =
+        let soonestHost: UInt64? =
             switch (hostDeadline, tooltipDeadline) {
+            case (let a?, let b?): UInt64(bitPattern: max(0, min(a, b)))
+            case (let a?, nil): UInt64(bitPattern: max(0, a))
+            case (nil, let b?): UInt64(bitPattern: max(0, b))
+            case (nil, nil): nil
+            }
+        let soonest: UInt64? =
+            switch (soonestHost, terminal.pendingInputDeadlineNanos) {
             case (let a?, let b?): min(a, b)
             case (let a?, nil): a
             case (nil, let b?): b
             case (nil, nil): nil
             }
-        return pacer.waitNanos(
-            now: now, pollingPendingInput: terminal.hasPendingInput,
-            until: soonest.map { UInt64(bitPattern: max(0, $0)) })
+        return pacer.waitNanos(now: now, until: soonest)
     }
 
     /// What the exit writes before the terminal leaves the alternate screen:

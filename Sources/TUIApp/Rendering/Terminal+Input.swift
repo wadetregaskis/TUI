@@ -789,6 +789,48 @@ extension Terminal {
         #endif
     }
 
+    /// The monotonic instant at which the input parser next wants to be pumped
+    /// so a held partial or stalled paste resolves on its deadline — or `nil`
+    /// when nothing is waiting (so an idle loop blocks with zero wakeups).
+    ///
+    /// Replacing a fixed 25 ms poll with the parser's own deadline eliminates
+    /// the extra poll rounds after `bareEscWaitNanos` (50 ms) has elapsed,
+    /// waking once at the exact deadline and once immediately after for the
+    /// one-read re-attachment check (`pendingBareEsc` / `pendingAltEsc`).
+    var pendingInputDeadlineNanos: UInt64? {
+        guard hasPendingInput else { return nil }
+        if pendingBareEsc || pendingAltEsc || !queuedInputs.isEmpty {
+            return nowNanos()
+        }
+        if inPasteMode {
+            guard let since = heldSince else { return nowNanos() }
+            return since &+ Self.stalledPasteWaitNanos
+        }
+        if abandonedSequence != nil {
+            guard let since = heldSince else { return nowNanos() }
+            return since &+ Self.deadSequenceWaitNanos
+        }
+        guard !input.isEmpty else {
+            return nowNanos()
+        }
+        guard let since = heldSince else { return nowNanos() }
+        return since &+ stuckPartialWaitNanos
+    }
+
+    /// The timeout that applies to the partial currently at the front of
+    /// ``input``, matching ``resolveStuckPartial(waited:)`` and
+    /// ``resolveStuckEscape(waited:)``.
+    private var stuckPartialWaitNanos: UInt64 {
+        guard input[0] == 0x1B else { return Self.bareEscWaitNanos }
+        if input.count == 1 { return Self.bareEscWaitNanos }
+        if Self.continuesEscapeSequence(input[1]) { return Self.deadSequenceWaitNanos }
+        if input[1] == 0x1B {
+            return input.count == 2 ? Self.bareEscWaitNanos : Self.deadSequenceWaitNanos
+        }
+        if input[1] >= 0x80 { return Self.deadSequenceWaitNanos }
+        return Self.bareEscWaitNanos
+    }
+
     // A sequence behind a dropped prefix waited for the next poll until
     // 2026-11-22 (hunt H-21, CORE2-7).
     /// Peels sequences off the front of the buffer until one of them is

@@ -156,4 +156,35 @@ struct ParserWaitClockTests {
         script.bytes = Array("\u{1B}[\u{1B}[A".utf8)
         #expect(terminal.readEvent() == .key(KeyEvent(key: .up)))
     }
+
+    @Test("pendingInputDeadlineNanos reports exact deadlines for lone ESC, incomplete CSI, paste, and deferred ESC")
+    func pendingInputDeadlineTracksExactWaits() {
+        let (terminal, script) = makeTerminal()
+        #expect(terminal.pendingInputDeadlineNanos == nil)
+
+        // Lone ESC: deadline is heldSince + 50 ms.
+        script.bytes = [0x1B]
+        #expect(read(terminal, 1).isEmpty)
+        #expect(terminal.pendingInputDeadlineNanos == script.now + Terminal.bareEscWaitNanos)
+
+        // Once 50 ms have elapsed and ESC is deferred (`pendingBareEsc`), deadline is immediate (`now`).
+        script.advance(milliseconds: 50)
+        #expect(read(terminal, 1).isEmpty)
+        #expect(terminal.pendingInputDeadlineNanos == script.now)
+        #expect(read(terminal, 1) == [.key(KeyEvent(key: .escape))])
+        #expect(terminal.pendingInputDeadlineNanos == nil)
+
+        // Incomplete CSI: deadline is heldSince + 200 ms.
+        script.bytes = Array("\u{1B}[".utf8)
+        #expect(read(terminal, 1).isEmpty)
+        #expect(terminal.pendingInputDeadlineNanos == script.now + Terminal.deadSequenceWaitNanos)
+        script.advance(milliseconds: 200)
+        #expect(read(terminal, 1).isEmpty)
+        #expect(terminal.pendingInputDeadlineNanos == nil)
+
+        // Stalled paste: deadline is heldSince + 1 s.
+        script.bytes = Array("\u{1B}[200~hi".utf8)
+        #expect(read(terminal, 1).isEmpty)
+        #expect(terminal.pendingInputDeadlineNanos == script.now + Terminal.stalledPasteWaitNanos)
+    }
 }
