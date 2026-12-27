@@ -314,17 +314,15 @@ extension _ImageCore {
             // shared ink threshold; growth re-decodes keep the coarser frames
             // playing until the finer decode finishes.
             let streamsProgress = initialMonoSettings == nil && !isGrowthRedecode
-            let onProgress: (@Sendable (SharedAnimation) -> Void)?
-            if streamsProgress {
-                onProgress = { partial in
-                    _ = Task { @MainActor in
+            let onProgress: (@MainActor @Sendable (SharedAnimation) -> Void)? =
+                if streamsProgress {
+                    { partial in
                         guard playback.acceptStreaming(partial, epoch: epoch) else { return }
                         box.value = playback
                     }
+                } else {
+                    nil
                 }
-            } else {
-                onProgress = nil
-            }
             lifecycle.startTask(token: ImageAnimationPlayback.decodeToken(token), priority: .userInitiated) {
                 guard
                     let decoded = await Self.decodedAnimation(
@@ -449,20 +447,28 @@ extension _ImageCore {
     private static func decodedAnimation(
         path: String, maxPixelCount: Int?, reduction: Int, cache: URLImageCache?,
         initialMonoSettings: SharedInkThresholdSettings?,
-        onProgress: (@Sendable (SharedAnimation) -> Void)?
+        onProgress: (@MainActor @Sendable (SharedAnimation) -> Void)?
     ) async -> DecodedAnimation? {
+        let progressCallback: (@Sendable (SharedAnimation) -> Void)? =
+            if let deliver = onProgress {
+                { partial in
+                    _ = Task { @MainActor in deliver(partial) }
+                }
+            } else {
+                nil
+            }
         let animation: SharedAnimation?
         if let cache {
             do {
                 animation = try await cache.animations.animation(
-                    atPath: path, maxPixelCount: maxPixelCount, reduction: reduction, onProgress: onProgress)
+                    atPath: path, maxPixelCount: maxPixelCount, reduction: reduction, onProgress: progressCallback)
             } catch {
                 return nil
             }
         } else {
             let uncached = SharedAnimations()
             animation = try? await uncached.animation(
-                atPath: path, maxPixelCount: maxPixelCount, reduction: reduction, onProgress: onProgress)
+                atPath: path, maxPixelCount: maxPixelCount, reduction: reduction, onProgress: progressCallback)
         }
         let threshold: (settings: SharedInkThresholdSettings, value: Double)? =
             if let shared = animation, let settings = initialMonoSettings {
