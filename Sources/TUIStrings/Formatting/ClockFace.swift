@@ -174,8 +174,10 @@ package struct ClockFace: Sendable {
     }
 
     /// The next value at which the reading of `value` changes, travelling
-    /// `increasing` (or decreasing) — `nil` past `limit` (or below zero).
+    /// `increasing` (or decreasing) — `nil` past `limit` (or below zero), or
+    /// when `value` is non-finite / `limit` is `NaN`.
     func next(after value: Double, increasing: Bool, roundsUp: Bool, limit: Double) -> Boundary? {
+        guard value.isFinite, !limit.isNaN else { return nil }
         switch shape(for: value, roundsUp: roundsUp) {
         case .face(let scale, _):
             let step = 1 / Double(scale)

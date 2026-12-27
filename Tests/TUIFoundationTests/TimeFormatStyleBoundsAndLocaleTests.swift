@@ -32,39 +32,51 @@ struct TimeFormatStyleBoundsAndLocaleTests {
         let enUS = Locale(identifier: "en_US")
 
         let face = ClockFace(showsHours: true, maxFieldCount: .max, precision: .seconds(1), padsLeading: false)
-        _ = face.text(for: 3_665, roundsUp: false, locale: enUS)
-        _ = face.text(for: .nan, roundsUp: false, locale: enUS)
-        _ = face.text(for: .infinity, roundsUp: false, locale: enUS)
+        #expect(!face.text(for: 3_665, roundsUp: false, locale: enUS).isEmpty)
+        #expect(!face.text(for: .nan, roundsUp: false, locale: enUS).isEmpty)
+        #expect(!face.text(for: .infinity, roundsUp: false, locale: enUS).isEmpty)
+        #expect(face.next(after: .nan, increasing: true, roundsUp: false, limit: .infinity) == nil)
+        #expect(face.next(after: .infinity, increasing: true, roundsUp: false, limit: .infinity) == nil)
+        #expect(face.next(after: 10, increasing: true, roundsUp: false, limit: .nan) == nil)
         let subsecondFace = ClockFace(showsHours: false, maxFieldCount: 2, precision: .nanoseconds(1), padsLeading: true)
-        _ = subsecondFace.text(for: 12.345, roundsUp: false, locale: enUS)
+        #expect(!subsecondFace.text(for: 12.345, roundsUp: false, locale: enUS).isEmpty)
         let unitFace = ClockFace(showsHours: true, maxFieldCount: .max, precision: .seconds(120), padsLeading: false)
-        _ = unitFace.text(for: 3_665, roundsUp: false, locale: enUS)
+        #expect(!unitFace.text(for: 3_665, roundsUp: false, locale: enUS).isEmpty)
 
         let spelling = TimeSpanSpelling(units: [.hour, .minute, .second], maxFieldCount: .max)
-        _ = spelling.counted(
-            from: Date(timeIntervalSinceReferenceDate: 0),
-            to: Date(timeIntervalSinceReferenceDate: 3_665),
-            calendar: gregorian)
-        _ = spelling.counted(
-            from: Date(timeIntervalSinceReferenceDate: .infinity),
-            to: Date(timeIntervalSinceReferenceDate: 0),
-            calendar: gregorian)
+        #expect(
+            !spelling.counted(
+                from: Date(timeIntervalSinceReferenceDate: 0),
+                to: Date(timeIntervalSinceReferenceDate: 3_665),
+                calendar: gregorian
+            ).isEmpty)
+        #expect(
+            spelling.counted(
+                from: Date(timeIntervalSinceReferenceDate: .infinity),
+                to: Date(timeIntervalSinceReferenceDate: 0),
+                calendar: gregorian
+            ) == [TimeSpanField(unit: .second, value: 0)])
 
-        _ = TimeSpan.unitList(
-            [TimeSpanField(unit: .day, value: Int.max)],
-            width: .wide, locale: enUS, calendar: gregorian)
-        _ = TimeSpan.tableUnitList(
-            [TimeSpanField(unit: .day, value: Int.max)],
-            width: .wide, locale: enUS)
-        _ = TimeSpan.nextChange(
+        #expect(
+            !TimeSpan.unitList(
+                [TimeSpanField(unit: .day, value: Int.max)],
+                width: .wide, locale: enUS, calendar: gregorian
+            ).isEmpty)
+        #expect(
+            !TimeSpan.tableUnitList(
+                [TimeSpanField(unit: .day, value: Int.max)],
+                width: .wide, locale: enUS
+            ).isEmpty)
+        let nextChange = TimeSpan.nextChange(
             counted: [TimeSpanField(unit: .second, value: .max)],
             from: Date(timeIntervalSinceReferenceDate: 0),
             now: Date(timeIntervalSinceReferenceDate: 10),
             calendar: gregorian, signFlips: false)
+        #expect(nextChange.timeIntervalSinceReferenceDate.isFinite)
 
         let dateRef = SystemFormatStyle.DateReference(
             to: Date(timeIntervalSinceReferenceDate: 0), maxFieldCount: .max)
-        _ = dateRef.absolute(Date(timeIntervalSinceReferenceDate: 100))
+        #expect(!dateRef.absolute(Date(timeIntervalSinceReferenceDate: 100)).isEmpty)
 
         let infRange = Date(timeIntervalSinceReferenceDate: 0)..<Date(timeIntervalSinceReferenceDate: .infinity)
         let timer = SystemFormatStyle.Timer(countingDownIn: infRange)
