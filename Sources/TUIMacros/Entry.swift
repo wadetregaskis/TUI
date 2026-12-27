@@ -19,11 +19,17 @@
 /// Creates an environment values, transaction, container values, or focused
 /// values entry — mirrors SwiftUI's `Entry()`.
 ///
+/// Lives in the opt-in `TUIMacros` product: add `TUIMacros` to your target's
+/// dependencies and write `import TUIMacros` alongside `import TUI`.
+///
 /// ## Environment values
 ///
 /// Extend `EnvironmentValues` with a property and attach the macro to it:
 ///
 /// ```swift
+/// import TUI
+/// import TUIMacros
+///
 /// extension EnvironmentValues {
 ///     @Entry var myCustomValue: String = "Default value"
 ///     @Entry var anotherCustomValue = true

@@ -23,6 +23,7 @@ Keep your data, pass it through your views, and save it between runs.
 - ``Environment``
 - ``EnvironmentValues``
 - ``EnvironmentKey``
+- ``Entry()``
 - ``DismissAction``
 - ``RefreshAction``
 

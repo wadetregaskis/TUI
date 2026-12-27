@@ -31,9 +31,9 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from unify_symbol_graphs import MODULES, UMBRELLA  # noqa: E402
 
-# Apple-only bridges and the macro product: the unified build runs on any platform
-# and reads no macro declarations.
-NOT_DOCUMENTED = {"TUIAppKit", "TUIFilePanelsAppKit", "TUIMacros"}
+# Apple-only AppKit bridges: the unified build runs on any platform and cannot
+# build AppKit targets on Linux.
+NOT_DOCUMENTED = {"TUIAppKit", "TUIFilePanelsAppKit"}
 
 KEY = re.compile(r"^[ \t]*(?:-[ \t]*)?documentation_targets[ \t]*:(.*)$", re.MULTILINE)
 FLOW = re.compile(r"[ \t]*\[([^\]]*)\]")

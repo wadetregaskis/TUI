@@ -25,6 +25,8 @@ Animate changes, move views in and out with transitions, and draw on a schedule.
 ### Animatable Values
 
 - ``Animatable``
+- ``Animatable()``
+- ``AnimatableIgnored()``
 - ``VectorArithmetic``
 - ``AnimatablePair``
 - ``EmptyAnimatableData``

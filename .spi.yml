@@ -11,7 +11,7 @@ builder:
     # (Tools/BuildDocs/build-docs.sh builds the one-module reference instead.)
     - documentation_targets: [TUI, TUIApp, TUIBitmaps, TUIChrome, TUIColorPicker,
                               TUICommands, TUICurveEditors, TUIDocuments, TUIDragAndDrop, TUIEffects, TUIEnvironmentDocs, TUIFilePanelImages, TUIFilePanels, TUIForms, TUIGestures, TUIGrid,
-                              TUILists, TUIMenus, TUINavigation, TUINumericControls, TUIPickers,
+                              TUILists, TUIMacros, TUIMenus, TUINavigation, TUINumericControls, TUIPickers,
                               TUIPresentation, TUIScenes, TUISearch, TUITabImages, TUITables,
                               TUITabs, TUITesting, TUITextInput,
                               TUIFoundation, TUIStrings, TUITerminalHost, TUIView, TUIStyling, TUICore, TUIImage]

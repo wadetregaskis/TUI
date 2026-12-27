@@ -27,7 +27,13 @@ import TUICore
 /// animatable properties of the type this macro is applied to — mirrors
 /// SwiftUI's `Animatable()`.
 ///
+/// Lives in the opt-in `TUIMacros` product: add `TUIMacros` to your target's
+/// dependencies and write `import TUIMacros` alongside `import TUI`.
+///
 /// ```swift
+/// import TUI
+/// import TUIMacros
+///
 /// @Animatable
 /// struct Meter: View {
 ///     var width: Double
@@ -59,7 +65,13 @@ public macro Animatable() = #externalMacro(module: "TUIMacrosPlugin", type: "Ani
 /// `animatableData` synthesis of ``Animatable()`` — mirrors SwiftUI's
 /// `AnimatableIgnored()`.
 ///
+/// Lives in the opt-in `TUIMacros` product: add `TUIMacros` to your target's
+/// dependencies and write `import TUIMacros` alongside `import TUI`.
+///
 /// ```swift
+/// import TUI
+/// import TUIMacros
+///
 /// @Animatable
 /// struct Meter: View {
 ///     var width: Double

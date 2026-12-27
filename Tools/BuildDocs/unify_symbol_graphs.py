@@ -10,8 +10,9 @@ TUILists, TUITables, TUITabs, TUIGrid, TUIGestures, TUIDragAndDrop, TUIChrome, T
 TUIMenus, TUIBitmaps, TUITextInput, TUIForms, TUISearch,
 TUIPickers, TUINumericControls, TUICommands, TUIScenes,
 TUIFilePanels and TUITabImages above it, and
-TUICurveEditors, peeled out of TUIColorPicker; and the TUI umbrella that
-`@_exported import`s them and declares nothing). That
+TUICurveEditors, peeled out of TUIColorPicker; the TUI umbrella that
+`@_exported import`s them and declares nothing; plus opt-in companion products
+such as TUITesting and TUIMacros that apps import alongside TUI). That
 split is OUR business, not the reader's: `import TUI` is one API, so the
 documentation has to be one API reference.
 
@@ -51,14 +52,14 @@ import pathlib
 import shutil
 import sys
 
-# The library modules that make up the public API surface. Test targets, the
-# example apps, the AppKit bridges and the file panels' system icons (products
-# of their own, imported beside TUI) and the C image-decoder target are
-# deliberately excluded. A module carved out of TUIFoundation, or peeled out
-# of a coarse group, joins this set then.
+# The library modules that make up the public API surface (including opt-in
+# companion products such as TUITesting and TUIMacros, imported beside TUI).
+# Test targets, the example apps, the Apple-only AppKit bridges, and the C
+# image-decoder target are deliberately excluded. A module carved out of
+# TUIFoundation, or peeled out of a coarse group, joins this set then.
 MODULES = {
     "TUI", "TUIApp", "TUIBitmaps", "TUIChrome", "TUIColorPicker", "TUICommands", "TUICurveEditors",
-    "TUIDocuments", "TUIDragAndDrop", "TUIEffects", "TUIEnvironmentDocs", "TUIFilePanelImages", "TUIFilePanels", "TUIForms", "TUIGestures", "TUIGrid", "TUILists", "TUIMenus", "TUINavigation",
+    "TUIDocuments", "TUIDragAndDrop", "TUIEffects", "TUIEnvironmentDocs", "TUIFilePanelImages", "TUIFilePanels", "TUIForms", "TUIGestures", "TUIGrid", "TUILists", "TUIMacros", "TUIMenus", "TUINavigation",
     "TUINumericControls", "TUIPickers", "TUIPresentation", "TUIScenes", "TUISearch", "TUITabImages",
     "TUITables", "TUITabs", "TUITesting", "TUITextInput",
     "TUIFoundation", "TUIStrings", "TUITerminalHost", "TUICore", "TUIStyling", "TUIView",
