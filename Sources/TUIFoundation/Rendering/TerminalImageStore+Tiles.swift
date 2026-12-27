@@ -138,6 +138,12 @@ extension TerminalImageStore {
             pixels.width.isMultiple(of: columns), pixels.height.isMultiple(of: rows),
             pixels.bytes.count >= stride * pixels.height
         else { return nil }
+        // On Sixel, tile only when the whole picture fits in an exact 256-colour
+        // 5-bit palette (no semi-transparent pixels) so adjacent strips can never
+        // disagree on quantised colours and show a seam.
+        if KittyGraphics.drawsPicturesBySixel, !Self.fitsExactSixelPalette(pixels) {
+            return nil
+        }
         let down = pixels.height / rows
         let convertsToRGB = convertsOpaqueToRGB && pixels.format == .rgba
         let wantedTileFormat: KittyGraphics.PixelFormat = convertsToRGB ? .rgb : pixels.format
@@ -218,6 +224,43 @@ extension TerminalImageStore {
                 }
             }
             count = pixels * 3
+        }
+    }
+
+    /// Whether `pixels` has no semi-transparent pixels and at most `limit`
+    /// distinct 5-bit RGB buckets (the grid `SixelEncoder.Palette` quantises on),
+    /// so every strip gets an exact palette with zero colour seams between strips.
+    static func fitsExactSixelPalette(_ pixels: TilePixels, limit: Int = 256) -> Bool {
+        let stride = pixels.format.stride
+        guard stride == 3 || stride == 4 else { return false }
+        var seen = [UInt64](repeating: 0, count: 512)  // 32,768 bits for 32×32×32 5-bit RGB buckets
+        var unique = 0
+        return pixels.bytes.withUnsafeBufferPointer { bytes in
+            var offset = 0
+            let count = bytes.count
+            while offset + stride <= count {
+                if stride == 4 {
+                    let alpha = unsafe bytes[offset + 3]
+                    if alpha == 0 {
+                        offset += 4
+                        continue
+                    }
+                    if alpha < 255 { return false }
+                }
+                let red = Int(unsafe bytes[offset] >> 3)
+                let green = Int(unsafe bytes[offset + 1] >> 3)
+                let blue = Int(unsafe bytes[offset + 2] >> 3)
+                let key = (red << 10) | (green << 5) | blue
+                let word = key >> 6
+                let bit: UInt64 = 1 << UInt64(key & 63)
+                if seen[word] & bit == 0 {
+                    seen[word] |= bit
+                    unique += 1
+                    if unique > limit { return false }
+                }
+                offset += stride
+            }
+            return true
         }
     }
 

@@ -368,8 +368,9 @@ package final class TerminalImageStore {
             return fresh
         }
         // A picture bigger than a tile, whose pixels divide into its cells, goes as tiles, each named by its
-        // pixels (TerminalImageStore+Tiles.swift). Sixel has no images to hold, so it is always whole.
-        if tiles, !KittyGraphics.drawsPicturesBySixel,
+        // pixels (TerminalImageStore+Tiles.swift). On Sixel, exact-palette canvases (<= 256 colours) tile too
+        // so `SixelPictureLayer` only re-encodes strips that changed.
+        if tiles,
             let lines = tiledRows(
                 token: token, signature: wanted, columns: columns, rows: rows, keepsOwnPixels: keepsOwnPixels,
                 convertsOpaqueToRGB: convertsOpaqueToRGB, payload: payload)
@@ -510,13 +511,18 @@ package final class TerminalImageStore {
         let cells = KittyGraphics.placeholderRows(id: id, columns: columns, rows: rows)
         guard !cells.isEmpty else { return nil }
         let placement = KittyGraphics.placement(id: id, columns: columns, rows: rows)
-        batch.append(
-            .transmit(
-                TransmitJobPayload(
-                    pixels: signature.bytes, format: signature.format,
-                    width: signature.width, height: signature.height, id: id, effort: effort, placement: placement)),
-            rawBytes: signature.bytes.count)
-        unsent.insert(id)
+        if KittyGraphics.drawsPicturesBySixel {
+            batch.append(.placement(placement))
+        } else {
+            batch.append(
+                .transmit(
+                    TransmitJobPayload(
+                        pixels: signature.bytes, format: signature.format,
+                        width: signature.width, height: signature.height, id: id, effort: effort,
+                        placement: placement)),
+                rawBytes: signature.bytes.count)
+            unsent.insert(id)
+        }
         derivedImages.remember(
             id, columns: columns, rows: rows,
             pixels: (signature.bytes, signature.format, signature.width, signature.height),

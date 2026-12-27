@@ -449,4 +449,113 @@ struct SixelFrameTests {
             }
         }
     }
+
+    @Test("Exact-palette Sixel canvas tiles into strips and redraws only the strip that changed")
+    func exactPaletteSixelCanvasTilesIntoStrips() {
+        KittyGraphics.withSupport(true) {
+            KittyGraphics.withSixel(true) {
+                let rig = Rig()
+                rig.layer.cell = Self.cell
+                let cols = 16
+                let rows = 16  // 4 strips of 4 rows each
+                let cellWidth = Self.cell.width
+                let cellHeight = Self.cell.height
+                let width = cols * cellWidth
+                let height = rows * cellHeight
+
+                func makeCanvas(spriteX: Int) -> [UInt8] {
+                    var bytes = [UInt8](repeating: 0, count: width * height * 4)
+                    for y in 0..<height {
+                        let strip = y / (4 * cellHeight)
+                        for x in 0..<width {
+                            let off = (y * width + x) * 4
+                            let checker = ((x / 4) + (y / 4)).isMultiple(of: 2)
+                            let highlight = strip == 0 && x >= spriteX && x < spriteX + 24
+                            if highlight {
+                                bytes[off] = 240
+                                bytes[off + 1] = 80
+                                bytes[off + 2] = 32
+                            } else {
+                                bytes[off] = UInt8(checker ? 24 + strip * 40 : 48 + strip * 30)
+                                bytes[off + 1] = UInt8(checker ? 40 + strip * 30 : 20 + strip * 20)
+                                bytes[off + 2] = UInt8(checker ? 96 : 160 - strip * 20)
+                            }
+                            bytes[off + 3] = 255
+                        }
+                    }
+                    return bytes
+                }
+
+                @MainActor
+                func drawFrame(
+                    name: String, pixels: [UInt8], at nanos: UInt64
+                ) -> (result: SixelPictureLayer.Result, output: String) {
+                    let lines =
+                        rig.store.placeholderRows(
+                            token: "canvas", signature: Signature(name: name), columns: cols, rows: rows,
+                            tiles: true, pixels: { (pixels, .rgba, width, height) }) ?? []
+                    let pending = rig.store.takePending()
+                    #expect(!pending.contains("a=t,"), "Sixel must never emit Kitty pixel transmits")
+                    _ = rig.writer.buildReusingOutputLines(
+                        buffer: FrameBuffer(lines: lines), terminalWidth: 40, terminalHeight: 24, bgCode: "",
+                        reset: "\u{1B}[0m")
+                    let terminal = MockTerminal()
+                    let result = rig.layer.draw(
+                        rows: rig.writer.imagePlaceholderRows, store: rig.store,
+                        background: nil, screenRows: 24, nowNanos: nanos, on: terminal, startRow: 1)
+                    _ = rig.store.takeDeletes()
+                    return (result, terminal.allOutput)
+                }
+
+                let first = drawFrame(name: "f1", pixels: makeCanvas(spriteX: 0), at: 1_000_000_000)
+                #expect(rig.store.imageCount == 4, "16 rows tiled into 4 distinct strips")
+                #expect(sixels(in: first.output) == 4)
+                #expect(first.result.bytes > 0)
+
+                // Move sprite within strip 0 only: strips 1, 2, 3 stay untouched on screen.
+                let second = drawFrame(name: "f2", pixels: makeCanvas(spriteX: 32), at: 2_000_000_000)
+                #expect(sixels(in: second.output) == 1, "only the changed strip emits a Sixel block")
+                #expect(second.result.bytes > 0)
+                #expect(
+                    second.result.bytes * 2 < first.result.bytes,
+                    "only 1 of 4 strips re-encoded (\(second.result.bytes) vs \(first.result.bytes))")
+            }
+        }
+    }
+
+    @Test("Rich true-colour or semi-transparent Sixel canvas stays whole to avoid palette seams")
+    func richTrueColourSixelCanvasStaysWhole() {
+        KittyGraphics.withSupport(true) {
+            KittyGraphics.withSixel(true) {
+                let store = TerminalImageStore()
+                let cols = 16
+                let rows = 8
+                let width = cols * 4
+                let height = rows * 4
+
+                // > 256 distinct 5-bit RGB buckets (32 * 32 = 1024 colours).
+                var rich = [UInt8](repeating: 255, count: width * height * 4)
+                for y in 0..<height {
+                    for x in 0..<width {
+                        let off = (y * width + x) * 4
+                        rich[off] = UInt8((x * 8) & 255)
+                        rich[off + 1] = UInt8((y * 8) & 255)
+                        rich[off + 2] = UInt8(((x + y) * 4) & 255)
+                    }
+                }
+                _ = store.placeholderRows(
+                    token: "rich", signature: Signature(name: "rich"), columns: cols, rows: rows,
+                    tiles: true, pixels: { (rich, .rgba, width, height) })
+                #expect(store.imageCount == 1, "rich >256-colour canvas stays whole on Sixel")
+
+                // Semi-transparent pixel also stays whole.
+                var alpha = [UInt8](repeating: 255, count: width * height * 4)
+                alpha[3] = 128
+                _ = store.placeholderRows(
+                    token: "alpha", signature: Signature(name: "alpha"), columns: cols, rows: rows,
+                    tiles: true, pixels: { (alpha, .rgba, width, height) })
+                #expect(store.imageCount == 2, "semi-transparent canvas stays whole on Sixel")
+            }
+        }
+    }
 }

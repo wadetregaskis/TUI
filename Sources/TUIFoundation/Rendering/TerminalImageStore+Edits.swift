@@ -25,6 +25,7 @@ extension TerminalImageStore {
         token: String, as wanted: AnyImageSignature, in slot: Slot, keepsOwnPixels: Bool
     ) -> [String]? {
         guard KittyGraphics.editsPictures, !KittyGraphics.drawsPicturesByClassicPlacement,
+            !KittyGraphics.drawsPicturesBySixel,
             let id = entries[token], let image = images[id], isDrawnOnly(by: token, id),
             image.slot.columns == slot.columns, image.slot.rows == slot.rows,
             // Only a tile says what its image's pixels are.
@@ -58,6 +59,7 @@ extension TerminalImageStore {
         token: String, as wanted: AnyImageSignature, in slot: Slot, keepsOwnPixels: Bool
     ) -> (cells: [String], id: KittyGraphics.ImageID, format: KittyGraphics.PixelFormat, boxes: [PixelBox])? {
         guard KittyGraphics.editsPictures, !KittyGraphics.drawsPicturesByClassicPlacement,
+            !KittyGraphics.drawsPicturesBySixel,
             let id = entries[token], let image = images[id], isDrawnOnly(by: token, id),
             image.slot.columns == slot.columns, image.slot.rows == slot.rows,
             let old = image.signature.value as? TileSignature, let new = wanted.value as? TileSignature
