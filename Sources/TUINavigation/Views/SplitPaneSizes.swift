@@ -54,6 +54,19 @@ final class SplitPaneSizes {
     /// nothing (``EnvironmentValues/keepsViewState``).
     var restoration: SplitPaneRestoration?
 
+    /// A copy for a measure to resolve sizes in (``_SplitViewCore/resolvedSizes``
+    /// writes what it resolves from): the sizes and what they scale from, and
+    /// nothing that reaches outside the copy.
+    func copyForMeasuring() -> SplitPaneSizes {
+        let copy = SplitPaneSizes()
+        copy.sizes = sizes
+        copy.reference = reference
+        copy.resolved = resolved
+        copy.remembered = remembered
+        copy.layout = layout
+        return copy
+    }
+
     /// Notes `sizes`, just set by a divider, as the reader's choice for the
     /// current layout, and keeps it.
     func choose(_ sizes: [Int]) {

@@ -19,9 +19,13 @@ extension _SplitViewCore {
     /// sizes to its content at its natural extent, the filling children
     /// sharing the rest, or the last child taking it when none fills. Either
     /// way held inside the panes' bounds.
+    ///
+    /// `across` is the extent the panes have across the split, or `nil`
+    /// where a measure asks before there is one
+    /// (``paneHeightsBesideOneAnother(_:proposal:dividerCells:context:)``).
     func resolvedSizes(
         _ panes: SplitPaneSizes, children: [ChildView], bounds: [SplitPaneBounds], total: Int, dividerCells: Int,
-        across: Int, context: RenderContext
+        across: Int?, context: RenderContext
     ) -> [Int] {
         let count = children.count
         let available = max(count, total - dividerCells)
@@ -145,5 +149,35 @@ extension _SplitViewCore {
             }
         }
         return scaled
+    }
+}
+
+extension _SplitViewCore {
+    /// How tall each pane of a horizontal split is at the width the render
+    /// gives it, offered no height: what the split's natural height is the
+    /// tallest of.
+    ///
+    /// The widths are the render's own (``resolvedSizes``), worked out in a
+    /// copy of the sizes kept, so the measure writes nothing: measured with no
+    /// width proposed, each pane's lines were counted as if it were alone
+    /// across the split, and a pane whose text wraps at its share was cut.
+    func paneHeightsBesideOneAnother(
+        _ children: [ChildView], proposal: ProposedViewSize, dividerCells: Int, context: RenderContext
+    ) -> [Int] {
+        let kept =
+            context.stateStorage?.existingStorage(
+                for: StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.sizes))
+            as StateBox<SplitPaneSizes>?
+        let widths = resolvedSizes(
+            kept?.value.copyForMeasuring() ?? SplitPaneSizes(), children: children,
+            bounds: children.map { SplitPaneBounds.of($0.wrappedView, along: axis) },
+            total: max(0, proposal.width ?? context.availableWidth), dividerCells: dividerCells, across: nil,
+            context: context)
+        return zip(children, widths).map { child, width in
+            child.measure(
+                proposal: ProposedViewSize(width: width, height: nil),
+                context: context.withAvailableSize(width: width, height: context.availableHeight)
+            ).height
+        }
     }
 }

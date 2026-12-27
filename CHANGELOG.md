@@ -55,6 +55,10 @@ frame ran out of memory. A value past 10000 is now left to the terminal, as 0 is
 **A program your app hands the terminal to always gets the terminal as its standard error.** On macOS, one started by
 `handOffTerminal(running:)` while a picture was still being decoded got `/dev/null` instead, for as long as it ran: a build showed no errors, and
 a shell no prompt.
+**An `HSplitView` sized to its content is as tall as its panes are drawn.** In a `ScrollView` or under `.fixedSize`, the split counted
+each pane's lines as if the pane had the whole width, so text that wrapped in its pane was cut and could not be scrolled to. An inspector
+sized to its content had the same fault.
+
 **A lazy grid with a capped flexible track is drawn at the widths it was measured at.** With `[GridItem(.flexible()),
 GridItem(.flexible(maximum: 12))]` the first column was drawn narrower than it was measured, so its text wrapped and the grid's last rows
 were lost. `LazyHGrid` rows had the same fault.

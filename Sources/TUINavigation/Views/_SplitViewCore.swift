@@ -66,9 +66,10 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
     ///
     /// Asked how tall it would be with nothing to stop it (a scroll view's
     /// content, `.fixedSize`: ``fitsContentHeight(proposal:context:)``), that
-    /// natural height is fixed — the tallest pane's beside one another, the
-    /// panes' and their dividers' one above another — and a vertical split
-    /// lays each pane out at its own (``resolvedSizes``). Flexible there, it
+    /// natural height is fixed — the tallest pane's beside one another, each
+    /// at the width the render shares out to it, the panes' and their
+    /// dividers' one above another — and a vertical split lays each pane out
+    /// at its own (``resolvedSizes``). Flexible there, it
     /// took the scroll view's viewport when its panes were shorter and the
     /// measuring ladder's first rung, 4,096 lines, when they were taller, the
     /// rows past it out of reach; and a vertical split cut its top pane even
@@ -85,7 +86,13 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
             hiding: hidingDivider(children.count, edgeToggle(context))
         ).reduce(0) { $0 + $1.cells }
         let along = natural.reduce(0) { $0 + extent(of: $1) } + dividers
-        let across = natural.map { crossExtent(of: $0) }.max() ?? 0
+        // Beside one another, each pane is as tall as it is at its share of
+        // the width, which is what it is drawn at.
+        let across =
+            fitsContent && axis == .horizontal && !children.isEmpty
+            ? paneHeightsBesideOneAnother(children, proposal: proposal, dividerCells: dividers, context: context)
+                .max() ?? 0
+            : natural.map { crossExtent(of: $0) }.max() ?? 0
         return ViewSize(
             width: proposal.width ?? (axis == .horizontal ? along : across),
             height: proposal.height ?? (axis == .horizontal ? across : along),
