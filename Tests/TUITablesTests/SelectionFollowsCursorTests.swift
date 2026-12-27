@@ -25,10 +25,7 @@ private struct Row: Identifiable, Hashable, Sendable {
     let id: String
 }
 
-private struct Node: Identifiable, Hashable, Sendable {
-    let id: String
-    var children: [Self]?
-}
+private typealias Node = TableOutlineNode
 
 @Observable
 @MainActor

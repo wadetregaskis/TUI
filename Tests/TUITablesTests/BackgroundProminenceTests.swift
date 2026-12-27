@@ -33,6 +33,15 @@ private final class SelectionModel {
     var selection: String?
 }
 
+private func prominenceState(of name: String, in lines: [String]) -> String? {
+    for line in lines {
+        if let range = line.range(of: "\(name):") {
+            return String(line[range.upperBound...].prefix { $0.isLetter })
+        }
+    }
+    return nil
+}
+
 @MainActor
 @Suite("Background prominence")
 struct BackgroundProminenceTests {
@@ -68,23 +77,14 @@ struct BackgroundProminenceTests {
     }
 
     /// What the row named `name` said about its background.
-    private func state(of name: String, in lines: [String]) -> String? {
-        for line in lines {
-            if let range = line.range(of: "\(name):") {
-                return String(line[range.upperBound...].prefix { $0.isLetter })
-            }
-        }
-        return nil
-    }
-
     @Test("The focused, selected row renders raised; the others plain")
     func focusedSelectedRowIsRaised() {
         model.selection = "alpha"
         _ = renderFrame()
         let lines = renderFrame()
-        #expect(state(of: "alpha", in: lines) == "raised", "\(lines)")
-        #expect(state(of: "beta", in: lines) == "plain", "\(lines)")
-        #expect(state(of: "gamma", in: lines) == "plain", "\(lines)")
+        #expect(prominenceState(of: "alpha", in: lines) == "raised", "\(lines)")
+        #expect(prominenceState(of: "beta", in: lines) == "plain", "\(lines)")
+        #expect(prominenceState(of: "gamma", in: lines) == "plain", "\(lines)")
     }
 
     @Test("An unselected cursor row is not raised")
@@ -92,7 +92,7 @@ struct BackgroundProminenceTests {
         model.selection = nil
         _ = renderFrame()
         let lines = renderFrame()
-        #expect(state(of: "alpha", in: lines) == "plain", "\(lines)")
+        #expect(prominenceState(of: "alpha", in: lines) == "plain", "\(lines)")
     }
 
     @Test("A selected row away from the cursor is not raised")
@@ -105,21 +105,21 @@ struct BackgroundProminenceTests {
         _ = (focusManager.currentFocused as? ItemListHandler<String>)?.handleKeyEvent(KeyEvent(key: .up))
         _ = renderFrame()
         let lines = renderFrame()
-        #expect(state(of: "alpha", in: lines) == "plain", "\(lines)")
-        #expect(state(of: "beta", in: lines) == "plain", "\(lines)")
+        #expect(prominenceState(of: "alpha", in: lines) == "plain", "\(lines)")
+        #expect(prominenceState(of: "beta", in: lines) == "plain", "\(lines)")
     }
 
     @Test("A row that stops being raised renders plain again, not from its cached raised render")
     func loweringClearsTheRowsCachedRender() {
         model.selection = "alpha"
         _ = renderFrame()
-        #expect(state(of: "alpha", in: renderFrame()) == "raised")
+        #expect(prominenceState(of: "alpha", in: renderFrame()) == "raised")
         model.selection = nil
         let lowered = renderFrame()
-        #expect(state(of: "alpha", in: lowered) == "plain", "\(lowered) sel=\(String(describing: model.selection))")
+        #expect(prominenceState(of: "alpha", in: lowered) == "plain", "\(lowered) sel=\(String(describing: model.selection))")
         model.selection = "alpha"
         let raisedAgain = renderFrame()
-        #expect(state(of: "alpha", in: raisedAgain) == "raised", "\(raisedAgain)")
+        #expect(prominenceState(of: "alpha", in: raisedAgain) == "raised", "\(raisedAgain)")
     }
 
     @Test("Under a raised background the content levels are the palette's tiers, whatever style is inherited")
@@ -181,32 +181,23 @@ struct TableBackgroundProminenceTests {
         return lines
     }
 
-    private func state(of name: String, in lines: [String]) -> String? {
-        for line in lines {
-            if let range = line.range(of: "\(name):") {
-                return String(line[range.upperBound...].prefix { $0.isLetter })
-            }
-        }
-        return nil
-    }
-
     @Test("The focused, selected row's view cells render raised, on both row paths", arguments: [1, 2])
     func focusedSelectedRowIsRaised(lineLimit: Int) {
         model.selection = "alpha"
         _ = renderFrame(lineLimit: lineLimit)
         let lines = renderFrame(lineLimit: lineLimit)
-        #expect(state(of: "alpha", in: lines) == "raised", "\(lines)")
-        #expect(state(of: "beta", in: lines) == "plain", "\(lines)")
+        #expect(prominenceState(of: "alpha", in: lines) == "raised", "\(lines)")
+        #expect(prominenceState(of: "beta", in: lines) == "plain", "\(lines)")
     }
 
     @Test("A row that stops being raised renders plain again", arguments: [1, 2])
     func loweringRendersPlain(lineLimit: Int) {
         model.selection = "alpha"
         _ = renderFrame(lineLimit: lineLimit)
-        #expect(state(of: "alpha", in: renderFrame(lineLimit: lineLimit)) == "raised")
+        #expect(prominenceState(of: "alpha", in: renderFrame(lineLimit: lineLimit)) == "raised")
         model.selection = nil
         let lowered = renderFrame(lineLimit: lineLimit)
-        #expect(state(of: "alpha", in: lowered) == "plain", "\(lowered)")
+        #expect(prominenceState(of: "alpha", in: lowered) == "plain", "\(lowered)")
     }
 }
 
@@ -270,15 +261,6 @@ struct HandWrittenRowBackgroundProminenceTests {
         return lines
     }
 
-    private func state(of name: String, in lines: [String]) -> String? {
-        for line in lines {
-            if let range = line.range(of: "\(name):") {
-                return String(line[range.upperBound...].prefix { $0.isLetter })
-            }
-        }
-        return nil
-    }
-
     /// Two frames with the cursor on the first row it can land on, which in
     /// a section is the row under the header.
     private func settle(_ shape: HandWrittenShape) {
@@ -292,17 +274,17 @@ struct HandWrittenRowBackgroundProminenceTests {
         model.selection = "all"
         settle(shape)
         let lines = renderFrame(shape)
-        #expect(state(of: "all", in: lines) == "raised", "\(shape): \(lines)")
-        #expect(state(of: "alpha", in: lines) != "raised", "\(shape): \(lines)")
+        #expect(prominenceState(of: "all", in: lines) == "raised", "\(shape): \(lines)")
+        #expect(prominenceState(of: "alpha", in: lines) != "raised", "\(shape): \(lines)")
     }
 
     @Test("A hand-written row that stops being raised renders plain again", arguments: HandWrittenShape.allCases)
     func handWrittenRowLowers(_ shape: HandWrittenShape) {
         model.selection = "all"
         settle(shape)
-        #expect(state(of: "all", in: renderFrame(shape)) == "raised")
+        #expect(prominenceState(of: "all", in: renderFrame(shape)) == "raised")
         model.selection = nil
         let lowered = renderFrame(shape)
-        #expect(state(of: "all", in: lowered) == "plain", "\(shape): \(lowered)")
+        #expect(prominenceState(of: "all", in: lowered) == "plain", "\(shape): \(lowered)")
     }
 }

@@ -44,10 +44,7 @@ private final class Selected {
     var names = ["kilo", "lima", "mike"]
 }
 
-private struct Node: Identifiable, Hashable, Sendable {
-    let id: String
-    var children: [Self]?
-}
+private typealias Node = TableOutlineNode
 
 @MainActor
 @Suite("The first key from an empty selection")

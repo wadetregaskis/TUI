@@ -20,10 +20,7 @@ import TUIApp
 import TUITables
 import TUITesting
 
-private struct Node: Identifiable, Hashable, Sendable {
-    let id: String
-    var children: [Self]?
-}
+private typealias Node = TableOutlineNode
 
 private let tree = [
     Node(id: "root", children: [

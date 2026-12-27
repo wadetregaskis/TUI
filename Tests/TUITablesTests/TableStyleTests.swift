@@ -43,19 +43,7 @@ struct TableStyleTests {
 
     @discardableResult
     private func frame(_ view: some View, tui: TUIContext, context: RenderContext) -> [String] {
-        tui.mouseEventDispatcher.beginRenderPass()
-        tui.keyEventDispatcher.clearHandlers()
-        tui.stateStorage.beginRenderPass()
-        tui.renderCache.beginRenderPass()
-        context.environment.focusManager?.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        let composited = buffer.compositingOverlays(
-            maxWidth: context.availableWidth, maxHeight: context.availableHeight,
-            palette: context.environment.palette)
-        tui.mouseEventDispatcher.setRegions(composited.hitTestRegions)
-        tui.stateStorage.endRenderPass()
-        context.environment.focusManager?.endRenderPass()
-        return buffer.lines.map(\.stripped)
+        renderTableFrame(view, tui: tui, context: context)
     }
 
     private func table(selection: Box<Int?> = Box(nil)) -> Table<Row> {
@@ -156,12 +144,7 @@ struct TableStyleTests {
     }
 
     private func column(of needle: String, in lines: [String]) -> Int? {
-        for line in lines {
-            if let range = line.range(of: needle) {
-                return line.distance(from: line.startIndex, to: range.lowerBound)
-            }
-        }
-        return nil
+        columnOffset(of: needle, in: lines)
     }
 
     @Test("A custom style's body is what draws")
