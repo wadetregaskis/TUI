@@ -26,6 +26,21 @@ struct GaugeTests {
         #expect(PlainGauge.normalized(value: 0.5, in: 0.0...1.0) == 0.5)  // default bounds
     }
 
+    @Test("Normalizes wide finite bounds without span overflow and handles non-finite inputs")
+    func normalizationWideAndNonFiniteBounds() {
+        typealias PlainGauge = Gauge<Text, EmptyView, EmptyView, EmptyView>
+        let wide = -1e308...1e308
+        #expect(abs(PlainGauge.normalized(value: 0.0, in: wide) - 0.5) < 0.0001)
+        #expect(PlainGauge.normalized(value: 1e308, in: wide) == 1.0)
+        #expect(PlainGauge.normalized(value: -1e308, in: wide) == 0.0)
+        #expect(PlainGauge.normalized(value: Double.nan, in: 0.0...1.0) == 0.0)
+        #expect(PlainGauge.normalized(value: 5.0, in: 5.0...5.0) == 0.0)
+        #expect(PlainGauge.normalized(value: Double.infinity, in: 0.0...Double.infinity) == 1.0)
+        #expect(PlainGauge.normalized(value: 0.0, in: -Double.infinity...0.0) == 1.0)
+        #expect(PlainGauge.normalized(value: -10.0, in: -Double.infinity...0.0) == 1.0)
+        #expect(PlainGauge.normalized(value: 10.0, in: 0.0...Double.infinity) == 0.0)
+    }
+
     @Test("Renders its label above a bar; the bar fills toward the value")
     func labelAndBar() {
         let buffer = renderToBuffer(
