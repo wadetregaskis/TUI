@@ -46,11 +46,7 @@ extension TextFieldHandler {
         guard !columns.isEmpty, let layout = softWrapLayout() else { return [] }
         return block.rows.compactMap { row in
             guard row >= 0, row < layout.rows.count else { return nil }
-            let span = layout.rows[row]
-            let inside = (span.start..<span.end).filter {
-                columns.contains(layout.cells(inRow: row, before: $0))
-            }
-            return (inside.first ?? span.start)..<((inside.last ?? span.start - 1) + 1)
+            return layout.characterRange(inRow: row, intersecting: columns)
         }
     }
 

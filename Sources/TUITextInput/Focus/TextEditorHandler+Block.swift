@@ -96,13 +96,9 @@ extension TextEditorHandler {
                 guard rows.contains(row: row), place.blank == 0 else { return nil }
                 let (line, rowInLine) = (place.line, place.rowInLine)
                 let layout = rows.lines[line]
-                let span = layout.rows[rowInLine]
                 // In the grid's columns: after the row's alignment.
                 let aligned = alignmentCells(line: line, rowInLine: rowInLine, in: rows)
-                let inside = (span.start..<span.end).filter {
-                    columns.contains(aligned + layout.cells(inRow: rowInLine, before: $0))
-                }
-                return (line, (inside.first ?? span.start)..<((inside.last ?? span.start - 1) + 1))
+                return (line, layout.characterRange(inRow: rowInLine, alignedBy: aligned, intersecting: columns))
             }
         }
         let layout = displayLayout()

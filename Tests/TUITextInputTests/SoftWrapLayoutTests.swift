@@ -261,4 +261,33 @@ struct SoftWrapOneRowTests {
             }
         }
     }
+
+    @Test("characterRange(inRow:alignedBy:intersecting:) matches per-character column checks across ASCII, tabs, and CJK")
+    func characterRangeIntersectingColumns() {
+        let samples = [
+            "abcdefghij klmnop",
+            "a\tbc\tdef",
+            "日本語aテストb",
+        ]
+        for sample in samples {
+            let chars = TextCharacters(sample)
+            let layout = SoftWrapLayout(chars, width: 12, tabWidth: .periodic(4))
+            for row in 0..<layout.rows.count {
+                let span = layout.rows[row]
+                for aligned in [0, 3] {
+                    for lo in 0..<15 {
+                        for hi in lo..<15 {
+                            let columns = lo..<hi
+                            let inside = (span.start..<span.end).filter {
+                                columns.contains(aligned + layout.cells(inRow: row, before: $0))
+                            }
+                            let expected = (inside.first ?? span.start)..<((inside.last ?? span.start - 1) + 1)
+                            let actual = layout.characterRange(inRow: row, alignedBy: aligned, intersecting: columns)
+                            #expect(actual == expected, "\(sample) row=\(row) aligned=\(aligned) cols=\(columns)")
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

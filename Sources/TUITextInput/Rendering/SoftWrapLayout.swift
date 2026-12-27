@@ -465,6 +465,31 @@ struct SoftWrapLayout: Equatable {
         return (row.start..<upper).reduce(0) { $0 + cellWidth(at: $1) }
     }
 
+    /// The range of character offsets on `row` whose starting display column
+    /// (shifted right by `aligned`) falls inside `columns`, or an empty range
+    /// at the row's start when no character does.
+    func characterRange(inRow row: Int, alignedBy aligned: Int = 0, intersecting columns: Range<Int>) -> Range<Int> {
+        let span = rows[row]
+        guard !columns.isEmpty else { return span.start..<span.start }
+        if isUnitWidth {
+            let lower = max(span.start, span.start + columns.lowerBound - aligned)
+            let upper = min(span.end, span.start + columns.upperBound - aligned)
+            return lower < upper ? lower..<upper : span.start..<span.start
+        }
+        var col = aligned
+        var first: Int?
+        var last = span.start - 1
+        for offset in span.start..<span.end {
+            if col >= columns.upperBound { break }
+            if columns.contains(col) {
+                if first == nil { first = offset }
+                last = offset
+            }
+            col += cellWidth(at: offset)
+        }
+        return (first ?? span.start)..<(last + 1)
+    }
+
     /// The column the caret at `offset` is drawn at on `row`: the cells before
     /// it, held to the last cell.
     func column(of offset: Int, inRow row: Int) -> Int {
