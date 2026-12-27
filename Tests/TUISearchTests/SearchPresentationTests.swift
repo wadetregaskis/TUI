@@ -433,4 +433,27 @@ struct SearchPresentationTests {
         #expect(probe.pressed == 1, "the content's button holds the keyboard")
         #expect(probe.query.isEmpty, "and nothing was typed into the field")
     }
+
+    @Test("Dismissing search with scopes and no content controls terminates cleanly")
+    func dismissWithScopesAndNoContentControls() {
+        enum Kind: Hashable { case fruit, veg }
+        struct ScopedEmptyPage: View {
+            let probe: Probe
+            @State private var scope: Kind = .fruit
+            var body: some View {
+                Text("No focusable content")
+                    .searchable(
+                        text: Binding(get: { probe.query }, set: { probe.query = $0 }))
+                    .searchScopes($scope) {
+                        Text("Fruit").tag(Kind.fruit)
+                        Text("Veg").tag(Kind.veg)
+                    }
+            }
+        }
+        let probe = Probe()
+        let app = TestApp(width: 40, height: 12) { ScopedEmptyPage(probe: probe) }
+        app.press(.character("f"), modifiers: .control)
+        app.press(.escape)
+        #expect(probe.query.isEmpty, "dismissal cleared the query and terminated cleanly")
+    }
 }
