@@ -329,13 +329,15 @@ struct AnimationStoreTests {
         // No longer served: kept through the last keep, and gone the pass after,
         // while the drawn record stays.
         let keptUntil = declared.keptUntil
-        while store.hasRecord(at: served) {
+        let maxPass = keptUntil + 10
+        while store.hasRecord(at: served), pass <= maxPass {
             #expect(pass <= keptUntil)
             pass += 1
             store.beginRenderPass()
             ask(store, drawn)
             store.endRenderPass()
         }
+        #expect(!store.hasRecord(at: served), "served record was not evicted by pass \(pass)")
         #expect(pass == keptUntil + 1)
         #expect(store.hasRecord(at: drawn))
         // Nor drawn: gone at once.
