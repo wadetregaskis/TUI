@@ -356,6 +356,11 @@ final class Terminal: HostStateKeeping {
     /// they were not asked. Empty where they were and nothing answered.
     var modeAnswers: [Int: TerminalModeQuery.State]?
 
+    /// What the terminal answered to DECRQM for mode 5522 (kitty's OSC 5522
+    /// clipboard protocol) on the startup colour exchange; `nil` where not
+    /// asked or unanswered.
+    var mimeClipboardAnswer: TerminalModeQuery.State?
+
     /// Whether the terminal sent a DECRQM question back as input: it is then
     /// never asked a mode again (``queryMode(_:timeout:)``).
     var echoesModeQueries = false

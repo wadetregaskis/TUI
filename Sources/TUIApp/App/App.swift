@@ -402,13 +402,6 @@ extension AppRunner {
             terminal.adoptHost(environment: TerminalHost.environment)
         }
 
-        // AFTER identification, because the question is only safe to ask a host
-        // known to answer it: DECRQM's `CSI ? Ps $ p` is the one CSI shape
-        // Apple Terminal prints instead of consuming. Whether a copy can carry
-        // more than text (OSC 5522). Grapheme clustering is pinned later, from
-        // the colour exchange's answer, still before the render loop.
-        terminal.askModesOfIdentifiedHost()
-
         // Which other chords the host may send ⌃\'s byte for, now that it
         // is named.
         hostQuitByteAliases = TerminalClient.quitByteAliases(TerminalClient.current.program)
@@ -453,6 +446,10 @@ extension AppRunner {
         // the fence about half a second when that client is silent. See
         // ``TerminalColorQuery``.
         TerminalClient.detectColors(using: terminal)
+        // Enable OSC 5522 MIME paste events once the colour exchange has
+        // answered mode 5522 (or when `TUI_OSC5522=1` / `mimeClipboardSupport`
+        // forces it on).
+        terminal.enableMIMEPasteEventsIfSupported()
         // The kitty keyboard protocol, where the terminal speaks it: key
         // releases, repeats, modifier keys alone, Caps Lock and the keypad,
         // and Ctrl-H/I/J/M/[ as themselves. Its first question rode on the

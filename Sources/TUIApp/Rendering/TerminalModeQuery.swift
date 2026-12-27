@@ -226,29 +226,12 @@ extension Terminal {
         armSignalRestore()
     }
 
-    /// The DEC private modes asked of a host once it is identified, which is
-    /// what makes asking safe (see ``TerminalModeQuery``): OSC 5522, of the
-    /// hosts that may speak it. Grapheme clustering is pinned from the
-    /// colour exchange's answer (``pinGraphemeClustering(answer:verdict:program:)``).
-    func askModesOfIdentifiedHost() {
-        detectMIMEClipboard()
-        enableMIMEPasteEventsIfSupported()
-    }
-
-    /// The same modes put back on a resume, which ``inputModesOff`` and the
+    /// Puts back the host modes on a resume, which ``inputModesOff`` and the
     /// grapheme-clustering restore took off. OSC 5522 is not asked again, its
-    /// answer kept from launch; grapheme clustering is, where launch pinned it
-    /// or could have (``pinGraphemeClusteringIfNeeded()``).
+    /// answer kept from the startup colour exchange; grapheme clustering is,
+    /// where launch pinned it or could have (``pinGraphemeClusteringIfNeeded()``).
     func resumeModesOfIdentifiedHost() {
         pinGraphemeClusteringIfNeeded()
         enableMIMEPasteEventsIfSupported()
-    }
-
-    /// Asks a host that may be asked (``TerminalClient/mayAskMIMEClipboard``)
-    /// whether it takes OSC 5522, and records the answer for the clipboard
-    /// writer. Under tmux nothing is asked: it passes no OSC 5522 on.
-    func detectMIMEClipboard() {
-        guard !TerminalHost.isTmux, TerminalClient.mayAskMIMEClipboard else { return }
-        TerminalClient.mimeClipboardDetected = queryMode(TerminalModeQuery.mimeClipboard)?.isSupported ?? false
     }
 }

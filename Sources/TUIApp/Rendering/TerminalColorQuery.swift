@@ -464,15 +464,17 @@ extension Terminal {
     /// ``modeAnswers``, taken at the terminal's word unless TUI has measured
     /// it answering wrongly (`TerminalClient.modeVerdicts`).
     func queryColors(
-        timeout: Double = TerminalColorQuery.startupTimeout, askingModes: Bool = false
+        timeout: Double = TerminalColorQuery.startupTimeout, askingModes: Bool = false,
+        askingMIMEClipboard: Bool = false
     ) -> TerminalColorReport? {
         guard isatty(STDIN_FILENO) == 1, isRawMode else { return nil }
         return askColors(
             isTmux: TerminalHost.isTmux, timeout: timeout, askingKeyboardFlags: asksKeyboardProtocol,
-            probingAmbiguousWidth: getSize().height >= TerminalAmbiguousWidthQuery.row, askingModes: askingModes)
+            probingAmbiguousWidth: getSize().height >= TerminalAmbiguousWidthQuery.row, askingModes: askingModes,
+            askingMIMEClipboard: askingMIMEClipboard)
     }
 
-    /// The exchange behind ``queryColors(timeout:)``, without its guard.
+    /// The exchange behind ``queryColors(timeout:askingModes:askingMIMEClipboard:)``, without its guard.
     ///
     /// Apart so a test can run the exchange through ``readSource`` and
     /// ``exchangeTransport``: the guard wants a real TTY in raw mode, which a
@@ -492,23 +494,29 @@ extension Terminal {
     ///   answers go to ``modeAnswers``; neither they nor a question sent
     ///   back are handed to the input parser. Not asked of a terminal that
     ///   has sent one back before (``echoesModeQueries``).
+    /// - Parameter askingMIMEClipboard: Whether to also ask DECRQM for mode
+    ///   5522 (kitty's OSC 5522 clipboard protocol) on the same exchange,
+    ///   saving a separate startup round trip. The answer goes to
+    ///   ``mimeClipboardAnswer``.
     func askColors(
         isTmux: Bool, timeout: Double = TerminalColorQuery.startupTimeout, askingKeyboardFlags: Bool = false,
-        probingAmbiguousWidth: Bool = false, askingModes: Bool = false
+        probingAmbiguousWidth: Bool = false, askingModes: Bool = false, askingMIMEClipboard: Bool = false
     ) -> TerminalColorReport {
         let probe = probingAmbiguousWidth ? TerminalAmbiguousWidthQuery.request : ""
         let question = askingKeyboardFlags ? KeyboardProtocolQuery.question : ""
         let askingModes = askingModes && !echoesModeQueries
+        let askingMIME = askingMIMEClipboard && !echoesModeQueries
         let modes = askingModes ? TerminalModeReport.request : ""
+        let mime = askingMIME ? TerminalModeReport.question(TerminalModeQuery.mimeClipboard) : ""
         let collected = fencedExchange(
-            request: probe + question + modes + TerminalColorQuery.startupRequest(isTmux: isTmux), timeout: timeout,
-            sawFence: TerminalQueryReplies.sawStatusFence)
+            request: probe + question + modes + mime + TerminalColorQuery.startupRequest(isTmux: isTmux),
+            timeout: timeout, sawFence: TerminalQueryReplies.sawStatusFence)
         handBackUnconsumed(
             from: collected,
             isReply: {
                 TerminalColorQuery.isReply($0) || (askingKeyboardFlags && KeyboardProtocolQuery.isReply($0))
                     || (probingAmbiguousWidth && TerminalAmbiguousWidthQuery.isReply($0))
-                    || (askingModes && TerminalModeReport.isReply($0))
+                    || ((askingModes || askingMIME) && TerminalModeReport.isReply($0))
             },
             isFence: TerminalQueryReplies.isStatusFence)
         if askingKeyboardFlags { keyboardProtocolAnswer = KeyboardProtocolQuery.flags(in: collected) }
@@ -516,6 +524,12 @@ extension Terminal {
         if askingModes {
             modeAnswers = TerminalModeReport.parse(collected)
             if TerminalModeReport.echoed(in: collected) { echoesModeQueries = true }
+        }
+        if askingMIME {
+            mimeClipboardAnswer = TerminalModeQuery.parse(collected, mode: TerminalModeQuery.mimeClipboard)
+            if TerminalModeReport.echoed(in: collected, modes: [TerminalModeQuery.mimeClipboard]) {
+                echoesModeQueries = true
+            }
         }
         return TerminalColorQuery.parse(collected)
     }
@@ -542,7 +556,13 @@ extension TerminalClient {
         let askingModes = TerminalModeReport.mayAsk(
             program: TerminalHost.program, profile: TerminalHost.profile, identity: TerminalHost.startupIdentity,
             insideSessionKeeper: TerminalHost.isInsideSessionKeeper(environment: environment))
-        let report = terminal.queryColors(askingModes: askingModes)
+        let askingMIMEClipboard =
+            !TerminalHost.isTmux && !TerminalHost.isInsideSessionKeeper(environment: environment)
+            && mayAskMIMEClipboard
+        let report = terminal.queryColors(askingModes: askingModes, askingMIMEClipboard: askingMIMEClipboard)
+        if askingMIMEClipboard {
+            mimeClipboardDetected = terminal.mimeClipboardAnswer?.isSupported ?? false
+        }
         answeredModes = (terminal.modeAnswers ?? [:]).mapValues(\.rawValue)
         echoedModeQuestions = terminal.echoesModeQueries
         // Taken at its word, unless TUI has measured it answering wrongly.

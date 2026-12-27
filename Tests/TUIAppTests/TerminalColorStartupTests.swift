@@ -354,4 +354,48 @@ struct TerminalColorStartupTests {
             !TerminalModeReport.mayAsk(
                 program: .unidentified, profile: profile, identity: nil, insideSessionKeeper: false))
     }
+
+    // MARK: - Mode 5522 (MIME clipboard) riding the colour exchange
+
+    @Test("Mode 5522 rides the colour exchange in one round trip and parses without leaking replies")
+    func mimeClipboardRidesTheColourExchange() {
+        let (terminal, script) = makeTerminal(
+            reads: ["x\u{1B}[?5522;2$y" + Self.ghosttyColourReplies + Self.fence])
+        let colours = terminal.askColors(
+            isTmux: false, askingKeyboardFlags: true, askingModes: true, askingMIMEClipboard: true)
+        #expect(
+            script.requests == [
+                KeyboardProtocolQuery.question + TerminalModeReport.request
+                    + TerminalModeReport.question(TerminalModeQuery.mimeClipboard)
+                    + TerminalColorQuery.nativeRequest
+            ] as [String],
+            "mode 5522 rides on the single colour exchange with no extra round trip")
+        #expect(terminal.mimeClipboardAnswer == .reset)
+        #expect(terminal.mimeClipboardAnswer?.isSupported == true)
+        #expect(!terminal.echoesModeQueries)
+        #expect(colours.background == Self.ghosttyBackground)
+        #expect(events(terminal) == [.key(KeyEvent(character: "x"))] as [TerminalInput])
+    }
+
+    @Test("Mode 5522 works independently of askingModes and notes echoed questions")
+    func mimeClipboardIndependentAndEchoGuarded() {
+        let (supported, script1) = makeTerminal(reads: ["\u{1B}[?5522;1$y" + Self.fence])
+        _ = supported.askColors(isTmux: false, askingModes: false, askingMIMEClipboard: true)
+        #expect(
+            script1.requests == [
+                TerminalModeReport.question(TerminalModeQuery.mimeClipboard) + TerminalColorQuery.nativeRequest
+            ] as [String])
+        #expect(supported.mimeClipboardAnswer == .set)
+        #expect(supported.modeAnswers == nil)
+
+        let echo = TerminalModeReport.question(TerminalModeQuery.mimeClipboard)
+        let (echoing, script2) = makeTerminal(reads: [echo + Self.fence, Self.fence])
+        _ = echoing.askColors(isTmux: false, askingModes: false, askingMIMEClipboard: true)
+        #expect(echoing.echoesModeQueries)
+        #expect(echoing.mimeClipboardAnswer == nil)
+        #expect(events(echoing).isEmpty)
+        // Subsequent exchange skips mode 5522 once echoing is detected.
+        _ = echoing.askColors(isTmux: false, askingModes: false, askingMIMEClipboard: true)
+        #expect(script2.requests.last == TerminalColorQuery.nativeRequest)
+    }
 }
