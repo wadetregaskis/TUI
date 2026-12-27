@@ -27,6 +27,9 @@ extension EnvironmentValues {
     /// A public entry: its accessors take the property's access, its key
     /// stays private.
     @Entry public var entryPublic: Double = 1.5
+    @Entry var `default`: String = "fallback"
+    // swiftlint:disable:next syntactic_sugar
+    @Entry var entryExplicitOptional: Optional<String>
 }
 
 extension Transaction {
@@ -39,6 +42,8 @@ extension ContainerValues {
 
 extension FocusedValues {
     @Entry var entryTitle: String?
+    // swiftlint:disable:next syntactic_sugar
+    @Entry var entryFocusedOptional: Optional<Int>
 }
 
 @MainActor
@@ -92,5 +97,21 @@ struct EntryMacroTests {
         #expect(values.entryTitle == "Draft")
         values.entryTitle = nil
         #expect(values.entryTitle == nil)
+    }
+
+    @Test("Backtick-escaped keywords and explicit Optional<T> spellings expand cleanly")
+    func backticksAndExplicitOptional() {
+        var environment = EnvironmentValues()
+        #expect(environment.`default` == "fallback")
+        environment.`default` = "override"
+        #expect(environment.`default` == "override")
+        #expect(environment.entryExplicitOptional == nil)
+        environment.entryExplicitOptional = "present"
+        #expect(environment.entryExplicitOptional == "present")
+
+        var focused = FocusedValues()
+        #expect(focused.entryFocusedOptional == nil)
+        focused.entryFocusedOptional = 99
+        #expect(focused.entryFocusedOptional == 99)
     }
 }

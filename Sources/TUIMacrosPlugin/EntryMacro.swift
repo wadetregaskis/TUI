@@ -34,8 +34,8 @@ public struct EntryMacro: AccessorMacro, PeerMacro {
     ) throws -> [AccessorDeclSyntax] {
         guard let entry = Entry(declaration), Container(context) != nil else { return [] }
         return [
-            "get { self[__Key_\(raw: entry.name).self] }",
-            "set { self[__Key_\(raw: entry.name).self] = newValue }",
+            "get { self[__Key_\(raw: entry.keySuffix).self] }",
+            "set { self[__Key_\(raw: entry.keySuffix).self] = newValue }",
         ]
     }
 
@@ -51,12 +51,12 @@ public struct EntryMacro: AccessorMacro, PeerMacro {
             context.diagnose(Diagnostic(node: Syntax(node), message: EntryDiagnostic.notInAContainer))
             return []
         }
-        let key = "__Key_\(entry.name)"
+        let key = "__Key_\(entry.keySuffix)"
         if container == .focusedValues {
             // A focused value is absent until a view publishes one: the key
             // names the type the table holds, and the property reads it as an
             // optional of that.
-            guard entry.initializer == nil, let wrapped = entry.type?.as(OptionalTypeSyntax.self)?.wrappedType
+            guard entry.initializer == nil, let wrapped = optionalWrappedType(of: entry.type)
             else {
                 context.diagnose(Diagnostic(node: Syntax(node), message: EntryDiagnostic.focusedNotOptional))
                 return []
@@ -72,7 +72,7 @@ public struct EntryMacro: AccessorMacro, PeerMacro {
         let value: String
         if let initializer = entry.initializer {
             value = initializer.trimmedDescription
-        } else if entry.type?.is(OptionalTypeSyntax.self) == true
+        } else if optionalWrappedType(of: entry.type) != nil
             || entry.type?.is(ImplicitlyUnwrappedOptionalTypeSyntax.self) == true
         {
             value = "nil"
@@ -91,20 +91,57 @@ public struct EntryMacro: AccessorMacro, PeerMacro {
         ]
     }
 
+    /// The wrapped type of `T?`, `Optional<T>`, or `Swift.Optional<T>`, or
+    /// `nil` for any non-optional type.
+    private static func optionalWrappedType(of type: TypeSyntax?) -> TypeSyntax? {
+        guard let type else { return nil }
+        if let optional = type.as(OptionalTypeSyntax.self) {
+            return optional.wrappedType
+        }
+        if let ident = type.as(IdentifierTypeSyntax.self),
+            ident.name.text == "Optional",
+            let args = ident.genericArgumentClause?.arguments,
+            args.count == 1,
+            case .type(let wrapped) = args.first?.argument
+        {
+            return wrapped
+        }
+        if let member = type.as(MemberTypeSyntax.self),
+            member.name.text == "Optional",
+            member.baseType.trimmedDescription == "Swift",
+            let args = member.genericArgumentClause?.arguments,
+            args.count == 1,
+            case .type(let wrapped) = args.first?.argument
+        {
+            return wrapped
+        }
+        return nil
+    }
+
     /// The one property `@Entry` is attached to.
     private struct Entry {
         let name: String
+        /// `name` with any surrounding backticks stripped, so `` `default` ``
+        /// produces a valid `__Key_default` identifier instead of ``__Key_`default` ``.
+        let keySuffix: String
         let type: TypeSyntax?
         let initializer: ExprSyntax?
 
         init?(_ declaration: some DeclSyntaxProtocol) {
             guard let variable = declaration.as(VariableDeclSyntax.self),
+                variable.bindingSpecifier.tokenKind == .keyword(.var),
                 variable.bindings.count == 1,
                 let binding = variable.bindings.first,
                 let identifier = binding.pattern.as(IdentifierPatternSyntax.self),
                 binding.accessorBlock == nil
             else { return nil }
-            name = identifier.identifier.text
+            let raw = identifier.identifier.text
+            name = raw
+            if raw.count >= 2, raw.first == "`", raw.last == "`" {
+                keySuffix = String(raw.dropFirst().dropLast())
+            } else {
+                keySuffix = raw
+            }
             type = binding.typeAnnotation?.type
             initializer = binding.initializer?.value
         }
