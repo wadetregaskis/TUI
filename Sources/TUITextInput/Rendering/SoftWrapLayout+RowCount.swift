@@ -77,7 +77,7 @@ extension SoftWrapLayout {
     /// 0x0D), each looked for by `memchr`: at the C library's speed in a debug
     /// build too, where a loop over every byte of 100 MB of lines took most
     /// of the second their rows took to count.
-    private static func holdsTabOrBreak(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
+    static func holdsTabOrBreak(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
         guard let base = bytes.baseAddress else { return false }
         var byte: Int32 = 0x09
         while byte <= 0x0D {

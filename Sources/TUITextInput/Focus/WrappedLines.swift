@@ -41,6 +41,11 @@ struct WrappedLines: RandomAccessCollection {
     var startIndex: Int { 0 }
     var endIndex: Int { source.count }
 
+    /// The layout already made for `line`, or `nil` if `line` has not been laid out.
+    func existingLayout(at line: Int) -> SoftWrapLayout? {
+        made.layouts[line]?.layout
+    }
+
     /// Line `line` laid out: made now if no one asked for it before.
     subscript(line: Int) -> SoftWrapLayout {
         if let kept = made.layouts[line] {

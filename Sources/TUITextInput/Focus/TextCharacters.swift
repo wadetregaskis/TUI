@@ -104,6 +104,10 @@ struct TextCharacters {
     /// The string these characters spell: their bytes, at no cost.
     var string: String { storage }
 
+    /// Whether every character is a single UTF-8 byte (pure ASCII with no
+    /// CRLF clusters), so character offsets equal UTF-8 byte offsets.
+    var isOneBytePerCharacter: Bool { starts == nil }
+
     /// The UTF-8 offset at which the character at `index` starts; the bytes'
     /// count for `index == count`.
     func utf8Offset(of index: Int) -> Int {

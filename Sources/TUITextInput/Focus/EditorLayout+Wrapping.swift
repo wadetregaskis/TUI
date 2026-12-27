@@ -193,11 +193,23 @@ struct WrappedRows {
     /// Where the lines replaced reach past those counted, the lines in their
     /// place are counted with the rest, and not laid out.
     mutating func replaceLines(
-        _ replaced: Range<Int>, with replacement: Range<Int>, of newLines: RowCounts.Source, tabWidth: TabWidth
+        _ replaced: Range<Int>, with replacement: Range<Int>, of newLines: RowCounts.Source, tabWidth: TabWidth,
+        singleLineChange: (oldChanged: Range<Int>, newChanged: Range<Int>, newLine: TextCharacters)? = nil
     ) {
         // Only an unspaced wrapping is kept across an edit: its spaced rows
         // are made again from it (``spaced(by:)``).
         assert(gaps == nil, "an edit replaces the lines of unspaced rows")
+        if let singleLineChange, replaced.count == 1, replacement.count == 1,
+            let oldLayout = lines.existingLayout(at: replaced.lowerBound)
+        {
+            let spliced = oldLayout.splicing(
+                replacing: singleLineChange.oldChanged, with: singleLineChange.newChanged,
+                in: singleLineChange.newLine, tabWidth: tabWidth)
+            lines.replace(replaced, with: [spliced], count: 1, of: newLines.lines)
+            if !isKnownUniquelyReferenced(&counts) { counts = counts.copy() }
+            counts.replace(replaced, with: [spliced.rowCount], source: newLines)
+            return
+        }
         lines.replace(replaced, with: [], count: replacement.count, of: newLines.lines)
         if !isKnownUniquelyReferenced(&counts) { counts = counts.copy() }
         counts.replace(replaced, withLines: replacement, source: newLines)

@@ -416,6 +416,17 @@ extension EditorLayout {
         // The wrappings read the lines too: let go of them before the splice.
         var taken = wrappings
         wrappings = []
+        let singleLineChange: (oldChanged: Range<Int>, newChanged: Range<Int>, newLine: TextCharacters)?
+        if !taken.isEmpty, edit.replaced.count == 1, edit.replacement.count == 1,
+            let newLine = edit.lines.first,
+            taken.contains(where: { $0.rows.lines.existingLayout(at: edit.replaced.lowerBound) != nil })
+        {
+            let oldLine = lines[edit.replaced.lowerBound]
+            let span = SoftWrapLayout.changedSpan(from: oldLine, to: newLine)
+            singleLineChange = (span.old, span.new, newLine)
+        } else {
+            singleLineChange = nil
+        }
         for index in taken.indices {
             taken[index].rows.releaseLines()
             // Spaced by the gaps of the lines before the edit.
@@ -442,7 +453,8 @@ extension EditorLayout {
         if !taken.isEmpty {
             for index in taken.indices {
                 taken[index].rows.replaceLines(
-                    edit.replaced, with: edit.replacement, of: layout.rowCountSource, tabWidth: taken[index].tabWidth)
+                    edit.replaced, with: edit.replacement, of: layout.rowCountSource, tabWidth: taken[index].tabWidth,
+                    singleLineChange: singleLineChange)
             }
             layout.wrappings = taken
             layout.frame = frame

@@ -107,7 +107,7 @@ struct SoftWrapLayout: Equatable {
     // in place of 32 (`SoftWrapOneRowTests`).
 
     /// The rows, as the walk made them; empty for a one-row layout.
-    private let laidOutRows: [Row]
+    let laidOutRows: [Row]
 
     /// Each character's width in cells, by offset, a newline's 0: a byte
     /// each, for a width under 255 — every character but a tab past a stop
@@ -116,10 +116,10 @@ struct SoftWrapLayout: Equatable {
     /// document wrapped at, the most of what a large text cost (bonsai's M4
     /// feedback, item 3). Read through ``cellWidth(at:)``. Empty for a one-row
     /// layout, whose every character is one cell.
-    private let narrowWidths: [UInt8]
+    let narrowWidths: [UInt8]
 
     /// The widths of 255 cells and more, by offset.
-    private let wideCells: [Int: Int]
+    let wideCells: [Int: Int]
 
     /// The width, in 32 bits beside `oneRowCount`: a width of more than
     /// two billion cells is taken as that many, which no line reaches.
@@ -130,11 +130,11 @@ struct SoftWrapLayout: Equatable {
 
     /// Whether every character is one cell, on one row: a one-row layout,
     /// whose columns are its offsets.
-    private var isOneRow: Bool { laidOutRows.isEmpty }
+    var isOneRow: Bool { laidOutRows.isEmpty }
 
     /// Whether every character in the layout is one cell wide — either a
     /// one-row layout or a multi-row single-paragraph layout (`oneRowCount < 0`).
-    private var isUnitWidth: Bool { laidOutRows.isEmpty || oneRowCount < 0 }
+    var isUnitWidth: Bool { laidOutRows.isEmpty || oneRowCount < 0 }
 
     /// The cells the character at `offset` takes; a newline's is 0.
     func cellWidth(at offset: Int) -> Int {
@@ -161,7 +161,7 @@ struct SoftWrapLayout: Equatable {
 
     /// A layout of `count` characters of one cell each, on one row, `width`
     /// cells wide: `count` no more than the width, which a row that fits is.
-    private init(oneRow count: Int, width: Int) {
+    init(oneRow count: Int, width: Int) {
         (laidOutRows, narrowWidths, wideCells) = ([], [], [:])
         packedWidth = Int32(clamping: width)
         oneRowCount = Int32(clamping: count)
@@ -171,7 +171,7 @@ struct SoftWrapLayout: Equatable {
     /// per-character width array (`oneRowCount == -1`), normalized to the
     /// one-row representation when `rows.count == 1` so `==` agrees with the
     /// general walk.
-    private init(unitWidthRows rows: [Row], width: Int) {
+    init(unitWidthRows rows: [Row], width: Int) {
         if rows.count == 1 {
             (laidOutRows, narrowWidths, wideCells) = ([], [], [:])
             packedWidth = Int32(clamping: width)
@@ -317,7 +317,7 @@ struct SoftWrapLayout: Equatable {
     }
 
     /// A layout keeping `rows` and `widths`, `width` cells wide.
-    private init(rows: [Row], widths: WidthWriter, width: Int) {
+    init(rows: [Row], widths: WidthWriter, width: Int) {
         (laidOutRows, narrowWidths, wideCells) = (rows, widths.narrow, widths.wide)
         (packedWidth, oneRowCount) = (Int32(clamping: width), 0)
     }
@@ -356,7 +356,7 @@ struct SoftWrapLayout: Equatable {
         }
     }
 
-    private static func unitASCIIRowBreak(
+    static func unitASCIIRowBreak(
         _ bytes: UnsafeBufferPointer<UInt8>, from start: Int, to end: Int, budget: Int, tabsHang: Bool
     ) -> Int {
         var cells = 0
@@ -554,7 +554,7 @@ struct SoftWrapLayout: Equatable {
 /// What a wrap asks of each unit of its text — a character, or the byte an
 /// ASCII character is. A protocol, not closures, so each walk is compiled for
 /// its own units and asks them nothing through a call it cannot see into.
-private protocol SoftWrapMeasure {
+protocol SoftWrapMeasure {
     associatedtype Unit
 
     /// Whether `unit` ends a paragraph: drawn nowhere, in no cells.
@@ -569,7 +569,7 @@ private protocol SoftWrapMeasure {
 }
 
 /// Characters, each measured by `step`.
-private struct CharacterAdvance: SoftWrapMeasure {
+struct CharacterAdvance: SoftWrapMeasure {
     let step: (Character, Int) -> Int
 
     func isNewline(_ unit: Character) -> Bool { unit.isNewline }
@@ -589,7 +589,7 @@ private struct ASCIIAdvance: SoftWrapMeasure {
 }
 
 /// An editor's ASCII line as its bytes: each one cell, a tab to its next stop.
-private struct ASCIITabs: SoftWrapMeasure {
+struct ASCIITabs: SoftWrapMeasure {
     let tabWidth: TabWidth
 
     func isNewline(_ unit: UInt8) -> Bool { (0x0A...0x0D).contains(unit) }
@@ -604,7 +604,7 @@ private struct ASCIITabs: SoftWrapMeasure {
 /// written straight into them rather than through an `Int` a character. A
 /// character measured twice — by the row before, looking for its break, and
 /// on its own row — keeps its second width.
-private struct WidthWriter {
+struct WidthWriter {
     var narrow: [UInt8]
     var wide: [Int: Int] = [:]
 
