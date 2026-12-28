@@ -722,6 +722,21 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   found that relies on the narrower layout.
 - **Decided:** the owner, 2026-11-28 (H45-SPAN, option (a)). **Owner.**
 
+### L24. A custom layout squeezed to nothing is cut
+
+- **SwiftUI (measured, macOS 15.8):** it cuts a layout's subviews at no edge
+  of the layout, so one given no room, in a `.frame(width: 0, height: 0)`,
+  still draws its subviews whole, over what is next to it
+  (`Tools/SwiftUIProbes/Custom layout placement (LAYOUT-UNPLACED,
+  LAYOUT-ORDER)/layoutplace.out`, the "zero, placed" cases).
+- **TUI:** a layout that would take room but is left none, by a stack out of
+  rows or a frame of no height, draws nothing (`_LayoutCore.placing`,
+  `LayoutDrawOrderTests.squeezedToNothing`). One that answers no size with
+  room to spare is drawn whole past its edges, as in SwiftUI.
+- **Why:** a short terminal squeezes views to nothing far more often than a
+  window does, and the subviews would be drawn over the views below.
+- **Decided:** the owner, 2026-12-28 ("Cut them off."). **Owner.**
+
 ## State and data flow
 
 ### S1. A dynamic property in an optional field is live

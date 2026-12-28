@@ -13,7 +13,8 @@ import TUIView
 @MainActor extension _LayoutCore {
     // Measured: `Tools/SwiftUIProbes/Custom layout placement (LAYOUT-UNPLACED, LAYOUT-ORDER)/layoutplace.out`, the
     // "zero" cases. The owner's ruling, 2026-12-28: such a layout's subviews, placed or not, are drawn as SwiftUI
-    // draws them.
+    // draws them, but one squeezed to nothing is cut: deviation L24 in
+    // Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md.
     /// Has the layout place `subviews` in `bounds`, and places those it left
     /// (``LayoutSubviews/placeUnplaced(in:proposal:)``). Returns the subviews
     /// whose placements are the ones to draw.
