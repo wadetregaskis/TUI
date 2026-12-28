@@ -4641,6 +4641,7 @@ View.onScrollPhaseChange(_:) | nonisolated func onScrollPhaseChange(_ action: @e
 View.onScrollTargetVisibilityChange(idType:threshold:_:) | nonisolated func onScrollTargetVisibilityChange<ID>(idType: ID.Type, threshold: Double = 0.5, _ action: @escaping ([ID]) -> Void) -> some View where ID : Hashable
 View.onScrollVisibilityChange(threshold:_:) | nonisolated func onScrollVisibilityChange(threshold: Double = 0.5, _ action: @escaping (Bool) -> Void) -> some View
 View.onScrollWheel(_:) | nonisolated func onScrollWheel(_ action: @escaping (ScrollDirection) -> Bool) -> some View
+View.onStorageFailure(perform:) | nonisolated func onStorageFailure(perform action: @escaping @MainActor (StorageFailure) -> Void) -> some View
 View.onSubmit(of:_:) | nonisolated func onSubmit(of triggers: SubmitTriggers = .text, _ action: @escaping () -> Void) -> some View
 View.opacity(_:) | nonisolated func opacity(_ opacity: Double) -> some View
 View.overlay(_:) | nonisolated func overlay(_ color: Color) -> some View

@@ -482,6 +482,7 @@
   "TUIFoundation/Modifiers/OnModifierKeysChangedModifier.swift": "TUIFoundation",
   "TUIFoundation/Modifiers/OnMouseEventModifier.swift": "TUIFoundation",
   "TUIFoundation/Modifiers/OnRenderPassModifier.swift": "TUIFoundation",
+  "TUIFoundation/Modifiers/OnStorageFailureModifier.swift": "TUIFoundation",
   "TUIFoundation/Modifiers/OnSubmitModifier.swift": "TUIFoundation",
   "TUIFoundation/Modifiers/OpacityModifier.swift": "TUIFoundation",
   "TUIFoundation/Modifiers/OverlayModifier.swift": "TUIFoundation",

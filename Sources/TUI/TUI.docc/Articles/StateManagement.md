@@ -278,15 +278,18 @@ user-owned directory genuinely can fail to write: read-only mount, full disk, a
 sandbox that denies the path.
 
 The wrapper's signature is SwiftUI's, so its setter cannot throw. The failure
-surfaces beside the API instead, through ``StorageDiagnostics``:
+surfaces beside the API instead. Listen for it near your app's root:
 
 ```swift
-StorageDiagnostics.onFailure = { failure in
-    Task { @MainActor in showBanner("Couldn't save settings: \(failure)") }
-}
+ContentView()
+    .onStorageFailure { failure in
+        showBanner("Couldn't save settings: \(failure)")
+    }
 ```
 
-With no handler installed the failure is still recorded rather than dropped —
+Outside a view, ``StorageDiagnostics/onFailure`` takes one handler for the whole
+process, called on whichever thread the failure happened on. With nobody
+listening the failure is still recorded rather than dropped —
 ``StorageDiagnostics/lastFailure`` and ``StorageDiagnostics/failureCount`` always
 reflect what happened, so an app can check after a `synchronize()`.
 

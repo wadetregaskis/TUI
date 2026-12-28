@@ -80,19 +80,19 @@ public struct StorageFailure: Sendable, CustomStringConvertible {
 ///
 /// ## Observing failures
 ///
-/// Install a handler to react — the natural TUI response is a notification:
+/// In a view, use `View.onStorageFailure(perform:)`, which any number of views
+/// can do at once. Outside one, install a handler:
 ///
 /// ```swift
 /// StorageDiagnostics.onFailure = { failure in
-///     Task { @MainActor in
-///         NotificationCenter.tui.post(.error("Couldn't save settings: \(failure)"))
-///     }
+///     log("Couldn't save settings: \(failure)")
 /// }
 /// ```
 ///
-/// With no handler installed the failure is still **recorded** rather than
-/// dropped: ``lastFailure`` and ``failureCount`` always reflect what happened,
-/// so an app can check after a `synchronize()` and a test can assert on it.
+/// There is one handler, so setting it replaces the one before. With none
+/// installed the failure is still **recorded** rather than dropped:
+/// ``lastFailure`` and ``failureCount`` always reflect what happened, so an app
+/// can check after a `synchronize()` and a test can assert on it.
 ///
 /// ## What is reported, and what is not
 ///
@@ -117,6 +117,9 @@ public enum StorageDiagnostics {
         var last: StorageFailure?
         var count: Int = 0
         var onFailure: (@Sendable (StorageFailure) -> Void)?
+        /// Whoever else is told, by the token each was given.
+        var listeners: [Int: @Sendable (StorageFailure) -> Void] = [:]
+        var nextToken = 0
     }
 
     /// Called for every storage failure, on whichever thread raised it; for a
@@ -170,8 +173,30 @@ public enum StorageDiagnostics {
         state.withLock { state in
             state.last = failure
             state.count &+= 1
-            return state.onFailure
+            guard !state.listeners.isEmpty else { return state.onFailure }
+            let (handler, listeners) = (state.onFailure, state.listeners.sorted { $0.key < $1.key }.map(\.value))
+            return { failure in
+                handler?(failure)
+                for listener in listeners { listener(failure) }
+            }
         }
+    }
+
+    /// Tells `listener` of every failure from now on, as well as ``onFailure``
+    /// and any other listener, on whichever thread raised it.
+    ///
+    /// - Returns: A token to stop listening with (``stopListening(_:)``).
+    package static func listen(_ listener: @escaping @Sendable (StorageFailure) -> Void) -> Int {
+        state.withLock { state in
+            state.nextToken += 1
+            state.listeners[state.nextToken] = listener
+            return state.nextToken
+        }
+    }
+
+    /// Stops telling the listener that ``listen(_:)`` gave `token` for.
+    package static func stopListening(_ token: Int) {
+        state.withLock { $0.listeners[token] = nil }
     }
 
     /// Clears ``lastFailure`` and ``failureCount``.

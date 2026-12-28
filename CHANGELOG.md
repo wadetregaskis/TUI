@@ -77,6 +77,11 @@ has no status bar.
 **An app can no longer write a `ListStyle` of its own.** As in SwiftUI, you choose one of the styles; the eight there are look as they did.
 `showsBorder`, `rowPadding` and `alternatingRowColors` are no longer public. Start from `.plain`, `.inset` or `.bordered`, and change the
 rows with `.listRowInsets(_:)`, `.listRowBackground(_:)` and `.alternatingRowBackgrounds(.enabled)`.
+**`onStorageFailure(perform:)` tells a view when a setting could not be saved.** Write it near your app's root to show a
+message when an `@AppStorage` or `@SceneStorage` value doesn't reach the disk, or a stored file can't be read. Any
+number of views can listen. `StorageDiagnostics.onFailure`, which holds one handler for the whole program, is still
+there.
+
 **About 350 names that no app needs have left the public API.** They were parts of TUI that were public only because
 another of its modules used them. Most have nothing to replace them, because no app had a use for them. Of the rest:
 
