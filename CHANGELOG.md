@@ -33,9 +33,10 @@ table whose rows are a line each, could end their thumb in a stray `#`.
 the wheel with Shift, and Left and Right all scrolled it still. Now none of them does, and the bar doesn't light under the pointer.
 A column picked from the keyboard still scrolls into sight.
 
-**A subview a custom `Layout` never places is drawn when the layout has no size, too, as in SwiftUI.** A layout that answers a zero
-width or height used to draw nothing for it. Now it is centred on the layout and drawn whole past its edges, over the views before
-the layout and under the views after it. The layout still takes no room. To hide a view, leave it out of the layout's content.
+**A custom `Layout` of no size draws its subviews, as in SwiftUI.** A layout that answers a width or height of zero used to draw
+none of them. Now those it places, and those it never places, are drawn whole past its edges, over the views before the layout and
+under the views after it. The layout still takes no room, and `.clipped()` cuts its subviews. A layout that has a size but is given
+no room, on a short terminal or in a `.frame(height: 0)`, still draws nothing. To hide a view, leave it out of the layout's content.
 
 **`.environment(\.editMode, nil)` gives the views beneath it no edit mode, as in SwiftUI.** They used to read the window's own mode
 through it. An `EditButton` there is disabled. A view reads the window's mode where nothing above it has written `\.editMode`.

@@ -210,14 +210,13 @@ package enum LayoutPull {
     /// (``LayoutPull/serves(context:placed:)``); when not, the caller measures
     /// again.
     func servesPull(
-        subviews: LayoutSubviews, placements: LayoutPlacements, size: ViewSize, proposal: ProposedViewSize,
+        subviews: LayoutSubviews, size: ViewSize, proposal: ProposedViewSize,
         cache: inout L.Cache, context: RenderContext
     ) -> Bool {
         LayoutPull.serves(context: context) {
             let bounds = CellRect(x: 0, y: 0, width: max(0, size.width), height: max(0, size.height))
-            layout.placeSubviews(in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
-            subviews.placeUnplaced(in: bounds, proposal: proposal)
-            return placedSubviews(subviews, placements: placements, context: context)
+            let subviews = placing(subviews, in: bounds, answering: size, proposal: proposal, cache: &cache)
+            return placedSubviews(subviews, placements: subviews.placements, context: context)
         }
     }
 
@@ -243,7 +242,7 @@ package enum LayoutPull {
     /// served by the placements just made; `nil` otherwise, and the layout
     /// draws its subviews whole. Drawn at the layout's places across, through
     /// the eager drawing's glide and z-order
-    /// (``composited(_:turns:pictures:at:departing:width:height:context:)``).
+    /// (``composited(_:turns:pictures:at:departing:on:context:)``).
     func renderPulledLayout(
         subviews: LayoutSubviews, placements: LayoutPlacements, departing: [ChildView], width: Int,
         gradientFrame: GradientFrame?, context: RenderContext
@@ -260,10 +259,10 @@ package enum LayoutPull {
                 })
         else { return nil }
         return composited(
-            placed.map(\.child), turns: placements.entries.map { LayoutTurn(index: $0.index, drawsPast: $0.drawsPast) },
-            pictures: band.pieces.map { $0?.buffer },
+            placed.map(\.child), turns: placements.entries.map(\.index), pictures: band.pieces.map { $0?.buffer },
             at: placed.indices.map { ChildPlacement(x: placed[$0].x, y: band.pieces[$0]?.y ?? 0) },
-            departing: departing, width: width, height: band.height, context: context)
+            departing: departing, on: LayoutCanvas(width: width, height: band.height, drawsPast: placements.drawsPast),
+            context: context)
     }
 
     /// The height `child`, placed at line `y` and `height` tall, is drawn at

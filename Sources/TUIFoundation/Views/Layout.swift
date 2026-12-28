@@ -385,7 +385,7 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
     /// `StateStorage` from inside a render, which is the measure-side-effect
     /// bug class: the write invalidates the render cache and the frame that
     /// wrote it schedules another.
-    @MainActor private func freshCache(_ subviews: LayoutSubviews) -> L.Cache {
+    @MainActor func freshCache(_ subviews: LayoutSubviews) -> L.Cache {
         var cache = layout.makeCache(subviews: subviews)
         layout.updateCache(&cache, subviews: subviews)
         return cache
@@ -449,7 +449,7 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
             return lines.sizeThatFits(proposal: proposal, context: childContext)
         }
         noteLayout(context: childContext)
-        let (subviews, placements, _) = resolve(context: childContext)
+        let (subviews, _, _) = resolve(context: childContext)
         var cache = freshCache(subviews)
         let groundedProposal = grounded(proposal, in: childContext, keepingIdealWidthAsk: true)
         let size = layout.sizeThatFits(proposal: groundedProposal, subviews: subviews, cache: &cache)
@@ -459,7 +459,7 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
         // views now drawn whole.
         if childContext.notePulledContainer(holding: { subviews.children.map { $0.identity(under: childContext) } }),
             !servesPull(
-                subviews: subviews, placements: placements, size: size, proposal: groundedProposal, cache: &cache,
+                subviews: subviews, size: size, proposal: groundedProposal, cache: &cache,
                 context: childContext)
         {
             return sizeThatFits(proposal: proposal, context: context)
@@ -508,8 +508,8 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
         {
             return lines.renderToBuffer(context: context)
         }
-        let (subviews, placements, departing) = resolve(context: context)
-        guard !subviews.isEmpty else {
+        let (resolved, _, departing) = resolve(context: context)
+        guard !resolved.isEmpty else {
             // Nothing to place, and still a subview the change took out may
             // be playing a transition of its own where it was; and asked, so
             // the record lasts for a subview that comes to fade in
@@ -518,15 +518,15 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
                 ?? FrameBuffer()
         }
 
-        var cache = freshCache(subviews)
+        var cache = freshCache(resolved)
         let proposal = ProposedViewSize(
             width: max(0, context.availableWidth), height: max(0, context.availableHeight))
-        let size = layout.sizeThatFits(proposal: proposal, subviews: subviews, cache: &cache)
+        let size = layout.sizeThatFits(proposal: proposal, subviews: resolved, cache: &cache)
 
         let bounds = CellRect(
             x: 0, y: 0, width: max(0, size.width), height: max(0, size.height))
-        layout.placeSubviews(in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
-        subviews.placeUnplaced(in: bounds, proposal: proposal)
+        let subviews = placing(resolved, in: bounds, answering: size, proposal: proposal, cache: &cache)
+        let placements = subviews.placements
 
         // A `.gradientExtent(.subtree)` ramp spanning this layout: the bounds
         // are the rectangle it runs across and each entry is exactly where its
@@ -567,9 +567,9 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
                 context: childContext.placingChild(gradient: gradientFrame, x: entry.x, y: entry.y))
         }
         return composited(
-            children, turns: entries.map { LayoutTurn(index: $0.index, drawsPast: $0.drawsPast) }, pictures: pictures,
+            children, turns: entries.map(\.index), pictures: pictures,
             at: entries.map { ChildPlacement(x: $0.x, y: $0.y) }, departing: departing,
-            width: bounds.width, height: bounds.height, context: context)
+            on: LayoutCanvas(width: bounds.width, height: bounds.height, drawsPast: placements.drawsPast), context: context)
     }
 }
 
@@ -603,15 +603,14 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
         if !defines, query.isEdgeOrCentre, !passesOneView { return nil }
         guard defines || Content._providesAlignmentGuide else { return nil }
         let context = publishingChildAxis(context)
-        let (subviews, _, _) = resolve(context: context)
-        guard defines || anyAlignmentGuide(in: subviews.children, for: query) else { return nil }
-        var cache = freshCache(subviews)
+        let (resolved, _, _) = resolve(context: context)
+        guard defines || anyAlignmentGuide(in: resolved.children, for: query) else { return nil }
+        var cache = freshCache(resolved)
         let proposal = ProposedViewSize(
             width: max(0, dimensions.width), height: max(0, dimensions.height))
-        let size = layout.sizeThatFits(proposal: proposal, subviews: subviews, cache: &cache)
+        let size = layout.sizeThatFits(proposal: proposal, subviews: resolved, cache: &cache)
         let bounds = CellRect(x: 0, y: 0, width: max(0, size.width), height: max(0, size.height))
-        layout.placeSubviews(in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
-        subviews.placeUnplaced(in: bounds, proposal: proposal)
+        let subviews = placing(resolved, in: bounds, answering: size, proposal: proposal, cache: &cache)
         if passesOneView { return subviews.mergedExplicitGuide(query) }
         switch query {
         case .horizontal(let guide):

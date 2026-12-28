@@ -223,6 +223,43 @@ struct Placing: Layout {
                     red.frame(width: 100, height: 20)
                 })
 
+            // Only subviews that ARE placed: a green 60 × 30 at a zero-size layout's origin, between two neighbours,
+            // then under what might cut it: `.clipped()`, a scroll view's edge, and a frame of no size round a
+            // layout that takes what it is offered.
+            for (title, size) in [("0x0", CGSize.zero), ("100x0", CGSize(width: 100, height: 0))] {
+                run(
+                    "zero, placed: a \(title) layout between a red 100x20 and a blue 100x20 in a VStack(spacing: 0), green 60x30 placed at its origin",
+                    layout: "c", names: ["red", "green", "blue"],
+                    points: [("in blue and past the layout", CGPoint(x: 95, y: 60)), ("below blue, in green", CGPoint(x: 95, y: 75)),
+                        ("in red", CGPoint(x: 95, y: 40))],
+                    VStack(spacing: 0) {
+                        red.frame(width: 100, height: 20)
+                        Placing(name: "c", order: [0], fixed: size) { green.frame(width: 60, height: 30) }
+                        blue.frame(width: 100, height: 20)
+                    })
+            }
+            let zero = Placing(name: "c", order: [0], fixed: .zero) { green.frame(width: 60, height: 30) }
+            let inGreen = [("in green", CGPoint(x: 60, y: 45))]
+            run("zero, placed: a 0x0 layout, green 60x30 placed at its origin", layout: "c", names: ["green"], points: inGreen, zero)
+            run("zero, placed: the same, .clipped()", layout: "c", names: ["green"], points: inGreen, zero.clipped())
+            run(
+                "zero, placed: the same, in a 100x20 frame, .clipped()", layout: "c", names: ["green"],
+                points: [("in green and the frame", CGPoint(x: 60, y: 40)), ("in green, below the frame", CGPoint(x: 60, y: 55))],
+                zero.frame(width: 100, height: 20, alignment: .topLeading).clipped())
+            run(
+                "zero, placed: the same, at the leading edge of a ScrollView 100x20", layout: "c", names: ["green"],
+                points: [("in green and the scroll view", CGPoint(x: 60, y: 40)), ("in green, below the scroll view", CGPoint(x: 60, y: 55))],
+                ScrollView { zero.frame(width: 100, alignment: .topLeading) }.frame(width: 100, height: 20))
+            run(
+                "zero, placed: a layout that takes its offer, in .frame(width: 0, height: 0)", layout: "c", names: ["green"],
+                points: inGreen,
+                Placing(name: "c", order: [0]) { green.frame(width: 60, height: 30) }
+                    .frame(width: 0, height: 0, alignment: .topLeading))
+            run(
+                "zero, placed: a Color placed with the layout's own proposal (nil means it passes nothing on)", layout: "c",
+                names: ["green"], points: inGreen,
+                Placing(name: "c", order: [0], fixed: .zero) { green })
+
             // --- (b) overlapping subviews, placed in and out of subview order ---
             // Three 80 × 60 colours at (0,0), (20,20), (40,40) of the bounds: red, green, blue in subview
             // order. (95, 85) in the page is inside all three; (65, 55) inside red and green; (45, 35) red only.

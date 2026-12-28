@@ -77,6 +77,56 @@
   red: x=40 y=50 w=100 h=20
   pixel in green and blue (90, 40): blue
   pixel in blue and red (90, 60): red
+== zero, placed: a 0x0 layout between a red 100x20 and a blue 100x20 in a VStack(spacing: 0), green 60x30 placed at its origin
+  layout bounds: x=90 y=50 w=0 h=0
+  layout was last proposed: w=260.0 h=75.0
+  red: x=40 y=30 w=100 h=20
+  green: x=90 y=50 w=60 h=30
+  blue: x=40 y=50 w=100 h=20
+  pixel in blue and past the layout (95, 60): blue
+  pixel below blue, in green (95, 75): green
+  pixel in red (95, 40): red
+== zero, placed: a 100x0 layout between a red 100x20 and a blue 100x20 in a VStack(spacing: 0), green 60x30 placed at its origin
+  layout bounds: x=40 y=50 w=100 h=0
+  layout was last proposed: w=260.0 h=75.0
+  red: x=40 y=30 w=100 h=20
+  green: x=40 y=50 w=60 h=30
+  blue: x=40 y=50 w=100 h=20
+  pixel in blue and past the layout (95, 60): blue
+  pixel below blue, in green (95, 75): green
+  pixel in red (95, 40): red
+== zero, placed: a 0x0 layout, green 60x30 placed at its origin
+  layout bounds: x=40 y=30 w=0 h=0
+  layout was last proposed: w=260.0 h=170.0
+  green: x=40 y=30 w=60 h=30
+  pixel in green (60, 45): green
+== zero, placed: the same, .clipped()
+  layout bounds: x=40 y=30 w=0 h=0
+  layout was last proposed: w=260.0 h=170.0
+  green: x=40 y=30 w=60 h=30
+  pixel in green (60, 45): white
+== zero, placed: the same, in a 100x20 frame, .clipped()
+  layout bounds: x=40 y=30 w=0 h=0
+  layout was last proposed: w=100.0 h=20.0
+  green: x=40 y=30 w=60 h=30
+  pixel in green and the frame (60, 40): green
+  pixel in green, below the frame (60, 55): white
+== zero, placed: the same, at the leading edge of a ScrollView 100x20
+  layout bounds: x=0 y=0 w=0 h=0
+  layout was last proposed: w=100.0 h=nil
+  green: x=40 y=30 w=60 h=30
+  pixel in green and the scroll view (60, 40): green
+  pixel in green, below the scroll view (60, 55): white
+== zero, placed: a layout that takes its offer, in .frame(width: 0, height: 0)
+  layout bounds: x=40 y=30 w=0 h=0
+  layout was last proposed: w=0.0 h=0.0
+  green: x=40 y=30 w=60 h=30
+  pixel in green (60, 45): green
+== zero, placed: a Color placed with the layout's own proposal (nil means it passes nothing on)
+  layout bounds: x=40 y=30 w=0 h=0
+  layout was last proposed: w=260.0 h=170.0
+  green: x=40 y=30 w=10 h=10
+  pixel in green (60, 45): white
 == order: place called in subview order 0,1,2
   layout bounds: x=40 y=30 w=260 h=170
   layout was last proposed: w=260.0 h=170.0

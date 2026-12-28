@@ -2656,13 +2656,15 @@ messages cite that path), and what cites it.
 - **Answers:** an unplaced subview is drawn, centred on the centre of the bounds (past their edges when it is the
   larger) and offered the proposal the layout itself was given, not its bounds. That holds for a layout with a side
   of zero: it is drawn whole round that point or edge, over the view before the layout in a `VStack` and under the
-  one after, and a subview that was placed there is drawn whole as well. Overlapping subviews are drawn in
+  one after. A subview that was placed there is drawn whole as well, in a frame of no size too; `.clipped()` cuts it
+  and so does a scroll view's edge. Overlapping subviews are drawn in
   content order whatever order they were placed in, re-sorted by `zIndex`. Tab goes by where the subviews are, left
   to right: three fields a, b, c laid out c, b, a are visited a, c, b from a, and the order of the `place` calls
   changes nothing.
 - **Ran:** macOS 15.8.5, Xcode's Swift 6.2.4, 2026-12-27; the layouts of zero size 2026-12-28.
 - **Cited by:** `Sources/TUIFoundation/Views/LayoutSubview.swift`,
   `Sources/TUIFoundation/Views/LayoutCore+Composite.swift`,
+  `Sources/TUIFoundation/Views/LayoutCore+NoSize.swift`,
   `Tests/TUIFoundationTests/LayoutUnplacedSubviewTests.swift`,
   `Tests/TUIIntegrationTests/LayoutDrawOrderTests.swift`,
   `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.

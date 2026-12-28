@@ -47,6 +47,53 @@ private struct PlacesNone: Layout {
     func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {}
 }
 
+/// A layout of the size it is given that places each subview `step` on from the one before, from its origin, at the
+/// proposal it was handed.
+private struct PlacesAll: Layout {
+    var width: Int
+    var height: Int
+    var step = CellPoint(x: 0, y: 0)
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
+        ViewSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (index, subview) in subviews.enumerated() {
+            subview.place(
+                at: CellPoint(x: bounds.x + index * step.x, y: bounds.y + index * step.y), proposal: .unspecified)
+        }
+    }
+}
+
+/// A layout as big as it is offered, which stands each subview at its origin.
+private struct TakesItsOffer: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
+        ViewSize(width: proposal.width ?? 6, height: proposal.height ?? 2)
+    }
+
+    func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for subview in subviews { subview.place(at: bounds.origin, proposal: .unspecified) }
+    }
+}
+
+/// `text` on `count` rows.
+private struct Column: View {
+    let text: String
+    let count: Int
+
+    init(_ text: String, count: Int) {
+        self.text = text
+        self.count = count
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(0..<count, id: \.self) { _ in Text(verbatim: text) }
+        }
+    }
+}
+
 // MARK: - Tests
 
 // What SwiftUI does, measured:
@@ -154,6 +201,102 @@ struct LayoutDrawOrderTests {
             }
         }
         #expect(app.screen.lines == ["AAwxBBBB"])
+    }
+
+    // The same probe's "zero, placed" cases.
+    @Test("Subviews placed in a layout of no size are drawn whole, over the view before and under the view after")
+    func placedInALayoutOfNoSize() {
+        let rows = TestApp(width: 6, height: 4) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("AAAAAA")
+                PlacesAll(width: 6, height: 0, step: CellPoint(x: 3, y: 0)) {
+                    Column("x", count: 2)
+                    Column("y", count: 3)
+                }
+                Text("B")
+            }
+        }
+        // From the row after the As, which the Bs' text is on too: the B is over the xs.
+        #expect(rows.screen.lines == ["AAAAAA", "B  y", "x  y", "   y"])
+        let columns = TestApp(width: 8, height: 1) {
+            HStack(spacing: 0) {
+                Text("AAAA")
+                PlacesAll(width: 0, height: 1) { Text("wxyz") }
+                Text("B")
+            }
+        }
+        #expect(columns.screen.lines == ["AAAABxyz"])
+        let alone = TestApp(width: 8, height: 2) {
+            PlacesAll(width: 0, height: 0) { Text("wx") }.frame(width: 8, height: 2, alignment: .topLeading)
+        }
+        #expect(alone.screen.lines == ["wx", ""])
+    }
+
+    @Test("A layout of no size's subviews are cut where a view is clipped: by clipped(), and at a scroll view's edge")
+    func placedPastTheLayoutIsClipped() {
+        let clipped = TestApp(width: 6, height: 3) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("A")
+                PlacesAll(width: 6, height: 0) { Column("x", count: 2) }.clipped()
+            }
+        }
+        #expect(!clipped.screen.lines.joined().contains("x"))
+        let framed = TestApp(width: 6, height: 3) {
+            VStack(alignment: .leading, spacing: 0) {
+                PlacesAll(width: 6, height: 0) { Column("x", count: 3) }
+                    .frame(width: 6, height: 1, alignment: .topLeading).clipped()
+                Text("A")
+            }
+        }
+        #expect(framed.screen.lines.filter { $0.contains("x") }.count == 1)
+        let scrolled = TestApp(width: 6, height: 4) {
+            VStack(alignment: .leading, spacing: 0) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        PlacesAll(width: 6, height: 0) { Column("x", count: 4) }
+                        Text("  s")
+                    }
+                }
+                .frame(width: 6, height: 2)
+                Text("A")
+            }
+        }
+        #expect(scrolled.screen.lines.filter { $0.contains("x") }.count == 2, "\(scrolled.screen.lines)")
+    }
+
+    /// A terminal out of rows squeezes a view to nothing, as a frame of no height does. The layout has a size of its
+    /// own, and it is not drawn over the views below.
+    @Test("A layout squeezed to no size is not drawn past it", arguments: [false, true])
+    func squeezedToNothing(framed: Bool) {
+        let app = TestApp(width: 6, height: 3) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("A")
+                if framed {
+                    TakesItsOffer { Column("x", count: 2) }.frame(height: 0)
+                    VStackLayout(spacing: 0) { Text("x"); Text("x") }.frame(height: 0)
+                    VStack(spacing: 0) { Text("x"); Text("x") }.frame(height: 0)
+                } else {
+                    TakesItsOffer { Column("x", count: 2) }
+                    Column("B", count: 2).fixedSize()
+                }
+            }
+        }
+        #expect(!app.screen.lines.joined().contains("x"), "\(app.screen.lines)")
+    }
+
+    @Test("A Color in a layout of no size, offered nothing in particular, draws nothing")
+    func fillerInALayoutOfNoSize() {
+        let app = TestApp(width: 6, height: 2) {
+            VStack(alignment: .leading, spacing: 0) {
+                PlacesAll(width: 6, height: 0) { Color.red }
+                PlacesNone(width: 6, height: 0) { Color.red }
+                Text("A")
+            }
+        }
+        let plain = TestApp(width: 6, height: 2) {
+            VStack(alignment: .leading, spacing: 0) { Text("A") }
+        }
+        #expect(app.screen.styledLines == plain.screen.styledLines)
     }
 
     @Test("Unplaced in a layout of no size, it takes the clicks where it is drawn")
