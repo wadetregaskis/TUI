@@ -1,7 +1,5 @@
 # TUIFilePanels public API (library product).
 # Apple Swift version 6.2.4 (swiftlang-6.2.4.1.4 clang-1700.6.4.2); arm64-apple-macosx26.0. Written by Tools/Release/api_baseline.py: do not edit by hand.
-Data | conforms to FileExportContents
-Data.fileData(as:) | func fileData(as contentType: UTType) throws -> Data
 FileDialogBrowserOptions | conforms to Swift.Equatable
 FileDialogBrowserOptions | conforms to Swift.ExpressibleByArrayLiteral
 FileDialogBrowserOptions | conforms to Swift.OptionSet
@@ -43,8 +41,6 @@ ReferenceFileDocument.readableContentTypes | static var readableContentTypes: [U
 ReferenceFileDocument.snapshot(contentType:) | func snapshot(contentType: UTType) throws -> Self.Snapshot
 ReferenceFileDocument.writableContentTypes | static var writableContentTypes: [UTType] { get }
 ReferenceFileDocument.writableContentTypes | static var writableContentTypes: [UTType] { get }
-String | conforms to FileExportContents
-String.fileData(as:) | func fileData(as contentType: UTType) throws -> Data
 View.fileDialogBrowserOptions(_:) | nonisolated func fileDialogBrowserOptions(_ options: FileDialogBrowserOptions) -> some View
 View.fileDialogConfirmationLabel(_:) | nonisolated func fileDialogConfirmationLabel(_ label: Text?) -> some View
 View.fileDialogConfirmationLabel(_:) | nonisolated func fileDialogConfirmationLabel(_ labelKey: LocalizedStringKey) -> some View
@@ -60,6 +56,8 @@ View.fileDialogMessage(_:) | nonisolated func fileDialogMessage<S>(_ message: S)
 View.fileDialogPreview(_:) | nonisolated func fileDialogPreview<Preview>(_ preview: @escaping @MainActor (URL, UTType) -> Preview?) -> some View where Preview : View
 View.fileDialogRemoteNotice(_:) | nonisolated func fileDialogRemoteNotice(_ visibility: Visibility) -> some View
 View.fileDialogURLEnabled(_:) | nonisolated func fileDialogURLEnabled(_ predicate: Predicate<URL>) -> some View
+View.fileExporter(isPresented:contents:contentType:defaultFilename:onCompletion:onCancellation:) | @MainActor func fileExporter(isPresented: Binding<Bool>, contents: Data?, contentType: UTType, defaultFilename: String? = nil, onCompletion: @escaping (Result<URL, any Error>) -> Void, onCancellation: @escaping () -> Void = {}) -> some View
+View.fileExporter(isPresented:contents:contentType:defaultFilename:onCompletion:onCancellation:) | @MainActor func fileExporter(isPresented: Binding<Bool>, contents: String?, contentType: UTType, defaultFilename: String? = nil, onCompletion: @escaping (Result<URL, any Error>) -> Void, onCancellation: @escaping () -> Void = {}) -> some View
 View.fileExporter(isPresented:contents:contentType:defaultFilename:onCompletion:onCancellation:) | @MainActor func fileExporter<C>(isPresented: Binding<Bool>, contents: C?, contentType: UTType, defaultFilename: String? = nil, onCompletion: @escaping (Result<URL, any Error>) -> Void, onCancellation: @escaping () -> Void = {}) -> some View where C : FileExportContents
 View.fileExporter(isPresented:document:contentType:defaultFilename:onCompletion:) | @MainActor func fileExporter<D>(isPresented: Binding<Bool>, document: D?, contentType: UTType, defaultFilename: String? = nil, onCompletion: @escaping (Result<URL, any Error>) -> Void) -> some View where D : FileDocument
 View.fileExporter(isPresented:document:contentType:defaultFilename:onCompletion:) | @MainActor func fileExporter<D>(isPresented: Binding<Bool>, document: D?, contentType: UTType, defaultFilename: String? = nil, onCompletion: @escaping (Result<URL, any Error>) -> Void) -> some View where D : ReferenceFileDocument

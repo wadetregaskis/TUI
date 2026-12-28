@@ -77,6 +77,12 @@ has no status bar.
 **An app can no longer write a `ListStyle` of its own.** As in SwiftUI, you choose one of the styles; the eight there are look as they did.
 `showsBorder`, `rowPadding` and `alternatingRowColors` are no longer public. Start from `.plain`, `.inset` or `.bordered`, and change the
 rows with `.listRowInsets(_:)`, `.listRowBackground(_:)` and `.alternatingRowBackgrounds(.enabled)`.
+**`String` and `Data` no longer conform to `FileExportContents`.** `fileExporter(isPresented:contents:…)` still takes
+either, or an optional of either, directly, so no call changes. A generic function of your own that asked for a
+`FileExportContents` and was given a `String` or a `Data` needs a small type that conforms, or an overload.
+`Int(clamping:)` and `Int64(clamping:)` from a `Double`, which TUI had added to the standard library's types, are not
+public any more: `Int(exactly:)`, or `Int(min(max(value, low), high))`, does the same for a number that isn't NaN.
+
 **What TUI knows about particular terminals is no longer public.** `TerminalQuirks`, the Kitty graphics protocol's
 messages (`KittyGraphics`' placements, transmissions and placeholders), where each capability was learned
 (`TerminalCapabilities.Provenance` and `Record`), and the `TerminalClient` members that detect a terminal or repeat a

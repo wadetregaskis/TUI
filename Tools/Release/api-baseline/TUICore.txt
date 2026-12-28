@@ -224,8 +224,6 @@ FrameBuffer.isEmpty | var isEmpty: Bool { get }
 FrameBuffer.lines | var lines: [String] { get set }
 FrameBuffer.replacingLines(_:width:uniformWidth:lineWidths:overlayShiftX:overlayShiftY:) | func replacingLines(_ newLines: [String], width: Int? = nil, uniformWidth: Bool = false, lineWidths: [Int]? = nil, overlayShiftX: Int = 0, overlayShiftY: Int = 0) -> FrameBuffer
 FrameBuffer.width | var width: Int { get }
-Int.init(clamping:) | init(clamping value: Double)
-Int64.init(clamping:) | init(clamping value: Double)
 Key | conforms to Swift.Equatable
 Key | conforms to Swift.Hashable
 Key | conforms to Swift.Sendable

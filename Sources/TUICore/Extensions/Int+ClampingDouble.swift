@@ -5,6 +5,8 @@
 //  License: MIT
 
 extension Int {
+    // Not public. Kept off the standard library's own types. Could be public if apps need a conversion from
+    // `Double` that cannot trap.
     /// `Int(value)` that cannot trap.
     ///
     /// This is NOT `Int(_: Double)`, which traps — in release builds too — on
@@ -24,7 +26,7 @@ extension Int {
     ///
     /// - Parameter value: Any `Double`, including the ones `Int(_:)` refuses.
     @inlinable
-    public init(clamping value: Double) {
+    package init(clamping value: Double) {
         if value.isNaN {
             self = 0
         } else if value >= Double(Self.max) {
@@ -67,6 +69,8 @@ extension Int {
 }
 
 extension Int64 {
+    // Not public. Kept off the standard library's own types. Could be public if apps need a conversion from
+    // `Double` that cannot trap.
     /// `Int64(value)` that cannot trap: the 64-bit twin of
     /// `Int(clamping: Double)`, for counts that must not narrow where `Int`
     /// is 32 bits (wasm32) — nanoseconds, and seconds past 2038.
@@ -76,7 +80,7 @@ extension Int64 {
     ///
     /// - Parameter value: Any `Double`.
     @inlinable
-    public init(clamping value: Double) {
+    package init(clamping value: Double) {
         if value.isNaN {
             self = 0
         } else if value >= Double(Self.max) {

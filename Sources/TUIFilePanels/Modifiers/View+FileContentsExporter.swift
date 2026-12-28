@@ -22,12 +22,12 @@ import TUIFoundation
 
 // MARK: - The contents
 
-/// A value a file can be made of: its bytes, for a content type — what
-/// ``View/fileExporter(isPresented:contents:contentType:defaultFilename:onCompletion:onCancellation:)``
-/// saves.
+/// A value of your own that a file can be made of: its bytes, for a content
+/// type.
 ///
-/// `Data` is its own bytes and `String` its UTF-8, whatever the type; conform
-/// a type of your own to write it differently for different types.
+/// Conform a type to it to export that type with `fileExporter`'s `contents:`,
+/// written differently for different content types if you like. `Data` and
+/// `String` need no conformance: `fileExporter` takes them as they are.
 ///
 /// TUI-specific: SwiftUI's exporters take a `Transferable` or a `FileDocument`,
 /// which exist only on Apple platforms. This works on every platform.
@@ -40,21 +40,28 @@ public protocol FileExportContents {
     func fileData(as contentType: UTType) throws -> Data
 }
 
-extension Data: FileExportContents {
-    /// These bytes, whatever the type.
-    public func fileData(as contentType: UTType) throws -> Data { self }
-}
+// `Data` and `String` do not conform themselves: a conformance would put
+// `fileData(as:)` on every string and every blob in an app that imports TUI.
+/// Bytes or a string as a file's contents: the bytes as they are, or the string
+/// as UTF-8, whatever the type. The string is encoded when it is saved, not
+/// each time the view is made.
+private enum PlainContents: FileExportContents {
+    case bytes(Data)
+    case text(String)
 
-extension String: FileExportContents {
-    /// This string as UTF-8, whatever the type.
-    public func fileData(as contentType: UTType) throws -> Data { Data(utf8) }
+    func fileData(as contentType: UTType) throws -> Data {
+        switch self {
+        case .bytes(let data): data
+        case .text(let text): Data(text.utf8)
+        }
+    }
 }
 
 // MARK: - The exporters
 
 extension View {
-    /// Presents TUI's save panel and writes `contents` to the file the user
-    /// names.
+    /// Presents TUI's save panel and writes a string to the file the user names,
+    /// as UTF-8.
     ///
     /// The panel and its rules are those of TUI's other exporters: a name field
     /// offering `defaultFilename`, else Untitled, above the folder
@@ -77,8 +84,62 @@ extension View {
     ///
     /// - Parameters:
     ///   - isPresented: A binding to whether the panel is shown.
-    ///   - contents: What to save (``FileExportContents``: `Data`, a `String`,
-    ///     or a type of your own); `nil` presents nothing.
+    ///   - contents: The text to save; `nil` presents nothing.
+    ///   - contentType: The type of file saved.
+    ///   - defaultFilename: The name to offer.
+    ///   - onCompletion: Called with the URL written, or the error that stopped
+    ///     the write.
+    ///   - onCancellation: Called if the user cancels.
+    @MainActor public func fileExporter(
+        isPresented: Binding<Bool>, contents: String?, contentType: UTType, defaultFilename: String? = nil,
+        onCompletion: @escaping (Result<URL, any Error>) -> Void, onCancellation: @escaping () -> Void = {}
+    ) -> some View {
+        fileExporter(
+            isPresented: isPresented, contents: contents.map { PlainContents.text($0) }, contentType: contentType,
+            defaultFilename: defaultFilename, onCompletion: onCompletion, onCancellation: onCancellation)
+    }
+
+    /// Presents TUI's save panel and writes bytes to the file the user
+    /// names.
+    ///
+    /// The panel and its rules are the same as when saving a string: a name
+    /// field offering `defaultFilename`, else Untitled, above the folder
+    /// browser, and a question before a file is replaced.
+    ///
+    /// TUI-specific, and on every platform: SwiftUI's `fileExporter` takes a
+    /// `Transferable` or a `FileDocument`, which Linux and Windows do not have.
+    ///
+    /// - Parameters:
+    ///   - isPresented: A binding to whether the panel is shown.
+    ///   - contents: The bytes to save; `nil` presents nothing.
+    ///   - contentType: The type of file saved.
+    ///   - defaultFilename: The name to offer.
+    ///   - onCompletion: Called with the URL written, or the error that stopped
+    ///     the write.
+    ///   - onCancellation: Called if the user cancels.
+    @MainActor public func fileExporter(
+        isPresented: Binding<Bool>, contents: Data?, contentType: UTType, defaultFilename: String? = nil,
+        onCompletion: @escaping (Result<URL, any Error>) -> Void, onCancellation: @escaping () -> Void = {}
+    ) -> some View {
+        fileExporter(
+            isPresented: isPresented, contents: contents.map { PlainContents.bytes($0) }, contentType: contentType,
+            defaultFilename: defaultFilename, onCompletion: onCompletion, onCancellation: onCancellation)
+    }
+
+    /// Presents TUI's save panel and writes a value of your own to the file the user
+    /// names, as the
+    /// bytes it makes of itself for `contentType`.
+    ///
+    /// The panel and its rules are the same as when saving a string: a name
+    /// field offering `defaultFilename`, else Untitled, above the folder
+    /// browser, and a question before a file is replaced.
+    ///
+    /// TUI-specific, and on every platform: SwiftUI's `fileExporter` takes a
+    /// `Transferable` or a `FileDocument`, which Linux and Windows do not have.
+    ///
+    /// - Parameters:
+    ///   - isPresented: A binding to whether the panel is shown.
+    ///   - contents: What to save; `nil` presents nothing.
     ///   - contentType: The type of file saved.
     ///   - defaultFilename: The name to offer.
     ///   - onCompletion: Called with the URL written, or the error that stopped
@@ -120,8 +181,8 @@ extension View {
     ///     .fileExporter(isPresented: $exporting, encoding: settings, defaultFilename: "Settings") { result in … }
     /// ```
     ///
-    /// The panel, its rules and the callbacks are
-    /// ``View/fileExporter(isPresented:contents:contentType:defaultFilename:onCompletion:onCancellation:)``'s.
+    /// The panel, its rules and the callbacks are the same as when saving a
+    /// string or bytes with `contents:`.
     /// An encoding error ends the save, handed to `onCompletion`.
     ///
     /// TUI-specific, and on every platform: SwiftUI's `fileExporter` takes a

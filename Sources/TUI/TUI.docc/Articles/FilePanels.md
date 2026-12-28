@@ -179,8 +179,8 @@ A `FileDocument` exports the same way, written through its
 ```
 
 Two exporters of TUI's own save on every platform without either: one takes
-`contents:`, a value's bytes (`Data`, or a `String` as UTF-8, or a type of
-yours that conforms to ``FileExportContents``), and the other `encoding:`, any
+`contents:`, which is `Data`, or a `String` saved as UTF-8, or a type of
+yours that conforms to ``FileExportContents``, and the other `encoding:`, any
 `Encodable` value, written as JSON unless the type is a property list:
 
 ```swift
