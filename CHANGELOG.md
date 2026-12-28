@@ -2,6 +2,10 @@
 
 Every change a user would notice, newest first. Work not yet in a release sits under `## Unreleased`; cutting a
 
+**In the colour picker's swatch grids, Left and Right stop at the end of a row.** Right from a row's last swatch
+used to go to the first of the next row, and Left from a first swatch to the end of the row before; now neither
+moves, as in the 256-colour grid. Up and Down are as they were.
+
 **A custom `Layout`'s subview that `placeSubviews` never places is drawn, as in SwiftUI.** It used not to exist for
 the frame: nothing drawn, no `onAppear`, no focus stop. Now it is drawn in the middle of the layout's bounds, at the
 size it takes for the proposal the layout itself was given, over the subviews that were placed, which is where

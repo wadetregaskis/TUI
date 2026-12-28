@@ -21,8 +21,8 @@ private enum SwatchGridStateIndex {
 // MARK: - Focus handler
 
 /// Focus handler for a uniform grid of colour swatches: owns a cursor index into
-/// the entries and moves it with the arrow keys (left/right by one, up/down by a
-/// row), committing the chosen colour through `selection` live. Enter/Space
+/// the entries and moves it with the arrow keys (left/right by one within the
+/// row, up/down by a row), committing the chosen colour through `selection` live. Enter/Space
 /// re-commit the current cell.
 final class SwatchGridHandler: PersistedFocusable {
     var focusID: String
@@ -69,17 +69,27 @@ final class SwatchGridHandler: PersistedFocusable {
         switch event.key {
         case .up: move(by: -columns); return true
         case .down: move(by: columns); return true
-        case .left: move(by: -1); return true
-        case .right: move(by: 1); return true
+        case .left: moveAlongRow(by: -1); return true
+        case .right: moveAlongRow(by: 1); return true
         case .enter, .space: commit(to: cursor); return true
         default: return false
         }
     }
 
+    /// Up or down a row; off the grid, or onto a last row too short to have
+    /// that column, nothing moves.
     private func move(by delta: Int) {
         let target = cursor + delta
-        // Vertical moves off the grid are no-ops; horizontal moves clamp.
         guard target >= 0, target < entries.count else { return }
+        commit(to: target)
+    }
+
+    /// Left or right one cell within the cursor's row. At the row's end
+    /// nothing moves: the cursor does not wrap onto the next row or the one
+    /// before, as it does not in the 256-colour grid.
+    private func moveAlongRow(by delta: Int) {
+        let target = cursor + delta
+        guard target >= 0, target < entries.count, target / columns == cursor / columns else { return }
         commit(to: target)
     }
 }

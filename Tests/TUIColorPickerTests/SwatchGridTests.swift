@@ -60,6 +60,27 @@ struct SwatchGridHandlerTests {
         #expect(!handler.handleKeyEvent(KeyEvent(key: .tab)))
     }
 
+    @Test("Left and right stop at the row's end, and do not wrap onto another row")
+    func horizontalMovesStayInTheRow() {
+        let box = ColorBox(.rgb(0, 0, 0))
+        // 10 entries, 4 columns: rows 0...3, 4...7 and a short last row 8...9.
+        let handler = SwatchGridHandler(
+            focusID: "g", cursor: 3, selection: box.binding, entries: Array(entries.prefix(10)), columns: 4)
+        #expect(handler.handleKeyEvent(KeyEvent(key: .right)))  // the first row's last cell
+        #expect(handler.cursor == 3)
+        handler.commit(to: 4)
+        #expect(handler.handleKeyEvent(KeyEvent(key: .left)))   // the second row's first cell
+        #expect(handler.cursor == 4)
+        #expect(box.color == entries[4])
+        handler.commit(to: 9)
+        #expect(handler.handleKeyEvent(KeyEvent(key: .right)))  // the short row's last cell
+        #expect(handler.cursor == 9)
+        #expect(handler.handleKeyEvent(KeyEvent(key: .left)))   // within the row still moves
+        #expect(handler.cursor == 8)
+        #expect(handler.handleKeyEvent(KeyEvent(key: .left)))
+        #expect(handler.cursor == 8)
+    }
+
     @Test("nearestIndex matches an exact entry, else the closest by RGB distance")
     func nearestIndex() {
         let palette = SystemPalette(.green)
