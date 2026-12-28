@@ -168,25 +168,26 @@ struct KeyEventParseTests {
         #expect(KeyEvent.parse(unsigned) != nil)
     }
 
-    @Test(
-        "Parse single-byte, Alt-prefixed, and UTF-8 keys",
-        arguments: [
-            ([UInt8(0x0D)], KeyEvent(key: .enter)),
-            ([0x09], KeyEvent(key: .tab)),
-            ([0x7F], KeyEvent(key: .backspace)),
-            ([0x08], KeyEvent(key: .backspace)),
-            ([0x41], KeyEvent(key: .character("A"), shift: true)),
-            ([0x61], KeyEvent(key: .character("a"))),
-            ([0x20], KeyEvent(key: .space)),
-            ([0x01], KeyEvent(key: .character("a"), ctrl: true)),
-            ([0x03], KeyEvent(key: .character("c"), ctrl: true)),
-            ([0x1A], KeyEvent(key: .character("z"), ctrl: true)),
-            ([0x1B, 0x61], KeyEvent(key: .character("a"), alt: true)),
-            ([0x1B, 0x0D], KeyEvent(key: .enter, alt: true)),
-            ([0xC3, 0xBC], KeyEvent(key: .character("ü"))),
-            ([0xF0, 0x9F, 0x98, 0x80], KeyEvent(key: .character("😀"))),
-        ]
-    )
+    /// Written apart from the test, with its type: as the macro's argument, Swift 6.4.4 gives up on working out the types
+    /// of so many nested literals.
+    nonisolated static let basicKeys: [([UInt8], KeyEvent)] = [
+        ([0x0D], KeyEvent(key: .enter)),
+        ([0x09], KeyEvent(key: .tab)),
+        ([0x7F], KeyEvent(key: .backspace)),
+        ([0x08], KeyEvent(key: .backspace)),
+        ([0x41], KeyEvent(key: .character("A"), shift: true)),
+        ([0x61], KeyEvent(key: .character("a"))),
+        ([0x20], KeyEvent(key: .space)),
+        ([0x01], KeyEvent(key: .character("a"), ctrl: true)),
+        ([0x03], KeyEvent(key: .character("c"), ctrl: true)),
+        ([0x1A], KeyEvent(key: .character("z"), ctrl: true)),
+        ([0x1B, 0x61], KeyEvent(key: .character("a"), alt: true)),
+        ([0x1B, 0x0D], KeyEvent(key: .enter, alt: true)),
+        ([0xC3, 0xBC], KeyEvent(key: .character("ü"))),
+        ([0xF0, 0x9F, 0x98, 0x80], KeyEvent(key: .character("😀"))),
+    ]
+
+    @Test("Parse single-byte, Alt-prefixed, and UTF-8 keys", arguments: basicKeys)
     func parseBasicBytes(bytes: [UInt8], expected: KeyEvent) {
         #expect(KeyEvent.parse(bytes) == expected)
     }
