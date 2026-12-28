@@ -139,7 +139,7 @@ struct TerminalLineDisciplineTests {
     /// An editor killed in raw mode put nothing back. Raw mode made again took
     /// what it left as the user's own, and the quit gave that to the shell: no
     /// echo and no line editing until `stty sane`.
-    @Test("After a handed-off program a signal ended, the shell gets the settings it had, not the dead program's")
+    @Test("After a hand-off, the shell gets the settings it had, not a dead program's")
     @MainActor func deadProgramsSettingsAreNotAdopted() {
         let (terminal, _) = ScriptedTerminalOutput.terminal()
         let line = Line()
@@ -161,10 +161,10 @@ struct TerminalLineDisciplineTests {
         #expect(Self.same(line.current, shells), "and the quit gives the shell its own")
     }
 
-    /// A program that exits is taken to mean what it left, as after a suspend,
-    /// where the user may have run `stty`.
-    @Test("Settings a program left as it exited are kept, and given to the shell at the quit")
-    @MainActor func exitedProgramsSettingsAreKept() {
+    /// Without a hand-off between, raw mode takes what it finds: after a
+    /// suspend the shell had the terminal, and the user may have run `stty`.
+    @Test("Settings changed while the app was suspended are kept, and given to the shell at the quit")
+    @MainActor func settingsChangedAcrossASuspendAreKept() {
         let (terminal, _) = ScriptedTerminalOutput.terminal()
         let line = Line()
         terminal.scriptedLineDiscipline = line.discipline

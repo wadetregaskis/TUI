@@ -43,12 +43,10 @@ extension HandOffTerminalAction {
     /// the app stops too, so the shell gets the job back rather than a
     /// terminal that looks hung, and `fg` continues both.
     ///
-    /// A program ended by a signal it did not catch (an editor that crashed, or
-    /// was killed) had no chance to put the terminal's settings back: echo,
-    /// input a line at a time. The app puts back the ones it handed over, as a
-    /// shell does after such a job, so they are not what the shell is left with
-    /// when the app quits. A program that exits is taken to have left the
-    /// settings as it means them to be.
+    /// However the program ends, the app puts back the terminal's settings
+    /// (echo, input a line at a time) as it handed them over, as the closure
+    /// form does. An editor that crashed or was killed had no chance to, and
+    /// one that exits having changed them does not change them for the shell.
     ///
     /// Not Foundation's `Process`, which starts a program in a process group
     /// of its own: the terminal treats that as a background job, and stops an
@@ -79,10 +77,7 @@ extension HandOffTerminalAction {
     ) throws(LaunchError) -> Termination {
         #if canImport(Darwin) || canImport(Glibc) || canImport(Musl) || os(Windows)
             try self { () throws(LaunchError) -> Termination in
-                let ended = try ForegroundProgram.run(executable, arguments: arguments)
-                // Killed, it put nothing back (`TerminalHandOff`).
-                if case .uncaughtSignal = ended { noteProgramEndedBySignal() }
-                return ended
+                try ForegroundProgram.run(executable, arguments: arguments)
             }
         #else
             // WebAssembly (WASI) has no processes to start.

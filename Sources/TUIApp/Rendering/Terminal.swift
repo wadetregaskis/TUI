@@ -522,6 +522,11 @@ final class Terminal: HostStateKeeping {
         /// writes the last (``handBack(farewell:restoringStyling:)``). Longer
         /// than raw mode, which the hand-back turns off before it writes.
         private var originalConsoleModes: ConsoleModes?
+
+        /// The modes ``giveBackConsole()`` last gave the console back in: what
+        /// a hand-off's return puts back before the console is taken again
+        /// (``putBackLineSettingsHandedOver()``).
+        private var consoleModesHandedOver: ConsoleModes?
     #elseif !canImport(WASILibc)
         private var originalTermios: termios?
 
@@ -988,18 +993,30 @@ extension Terminal {
         if exchangeTransport == nil { FatalSignalTerminalRestore.disarm() }
     }
 
-    #if !canImport(WASILibc) && !os(Windows)
-        /// Sets the line settings ``disableRawMode()`` last gave back, again: for
-        /// a handed-off program that a signal ended, which put nothing back.
+    #if os(Windows)
+        /// Sets the console's modes and code pages as ``giveBackConsole()``
+        /// last gave them back, again: after a hand-off to another program,
+        /// whatever it left. As the POSIX arm does with the line settings.
+        /// Does nothing while this terminal has the console, or before it
+        /// ever had.
+        func putBackLineSettingsHandedOver() {
+            guard originalConsoleModes == nil, let handedOver = consoleModesHandedOver else { return }
+            handedOver.apply()
+        }
+    #elseif !canImport(WASILibc)
+        /// Sets the line settings ``disableRawMode()`` last gave back, again:
+        /// after a hand-off to another program, whatever it left and however
+        /// it ended.
         ///
         /// ``enableRawMode()`` takes what the terminal has as the user's own,
         /// and ``disableRawMode()`` gives that to the shell at the quit. Right
         /// after a suspend, where the shell had the terminal; after an editor
         /// killed in raw mode it left the shell with no echo and no line
-        /// editing until `stty sane`. A shell puts its saved settings back
-        /// after a job that was signalled, and so does this. At once, flushing
-        /// nothing: what was typed since is the app's to read. Does nothing in
-        /// raw mode, or before raw mode was ever on.
+        /// editing until `stty sane`. A closure cannot say how its program
+        /// ended, so the settings handed over are put back after every
+        /// hand-off, and a change the other program made on purpose goes with
+        /// them. At once, flushing nothing. Does nothing in raw mode, or
+        /// before raw mode was ever on.
         func putBackLineSettingsHandedOver() {
             guard !isRawMode, let original = originalTermios else { return }
             lineDiscipline?.set(original, TCSANOW)
@@ -1581,6 +1598,7 @@ extension Terminal {
             guard let original = originalConsoleModes else { return }
             original.apply()
             originalConsoleModes = nil
+            consoleModesHandedOver = original
         }
     #endif
 

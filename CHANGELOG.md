@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**After your app hands the terminal to another program, it always puts the terminal's settings back as they were.** Echo, line editing and
+the rest are set again as they were handed over, when `handOffTerminal { … }` or `handOffTerminal(running:)` returns, however the other
+program ended. Before, only a program started by `handOffTerminal(running:)` and killed by a signal was covered, so a closure whose editor
+crashed in raw mode still left the shell without echo once the app quit. A change made on purpose meanwhile, an `stty` in a shell your
+closure ran say, now lasts only until the hand-off ends.
+
 **Two rows whose unequal ids hash alike keep their own state however many ids an app has shown.** After 65,536 different ids of a
 type of the app's own (not a string, an integer or a UUID), two such rows could swap their `@State`, focus and animations.
 **A text editor can say which lines it shows, and be scrolled to one.** `.textEditorScrollPosition($position)` binds a

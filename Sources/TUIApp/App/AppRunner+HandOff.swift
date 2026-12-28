@@ -44,8 +44,8 @@ extension AppRunner {
     /// mode in any state: once in the foreground, raw mode made again, every
     /// mode asserted, the diff cache invalidated, and a frame asked for, which
     /// reads the size again and repaints every line. Raw mode is made from the
-    /// line settings as the program left them, unless a signal ended it: then
-    /// from the ones handed over (``Terminal/putBackLineSettingsHandedOver()``).
+    /// line settings handed over, put back first whatever the program left
+    /// and however it ended (``Terminal/putBackLineSettingsHandedOver()``).
     func handOffTerminal(renderer: RenderLoop<A>, cursorTimer: CursorTimer, running body: () -> Void) {
         tuiContext.scenePhase = .background
         if !renderer.isRendering {
@@ -61,12 +61,12 @@ extension AppRunner {
         // resumed the job in the background, where it must not touch the
         // terminal.
         waitUntilForeground()
-        #if !canImport(WASILibc) && !os(Windows)
-            // Windows has no signals: a program there always ends with an exit
-            // status, and its shells set the console's modes at each prompt.
-            if tuiContext.terminalHandOff.programEndedBySignal {
-                terminal.putBackLineSettingsHandedOver()
-            }
+        // TUI-HANDOFF-SETTINGS (owner, 2026-12-27): always, for the closure
+        // form and the program form alike. A closure is opaque, so how its
+        // program ended is not known, and one that died in raw mode left the
+        // shell with no echo at the quit.
+        #if !canImport(WASILibc)
+            terminal.putBackLineSettingsHandedOver()
         #endif
         retakeTerminal(renderer: renderer)
         // The animation clocks ran on while the program had the terminal, as

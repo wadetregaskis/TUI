@@ -94,11 +94,13 @@ import TUICore
 /// size read again, and every line drawn again. A program that sets modes and
 /// does not put them back cannot leave them on.
 ///
-/// The terminal's own settings (echo, input a line at a time) are another
-/// matter: the app takes them as it finds them, and gives them back to the
-/// shell when it quits, as after a suspend, where you may have run `stty`. So
-/// a closure whose program dies in raw mode should put them back itself.
-/// ``callAsFunction(running:arguments:)`` does, for a program a signal ended.
+/// The terminal's own settings (echo, input a line at a time; on Windows, the
+/// console's modes and code pages) are put back too, as they were when the
+/// terminal was handed over, whichever way the action was called and however
+/// the other program ended. So an editor that dies in raw mode doesn't leave
+/// the shell without echo once the app quits. It also means a change made on
+/// purpose while the terminal was handed over, an `stty` typed in a shell
+/// the closure ran say, lasts only until the closure returns.
 ///
 /// ## Starting the program
 ///
@@ -152,13 +154,6 @@ public struct HandOffTerminalAction {
     /// The action that hands the terminal over through `handOff`.
     package init(handOff: TerminalHandOff?) {
         self.handOff = handOff
-    }
-
-    /// Tells the hand-off under way that the program it ran was ended by a
-    /// signal (``TerminalHandOff/programEndedBySignal``).
-    @MainActor
-    func noteProgramEndedBySignal() {
-        handOff?.programEndedBySignal = true
     }
 
     /// Hands the terminal to another program while `body` runs, and takes it
