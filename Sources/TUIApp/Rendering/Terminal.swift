@@ -1015,7 +1015,7 @@ extension Terminal {
         /// (``ConsoleInput``). Leaves a scripted terminal's console alone.
         func discardUnreadConsoleInput() {
             guard exchangeTransport == nil else { return }
-            _ = unsafe FlushConsoleInputBuffer(StandardHandle.input)
+            ConsoleModes.discardUnreadInput()
         }
     #elseif !canImport(WASILibc)
         // The flush: TUI-HANDOFF-FLUSH (a) (owner, 2026-12-27).

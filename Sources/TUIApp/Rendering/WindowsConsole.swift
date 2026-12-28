@@ -47,6 +47,14 @@ struct ConsoleModes: Equatable, Sendable {
             input: input, output: output, inputCodePage: GetConsoleCP(), outputCodePage: GetConsoleOutputCP())
     }
 
+    /// Drops the input records the console holds that nothing has read
+    /// (`FlushConsoleInputBuffer`): what `TCSAFLUSH` does to a POSIX
+    /// terminal's unread input. Does nothing where standard input is not a
+    /// console, which the call refuses.
+    static func discardUnreadInput() {
+        _ = unsafe FlushConsoleInputBuffer(StandardHandle.input)
+    }
+
     /// Sets these on the console. Each handle and code page is set alone, so one
     /// the console refuses leaves the others set.
     ///
