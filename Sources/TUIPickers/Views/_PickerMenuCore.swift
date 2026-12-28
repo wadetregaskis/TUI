@@ -417,14 +417,8 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         mouseDispatcher.requestFeature(.motion, in: context)
         let focusManager = context.environment.focusManager
         // Weak: the dispatcher holds this handler (see `Button`'s).
-        let mouseHandlerID = mouseDispatcher.register(in: context) { [weak mouseDispatcher] event in
+        let mouseHandlerID = mouseDispatcher.register(in: context, hoverBox: hoverBox) { [weak mouseDispatcher] event in
             switch event.phase {
-            case .entered:
-                hoverBox.value = true
-                return true
-            case .exited:
-                hoverBox.value = false
-                return true
             case .pressed where event.button == .left:
                 // The drop-down opens on the PRESS, like a Mac pop-up button:
                 // click and hold, drag down the options, release on one to

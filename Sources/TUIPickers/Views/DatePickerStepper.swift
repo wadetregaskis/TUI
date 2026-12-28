@@ -111,17 +111,7 @@ extension _DatePickerCore {
         var column = fieldWidth + Self.gap
         for (index, arrow) in Self.arrows.enumerated() {
             let delta = arrow.delta
-            let id = dispatcher.register(in: context) { event in
-                switch event.phase {
-                case .entered:
-                    hoverBox.value = index
-                    return true
-                case .exited:
-                    if hoverBox.value == index { hoverBox.value = -1 }
-                    return true
-                default:
-                    break
-                }
+            let id = dispatcher.register(in: context, hoveredPart: hoverBox, part: index) { event in
                 guard event.button == .left else { return false }
                 switch event.phase {
                 case .pressed:

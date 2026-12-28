@@ -367,10 +367,9 @@ struct _SliderCore: View, Renderable, Layoutable {
             context: context, propertyIndex: StateIndex.rightArrowRepeat)
 
         let handlerID = mouseDispatcher.register(
-            in: context,
+            in: context, hoverBox: hoverBox,
             mouseHandler(
                 handler: handler,
-                hoverBox: hoverBox,
                 focusManager: focusManager,
                 focusID: persistedFocusID,
                 leftArrowTimer: leftArrowTimer,
@@ -434,7 +433,6 @@ struct _SliderCore: View, Renderable, Layoutable {
 
     private func mouseHandler(
         handler: SliderHandler<Double>,
-        hoverBox: StateBox<Bool>,
         focusManager: FocusManager?,
         focusID: String,
         leftArrowTimer: AutoRepeatTimer,
@@ -466,16 +464,6 @@ struct _SliderCore: View, Renderable, Layoutable {
         }
 
         return { event in
-            switch event.phase {
-            case .entered:
-                hoverBox.value = true
-                return true
-            case .exited:
-                hoverBox.value = false
-                return true
-            default:
-                break
-            }
             switch event.button {
             case .scrollUp:
                 // Wheel up scrolls toward smaller / earlier values; wheel down

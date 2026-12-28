@@ -266,21 +266,10 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
             // The options' own regions carry no focus id: the group's
             // goes on inert regions behind them (below the loop).
             for (index, region) in itemRegions.enumerated() {
-                let mouseHandlerID = mouseDispatcher.register(in: context) { event in
+                let mouseHandlerID = mouseDispatcher.register(
+                    in: context, hoveredPart: captureHoveredIndexBox, part: index
+                ) { event in
                     switch event.phase {
-                    case .entered:
-                        captureHoveredIndexBox.value = index
-                        return true
-                    case .exited:
-                        // Only clear if this is the index we
-                        // claimed — protects against a fast
-                        // cursor movement where .entered on the
-                        // next item arrives before .exited on
-                        // the previous item.
-                        if captureHoveredIndexBox.value == index {
-                            captureHoveredIndexBox.value = -1
-                        }
-                        return true
                     case .pressed where event.button == .left:
                         return true
                     case .released where event.button == .left:

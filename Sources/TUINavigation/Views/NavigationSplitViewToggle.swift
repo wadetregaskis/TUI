@@ -360,17 +360,8 @@ extension _NavigationSplitViewCore {
         if let mouseDispatcher = context.environment.mouseEventDispatcher {
             mouseDispatcher.requestFeature(.motion, in: context)
             let captureHandler = handler
-            mouseHandlerID = mouseDispatcher.register(in: context) { event in
-                switch event.phase {
-                case .entered:
-                    captureHandler.isHovered = true
-                    return true
-                case .exited:
-                    captureHandler.isHovered = false
-                    return true
-                default:
-                    break
-                }
+            let noteHover: (Bool) -> Void = { captureHandler.isHovered = $0 }
+            mouseHandlerID = mouseDispatcher.register(in: context, hover: noteHover) { event in
                 guard event.button == .left else { return false }
                 switch event.phase {
                 case .pressed, .dragged:

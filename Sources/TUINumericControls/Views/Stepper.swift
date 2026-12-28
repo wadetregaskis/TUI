@@ -660,10 +660,9 @@ private struct _StepperCore: View, Renderable, Layoutable {
         // entire stepper (the narrower arrow regions below
         // intentionally don't carry a focusID).
         let rowID = mouseDispatcher.register(
-            in: context,
+            in: context, hoverBox: hoverBox,
             wholeRowHandler(
                 handler: handler,
-                hoverBox: hoverBox,
                 focusManager: focusManager,
                 focusID: persistedFocusID
             )
@@ -689,11 +688,10 @@ private struct _StepperCore: View, Renderable, Layoutable {
         // @MainActor @Sendable () -> Void to capture; an
         // unapplied method reference isn't Sendable on its own.
         let incrementID = mouseDispatcher.register(
-            in: context,
+            in: context, hoverBox: hoverBox,
             arrowHandler(
                 handler: handler,
                 timer: incrementTimer,
-                hoverBox: hoverBox,
                 focusManager: focusManager,
                 focusID: persistedFocusID,
                 action: { handler.increment(times: 1) }
@@ -709,11 +707,10 @@ private struct _StepperCore: View, Renderable, Layoutable {
 
         // Left-arrow region — single cell at x = 0.
         let decrementID = mouseDispatcher.register(
-            in: context,
+            in: context, hoverBox: hoverBox,
             arrowHandler(
                 handler: handler,
                 timer: decrementTimer,
-                hoverBox: hoverBox,
                 focusManager: focusManager,
                 focusID: persistedFocusID,
                 action: { handler.decrement(times: 1) }
@@ -728,25 +725,15 @@ private struct _StepperCore: View, Renderable, Layoutable {
         )
     }
 
-    /// Builds the row-wide mouse handler closure: scroll-wheel,
-    /// hover, focus-only clicks on the value area.
+    /// Builds the row-wide mouse handler closure: scroll-wheel and
+    /// focus-only clicks on the value area. (The hover is the registration's:
+    /// `MouseEventDispatcher.register(in:hoverBox:_:)`.)
     private func wholeRowHandler(
         handler: any StepperDriving,
-        hoverBox: StateBox<Bool>,
         focusManager: FocusManager?,
         focusID: String
     ) -> @MainActor (MouseEvent) -> Bool {
         { event in
-            switch event.phase {
-            case .entered:
-                hoverBox.value = true
-                return true
-            case .exited:
-                hoverBox.value = false
-                return true
-            default:
-                break
-            }
             switch event.button {
             case .scrollUp:
                 // Wheel up matches "scrolling up through the
@@ -785,26 +772,15 @@ private struct _StepperCore: View, Renderable, Layoutable {
     /// entry/exit to the innermost one — so crossing onto an arrow told the row
     /// it had been left, and the stepper lost its hover highlight exactly when
     /// the pointer reached the thing it was aiming for. Each arrow keeps the
-    /// row's hover flag in step.
+    /// row's hover flag in step: it is registered with the row's hover box.
     private func arrowHandler(
         handler: any StepperDriving,
         timer: AutoRepeatTimer,
-        hoverBox: StateBox<Bool>,
         focusManager: FocusManager?,
         focusID: String,
         action: @escaping @MainActor () -> Void
     ) -> @MainActor (MouseEvent) -> Bool {
         { event in
-            switch event.phase {
-            case .entered:
-                hoverBox.value = true
-                return true
-            case .exited:
-                hoverBox.value = false
-                return true
-            default:
-                break
-            }
             guard event.button == .left else { return false }
             switch event.phase {
             case .pressed:

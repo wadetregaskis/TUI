@@ -631,6 +631,8 @@ struct _DatePickerCore: View, Renderable, Layoutable {
         mouseDispatcher.requestFeature(.motion, in: context)
         let handlerID = mouseDispatcher.register(in: context) { event in
             switch event.phase {
+            // Not `register(in:hoverBox:_:)`: a move counts as an enter here,
+            // and one that changes nothing is passed on, not consumed.
             case .entered, .moved:
                 // Lit already, a move within it changes nothing.
                 guard !hoverBox.value else { return false }

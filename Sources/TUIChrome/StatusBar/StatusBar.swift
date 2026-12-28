@@ -722,23 +722,15 @@ private struct _StatusBarCore: View, Renderable {
             guard itemIsClickable(layout.item) else { continue }
             let captureItem = layout.item
             let captureItemID = layout.item.id
-            let handlerID = dispatcher.register(in: context) { event in
+            // The hover clears only if this item is the hovered one: another
+            // item's enter may have overwritten the id by the time this one's
+            // exit is seen (the registration's rule).
+            let hovered: () -> String? = { statusBarState.hoveredItemID }
+            let setHovered: (String?) -> Void = { statusBarState.hoveredItemID = $0 }
+            let handlerID = dispatcher.register(
+                in: context, part: captureItemID, none: nil, hovered: hovered, setHovered: setHovered
+            ) { event in
                 switch event.phase {
-                case .entered:
-                    statusBarState.hoveredItemID = captureItemID
-                    return true
-                case .exited:
-                    // Only clear if we're the currently-hovered
-                    // item — another item's .entered may have
-                    // already overwritten the id by the time we
-                    // see our own .exited (the dispatcher fires
-                    // exit on the old region before enter on the
-                    // new, but a re-entry to the same item in a
-                    // single frame could race).
-                    if statusBarState.hoveredItemID == captureItemID {
-                        statusBarState.hoveredItemID = nil
-                    }
-                    return true
                 case .pressed where event.button == .left:
                     return true
                 case .released where event.button == .left:

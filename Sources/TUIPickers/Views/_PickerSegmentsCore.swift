@@ -462,16 +462,8 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
         for (index, region) in regions.enumerated() {
             let tag = options[index].tag
             let isDisabled = options[index].isDisabled
-            let id = dispatcher.register(in: context) { event in
+            let id = dispatcher.register(in: context, hoveredPart: hoverBox, part: index) { event in
                 switch event.phase {
-                case .entered:
-                    hoverBox.value = index
-                    return true
-                case .exited:
-                    // Only its own: the next segment's `.entered` may arrive
-                    // before this one's `.exited`.
-                    if hoverBox.value == index { hoverBox.value = -1 }
-                    return true
                 case .pressed where event.button == .left:
                     return true
                 case .released where event.button == .left:

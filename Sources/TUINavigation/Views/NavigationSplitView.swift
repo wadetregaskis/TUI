@@ -856,19 +856,10 @@ extension _NavigationSplitViewCore {
             let captureWidths = widths
             let captureHandler = handler
             let captureFocus = focusManager
-            mouseHandlerID = mouseDispatcher.register(in: context) { event in
-                // Hover transitions first — these arrive with a non-`.left`
-                // button, so they'd be dropped by the button guard below.
-                switch event.phase {
-                case .entered:
-                    captureHandler.isHovered = true
-                    return true
-                case .exited:
-                    captureHandler.isHovered = false
-                    return true
-                default:
-                    break
-                }
+            // Hover transitions first (the registration's): these arrive with a
+            // non-`.left` button, so they'd be dropped by the button guard below.
+            let noteHover: (Bool) -> Void = { captureHandler.isHovered = $0 }
+            mouseHandlerID = mouseDispatcher.register(in: context, hover: noteHover) { event in
                 guard event.button == .left else { return false }
                 switch event.phase {
                 case .pressed:

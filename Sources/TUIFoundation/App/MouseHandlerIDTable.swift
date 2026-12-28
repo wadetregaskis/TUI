@@ -278,13 +278,69 @@ extension MouseEventDispatcher {
         in context: RenderContext, hoverBox: StateBox<Bool>,
         _ handler: @escaping (MouseEvent) -> Bool
     ) -> HitTestRegion.HandlerID {
+        register(in: context, hover: { hoverBox.value = $0 }, handler)
+    }
+
+    /// ``register(in:hoverBox:_:)`` for a control that keeps its hover
+    /// somewhere other than a `StateBox<Bool>` (a handler's own flag): `hover`
+    /// is told `true` on the enter and `false` on the exit, and both are
+    /// consumed.
+    @MainActor
+    package func register(
+        in context: RenderContext, hover: @escaping (Bool) -> Void,
+        _ handler: @escaping (MouseEvent) -> Bool
+    ) -> HitTestRegion.HandlerID {
         register(in: context) { event in
             switch event.phase {
             case .entered:
-                hoverBox.value = true
+                hover(true)
                 return true
             case .exited:
-                hoverBox.value = false
+                hover(false)
+                return true
+            default:
+                return handler(event)
+            }
+        }
+    }
+
+    /// What a control's "which of my parts is under the pointer" box holds
+    /// while none is.
+    package static let noHoveredPart = -1
+
+    /// Registers `handler` for one of a control's parts (a radio option, a
+    /// segment, a stepper's arrow), with the pointer's enter/exit tracked into
+    /// `hoveredPart` first: the part's index on the enter, and
+    /// ``noHoveredPart`` on the exit.
+    @MainActor
+    package func register(
+        in context: RenderContext, hoveredPart: StateBox<Int>, part: Int,
+        _ handler: @escaping (MouseEvent) -> Bool
+    ) -> HitTestRegion.HandlerID {
+        register(
+            in: context, part: part, none: Self.noHoveredPart, hovered: { hoveredPart.value },
+            setHovered: { hoveredPart.value = $0 }, handler)
+    }
+
+    /// ``register(in:hoveredPart:part:_:)`` for a control that names its parts
+    /// by something other than an index in a box (the status bar's item ids).
+    ///
+    /// The exit clears only its own part: the next part's enter may arrive
+    /// before this one's exit, and clearing then would put out the part the
+    /// pointer has just reached. Both phases are consumed, as
+    /// ``register(in:hoverBox:_:)``'s are.
+    @MainActor
+    package func register<Part: Equatable>(
+        in context: RenderContext, part: Part, none: Part, hovered: @escaping () -> Part,
+        setHovered: @escaping (Part) -> Void, _ handler: @escaping (MouseEvent) -> Bool
+    ) -> HitTestRegion.HandlerID {
+        register(in: context) { event in
+            switch event.phase {
+            case .entered:
+                setHovered(part)
+                return true
+            case .exited:
+                if hovered() == part { setHovered(none) }
                 return true
             default:
                 return handler(event)
