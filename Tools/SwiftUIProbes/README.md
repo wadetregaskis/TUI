@@ -2647,3 +2647,25 @@ messages cite that path), and what cites it.
   `Sources/TUIFoundation/Views/LayoutCore+Composite.swift`,
   `Tests/TUIFoundationTests/LayoutUnplacedSubviewTests.swift`,
   `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md` (L24).
+
+### Sheet with no sizing (W20)
+
+- **Asks:** how big a macOS sheet is with no `presentationSizing`, and with `.automatic`, `.fitted`, `.form` and
+  `.page`, over content of a fixed size, a short and a long `Text`, a `Color`, a `Form` and a padded stack
+  (`sheetsize.swift`, `sheetsize.out`).
+- **Answers:** with none, and with `.automatic`, the sheet is as wide as fixed content and at least 80 points tall;
+  content that takes what it is offered is offered 470 points across. `.form` and `.page` differ from that only for
+  content flexible both ways (470 by 400, 520 by 460); `.fitted` has no floor on its height.
+- **Ran:** macOS 15.8.5, Xcode's Swift 6.2.4, 2026-12-27.
+- **Cited by:** `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md` (W20).
+
+### Focus effect on a focusable view (I15)
+
+- **Asks:** what SwiftUI draws on macOS round or behind a `focusable()` view while it has the focus
+  (`focusring.swift`, `focusring.out`, `NOTES.md`).
+- **Answers:** not answered. Run from a shell the probe's window is never key, and a focus ring is drawn only in a
+  key window: a focused `TextField` shows none either. It does record that such a view is focused as soon as it is
+  shown, that AppKit is not asked for a ring (default `focusRingType`, empty mask bounds, no view or layer added),
+  and that `.activate` alone does not take the focus without keyboard navigation turned on.
+- **Ran:** macOS 15.8.5, Xcode's Swift 6.2.4, 2026-12-27.
+- **Cited by:** `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md` (I15).

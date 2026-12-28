@@ -1393,7 +1393,17 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 
 - **SwiftUI:** on macOS a view made focusable with `focusable(_:interactions:)`
   is drawn with a focus ring round it while it has the focus (Apple's
-  documentation of `focusEffectDisabled(_:)`; not measured).
+  documentation of `focusEffectDisabled(_:)`). A probe on 2026-12-27 (macOS
+  15.8.5) could not read the ring: run from a shell its window is never key,
+  and a ring is drawn only in a key window, so a focused `TextField` showed
+  none either. What it did read: a `focusable()` view is focused as soon as
+  it is shown, the first responder is SwiftUI's own proxy view with the
+  default `focusRingType` and empty `focusRingMaskBounds`, and focus adds no
+  AppKit view or layer, so a ring, if drawn, is SwiftUI's own drawing; a view
+  focusable for `.activate` alone does not take the focus without keyboard
+  navigation turned on (`Tools/SwiftUIProbes/Focus effect on a focusable view
+  (I15)/focusring.out`, `NOTES.md`). The ring itself is still **not
+  measured**: that needs a person looking at a window on screen.
 - **TUI:** the focus wash a list's cursor row breathes
   (`Palette.focusWashPulse()`) is drawn behind the view's cells, on the shared
   clock. Only where the view leaves a cell's background unset: a cell that
@@ -3662,9 +3672,18 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 
 ### W20. A sheet with no sizing fits its content on both axes
 
-- **SwiftUI:** on macOS `.automatic` presentation sizing is a form sheet: a
-  fixed width, fitted to its content vertically (as
-  `AutomaticPresentationSizing`'s doc comment states it; not measured).
+- **SwiftUI (measured, macOS 15.8.5, 2026-12-27):** not the fixed-width form
+  sheet `AutomaticPresentationSizing`'s doc comment describes. A sheet with no
+  sizing, and one with `.presentationSizing(.automatic)`, is as wide as content
+  of a fixed width (120 points of content, a sheet 120 wide; 640, 640; a short
+  `Text`, 112) and never less than 80 points tall (content 60 tall, a sheet 80
+  tall). Content that takes what it is offered is offered 470 points across: a
+  `Color`, a long `Text` that wraps and a `Form` each make a sheet 470 by 80.
+  `.form` measures the same but for the `Color`, which it makes 470 by 400;
+  `.page` makes that 520 by 460; `.fitted` alone goes below 80 tall (120 by 60,
+  112 by 16), and offers a `Color` 100 by 80
+  (`Tools/SwiftUIProbes/Sheet with no sizing (W20)/sheetsize.swift`,
+  `sheetsize.out`).
 - **TUI:** `AutomaticPresentationSizing` proposes nothing on either axis, so
   the sheet is its content's size both ways
   ([PresentationSizing.swift](../../Sources/TUIPresentation/Views/PresentationSizing.swift)).
@@ -3672,7 +3691,10 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **Why:** a terminal has few columns, and a sheet should not claim width it
   does not use.
 - **Decided:** written down on the declaration; no owner ruling is on record.
-  **Recorded.**
+  As measured, the difference is smaller than this entry used to say: SwiftUI
+  fits content of a fixed size too, across at least. What is left is the
+  floor on the height (80 points), and what flexible or wrapping content is
+  offered: 470 points there, the content's own size here. **Recorded.**
 
 ## Lifecycle
 

@@ -1,0 +1,57 @@
+== no sizing: a fixed 120 x 60
+  sheet window: 120 x 80
+  content given: 120 x 60
+== no sizing: a fixed 640 x 60
+  sheet window: 640 x 80
+  content given: 640 x 60
+== no sizing: a short Text
+  sheet window: 112 x 80
+  content given: 111.5 x 16
+== no sizing: a long Text
+  sheet window: 470 x 80
+  content given: 470 x 80
+== no sizing: a flexible Color
+  sheet window: 470 x 80
+  content given: 470 x 80
+== no sizing: a Form of a field and a toggle
+  sheet window: 470 x 80
+  content given: 470 x 45
+== no sizing: a padded VStack of two Texts and a Button
+  sheet window: 199 x 93
+  content given: 199 x 92.1509
+== .automatic: a fixed 120 x 60
+  sheet window: 120 x 80
+  content given: 120 x 60
+== .fitted: a fixed 120 x 60
+  sheet window: 120 x 60
+  content given: 120 x 60
+== .form: a fixed 120 x 60
+  sheet window: 120 x 80
+  content given: 120 x 60
+== .page: a fixed 120 x 60
+  sheet window: 120 x 80
+  content given: 120 x 60
+== .fitted: a short Text
+  sheet window: 112 x 16
+  content given: 111.5 x 16
+== .form: a short Text
+  sheet window: 112 x 80
+  content given: 111.5 x 16
+== .page: a short Text
+  sheet window: 112 x 80
+  content given: 111.5 x 16
+== .fitted: a flexible Color
+  sheet window: 100 x 80
+  content given: 100 x 80
+== .form: a flexible Color
+  sheet window: 470 x 400
+  content given: 470 x 400
+== .page: a flexible Color
+  sheet window: 520 x 460
+  content given: 520 x 460
+== .form: a long Text
+  sheet window: 470 x 80
+  content given: 470 x 80
+== .form: a Form of a field and a toggle
+  sheet window: 470 x 80
+  content given: 470 x 45

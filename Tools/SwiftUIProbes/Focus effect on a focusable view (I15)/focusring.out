@@ -1,0 +1,43 @@
+== not focused: focusable()
+  window is key: false; app is active: false
+  SwiftUI says focused: true
+  first responder: a KeyViewProxy, focusRingType 0 (0 default, 1 none, 2 exterior), focusRingMaskBounds (0.0, 0.0, 0.0, 0.0)
+  pixels not white: inside the view 0, in the 6-point band round it 0, elsewhere 0
+  views and layers not there unfocused: none
+== focused: focusable()
+  window is key: false; app is active: false
+  SwiftUI says focused: true
+  first responder: a KeyViewProxy, focusRingType 0 (0 default, 1 none, 2 exterior), focusRingMaskBounds (0.0, 0.0, 0.0, 0.0)
+  pixels not white: inside the view 0, in the 6-point band round it 0, elsewhere 0
+  views and layers not there unfocused: none
+== focused: focusable(true, interactions: .activate)
+  window is key: false; app is active: false
+  SwiftUI says focused: false
+  first responder: KeyWindow
+  pixels not white: inside the view 0, in the 6-point band round it 0, elsewhere 0
+  views and layers not there unfocused: none
+== focused: focusable(true, interactions: .edit)
+  window is key: false; app is active: false
+  SwiftUI says focused: true
+  first responder: a KeyViewProxy, focusRingType 0 (0 default, 1 none, 2 exterior), focusRingMaskBounds (0.0, 0.0, 0.0, 0.0)
+  pixels not white: inside the view 0, in the 6-point band round it 0, elsewhere 0
+  views and layers not there unfocused: none
+== focused: focusable() with focusEffectDisabled()
+  window is key: false; app is active: false
+  SwiftUI says focused: true
+  first responder: a KeyViewProxy, focusRingType 0 (0 default, 1 none, 2 exterior), focusRingMaskBounds (0.0, 0.0, 0.0, 0.0)
+  pixels not white: inside the view 0, in the 6-point band round it 0, elsewhere 0
+  views and layers not there unfocused: none
+== focused: a TextField, for comparison
+  window is key: false; app is active: false
+  SwiftUI says focused: true
+  first responder: a _SystemTextFieldFieldEditor, focusRingType 0 (0 default, 1 none, 2 exterior), focusRingMaskBounds (0.0, 0.0, 0.0, 0.0)
+  pixels not white: inside the view 423, in the 6-point band round it 0, elsewhere 0
+  views and layers not there unfocused: 
+    view PlatformViewHost<PlatformViewRepresentableAdaptor<PlatformTextFieldAdaptor>> (70.0, 59.0, 60.0, 22.0)
+    view AppKitTextField (0.0, 0.0, 60.0, 22.0)
+    layer CALayer (0.0, 0.0, 60.0, 22.0)
+    view _NSKeyboardFocusClipView (9.0, 3.0, 42.0, 16.0)
+    view _SystemTextFieldFieldEditor (9.0, 3.0, 42.0, 16.0)
+    view _NSTextSelectionView (0.0, 0.0, 42.0, 16.0)
+    view _NSTextContentView (0.0, 0.0, 42.0, 16.0)
