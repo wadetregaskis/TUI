@@ -14,7 +14,8 @@ was a failure that passed on a rerun:
 2. **Wait on edges, not windows.** A fixed window counted from the launch (read
    for three seconds, then judge) was spent, on a loaded machine, before the
    app had written a byte. Wait for the thing the app does, with a bound far
-   past any healthy run (`BOUND`), and say what was seen when it runs out:
+   past any healthy run (`BOUND`, or `CASE_WAIT` in a smoke that stops at its
+   first hang), and say what was seen when it runs out:
    `wait_until`. A window is still right for a NEGATIVE (that nothing more
    happens), counted from the edge rather than from the launch.
 
@@ -24,11 +25,77 @@ here is: they run on the Linux and macOS lanes, never on Windows.
 import os
 import select
 import signal
+import subprocess
 import time
 
-# How long an edge may take before it is called missed: far past any healthy
-# run, which is well under a second, so only a hang or a broken app meets it.
+# How long an edge may take before it is called missed, in seconds, in the
+# smokes that go on to their next check after a miss (every one that does not
+# use `CASE_WAIT` below). A healthy edge comes in well under a second, and the
+# wait returns the moment it does, so the number costs a passing run nothing. It
+# was 60 s until a53291e33 halved it: a smoke whose app really hangs pays this
+# once for every edge it then waits on, and those waits added up. 30 s is still
+# shorter than a stall of the whole machine can be (see `CASE_WAIT`), so a smoke
+# that runs into one fails here: raise this only together with `stop_at_hang`
+# in the smoke that uses it, which is what makes a long wait affordable.
 BOUND = 30.0
+
+# How long a smoke that stops at its first hang (`stop_at_hang`) waits for one
+# thing its app is to do, in seconds: an exit, a frame, a prompt, a stop. The
+# wait returns the moment the thing happens, so a passing run is no slower.
+#
+# Why so long: on 28 November 2026 every process on the machine stalled while
+# a 2.3 GB toolchain package was unpacked, and every case of
+# `no_terminal_smoke.py` read "got None, after 9.0 s" for an app that exits in
+# 0.0 s alone; `quit_key_smoke.py` failed every timed check of a case the same
+# way. A short wait calls such a stall a failure of the change under test.
+#
+# Why no longer: the waits were then made 600 s, and an app that really hung
+# cost one such wait for every case, or every check, that came after: runs sat
+# for half an hour and more. a53291e33 cut them to 45 s, which a stall outlasts.
+# 120 s with a stop at the first hang is the owner's choice (2026-12-27): a
+# real hang costs one wait, not one a case, and says which case it was.
+CASE_WAIT = 120.0
+
+
+class Hung(SystemExit):
+    """What `stop_at_hang` raises: a `SystemExit` with status 1, so `finally`
+    blocks and `atexit` still run and nothing above it need catch it."""
+
+    def __init__(self, case, seconds):
+        super().__init__(1)
+        self.case = case
+        self.seconds = seconds
+
+
+def stop_at_hang(case, seconds, say=print):
+    """Ends the smoke, failed, at a case whose app did not do what was waited
+    for in `seconds` and had to be killed, naming the case. Call it once the
+    app is killed, or where a `finally` kills it.
+
+    The cases after it are not run: each would wait as long on an app that
+    hangs for the same reason, which is how one hang came to cost half an hour
+    (see `CASE_WAIT`). Raises `Hung`."""
+    say(f"HUNG {case}: nothing in {seconds:.1f} s, and the app had to be killed. "
+        "The smoke stops here, at its first hang: the cases after this one were not run.", flush=True)
+    raise Hung(case, seconds)
+
+
+def run_to_end(argv, case, wait=CASE_WAIT, say=print, **popen):
+    """Runs `argv` to its end, with `popen` as `subprocess.Popen`'s arguments.
+    Returns its status, what it wrote to a piped stdout and stderr (bytes, or
+    None where not piped), and the seconds it took.
+
+    One that has not ended within `wait` seconds is killed, and the smoke stops
+    there (`stop_at_hang`), named `case`."""
+    started = time.monotonic()
+    process = subprocess.Popen(argv, **popen)
+    try:
+        out, err = process.communicate(timeout=wait)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.communicate()
+        stop_at_hang(case, time.monotonic() - started, say)
+    return process.returncode, out, err, time.monotonic() - started
 
 
 def read_some(fd, timeout):

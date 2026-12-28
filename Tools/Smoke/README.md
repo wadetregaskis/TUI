@@ -88,7 +88,8 @@ python3 -m unittest discover -s Tools/Smoke -p 'test_*.py'
 
 | File | Purpose |
 |---|---|
-| `pty_harness.py` | Shared POSIX PTY helper for smoke scripts. Waits on observable output edges (frame one, mode pop, EOF) rather than fixed sleep windows, and handles clean child teardown. |
+| `pty_harness.py` | Shared POSIX PTY helper for smoke scripts. Waits on observable output edges (frame one, mode pop, EOF) rather than fixed sleep windows, and handles clean child teardown. `CASE_WAIT` (120 s) and `stop_at_hang` are for the smokes that wait long for each case and end at the first whose app had to be killed, naming it (`no_terminal_smoke.py`, `quit_key_smoke.py`, `job_control_smoke.py`, `suspend_probe.py`); the rest wait `BOUND` (30 s) for an edge and go on. |
 | `conpty.py` | Windows-only ConPTY driver (`ctypes` + `kernel32`, no `pyte`). Import `PseudoConsole` as a library, or run `python Tools\Smoke\conpty.py <exe> [keys...]` for an interactive walk. |
 | `test_ci_pty_smoke.py` | `unittest` suite checking `ci-pty-smoke.sh` and `tui_walk.py` floor/page-count logic against stub stand-ins (no Swift build needed). |
+| `test_pty_harness.py` | `unittest` suite checking `pty_harness.py`'s stop at the first hang against stand-in programs, with the wait handed in (no Swift build, no long wait). |
 | `test_faded_palette_sweep.py` | `unittest` suite checking `faded_palette_sweep.py` verdicts against stub stand-ins (no Swift build needed). |

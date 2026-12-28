@@ -106,46 +106,50 @@ def drain(master, seconds):
     return out
 
 
-# How long to wait for the app to END. It returns the moment the app does, so a passing run is no slower; it is long
-# because a stall of every process on the machine outlasts any short window (gate 96, 2026-11-28: every case here
-# "got None, after 9.0 s" while a 2.3 GB toolchain package was unpacked; alone, each exits in 0.0 s). No case waits
-# for the app NOT to end. As quit_key_smoke.py's EVENT_WAIT (1e54125fb).
-EXIT_WAIT = 45.0
+# How long to wait, in seconds, for the app to do the one thing a case waits for: to END, in most, and to draw its
+# first frame, in two. Each wait returns the moment that happens, so a passing run is no slower, and alone each case
+# exits in 0.0 s. It is long because a stall of every process on the machine outlasts any short window (gate 96,
+# 2026-11-28: every case here "got None, after 9.0 s" while a 2.3 GB toolchain package was unpacked). It was 600 s
+# after that, which a real hang then cost once a case, and 45 s from a53291e33, which a stall outlasts; at 120 s the
+# smoke STOPS at the first case whose app had to be killed, naming it, so a hang costs one wait
+# (pty_harness.CASE_WAIT has the whole account). No case waits for the app NOT to end.
+EXIT_WAIT = pty_harness.CASE_WAIT
 
 
-def run(env, stdin, stdout, stderr=subprocess.PIPE, timeout=EXIT_WAIT, preexec=None):
-    """Runs the app to its end. Returns (status, stdout bytes, stderr text, seconds),
-    the status None where it had to be killed."""
-    started = time.time()
-    process = subprocess.Popen(
-        [BINARY], stdin=stdin, stdout=stdout, stderr=stderr, env=env, preexec_fn=preexec,
+def run(case, env, stdin, stdout, stderr=subprocess.PIPE, preexec=None):
+    """Runs the app to its end. Returns (status, stdout bytes, stderr text, seconds). An app that has not ended in
+    EXIT_WAIT is killed, and the smoke ends there, saying that `case` hung (pty_harness.run_to_end)."""
+    status, out, err, seconds = pty_harness.run_to_end(
+        [BINARY], case, wait=EXIT_WAIT, stdin=stdin, stdout=stdout, stderr=stderr, env=env, preexec_fn=preexec,
         start_new_session=preexec is None)
-    try:
-        out, err = process.communicate(timeout=timeout)
-        return process.returncode, out or b"", (err or b"").decode(errors="replace"), time.time() - started
-    except subprocess.TimeoutExpired:
-        process.kill()
-        out, err = process.communicate()
-        return None, out or b"", (err or b"").decode(errors="replace"), time.time() - started
+    return status, out or b"", (err or b"").decode(errors="replace"), seconds
 
 
-def quit_once_drawn(pid, master):
+def quit_once_drawn(case, pid, master):
     """Reads `pid`'s terminal until its first frame is up, sends ⌃Q, and reads
     on until it has ended (see pty_harness: edges, not windows, and never a
-    wait without a read). Returns what it drew, its wait status (None if it had
-    to be killed), and the wait for the frame. Closes `master`."""
+    wait without a read). Returns what it drew, its wait status (None if it
+    was reaped already), and the wait for the frame. Closes `master`. An app
+    that draws no frame, or does not end, in EXIT_WAIT is killed, and the smoke
+    ends there, saying that `case` hung."""
     screen = bytearray()
     pump = pty_harness.pump_into(master, screen.extend)
-    drawn = pty_harness.wait_until(lambda: FIRST_FRAME in screen, pump)
+    started = time.monotonic()
+    drawn = pty_harness.wait_until(lambda: FIRST_FRAME in screen, pump, EXIT_WAIT)
     status = None
     if drawn:
         try:
             os.write(master, b"\x11")
         except OSError:
             pass
-        status = pty_harness.reap(pid, master, pty_harness.BOUND, sink=screen.extend)
+        started = time.monotonic()
+        status = pty_harness.reap(pid, master, EXIT_WAIT, sink=screen.extend)
     if status is None:
-        pty_harness.end(pid, master, sink=screen.extend)
+        waited = time.monotonic() - started
+        status = pty_harness.end(pid, master, sink=screen.extend)
+        # Out of time, and so hung; or it ended without a frame, which the caller's checks say.
+        if drawn or waited >= EXIT_WAIT:
+            pty_harness.stop_at_hang(case + (": ⌃Q" if drawn else ": the first frame"), waited)
     else:
         os.close(master)
     return bytes(screen), status, drawn
@@ -157,7 +161,7 @@ def one_line(text):
 
 # 1. stdout a pipe, stdin a terminal.
 master, slave = pty_pair()
-status, out, err, seconds = run(environment(), slave, subprocess.PIPE)
+status, out, err, seconds = run("stdout a pipe", environment(), slave, subprocess.PIPE)
 check(status == 1, f"stdout a pipe: status 1 (got {status}, after {seconds:.1f} s)")
 check(out == b"", f"stdout a pipe: not one byte down it (got {out[:40]!r})")
 check(one_line(err) and "standard output" in err and "IdleProbe" in err, f"stdout a pipe: one line naming it: {err!r}")
@@ -177,7 +181,7 @@ for name, stdin in (("/dev/null", subprocess.DEVNULL), ("an empty pipe", "pipe")
         with open(path, "w") as handle:
             handle.write("data\n")
         stdin = os.open(path, os.O_RDONLY)
-    status, _, err, seconds = run(environment(), stdin, slave)
+    status, _, err, seconds = run(f"stdin {name}", environment(), stdin, slave)
     check(status == 1, f"stdin {name}: status 1 (got {status}, after {seconds:.1f} s)")
     check(one_line(err) and "standard input" in err, f"stdin {name}: one line naming it: {err!r}")
     check(drain(master, 0.2) == b"", f"stdin {name}: no byte to the terminal")
@@ -185,13 +189,13 @@ os.close(master)
 os.close(slave)
 
 # 3. Neither.
-status, out, err, seconds = run(environment(), subprocess.DEVNULL, subprocess.PIPE)
+status, out, err, seconds = run("neither a terminal", environment(), subprocess.DEVNULL, subprocess.PIPE)
 check(status == 1 and out == b"", f"neither a terminal: status 1 and nothing written (got {status}, {out[:40]!r})")
 check(one_line(err) and "input and output" in err, f"neither a terminal: one line naming both: {err!r}")
 
 # 4. TERM=dumb on a terminal.
 master, slave = pty_pair()
-status, _, err, seconds = run(environment(TERM="dumb"), slave, slave)
+status, _, err, seconds = run("TERM=dumb", environment(TERM="dumb"), slave, slave)
 check(status == 1, f"TERM=dumb: status 1 (got {status}, after {seconds:.1f} s)")
 check(one_line(err) and "TERM" in err, f"TERM=dumb: one line naming TERM: {err!r}")
 check(drain(master, 0.2) == b"", "TERM=dumb: no escape code to the terminal")
@@ -199,7 +203,7 @@ os.close(master)
 os.close(slave)
 
 # 5. An app with something to do instead.
-status, out, err, _ = run(environment(IDLE_PROBE_NO_TERMINAL="report"), subprocess.DEVNULL, subprocess.PIPE)
+status, out, err, _ = run("report", environment(IDLE_PROBE_NO_TERMINAL="report"), subprocess.DEVNULL, subprocess.PIPE)
 check(status == 7, f"report: the app's status is the process's (got {status})")
 check(b"input device, output pipe" in out, f"report: told what stdin and stdout are: {out[:60]!r}")
 check(err == "", f"report: nothing on stderr: {err!r}")
@@ -212,7 +216,7 @@ check(b"idle probe \xe2\x80\x94 report\n" in out, f"renderOnce to a pipe: no tra
 
 path = os.path.join(SCRATCH, "report.txt")
 with open(path, "wb") as handle:
-    status, _, _, _ = run(environment(IDLE_PROBE_NO_TERMINAL="report"), subprocess.DEVNULL, handle)
+    status, _, _, _ = run("report to a file", environment(IDLE_PROBE_NO_TERMINAL="report"), subprocess.DEVNULL, handle)
 with open(path, "rb") as handle:
     written = handle.read()
 check(status == 7 and b"input device, output file" in written and ANY_ESCAPE not in written,
@@ -220,14 +224,18 @@ check(status == 7 and b"input device, output file" in written and ANY_ESCAPE not
 
 # 9. The escape sequences, asked for.
 for name, value in (("TUI_FORCE_ESCAPES", "1"), ("FORCE_COLOR", "1"), ("CLICOLOR_FORCE", "1")):
-    status, out, _, _ = run(environment(IDLE_PROBE_NO_TERMINAL="report", **{name: value}), subprocess.DEVNULL, subprocess.PIPE)
+    status, out, _, _ = run(
+        f"{name}=1 down a pipe", environment(IDLE_PROBE_NO_TERMINAL="report", **{name: value}), subprocess.DEVNULL,
+        subprocess.PIPE)
     check(status == 7 and b"\x1b[" in out and b"\x1b[1;1H" not in out,
           f"{name}=1 down a pipe: the styling, and no cursor move: {out[-40:]!r}")
 
 # NO_COLOR beats them, and a colour request doesn't make a terminal of a pipe.
-status, out, _, _ = run(environment(IDLE_PROBE_NO_TERMINAL="report", FORCE_COLOR="3", NO_COLOR="1"), subprocess.DEVNULL, subprocess.PIPE)
+status, out, _, _ = run(
+    "NO_COLOR with FORCE_COLOR down a pipe", environment(IDLE_PROBE_NO_TERMINAL="report", FORCE_COLOR="3", NO_COLOR="1"),
+    subprocess.DEVNULL, subprocess.PIPE)
 check(status == 7 and ANY_ESCAPE not in out, f"NO_COLOR with FORCE_COLOR down a pipe: plain text: {out[-40:]!r}")
-status, out, err, _ = run(environment(FORCE_COLOR="3"), subprocess.DEVNULL, subprocess.PIPE)
+status, out, err, _ = run("FORCE_COLOR down a pipe", environment(FORCE_COLOR="3"), subprocess.DEVNULL, subprocess.PIPE)
 check(status == 1 and ANY_ESCAPE not in out and err, f"FORCE_COLOR doesn't let a full app draw down a pipe: {status} {out[:40]!r}")
 
 # 10. renderOnce on a terminal, from the line the cursor is on. Stdin is a pipe,
@@ -238,13 +246,15 @@ process = subprocess.Popen([BINARY], stdin=subprocess.DEVNULL, stdout=slave, std
 # Read until it has ended, not for a window, and never wait without reading
 # (see pty_harness); then what is still in the PTY.
 collected = bytearray()
-ended = pty_harness.wait_until(lambda: process.poll() is not None, pty_harness.pump_into(master, collected.extend))
+ended = pty_harness.wait_until(
+    lambda: process.poll() is not None, pty_harness.pump_into(master, collected.extend), EXIT_WAIT)
 if not ended:
     process.kill()
     try:
         process.wait(timeout=5)
     except subprocess.TimeoutExpired:
         pass
+    pty_harness.stop_at_hang("renderOnce on a terminal", ended.seconds)
 out = bytes(collected) + drain(master, 0.2)
 check(process.returncode == 7, f"renderOnce on a terminal: the status (got {process.returncode}, {ended})")
 check(ALT_SCREEN not in out, "renderOnce on a terminal: no alternate screen")
@@ -274,7 +284,7 @@ if pid == 0:
     os._exit(127)
 os.close(out_write)
 os.close(in_read)
-screen, status, drawn = quit_once_drawn(pid, master)
+screen, status, drawn = quit_once_drawn("controlling terminal", pid, master)
 check(ALT_SCREEN in screen, f"controlling terminal: the app draws on it ({drawn})")
 check(status is not None and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0,
       f"controlling terminal: ⌃Q quits with status 0 (got {status})")
@@ -286,7 +296,7 @@ os.close(in_write)
 os.close(out_read)
 
 # With none, the app is told, and may say so itself.
-status, out, _, _ = run(environment(IDLE_PROBE_NO_TERMINAL="tty"), subprocess.DEVNULL, subprocess.PIPE)
+status, out, _, _ = run("no controlling terminal", environment(IDLE_PROBE_NO_TERMINAL="tty"), subprocess.DEVNULL, subprocess.PIPE)
 check(status == 8 and b"no controlling terminal" in out, f"no controlling terminal: the app is told (got {status}, {out!r})")
 
 # 7. A terminal for both.
@@ -302,7 +312,7 @@ if pid == 0:
     except Exception:
         pass
     os._exit(127)
-screen, status, drawn = quit_once_drawn(pid, master)
+screen, status, drawn = quit_once_drawn("a terminal for both", pid, master)
 check(ALT_SCREEN + b"h" in screen and b"report" not in screen, f"a terminal for both: it runs, and is not asked ({drawn})")
 check(status is not None and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0, "a terminal for both: ⌃Q quits")
 os.close(slave)

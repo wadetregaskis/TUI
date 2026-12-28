@@ -48,17 +48,20 @@ import pty_harness
 COLS, ROWS = 90, 30
 BINARY = sys.argv[1] if len(sys.argv) > 1 else "./.build/debug/Example"
 
-# How long to wait for something that happens: the first frame, a stop, a
-# repaint, an exit. Each wait returns the moment it happens, so a passing run
-# is no slower; it is long because a stall of every process on the machine
-# outlasts any short window, as in quit_key_smoke.py and job_control_smoke.py.
-# The probe ends at its first failed wait, since every later check waits on
-# that one. The one window in which something must NOT happen (Ctrl-Z does not
+# How long to wait, in seconds, for something that happens: the first frame, a
+# stop, a repaint, an exit. Each wait returns the moment it happens, so a
+# passing run is no slower; it is long because a stall of every process on the
+# machine outlasts any short window (28 November 2026, as in quit_key_smoke.py
+# and job_control_smoke.py). It was 600 s after that and 45 s from a53291e33,
+# which a stall outlasts. The probe STOPS at the first wait that runs out,
+# naming it, with the app killed (`hung`), since every later check waits on
+# that one: a hang costs one wait (pty_harness.CASE_WAIT has the whole
+# account). The one window in which something must NOT happen (Ctrl-Z does not
 # stop the app) stays short, and is counted from the first frame.
-EVENT_WAIT = 45.0
+EVENT_WAIT = pty_harness.CASE_WAIT
 NO_STOP_WINDOW = 1.5
 
-# Past the worst run: one failed wait, and the rest passing.
+# Past the worst run: one wait that runs out, and everything before it passing.
 faulthandler.dump_traceback_later(EVENT_WAIT + 300, exit=True)
 
 ENTER_ALT = b"\x1b[?1049h"
@@ -83,6 +86,13 @@ def check(condition: bool, label: str) -> bool:
     if not condition:
         failures.append(label)
     return condition
+
+
+def hung(case: str, seconds: float) -> None:
+    """Kills the app and ends the probe, failed, saying that `case` hung
+    (pty_harness.stop_at_hang)."""
+    pty_harness.end(pid, fd, sink=sink)
+    pty_harness.stop_at_hang(case, seconds)
 
 
 def finish() -> None:
@@ -147,6 +157,9 @@ check(PAINTED in captured, f"the UI painted ({waited})")
 check(FOCUS_REPORTS_ON in captured, "startup turns focus reporting on")
 check(PALETTE_REPORTS_ON in captured, "startup turns palette-change reporting on")
 if not waited:
+    # Out of time, and so hung; or the app went, which the checks above have said.
+    if waited.seconds >= EVENT_WAIT:
+        hung("startup: the first frame", waited.seconds)
     finish()
 
 # 2. Ctrl-Z is undo, with nothing to undo: no stop (and no exit) in a short
@@ -164,6 +177,8 @@ marker = len(captured)
 os.kill(pid, signal.SIGTSTP)
 status = pty_harness.reap(pid, fd, EVENT_WAIT, options=os.WUNTRACED, sink=sink)
 if not check(status is not None and os.WIFSTOPPED(status), "SIGTSTP genuinely stops the process (WUNTRACED)"):
+    if status is None:
+        hung("SIGTSTP stops the process", EVENT_WAIT)
     finish()
 drain()
 suspended_output = captured[marker:]
@@ -184,15 +199,19 @@ check(PAINTED in resumed_output, f"resume repaints the UI ({waited})")
 check(FOCUS_REPORTS_ON in resumed_output, "resume turns focus reporting back on")
 check(PALETTE_REPORTS_ON in resumed_output, "resume turns palette-change reporting back on")
 if not waited:
+    # Out of time, and so hung; or the app went, which the checks above have said.
+    if waited.seconds >= EVENT_WAIT:
+        hung("resume: the repaint", waited.seconds)
     finish()
 
 # 5. Still alive and quits cleanly.
 marker = len(captured)
 os.write(fd, b"\x11")  # ⌃Q
 status = pty_harness.reap(pid, fd, EVENT_WAIT, sink=sink)
-check(
-    status is not None and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0,
-    "the app quits cleanly after the round trip")
+if status is None:
+    check(False, "the app quits cleanly after the round trip")
+    hung("the app quits after the round trip", EVENT_WAIT)
+check(os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0, "the app quits cleanly after the round trip")
 drain()
 final_output = captured[marker:]
 check(EXIT_ALT in final_output, "quitting leaves the alternate screen")

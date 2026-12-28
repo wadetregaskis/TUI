@@ -95,14 +95,21 @@ import pty_harness
 
 BINARY = sys.argv[1] if len(sys.argv) > 1 else "./.build/debug/IdleProbe"
 
-# How long to wait for something that happens: an exit, a child's end, a child's
-# pid file, a stop. Each wait returns as soon as it happens, so this costs nothing
-# when the case holds; it is long because this machine has stalled every process,
-# the harness's included, for minutes at a time (the notifier tests' fix,
-# 9c121f3f9), and one such stall during a quit failed every timed check of the
-# case at once, for an app that quits when run alone (gate 91c, 2026-11-28).
-# Not a window a thing must NOT happen in: those stay short.
-EVENT_WAIT = 45.0
+# How long to wait, in seconds, for something that happens: an exit, a child's
+# end, a child's pid file, a stop. Each wait returns as soon as it happens, so
+# this costs nothing when the case holds; it is long because this machine has
+# stalled every process, the harness's included, for minutes at a time (the
+# notifier tests' fix, 9c121f3f9), and one such stall during a quit failed every
+# timed check of the case at once, for an app that quits when run alone (gate
+# 91c, 2026-11-28). It was 600 s after that, which an app that really hung cost
+# once for every case after it, for half an hour and more, and 45 s from
+# a53291e33, which a stall outlasts. At 120 s the smoke STOPS at the first of
+# these waits that runs out, naming it, with the app killed (`hung`), so a hang
+# costs one wait (pty_harness.CASE_WAIT has the whole account).
+# Not a window a thing must NOT happen in: those stay short. Nor the wait for a
+# frame or a key's echo (`App.until`, pty_harness.BOUND), which goes on to its
+# check as before.
+EVENT_WAIT = pty_harness.CASE_WAIT
 
 EXIT_ALT = b"\x1b[?1049l"
 SHOW_CURSOR = b"\x1b[?25h"
@@ -126,7 +133,19 @@ atexit.register(shutil.rmtree, SCRATCH, ignore_errors=True)
 
 # macOS 26's Swift 6.4 lane sat here until its 20-minute step limit, once, and showed
 # nothing, its output still buffered. This says which line it was stuck on, and fails.
-faulthandler.dump_traceback_later(420, exit=True)
+# Past the worst run: one EVENT_WAIT that runs out, and everything before it passing.
+faulthandler.dump_traceback_later(EVENT_WAIT + 300, exit=True)
+
+# The apps launched and not yet finished: what `hung` kills.
+LIVE = []
+
+
+def hung(case, seconds):
+    """Kills every app still running and ends the smoke, failed, saying that
+    `case` hung (pty_harness.stop_at_hang): the cases after it are not run."""
+    for app in list(LIVE):
+        app.finish()
+    pty_harness.stop_at_hang(case, seconds)
 
 
 def check(condition, label):
@@ -179,6 +198,7 @@ class App:
                 pass
             os._exit(127)  # exec failed: end here, never in this script's code or its cleanup
         self.status = None
+        LIVE.append(self)
 
     def run_as_job(self, child_env):
         """In the forked child: be the session leader a shell is, and run the
@@ -266,8 +286,9 @@ class App:
             self.pump(0.1)
         self.pump(1.5 if self.hangs else 0.3)
 
-    def wait_for_exit(self, seconds):
-        """The wait status once the process has ended, or None."""
+    def wait_for_exit(self, seconds, case=None):
+        """The wait status once the process has ended. If it has not within
+        `seconds`: None, or, for a `case`, the smoke ends there (`hung`)."""
         deadline = time.time() + seconds
         while time.time() < deadline:
             self.pump(0.05)
@@ -275,12 +296,16 @@ class App:
             if done == self.pid:
                 self.status = status
                 return status
+        if case is not None:
+            hung(case, seconds)
         return None
 
     def termios_now(self):
         return termios.tcgetattr(self.master)
 
     def finish(self):
+        if self in LIVE:
+            LIVE.remove(self)
         if self.status is None:
             # Reading while it dies: a session leader's exit waits for its terminal's
             # output to drain, so a blocking wait here hangs on any byte it left unread.
@@ -337,7 +362,7 @@ def ended_by_sigquit(status, job=False):
 
 def check_quit(app, mark, name):
     """The checks every quit by SIGQUIT has to pass."""
-    status = app.wait_for_exit(EVENT_WAIT)
+    status = app.wait_for_exit(EVENT_WAIT, name + ": the process ends by SIGQUIT")
     check(ended_by_sigquit(status, app.job), name + ": the process ends by SIGQUIT")
     tail = app.out[mark:]
     order = [tail.find(FOCUS_REPORTS_OFF), tail.find(SHOW_CURSOR), tail.rfind(EXIT_ALT)]
@@ -356,8 +381,8 @@ def spawn_child_file():
 
 
 def child_of(path, app):
-    """IdleProbe's process ID and its child's, once it has written them, or
-    (None, None)."""
+    """IdleProbe's process ID and its child's, once it has written them. If it
+    has not within EVENT_WAIT, the smoke ends there (`hung`)."""
     deadline = time.time() + EVENT_WAIT
     while time.time() < deadline:
         try:
@@ -368,7 +393,7 @@ def child_of(path, app):
         except (OSError, ValueError):
             pass
         app.pump(0.1)
-    return None, None
+    hung("the app writes its child's process ID", EVENT_WAIT)
 
 
 def is_zombie(pid):
@@ -383,8 +408,9 @@ def is_zombie(pid):
         return False
 
 
-def child_ends(pid, seconds):
-    """Whether process `pid` is gone within `seconds`; killed if it is not."""
+def child_ends(pid, seconds, case):
+    """Whether process `pid` is gone within `seconds`. If it is not, it is
+    killed, and the smoke ends there, saying that `case` hung (`hung`)."""
     deadline = time.time() + seconds
     while time.time() < deadline:
         try:
@@ -398,7 +424,7 @@ def child_ends(pid, seconds):
         os.kill(pid, signal.SIGKILL)
     except ProcessLookupError:
         return True
-    return False
+    hung(case, seconds)
 
 
 def check_child_in_group(probe, child, app, name):
@@ -429,7 +455,7 @@ def asks(app, mark):
 def quit_cleanly(app, name):
     """⌃Q quits at once: status 0, the termios back."""
     os.write(app.master, b"\x11")
-    status = app.wait_for_exit(EVENT_WAIT)
+    status = app.wait_for_exit(EVENT_WAIT, name + ": ⌃Q quits")
     check(status is not None and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0,
           name + ": ⌃Q quits, with status 0")
     check(app.termios_now() == app.before, name + ": the termios is back")
@@ -490,7 +516,7 @@ check(running(app), "the dialog: ⌃C does nothing")
 mark = len(app.out)
 os.write(app.master, b"\x1c")
 check_quit(app, mark, "a second ⌃\\")
-check(child is not None and child_ends(child, EVENT_WAIT), "a second ⌃\\: the app's child ends with it")
+check(child is not None and child_ends(child, EVENT_WAIT, "a second ⌃\\: the app's child ends with it"), "a second ⌃\\: the app's child ends with it")
 app.finish()
 
 # The dialog's own keys: Return and Escape stay, Tab and Return quits.
@@ -517,7 +543,7 @@ check(asks(app, mark), "the dialog comes back after Escape")
 os.write(app.master, b"\t")
 app.pump(0.3)
 os.write(app.master, b"\r")
-status = app.wait_for_exit(EVENT_WAIT)
+status = app.wait_for_exit(EVENT_WAIT, "the dialog: Tab and Return quits")
 check(status is not None and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0,
       "the dialog: Tab and Return quits, an ordinary quit with status 0")
 check(app.termios_now() == app.before, "the dialog's quit: the termios is back")
@@ -627,6 +653,8 @@ while time.time() < deadline and not stopped:
     done, status = os.waitpid(app.pid, os.WNOHANG | os.WUNTRACED)
     stopped = done == app.pid and os.WIFSTOPPED(status)
 check(stopped, "suspend: SIGTSTP stops it")
+if not stopped:
+    hung("suspend: SIGTSTP stops it", EVENT_WAIT)
 check(app.termios_now() == app.before, "suspend: the termios while stopped is the one from before the launch")
 os.kill(app.pid, signal.SIGCONT)
 app.until(lambda: is_raw(app.termios_now()))
@@ -680,7 +708,7 @@ check(quit_key_of(app.termios_now()) == 0x1C, "whenWarned: the driver keeps the 
 mark = len(app.out)
 os.write(app.master, b"\x1c")
 check_quit(app, mark, "whenWarned, ⌃\\")
-check(child is not None and child_ends(child, EVENT_WAIT), "whenWarned, ⌃\\: the driver ends the app's child with it")
+check(child is not None and child_ends(child, EVENT_WAIT, "whenWarned, ⌃\\: the driver ends the app's child with it"), "whenWarned, ⌃\\: the driver ends the app's child with it")
 app.finish()
 
 app = App(env={"IDLE_PROBE_MODE": "keys", **WHEN_WARNED})
@@ -758,7 +786,7 @@ os.write(app.master, b"\x1b[92;5u\x1b[98u")
 check_quit(app, mark, "kitty, a second ⌃\\ as a report")
 check(b"\x1b[<u" in app.out[mark:] and app.stack == [], "kitty, a second ⌃\\ as a report: the flags popped")
 check(b"key b" not in app.out[mark:], "kitty, a second ⌃\\ as a report: a key read with it does nothing more")
-check(child is not None and child_ends(child, EVENT_WAIT),
+check(child is not None and child_ends(child, EVENT_WAIT, "kitty, a second ⌃\\ as a report: the app's child ends with it"),
       "kitty, a second ⌃\\ as a report: the app's child ends with it, as the driver's ⌃\\ ends it")
 app.finish()
 
@@ -770,7 +798,7 @@ app.until(lambda: b"key ctrl-c" in app.out)
 app.pump(0.3)
 check(b"key ctrl-c" in app.out and running(app) and not asks(app, 0), "kitty, ⌃C as a report: goes nowhere")
 os.write(app.master, b"\x1b[113;5u")
-status = app.wait_for_exit(EVENT_WAIT)
+status = app.wait_for_exit(EVENT_WAIT, "kitty, ⌃Q as a report: quits")
 check(status is not None and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0 and app.stack == [],
       "kitty, ⌃Q as a report: quits, the flags popped")
 app.finish()
@@ -838,7 +866,7 @@ check(popped_at >= 0 and b"\x1b[>31u" in app.out[popped_at:] and app.stack == [3
 check(b"key b" in app.out and b"key c" in app.out and running(app),
       "whenWarned, kitty, a slow frame: a report from before the pop and a byte from after it both read")
 os.write(app.master, b"\x11")
-status = app.wait_for_exit(EVENT_WAIT)
+status = app.wait_for_exit(EVENT_WAIT, "whenWarned, kitty, a slow frame: ⌃Q quits")
 check(status is not None and os.WIFEXITED(status) and app.stack == [] and app.termios_now() == app.before,
       "whenWarned, kitty, a slow frame: ⌃Q quits, the flags popped once, the termios exact")
 app.finish()
