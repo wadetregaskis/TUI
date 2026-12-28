@@ -48,9 +48,13 @@ private final class AnchoredWindowFrame {
     var heldShift = 0
     /// The sample of these rows, which this frame records in and prices by.
     let pitches: RowPitchSampleBox
-    private var pitchCache: [Int: Int] = [:]
-    private var heightCache: [Int: Int] = [:]
-    private var widthCache: [Int: Int] = [:]
+    /// What the pitch walk measured of a row: its lines, its lines and the gap
+    /// below it, and its width.
+    private struct MeasuredRow { let pitch: Int, height: Int, width: Int }
+    /// The rows this frame has measured, by ordinal. This frame's only: the
+    /// object is made per walk, so nothing here outlasts the rows, the width
+    /// or the environment it was measured in.
+    private var measuredRows: [Int: MeasuredRow] = [:]
     private var built: [Int: ChildView] = [:]
 
     init(
@@ -69,8 +73,11 @@ private final class AnchoredWindowFrame {
         pitches = state.noteRowShape(width: width, children: children)
     }
 
-    func pitch(of ordinal: Int) -> Int {
-        if let cached = pitchCache[ordinal] { return cached }
+    func pitch(of ordinal: Int) -> Int { measuredRow(ordinal).pitch }
+
+    /// Row `ordinal` as measured, measuring it if this frame has not yet.
+    private func measuredRow(_ ordinal: Int) -> MeasuredRow {
+        if let cached = measuredRows[ordinal] { return cached }
         // Serve natural sizes from the verified sample when available; otherwise
         // build, measure, and mark active so off-window rows survive pass GC.
         let measured = AnchoredSampleRecord.measureRow(
@@ -94,9 +101,8 @@ private final class AnchoredWindowFrame {
         // past 256 rows, where 200 of the same rows drew nothing.
         let height = max(0, measured.height)
         let value = height + (ordinal < children.count - 1 && height > 0 ? spacing : 0)
-        pitchCache[ordinal] = value
-        heightCache[ordinal] = height
-        widthCache[ordinal] = measured.width
+        let row = MeasuredRow(pitch: value, height: height, width: measured.width)
+        measuredRows[ordinal] = row
         // The running pitch prices rows with a gap below them, and a total
         // takes the last gap off once, so the last row counts with the gap it
         // does not draw. Counted without it, a walk up from the end over a few
@@ -108,7 +114,7 @@ private final class AnchoredWindowFrame {
         // fills goes on counting at the measure's ask after it scrolls away
         // (`anchoredSizeThatFits`): the measure samples only the first rows.
         if !context.isMeasuring { state.rowWidths.note(ordinal: ordinal, size: measured) }
-        return value
+        return row
     }
 
     func child(at ordinal: Int) -> ChildView {
@@ -116,14 +122,13 @@ private final class AnchoredWindowFrame {
     }
 
     /// Row `ordinal`'s lines, without the gap below it: what it is drawn at.
-    func height(of ordinal: Int) -> Int {
-        if let known = heightCache[ordinal] { return known }
-        _ = pitch(of: ordinal)
-        return heightCache[ordinal] ?? 0
-    }
+    func height(of ordinal: Int) -> Int { measuredRow(ordinal).height }
 
     /// The lines of row `ordinal`'s pitch that are the stack's spacing.
-    func gap(after ordinal: Int) -> Int { pitch(of: ordinal) - height(of: ordinal) }
+    func gap(after ordinal: Int) -> Int {
+        let row = measuredRow(ordinal)
+        return row.pitch - row.height
+    }
 
     func overlap(of row: Int) -> Int { row < children.count - 1 ? min(height(of: row), max(0, -spacing)) : 0 }
 
@@ -132,7 +137,9 @@ private final class AnchoredWindowFrame {
     /// share the entry the band stores for it; otherwise the viewport's.
     /// Measuring it here would sample its pitch into the running average the
     /// estimates come from, for a row the walk never placed.
-    func offBandHeight(_ ordinal: Int, or viewportHeight: Int) -> Int { heightCache[ordinal] ?? viewportHeight }
+    func offBandHeight(_ ordinal: Int, or viewportHeight: Int) -> Int {
+        measuredRows[ordinal]?.height ?? viewportHeight
+    }
 
     /// The measured width of a row the pitch walk has already touched.
     ///
@@ -141,7 +148,7 @@ private final class AnchoredWindowFrame {
     /// the pitch walk measured this one anyway. `nil` for a row this frame
     /// never measured — an off-band graft, whose cells are not drawn.
     func measuredWidth(of ordinal: Int) -> Int? {
-        widthCache[ordinal]
+        measuredRows[ordinal]?.width
     }
 }
 
