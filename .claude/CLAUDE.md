@@ -122,9 +122,12 @@ Each of these was broken by a change that looked like an improvement.
   at that commit; say what was run, and on what.
 - **A commit message says what the diff does.** One change per commit; behaviour, its tests, its documentation and
   its `CHANGELOG.md` entry (top of `## Unreleased`, for anything an app author can see) in that same commit.
-- **Leave nothing behind.** No uncommitted edits in a worktree, no unmerged commits without a note of what they are
-  and why they stopped, no build folders once their result is read. An item in a work queue is closed with the commit
-  that did it and what was measured; a question for the owner is asked, never closed unasked.
+- **Leave nothing behind.** No uncommitted edits in a worktree, and no unmerged commits without a note of what they are
+  and why they stopped. An item in a work queue is closed with the commit that did it and what was measured; a question
+  for the owner is asked, never closed unasked.
+- **Reuse worktrees and their build folders.** Keep a worktree and its build folder for the next piece of work; drop them
+  only when the disk is short. A new worktree compiles all of TUI again, since `swift build` shares no results between
+  folders. Don't rename or move one either: its path is part of every build product.
 - **The rule files are the owner's.** `.claude/CLAUDE.md`, `AGENTS.md`, `.swiftlint.yml`, the ratchets and CI are
   changed when the owner asks, or proposed to them. A lint exclusion is a last resort with its reason beside it.
 - **When touching `RenderCache`, `BodyKeep`, `FrameBodyKeep`, or `PropertyWalk` (`Sources/TUIView/`):** test with `TUI_KEEP_BODIES=all` (run automatically by `preflight` when `Sources/TUIView/` changes) so kept-body bugs do not hide behind the 20 µs timing threshold on idle local machines, and check `Stress --check-counts` (re-recording `Sources/Stress/Cases/RecordedCounts.txt` with per-case rationale in the commit if a correctness fix intentionally shifts counts).

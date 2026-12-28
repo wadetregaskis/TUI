@@ -76,7 +76,8 @@ warnings on `main`, tests that could not fail, and behaviour changed with no rec
 - **Move documentation, don't lose it.** A section "moved" exists at its new place, and what linked to it links there. Don't delete a note of an open problem (a `TUI-FEEDBACK.md` entry, a work-round's comment) until the fix is in the revision the reader builds against and the work-round is gone.
 
 **Finishing**
-- **Leave the place clean:** no uncommitted edits, stray worktrees or build folders; unfinished work noted where the next person will look.
+- **Leave the place clean:** no uncommitted edits; unfinished work noted where the next person will look.
+- **Reuse worktrees and their build folders:** keep them for the next piece of work; drop them only when the disk is short.
 - **Close what you opened.** A queue item is closed with its commit and result; a question for the owner is asked.
 
 ## The apps built on TUI
