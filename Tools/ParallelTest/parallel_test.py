@@ -117,11 +117,17 @@ LOCK_PATH = os.environ.get(
     "TUI_PARALLEL_TEST_LOCK",
     os.path.join(tempfile.gettempdir(), "tui-parallel-test.lock") if WINDOWS
     else "/tmp/tui-parallel-test.lock")
-# How long a test process may write nothing before it counts as hung (`kill_stalled`).
-# Measured full-suite -j 8 runs show ~133 s inter-event gaps during @MainActor bursts
-# (and 3-core CI runs -j 4 with ~147 s groups), so 300 s gives >2x headroom while
-# still catching genuinely hung tests 6x faster than the old 1800 s limit.
+# How long a test process may write nothing, and do next to nothing, before it counts as hung (`kill_stalled`): twice
+# the longest silence measured in a full run with `-j 8`, 133 s, while tests share the main actor.
 STALL_SECONDS = int(os.environ.get("TUI_PARALLEL_TEST_STALL_SECONDS", "300"))
+# And one that writes nothing but is working. On a slow machine every test of a group can be under way at once, each
+# waiting its turn on the main actor, and none ends for minutes: CI's Swift 6.2 Linux job lost a group to the limit
+# above, 300 s silent after using 539 s of processor time in 466 s. A test that spins for ever looks the same, so there
+# is an end to it all the same.
+BUSY_STALL_SECONDS = max(
+    STALL_SECONDS, int(os.environ.get("TUI_PARALLEL_TEST_BUSY_STALL_SECONDS", "1800")))
+# How much of one core counts as working.
+BUSY_CORE_SHARE = 0.1
 
 # swift-testing's final line. Everything after "seconds" is one clause built
 # from a three-way switch on (any error, any warning, any known issue), and it
@@ -1158,16 +1164,64 @@ def last_log_line(path, tail_bytes=4096):
     return ""
 
 
-def kill_stalled(running, now=time.time, limit=None):
-    """Kills any child whose log has not grown for the stall limit.
+def cpu_seconds(process):
+    """The processor time a running child has used, or None where it can't be read."""
+    if WINDOWS:
+        import ctypes
+        from ctypes import wintypes
+        times = [wintypes.FILETIME() for _ in range(4)]  # created, exited, kernel, user
+        if not ctypes.windll.kernel32.GetProcessTimes(
+                wintypes.HANDLE(int(process._handle)), *(ctypes.byref(each) for each in times)):
+            return None
+        return sum((each.dwHighDateTime << 32) + each.dwLowDateTime for each in times[2:]) / 1e7
+    try:
+        with open("/proc/%d/stat" % process.pid) as fh:  # Linux; a Swift container has no `ps`
+            # The fields after the command's name, which is in parentheses and can hold spaces: utime and stime are
+            # the 14th and 15th of them all.
+            fields = fh.read().rpartition(")")[2].split()
+        return (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
+    except (OSError, ValueError, IndexError):
+        pass
+    try:
+        text = subprocess.run(["ps", "-o", "time=", "-p", str(process.pid)], capture_output=True, text=True).stdout
+        return parse_cpu_time(text)
+    except (OSError, ValueError):
+        return None
+
+
+def parse_cpu_time(text):
+    """`ps`'s TIME in seconds: `12:34.56`, `1:02:03` or `4-01:02:03`."""
+    days, _, clock = text.strip().rpartition("-")
+    seconds = 0.0
+    for part in clock.split(":"):
+        seconds = seconds * 60 + float(part)
+    return seconds + 86400 * int(days or 0)
+
+
+def kill_stalled(running, now=time.time, limit=None, busy_limit=None, cpu=cpu_seconds):
+    """Kills any child whose log has not grown for the stall limit, or for the longer one if it is working.
 
     A test that spins for ever holds this run's machine-wide lock and its caller's
     build slot, so every other run on the machine waits behind it: one did for over
     three hours on 2026-11-01. A killed group's tests never finish, so the run fails
     and says which ones. Long enough for any real test, as the log grows with every
     test that starts or ends in the group.
+
+    Whether it is working is asked of the second half of its silence, so that what it did before it fell silent says
+    nothing for it. One whose processor time can't be read gets the longer limit.
     """
     limit = STALL_SECONDS if limit is None else limit
+    busy_limit = max(limit, BUSY_STALL_SECONDS if busy_limit is None else busy_limit)
+
+    def is_working(r):
+        asked = r.pop("probe", None)
+        if asked is None:
+            return False
+        at, before = asked
+        used = cpu(r["p"])
+        r["probe"] = (now(), used)
+        return used is None or before is None or used - before >= BUSY_CORE_SHARE * (now() - at)
+
     for slot, r in running.values():
         size = os.path.getsize(r["log"])
         events_path = r.get("events")
@@ -1176,7 +1230,17 @@ def kill_stalled(running, now=time.time, limit=None):
         if size != r.get("logged"):
             r["logged"] = size
             r["grew"] = now()
-        elif now() - r["grew"] > limit and not r.get("killed"):
+            r["allowed"] = limit
+            r.pop("probe", None)
+        elif r.get("killed"):
+            continue
+        elif "probe" not in r and limit / 2 < now() - r["grew"] <= limit:
+            r["probe"] = (now(), cpu(r["p"]))
+        elif now() - r["grew"] > r["allowed"]:
+            # Asked again after another half of the limit, so a group that stops working later is still found.
+            if now() - r["grew"] < busy_limit and is_working(r):
+                r["allowed"] = min(busy_limit, now() - r["grew"] + limit / 2)
+                continue
             # Killed once, and announced once. And never through `Popen.poll`
             # or `Popen.kill`, which can reap the child out from under `reap`
             # (see there): its pid is still in `running`, so nothing has reaped
@@ -1184,12 +1248,13 @@ def kill_stalled(running, now=time.time, limit=None):
             # has already exited is harmless.
             r["killed"] = True
             last = last_log_line(r["log"])
+            silent = r["allowed"]
             if last:
                 print("parallel-test: %s wrote nothing for %d s (last: %s): killing it"
-                      % (r["tag"], limit, last), flush=True)
+                      % (r["tag"], silent, last), flush=True)
             else:
                 print("parallel-test: %s wrote nothing for %d s: killing it"
-                      % (r["tag"], limit), flush=True)
+                      % (r["tag"], silent), flush=True)
             if WINDOWS:
                 r["p"].kill()  # TerminateProcess; Windows' `reap` is `poll` itself
             else:

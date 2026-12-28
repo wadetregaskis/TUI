@@ -128,7 +128,8 @@ It still differs from `swift test` in three ways worth knowing:
 |---|---|
 | `SWIFT` | the `swift` to build, list and run with, e.g. `xcrun --toolchain org.swift.640202609131a swift`; default `swift` from `PATH` |
 | `TUI_PARALLEL_TEST_LOCK` | the run lock's path (see below) |
-| `TUI_PARALLEL_TEST_STALL_SECONDS` | seconds a test process may write nothing before `kill_stalled` kills it and prints its last log line; default `300` |
+| `TUI_PARALLEL_TEST_STALL_SECONDS` | seconds a test process may write nothing, and use less than a tenth of a core, before `kill_stalled` kills it and prints its last log line; default `300` |
+| `TUI_PARALLEL_TEST_BUSY_STALL_SECONDS` | the same for one that writes nothing but is working, or whose processor time can't be read; default `1800` |
 
 The build runs in a fixed environment, not yours (`build_environment`):
 `HOME`, `TMPDIR`, `USER`, `LOGNAME`, what picks the toolchain, SDK and package
@@ -612,7 +613,8 @@ build directory on the library path, with its place in the order on both
 platforms; test-binary discovery for native and swift-build output on both
 platforms; the helper and direct command lines; the per-binary plan; a slot
 running its invocations in turn while slots run at once; a silent process
-killed once the stall limit (`STALL_SECONDS`, default 300 s) passes, and not before, killed and announced
+killed once the stall limit (`STALL_SECONDS`, default 300 s) passes, or the longer one
+(`BUSY_STALL_SECONDS`, 1800 s) while it is still using the processor, and not before, killed and announced
 once with its last log line, and reaped only by `reap` even when it exits before the kill; the
 failure excerpt on real Linux (CI) and macOS (probe) output; and the
 escaping of the `::error` annotations. And for Windows: `$SWIFT` with a

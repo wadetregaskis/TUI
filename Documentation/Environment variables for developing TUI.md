@@ -153,7 +153,8 @@ could see and wouldn't set.
 | `TUI_SEED_MECHANISM_PROBE` | `TerminalIdentityQueryTests` | A test's own variable, written and read to show how seeding works. |
 | `TUI_PERF_TREND_CSV` | `Tools/Profiling/perf_trend.py` | The timing-trend CSV to append to and report from. |
 | `TUI_PARALLEL_TEST_LOCK` | `Tools/ParallelTest/parallel_test.py` | The path of the lock that keeps a second run out. |
-| `TUI_PARALLEL_TEST_STALL_SECONDS` | `Tools/ParallelTest/parallel_test.py` | How long a shard may say nothing before it counts as stuck. |
+| `TUI_PARALLEL_TEST_STALL_SECONDS` | `Tools/ParallelTest/parallel_test.py` | How long a shard may say nothing, and do nothing, before it counts as stuck. |
+| `TUI_PARALLEL_TEST_BUSY_STALL_SECONDS` | `Tools/ParallelTest/parallel_test.py` | The same for a shard that says nothing but is using the processor. |
 | `TUI_PRODUCT_SMOKE_URL` | `Tools/ProductSmoke` | Where the fixture resolves TUI from. |
 | `TUI_RUN_WRAPPER` | `Tools/Dev/quick.py` | A command to prefix its build and test steps with, such as a machine-wide build slot. |
 | `TUI_SLOT_PRIORITY` | `Tools/Dev/test_quick.py` | Read by a build-slot wrapper, not by anything in the repository: `1` asks for the next free slot first. `quick.py` keeps it out of the build's environment, which a test checks. |

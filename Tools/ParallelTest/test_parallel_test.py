@@ -1047,21 +1047,6 @@ class KillStalledTests(unittest.TestCase):
                 fh.write(b'Test "finalTail()" started.\n\n')
             self.assertEqual(pt.last_log_line(large), 'Test "finalTail()" started.')
 
-    def test_last_log_line_handles_missing_empty_and_large_files(self):
-        with tempfile.TemporaryDirectory() as folder:
-            self.assertEqual(pt.last_log_line(os.path.join(folder, "missing.log")), "")
-
-            empty = os.path.join(folder, "empty.log")
-            with open(empty, "wb") as fh:
-                fh.write(b"   \n\n\t\n")
-            self.assertEqual(pt.last_log_line(empty), "")
-
-            large = os.path.join(folder, "large.log")
-            with open(large, "wb") as fh:
-                fh.write(b"prefix line\n" * 1000)
-                fh.write(b'Test "finalTail()" started.\n\n')
-            self.assertEqual(pt.last_log_line(large), 'Test "finalTail()" started.')
-
     def test_kill_stalled_prints_last_log_line_before_killing(self):
         with tempfile.TemporaryDirectory() as folder:
             log = os.path.join(folder, "g0.log")
@@ -1113,6 +1098,50 @@ class KillStalledTests(unittest.TestCase):
                 pt.kill_stalled(running, now=lambda: 120.0, limit=10)
                 # `Popen.kill` is SIGKILL on POSIX and TerminateProcess(…, 1) on Windows.
                 self.assertEqual(child.wait(timeout=5), 1 if pt.WINDOWS else -signal.SIGKILL)
+
+    def silences(self, usage, limit=10, busy_limit=40, step=1.0):
+        """How long a silent child whose processor time is `usage(seconds silent)` lasts."""
+        with tempfile.TemporaryDirectory() as folder:
+            log = os.path.join(folder, "g0.log")
+            with open(log, "wb") as handle:
+                child = subprocess.Popen(
+                    [sys.executable, "-c", "import time; time.sleep(60)"], stdout=handle)
+            self.addCleanup(child.wait)
+            self.addCleanup(child.kill)
+            r = {"log": log, "tag": "g0", "p": child}
+            silent = 0.0
+            with contextlib.redirect_stdout(io.StringIO()):
+                while silent < 100 and not r.get("killed"):
+                    pt.kill_stalled({child.pid: (0, r)}, now=lambda: 100.0 + silent, limit=limit,
+                                    busy_limit=busy_limit, cpu=lambda _: usage(silent))
+                    silent += step
+            return silent - step
+
+    def test_a_silent_child_that_does_nothing_goes_at_the_limit(self):
+        self.assertEqual(self.silences(lambda silent: 539.0), 11)
+
+    def test_a_silent_child_that_is_working_goes_at_the_longer_limit(self):
+        self.assertEqual(self.silences(lambda silent: silent), 41)
+
+    def test_one_that_stops_working_goes_soon_after(self):
+        # Worked for 12 s, then hung: found working at 11 s and at 17, and at 23 it had done nothing since.
+        self.assertEqual(self.silences(lambda silent: min(silent, 12)), 23)
+
+    def test_one_whose_processor_time_cannot_be_read_gets_the_longer_limit(self):
+        self.assertEqual(self.silences(lambda silent: None), 41)
+
+    def test_the_processor_time_of_a_real_child_is_read(self):
+        busy = subprocess.Popen([sys.executable, "-c", "while True: pass"])
+        self.addCleanup(busy.wait)
+        self.addCleanup(busy.kill)
+        deadline = time.time() + 20
+        while (pt.cpu_seconds(busy) or 0) < 0.2:
+            self.assertLess(time.time(), deadline, "a spinning child used no processor time")
+            time.sleep(0.05)
+
+    def test_every_spelling_of_the_processor_time_of_ps(self):
+        for text, seconds in ((" 0:01.50\n", 1.5), ("12:34.56", 754.56), ("1:02:03", 3723), ("4-01:02:03", 349323)):
+            self.assertAlmostEqual(pt.parse_cpu_time(text), seconds)
 
 
 @unittest.skipIf(pt.WINDOWS, "Windows reaps by polling each child; there is no wait4 to race")
