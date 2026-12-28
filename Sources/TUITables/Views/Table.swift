@@ -1375,10 +1375,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             let contentWidth = tableContentWidth(columnWidths, within: innerWidth, gutter: gutter)
             var widest = contentWidth
             if data.count > rowArea {
-                let persistedFocusID = FocusRegistration.persistFocusID(
-                    context: context, explicitFocusID: focusID,
-                    defaultPrefix: "table",
-                    propertyIndex: StateIndex.focusID)
+                let persistedFocusID = persistedFocusID(context)
                 let (handler, _) = resolveHandler(
                     persistedFocusID: persistedFocusID,
                     stateStorage: context.requiredStateStorage,
@@ -1852,12 +1849,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let chromeRows = chromeLines(context.environment)
         let contentHeight = max(1, availableHeight - chromeRows)
 
-        let persistedFocusID = FocusRegistration.persistFocusID(
-            context: context,
-            explicitFocusID: focusID,
-            defaultPrefix: "table",
-            propertyIndex: StateIndex.focusID
-        )
+        let persistedFocusID = persistedFocusID(context)
         let (handler, overflowing) = resolveHandler(
             persistedFocusID: persistedFocusID,
             stateStorage: stateStorage,
@@ -1975,9 +1967,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         payload: _TableRowPayload, state: PopulatedRenderState
     ) {
         let contentHeight = max(1, context.availableHeight - chromeLines(context.environment))
-        let persistedFocusID = FocusRegistration.persistFocusID(
-            context: context, explicitFocusID: focusID, defaultPrefix: "table",
-            propertyIndex: StateIndex.focusID)
+        let persistedFocusID = persistedFocusID(context)
         let (handler, _) = resolveHandler(
             persistedFocusID: persistedFocusID, stateStorage: stateStorage, context: context,
             contentHeight: contentHeight, overflows: { data.count + $0 > contentHeight },
@@ -2228,29 +2218,15 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             return height
         }
 
-        let persistedFocusID = FocusRegistration.persistFocusID(
-            context: context, explicitFocusID: focusID, defaultPrefix: "table",
-            propertyIndex: StateIndex.focusID)
-        let handlerKey = StateStorage.StateKey(
-            identity: context.identity, propertyIndex: StateIndex.handler)
-        let handlerBox: StateBox<ItemListHandler<Value.ID>> = stateStorage.storage(
-            for: handlerKey,
-            default: ItemListHandler(
-                focusID: persistedFocusID, itemCount: data.count, viewportHeight: 1,
-                selectionMode: selectionMode, canBeFocused: !isDisabled(in: context)))
-        let handler = handlerBox.value
-        refresh(handler, context: context)
-        // As on the single-line path: a hovering drag's landing slot is a line
-        // nothing left to make room for, so the rows are budgeted the content
-        // area minus it and ``ItemListHandler/extent`` gains the row that lets
-        // the viewport reach past the last one.
-        // A landing slot occupies a line whoever opened it. A drag of this
-        // control's OWN rows pays for it with the lines those rows gave up —
-        // but only while those rows are still in the window, which is the
-        // question ``ItemListHandler/reorderSlotNeedsALine`` answers.
-        handler.dropSlotLines = handler.externalDropSlot != nil
-            ? handler.externalDropSlotLines : handler.reorderSlotNeedsALine ? 1 : 0
-        handler.syncReturningRows(with: context.environment.dragAndDropSession)
+        let persistedFocusID = persistedFocusID(context)
+        // As on the single-line path (`fetchedHandler`): a hovering drag's
+        // landing slot is a line nothing left to make room for, so the rows
+        // are budgeted the content area minus it and
+        // ``ItemListHandler/extent`` gains the row that lets the viewport
+        // reach past the last one.
+        let handler = fetchedHandler(
+            persistedFocusID: persistedFocusID, stateStorage: stateStorage, context: context,
+            initialViewportHeight: 1)
         let rowArea = max(1, contentHeight - handler.dropSlotLines)
         // The FULL area, not `rowArea`: `dropSlotLines` is already set above,
         // and every reader inside the handler that has to account for the slot
@@ -3588,6 +3564,52 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         return cell
     }
 
+    /// The table's persisted focus id: the one spelling of it, for every path
+    /// that needs the handler (a second prefix would give the table two ids).
+    private func persistedFocusID(_ context: RenderContext) -> String {
+        FocusRegistration.persistFocusID(
+            context: context, explicitFocusID: focusID, defaultPrefix: "table",
+            propertyIndex: StateIndex.focusID)
+    }
+
+    /// The table's persistent ``ItemListHandler``, made on first use, with
+    /// what both composers tell it first: the rows as they are now, the lines
+    /// a landing slot takes, and the rows walking home.
+    ///
+    /// Shared by the single-line path (``resolveHandler(persistedFocusID:stateStorage:context:contentHeight:overflows:showsScrollbar:)``)
+    /// and the multi-line one (`buildMultiLineContent`): a table whose columns
+    /// change `lineLimit` moves between the two with this one handler, so what
+    /// one path set here and the other did not would be stale on the next
+    /// frame. What follows differs by path, and stays with each.
+    ///
+    /// - Parameter initialViewportHeight: The viewport a NEW handler is made
+    ///   with, which each path replaces before the frame is done.
+    private func fetchedHandler(
+        persistedFocusID: String, stateStorage: StateStorage, context: RenderContext, initialViewportHeight: Int
+    ) -> ItemListHandler<Value.ID> {
+        let handlerKey = StateStorage.StateKey(
+            identity: context.identity, propertyIndex: StateIndex.handler)
+        let handlerBox: StateBox<ItemListHandler<Value.ID>> = stateStorage.storage(
+            for: handlerKey,
+            default: ItemListHandler(
+                focusID: persistedFocusID, itemCount: data.count, viewportHeight: initialViewportHeight,
+                selectionMode: selectionMode, canBeFocused: !isDisabled(in: context)))
+        let handler = handlerBox.value
+        refresh(handler, context: context)
+        // A drag from elsewhere draws its landing slot as an extra line —
+        // nothing left this table to make room for it. `Table` has no
+        // same-table case to exclude: its rows are built from `data`, so they
+        // cannot be `.draggable`.
+        // A landing slot occupies a line whoever opened it. A drag of this
+        // control's OWN rows pays for it with the lines those rows gave up —
+        // but only while those rows are still in the window, which is the
+        // question ``ItemListHandler/reorderSlotNeedsALine`` answers.
+        handler.dropSlotLines = handler.externalDropSlot != nil
+            ? handler.externalDropSlotLines : handler.reorderSlotNeedsALine ? 1 : 0
+        handler.syncReturningRows(with: context.environment.dragAndDropSession)
+        return handler
+    }
+
     /// Fetches (or creates) the persistent ``ItemListHandler``
     /// and syncs its per-frame inputs.
     /// - Parameter overflows: Whether the rows overflow `contentHeight`, given
@@ -3605,33 +3627,12 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         overflows: (Int) -> Bool,
         showsScrollbar: Bool = false
     ) -> (handler: ItemListHandler<Value.ID>, overflowing: Bool) {
-        let handlerKey = StateStorage.StateKey(
-            identity: context.identity, propertyIndex: StateIndex.handler)
-        let handlerBox: StateBox<ItemListHandler<Value.ID>> = stateStorage.storage(
-            for: handlerKey,
-            default: ItemListHandler(
-                focusID: persistedFocusID,
-                itemCount: data.count,
-                // Provisional: replaced below once the overflow answer exists,
-                // and again by the caller once the offset is known.
-                viewportHeight: contentHeight,
-                selectionMode: selectionMode,
-                canBeFocused: !isDisabled
-            )
-        )
-        let handler = handlerBox.value
-        refresh(handler, context: context)
-        // A drag from elsewhere draws its landing slot as an extra line —
-        // nothing left this table to make room for it. `Table` has no
-        // same-table case to exclude: its rows are built from `data`, so they
-        // cannot be `.draggable`.
-        // A landing slot occupies a line whoever opened it. A drag of this
-        // control's OWN rows pays for it with the lines those rows gave up —
-        // but only while those rows are still in the window, which is the
-        // question ``ItemListHandler/reorderSlotNeedsALine`` answers.
-        handler.dropSlotLines = handler.externalDropSlot != nil
-            ? handler.externalDropSlotLines : handler.reorderSlotNeedsALine ? 1 : 0
-        handler.syncReturningRows(with: context.environment.dragAndDropSession)
+        // Provisional, the viewport a new handler is made with: replaced below
+        // once the overflow answer exists, and again by the caller once the
+        // offset is known.
+        let handler = fetchedHandler(
+            persistedFocusID: persistedFocusID, stateStorage: stateStorage, context: context,
+            initialViewportHeight: contentHeight)
         let overflowing = overflows(handler.dropSlotLines)
         // Clamp against the largest possible visible-row count (one
         // indicator, at an end); the exact viewport is finalised by
@@ -3853,12 +3854,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         stateStorage: StateStorage,
         contentHeight: Int
     ) -> PopulatedRenderState {
-        let persistedFocusID = FocusRegistration.persistFocusID(
-            context: context,
-            explicitFocusID: focusID,
-            defaultPrefix: "table",
-            propertyIndex: StateIndex.focusID
-        )
+        let persistedFocusID = persistedFocusID(context)
         let (handler, _) = resolveHandler(
             persistedFocusID: persistedFocusID,
             stateStorage: stateStorage,
