@@ -380,17 +380,9 @@ package struct SGRState: Sendable, Equatable {
         var group = ExtendedColour()
         while true {
             let start = cursor
-            var value = 0
-            var numeric = true
-            while cursor < end, unsafe bytes[cursor] != 0x3B {  // ';'
-                let byte = unsafe bytes[cursor]
-                if numeric, byte >= 0x30, byte <= 0x39, value < 100_000_000 {
-                    value = value * 10 + Int(byte - 0x30)
-                } else {
-                    numeric = false
-                }
-                cursor += 1
-            }
+            let (value, numeric, fieldEnd) =
+                unsafe Self.decimalField(bytes, from: start, to: end, endedBy: 0x3B)  // ';'
+            cursor = fieldEnd
             // An empty parameter — a bare ESC[m, an empty slot — is 0.
             let parameter: Parameter = cursor == start || numeric ? .number(value) : .text(start..<cursor)
             unsafe fold(parameter, of: bytes, group: &group, statement: &statement, noting: &writes)
@@ -634,10 +626,25 @@ package struct SGRState: Sendable, Equatable {
     private static func colonField(
         _ bytes: UnsafeBufferPointer<UInt8>, from start: Int, to end: Int
     ) -> (value: Int?, end: Int) {
+        let (value, numeric, cursor) = unsafe decimalField(bytes, from: start, to: end, endedBy: 0x3A)  // ':'
+        return (numeric && cursor > start ? value : nil, cursor)
+    }
+
+    /// The field of an SGR's parameters that starts at `start`: the bytes up to the next `terminator` (`;`
+    /// between parameters, `:` between a colon form's fields) or to `end`. Its value where it is a number,
+    /// which an empty field is (0); `numeric` false where any byte of it is not a digit, or where it runs past
+    /// nine digits, when it is read as text and never as a number; and the offset of what ended it.
+    ///
+    /// The one reading of a decimal that ``apply(_:)``, a colon form's fields and the last reset's search
+    /// (`endOfLastReset`) share, so that what is a number to one is a number to all three.
+    @inline(__always)
+    static func decimalField(
+        _ bytes: UnsafeBufferPointer<UInt8>, from start: Int, to end: Int, endedBy terminator: UInt8
+    ) -> (value: Int, numeric: Bool, end: Int) {
         var cursor = start
         var value = 0
         var numeric = true
-        while cursor < end, unsafe bytes[cursor] != 0x3A {  // ':'
+        while cursor < end, unsafe bytes[cursor] != terminator {
             let byte = unsafe bytes[cursor]
             if numeric, byte >= 0x30, byte <= 0x39, value < 100_000_000 {
                 value = value * 10 + Int(byte - 0x30)
@@ -646,7 +653,7 @@ package struct SGRState: Sendable, Equatable {
             }
             cursor += 1
         }
-        return (numeric && cursor > start ? value : nil, cursor)
+        return (value, numeric, cursor)
     }
 
     /// The shortest sequence that puts a default terminal into this state, or

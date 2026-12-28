@@ -75,20 +75,10 @@ extension SGRState {
     private static func parameter(
         in bytes: UnsafeBufferPointer<UInt8>, from start: Int
     ) -> (value: Int?, end: Int) {
-        var cursor = start
-        var value = 0
-        var numeric = true
-        while cursor < bytes.count, unsafe bytes[cursor] != 0x3B {  // ';'
-            let byte = unsafe bytes[cursor]
-            // The same bound as `applyReportingBackground(_:)`'s, past which a
-            // run of digits is text rather than a number.
-            if numeric, byte >= 0x30, byte <= 0x39, value < 100_000_000 {
-                value = value * 10 + Int(byte - 0x30)
-            } else {
-                numeric = false
-            }
-            cursor += 1
-        }
+        // The reading `applyReportingBackground(_:)` makes, bound included: past it a run of digits is text
+        // rather than a number.
+        let (value, numeric, cursor) =
+            unsafe decimalField(bytes, from: start, to: bytes.count, endedBy: 0x3B)  // ';'
         return (numeric ? value : nil, cursor)
     }
 }
