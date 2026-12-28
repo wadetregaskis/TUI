@@ -3591,29 +3591,6 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   `writableContentTypes` what it writes back as it was read.
 - **Decided:** SAVE-LOOSE, the owner's ruling of 2026-12-22. **Owner.**
 
-### W20. A file dialog modifier on a document's view reaches `DocumentGroup`'s own panels
-
-- **SwiftUI:** `fileDialogMessage(_:)`, `fileDialogConfirmationLabel(_:)`,
-  `fileDialogDefaultDirectory(_:)` and the rest are declared on `View` only
-  (the macOS SDK's `SwiftUI.swiftinterface`) and documented as configuring the
-  panels the modified view presents. Whether one written on a
-  `DocumentGroup`'s editor view changes the Open and Save panels the scene
-  itself shows: not measured.
-- **TUI:** it does. The customisations written on the document's root view
-  are passed up to the document window, which gives them to its Open and Save
-  panels; a panel a view inside presents with its own modifiers is not
-  affected by them, nor they by it (`FileDialogCustomizationSink`,
-  `DocumentGroupFileDialogCustomizationTests`). The same fifteen modifiers
-  can also be written on the scene, which SwiftUI doesn't offer: an addition,
-  listed in the compatibility guide's §4c.
-- **Why:** a document app's Open and Save panels are presented by no view of
-  the app, so without this nothing an app could write would reach them: no
-  message, no starting folder, no remembered place.
-- **Decided:** the scene modifiers were kept by the owner's ruling of
-  2026-12-27. That the view's modifiers reach the scene's panels came with
-  them and has no ruling of its own; SwiftUI's side is still to be measured
-  (a probe in `Tools/SwiftUIProbes/`). **Recorded.**
-
 ## Lifecycle
 
 ### F1. A row windowed out of a lazy container keeps its state
@@ -3771,6 +3748,7 @@ on. Each waits on the work, or on the ruling, its State names.
 
 | Difference | Where | State |
 |---|---|---|
+| A `fileDialog…` modifier anywhere in a `DocumentGroup`'s content (on the document's view, or on an importer or exporter inside it) also changes the group's own Open and Save panels: the last one drawn wins, over the scene's own modifiers, and stays after its view has gone. SwiftUI declares these modifiers on `View` only and documents them as configuring the panels the modified view presents; whether one on a document's view reaches the scene's panels there is not measured | [Scene+FileDialogCustomization.swift](../../Sources/TUIDocuments/Scene+FileDialogCustomization.swift), `FileDialogCustomizationSink` | Open: which modifiers should reach the group's panels is with the owner (the `Scene` modifiers were kept, 2026-12-27; the content's were not ruled on). Measure SwiftUI first (`Tools/SwiftUIProbes/`) |
 | Size classes, `\.displayScale`, `\.dynamicTypeSize` and `\.isLuminanceReduced` are settable; the size classes are read by `.viewAligned`, and a `.compact` — written, or since 2026-12-07 a small terminal's ([E6](#e6-the-size-classes-follow-the-terminals-size)) — makes a popover a sheet (a tab's too, since 2026-10-24), collapses a `NavigationSplitView` (A21; one collapses too, whatever the class, where its width has no room for its columns side by side, the size class left as it is), shows a `Table`'s first column alone (since 2026-12-09 its header and as many columns as fit, COMPACT-TABLE-1 in [E6](#e6-the-size-classes-follow-the-terminals-size)) and a `.sidebarAdaptable` tab view's strip (a `.bordered` or `.grouped` one's too, under `tabBarMinimizeBehavior`'s `.automatic`, since 2026-10-24), while nothing reads the other three. On macOS SwiftUI's own text ignores the last three too (measured), so this is a planned extension past macOS, not a difference from it | [B3](<../Historical/Layout and geometry/Safe areas, size classes and layout direction.md#b3-size-classes-are-settable-and-nothing-tui-draws-reads-them>) | Owner 2026-10-12: follow a written `.compact` where possible (popover to sheet, split-view collapse, compact `Table` and sidebar tab view); keep the defaults. All four shipped 2026-10-13. The defaults follow the terminal's size since the owner's ruling of 2026-12-07 ([E6](#e6-the-size-classes-follow-the-terminals-size)). The collapse where the width has no room: owner 2026-11-15, [SPLIT-STACK](<../Historical/Presentation and windows/Compact size classes - popovers, split views and the tab popover.md#split-stack-a-split-view-too-narrow-for-its-columns-stack-or-hide>) (a), keep the stack, as SwiftUI's split collapses at compact width; a terminal can't widen its window to bring a hidden sidebar back |
 | `KeyboardShortcut.Localization` does not mirror under right-to-left | [B8](<../Historical/Input, keys and gestures/How keys are named - shortcut symbols and spellings.md#b8-keyboardshortcutlocalization-is-recorded-and-every-strategy-behaves-as-custom>) | Owner 2026-10-12: mirror once right-to-left lands |
 | In a `List` and a `Table`, a row with a `.transition(_:)` goes at once, where SwiftUI's plays it on the way out; their rows, a lazy stack's and a `Grid`'s fade in under an animation, and a lazy stack's row plays its own removal, since 2026-11-08 (a `Grid`'s since 2026-10-28) | [WindowedRowFade.swift](../../Sources/TUIView/Animation/WindowedRowFade.swift), [B-FB16-5](<../Historical/Shapes, effects and animation/Inserting and removing views - transitions and the default fade.md#b-fb16-5-list-and-table-rows-change-at-once>) | Lane: the rows are composed as lines, past where a picture could be drawn over them; the fuller version is priced with the rows' glides (B-FB16-2, B-FB16-5) |

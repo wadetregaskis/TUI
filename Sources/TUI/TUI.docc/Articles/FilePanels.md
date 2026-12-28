@@ -237,9 +237,9 @@ The document is then edited. Save asks the same question before it replaces
 the file in the new format, and Save As… proposes the new extension. A type
 the document doesn't list in `writableContentTypes` is ignored.
 
-The `fileDialog` modifiers below reach a document app's Open and Save panels
-too, written on the document's own view or on the `DocumentGroup` scene. On
-a scene they are TUI's own; SwiftUI has them on a view only.
+The `fileDialog` modifiers below dress a document app's Open and Save panels
+too, written on the `DocumentGroup` scene. On a scene they are TUI's own;
+SwiftUI has them on a view only.
 
 ```swift
 DocumentGroup(newDocument: TextFile()) { file in

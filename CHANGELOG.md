@@ -24,8 +24,8 @@ SwiftUI has no such type; it's TUI's own.
 
 **A document app can dress its Open and Save panels.** `fileDialogMessage`, `fileDialogConfirmationLabel`, `fileDialogDefaultDirectory`,
 `fileDialogBrowserOptions`, `fileExporterFilenameLabel` and the other `fileDialog` modifiers can now be written on a `DocumentGroup` scene,
-and the ones written on the document's own view reach the panels `DocumentGroup` shows. Before, they reached only the panels a view
-presented itself. SwiftUI has these modifiers on a view only.
+where they reach the panels `DocumentGroup` shows. Before, they reached only the panels a view presented itself. SwiftUI has these
+modifiers on a view only.
 
 **A document can change its format where it is.** `FileDocumentConfiguration` and `ReferenceFileDocumentConfiguration` have a
 `contentType` binding, and `DocumentConfiguration` a read-only one. Set it when your editor converts the document, a property list to JSON
