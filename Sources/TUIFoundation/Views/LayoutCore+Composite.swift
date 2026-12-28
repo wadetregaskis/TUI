@@ -11,13 +11,16 @@ import TUICore
 import TUIView
 
 @MainActor extension _LayoutCore {
+    // Within one z-index SwiftUI draws in the order of the layout's content, whatever order the
+    // subviews were placed in (measured: `Tools/SwiftUIProbes/Custom layout placement (LAYOUT-UNPLACED,
+    // LAYOUT-ORDER)/layoutplace.out`). TUI's placement order is recorded as deviation L24 and awaits the owner.
     /// `pictures`, each of `children`'s drawing at its place in `places` (a
     /// `nil` draws nothing), on a canvas `width` by `height`.
     ///
     /// While a subview is on its way to where the layout now places it under
     /// an animation, each is drawn where it is (`StackGlide`). Otherwise in
-    /// ascending z-index, placement order within one, as SwiftUI draws a
-    /// layout's subviews; the placement order alone where none has one.
+    /// ascending z-index, as SwiftUI draws a layout's subviews, and placement
+    /// order within one; the placement order alone where none has one.
     func composited(
         _ children: [ChildView], pictures: [FrameBuffer?], at places: [ChildPlacement], departing: [ChildView],
         width: Int, height: Int, context: RenderContext

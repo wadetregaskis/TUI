@@ -208,32 +208,6 @@ struct LayoutProtocolTests {
         #expect(measured.height == rendered.lines.count)
     }
 
-    @Test("A subview that is never placed is not drawn")
-    func unplacedSubviewsAreNotDrawn() {
-        struct PlacesFirstOnly: Layout {
-            func sizeThatFits(
-                proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
-            ) -> ViewSize {
-                ViewSize(width: 10, height: 1)
-            }
-            func placeSubviews(
-                in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
-            ) {
-                subviews.first?.place(at: CellPoint(x: 0, y: 0), proposal: .unspecified)
-            }
-        }
-
-        let buffer = renderToBuffer(
-            PlacesFirstOnly {
-                Text("kept")
-                Text("dropped")
-            },
-            context: makeRenderContext(width: 20, height: 4))
-
-        #expect(buffer.lines[0].stripped.contains("kept"))
-        #expect(!buffer.lines[0].stripped.contains("dropped"))
-    }
-
     // MARK: - The anchor arithmetic
 
     @Test("place(in:anchor:) centres with a single floor")

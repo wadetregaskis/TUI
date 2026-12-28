@@ -105,8 +105,9 @@ public protocol Layout: Sendable, Animatable {
     /// Positions each subview within `bounds`.
     ///
     /// Call one of the `place` methods on every subview: one that is never
-    /// placed is not drawn. Placement order is draw order, so a layout may
-    /// deliberately overlap its subviews.
+    /// placed is drawn at the centre of `bounds`, at the size it takes for
+    /// `proposal`, after the others. Placement order is draw order, so a
+    /// layout may deliberately overlap its subviews.
     func placeSubviews(
         in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache)
 
@@ -298,7 +299,8 @@ extension Layout {
 // MARK: - Core
 
 /// Drives a ``Layout``: resolves the children, asks the layout for a size and
-/// for placements, then composites each placed subview into the result.
+/// for placements, then composites each subview into the result where it was
+/// placed, or at the centre if it was not.
 ///
 /// - Important: Framework infrastructure. Created by ``Layout/callAsFunction(_:)``.
 nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderable, Layoutable {
@@ -523,6 +525,7 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
         let bounds = CellRect(
             x: 0, y: 0, width: max(0, size.width), height: max(0, size.height))
         layout.placeSubviews(in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
+        subviews.placeUnplaced(in: bounds, proposal: proposal)
 
         // A `.gradientExtent(.subtree)` ramp spanning this layout: the bounds
         // are the rectangle it runs across and each entry is exactly where its
@@ -606,6 +609,7 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
         let size = layout.sizeThatFits(proposal: proposal, subviews: subviews, cache: &cache)
         let bounds = CellRect(x: 0, y: 0, width: max(0, size.width), height: max(0, size.height))
         layout.placeSubviews(in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
+        subviews.placeUnplaced(in: bounds, proposal: proposal)
         if passesOneView { return subviews.mergedExplicitGuide(query) }
         switch query {
         case .horizontal(let guide):

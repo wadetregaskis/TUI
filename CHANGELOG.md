@@ -1,6 +1,12 @@
 # Changelog
 
 Every change a user would notice, newest first. Work not yet in a release sits under `## Unreleased`; cutting a
+
+**A custom `Layout`'s subview that `placeSubviews` never places is drawn, as in SwiftUI.** It used not to exist for
+the frame: nothing drawn, no `onAppear`, no focus stop. Now it is drawn in the middle of the layout's bounds, at the
+size it takes for the proposal the layout itself was given, over the subviews that were placed, which is where
+SwiftUI was measured to put it. A layout that hid a view by not placing it should leave the view out of its content
+instead.
 release (`Tools/Release/release.sh`, see [RELEASING.md](RELEASING.md)) renames that section `## X.Y.Z — YYYY-MM-DD`
 and opens a new, empty `## Unreleased` above it, and the section's text becomes the release's notes word for word.
 

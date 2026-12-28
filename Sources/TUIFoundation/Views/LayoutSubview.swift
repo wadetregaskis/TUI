@@ -36,6 +36,11 @@ final class LayoutPlacements {
         slots[index] = entries.count
         entries.append((index, x, y, proposal))
     }
+
+    /// Whether the subview at `index` has a placement.
+    func isPlaced(_ index: Int) -> Bool {
+        index < slots.count && slots[index] >= 0
+    }
 }
 
 // MARK: - The Subviews' Views
@@ -95,7 +100,11 @@ final class LayoutSubviewsStorage {
 ///
 /// A layout measures a subview through ``sizeThatFits(_:)`` or
 /// ``dimensions(in:)``, then positions it with one of the `place` methods. A
-/// subview that is never placed is not drawn.
+/// subview that is never placed is drawn all the same, as in SwiftUI: centred
+/// in the layout's bounds, at the size it takes for the proposal the layout
+/// itself was given, over the subviews that were placed. To leave a view out,
+/// leave it out of the layout's content. A layout that answers a size with no
+/// cells in it draws none of its subviews.
 ///
 /// Nonisolated, as ``Layout`` is, so a layout's nonisolated methods can call
 /// it. Measuring a subview measures a view, which only the main actor may do,
@@ -329,7 +338,8 @@ public struct LayoutSubviews: RandomAccessCollection, Equatable, Sendable {
     /// The explicit values the placed subviews give `query`'s guide, each
     /// moved by where it was placed, merged by the guide's rule — the default
     /// ``Layout/explicitAlignment(of:in:proposal:subviews:cache:)-(HorizontalAlignment,_,_,_,_)``.
-    /// A subview never placed is not drawn and counts not at all.
+    /// A subview the layout did not place counts where it is drawn, at the
+    /// centre (``placeUnplaced(in:proposal:)``).
     @MainActor
     package func mergedExplicitGuide(_ query: AlignmentGuideQuery) -> Double? {
         let entries = placements.entries
@@ -343,6 +353,37 @@ public struct LayoutSubviews: RandomAccessCollection, Equatable, Sendable {
             )
         }
         return TUIFoundation.mergedExplicitGuide(query, of: placedChildren, frames: frames, context: context)
+    }
+
+    // Probe: `Tools/SwiftUIProbes/Custom layout placement (LAYOUT-UNPLACED, LAYOUT-ORDER)/layoutplace.out`:
+    // an unplaced subview is centred on the bounds' centre, past their edges
+    // when it is the larger, and is sized by the proposal the layout was given,
+    // not by its bounds. SwiftUI draws subviews in subview order whatever was
+    // placed; TUI draws in placement order, so the unplaced come last here.
+    /// Gives every subview `placeSubviews` left without a place the one
+    /// SwiftUI gives it: centred in `bounds`, offered `proposal`, the layout's
+    /// own. Called after every `placeSubviews`, so the draw, a guide's merge
+    /// and a pulled view's serving all see the same places.
+    ///
+    /// The centre is floored once, as ``LayoutSubview/place(in:anchor:proposal:)``
+    /// floors it, and is not held inside the bounds: a subview larger than they
+    /// are hangs over both edges. A spacer is skipped: it draws nothing
+    /// wherever it is, and `ZStackLayout` leaves its spacers unplaced.
+    ///
+    /// Nothing is placed in bounds with no cells, those of a layout that
+    /// answers a zero width or height: SwiftUI draws the subview round that
+    /// point, outside the layout, and here a view draws on the canvas its size
+    /// makes, which is none.
+    @MainActor
+    package func placeUnplaced(in bounds: CellRect, proposal: ProposedViewSize) {
+        let placements = placements
+        guard placements.entries.count < count, bounds.width > 0, bounds.height > 0 else { return }
+        for subview in self where !placements.isPlaced(subview.index) && !subview.child.isSpacer {
+            let size = subview.child.measure(proposal: proposal, context: context)
+            let x = Int(cells: (Double(bounds.width - size.width) / 2).rounded(.down)).heldToStatedLength
+            let y = Int(cells: (Double(bounds.height - size.height) / 2).rounded(.down)).heldToStatedLength
+            placements.record(index: subview.index, x: bounds.x + x, y: bounds.y + y, proposal: proposal)
+        }
     }
 
     // Probe: `Tools/SwiftUIProbes/Stack spacing per pair/distances.out`, the

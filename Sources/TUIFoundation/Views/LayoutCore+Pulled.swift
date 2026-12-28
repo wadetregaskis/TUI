@@ -216,6 +216,7 @@ package enum LayoutPull {
         LayoutPull.serves(context: context) {
             let bounds = CellRect(x: 0, y: 0, width: max(0, size.width), height: max(0, size.height))
             layout.placeSubviews(in: bounds, proposal: proposal, subviews: subviews, cache: &cache)
+            subviews.placeUnplaced(in: bounds, proposal: proposal)
             return placedSubviews(subviews, placements: placements, context: context)
         }
     }

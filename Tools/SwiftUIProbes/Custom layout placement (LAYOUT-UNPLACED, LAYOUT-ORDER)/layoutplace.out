@@ -1,0 +1,87 @@
+== unplaced: red 40x20 placed at the bounds' origin, blue 60x30 never placed
+  layout bounds: x=40 y=30 w=260 h=170
+  layout was last proposed: w=260.0 h=170.0
+  red: x=40 y=30 w=40 h=20
+  blue: x=140 y=100 w=60 h=30
+  pixel red's place (50, 35): red
+  pixel bounds' centre (170, 115): blue
+  pixel blue if at the origin beside red (95, 55): white
+== unplaced: no subview placed at all (red 80x10, blue 60x30)
+  layout bounds: x=40 y=30 w=260 h=170
+  layout was last proposed: w=260.0 h=170.0
+  red: x=130 y=110 w=80 h=10
+  blue: x=140 y=100 w=60 h=30
+  pixel bounds' centre, in both (170, 115): blue
+  pixel left of centre, in red only (135, 115): red
+  pixel above centre, in blue only (170, 104): blue
+  pixel bounds' origin (45, 35): white
+== unplaced: a flexible subview (a bare Color), never placed, beside red 40x20 placed; the layout takes all it is offered
+  layout bounds: x=40 y=30 w=260 h=170
+  layout was last proposed: w=260.0 h=170.0
+  red: x=40 y=30 w=40 h=20
+  blue: x=40 y=30 w=260 h=170
+  pixel bounds' centre (170, 115): blue
+  pixel near bounds' far corner (295, 195): blue
+  pixel red's place (50, 35): blue
+== unplaced: a flexible subview never placed, in a layout fixed at 200x120 and offered 260x170
+  layout bounds: x=40 y=30 w=200 h=120
+  layout was last proposed: w=260.0 h=170.0
+  red: x=40 y=30 w=40 h=20
+  blue: x=10 y=5 w=260 h=170
+  pixel bounds' centre (140, 90): blue
+  pixel past the bounds, in the offer (270, 180): white
+  pixel red's place (50, 35): blue
+== unplaced: a subview wider than the bounds (blue 280x40) never placed, in a layout fixed at 200x120
+  layout bounds: x=40 y=30 w=200 h=120
+  layout was last proposed: w=260.0 h=170.0
+  red: x=40 y=30 w=40 h=20
+  blue: x=0 y=70 w=280 h=40
+  pixel bounds' centre (140, 90): blue
+  pixel left of the bounds (20, 90): blue
+  pixel right of the bounds (260, 90): blue
+== unplaced: a Text never placed, beside red 40x20 placed
+  layout bounds: x=40 y=30 w=260 h=170
+  layout was last proposed: w=260.0 h=170.0
+  red: x=40 y=30 w=40 h=20
+  text: x=142 y=107 w=56 h=16
+  pixel bounds' centre (170, 115): white
+== order: place called in subview order 0,1,2
+  layout bounds: x=40 y=30 w=260 h=170
+  layout was last proposed: w=260.0 h=170.0
+  red: x=40 y=30 w=80 h=60
+  green: x=60 y=50 w=80 h=60
+  blue: x=80 y=70 w=80 h=60
+  pixel in all three (95, 85): blue
+  pixel in red and green (65, 55): green
+  pixel in green and blue (130, 100): blue
+  pixel in red only (45, 35): red
+== order: place called in reverse 2,1,0
+  layout bounds: x=40 y=30 w=260 h=170
+  layout was last proposed: w=260.0 h=170.0
+  red: x=40 y=30 w=80 h=60
+  green: x=60 y=50 w=80 h=60
+  blue: x=80 y=70 w=80 h=60
+  pixel in all three (95, 85): blue
+  pixel in red and green (65, 55): green
+  pixel in green and blue (130, 100): blue
+  pixel in red only (45, 35): red
+== order: place called as 1,2,0
+  layout bounds: x=40 y=30 w=260 h=170
+  layout was last proposed: w=260.0 h=170.0
+  red: x=40 y=30 w=80 h=60
+  green: x=60 y=50 w=80 h=60
+  blue: x=80 y=70 w=80 h=60
+  pixel in all three (95, 85): blue
+  pixel in red and green (65, 55): green
+  pixel in green and blue (130, 100): blue
+  pixel in red only (45, 35): red
+== order: placed in reverse, with .zIndex(1) on red
+  layout bounds: x=40 y=30 w=260 h=170
+  layout was last proposed: w=260.0 h=170.0
+  red: x=40 y=30 w=80 h=60
+  green: x=60 y=50 w=80 h=60
+  blue: x=80 y=70 w=80 h=60
+  pixel in all three (95, 85): red
+  pixel in red and green (65, 55): red
+  pixel in green and blue (130, 100): blue
+  pixel in red only (45, 35): red

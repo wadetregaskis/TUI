@@ -318,7 +318,9 @@ struct Diagonal: Layout {
 Diagonal { Text("one"); Text("two") }
 ```
 
-A subview that is never placed is not drawn, and placement order is draw order.
+A subview that is never placed is still drawn, as in SwiftUI: in the middle of
+the bounds, at the size it takes for the layout's own proposal, over the rest.
+Placement order is draw order.
 ``ProposedViewSize`` is SwiftUI's type, in cells, and `ProposedViewSize(_:)`
 makes a proposal of a size, whether a subview's ``ViewSize`` or a region's
 ``CellSize``. Those two stay apart because a ``ViewSize`` also says which axes can

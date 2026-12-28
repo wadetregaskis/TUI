@@ -2633,3 +2633,17 @@ messages cite that path), and what cites it.
 - **Answers:** no; they reach the panel of a `fileExporter` in that content only.
 - **Ran:** macOS 15.8, 2026-12-27.
 - **Cited by:** `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md`.
+
+### Custom layout placement (LAYOUT-UNPLACED, LAYOUT-ORDER)
+
+- **Asks:** where a custom `Layout`'s subview is drawn, and at what size, when `placeSubviews` never places it; and
+  in what order overlapping subviews are drawn when `place` is called in another order than the content's
+  (`layoutplace.swift`, `layoutplace.out`).
+- **Answers:** an unplaced subview is drawn, centred on the centre of the bounds (past their edges when it is the
+  larger) and offered the proposal the layout itself was given, not its bounds. Overlapping subviews are drawn in
+  content order whatever order they were placed in, re-sorted by `zIndex`.
+- **Ran:** macOS 15.8.5, Xcode's Swift 6.2.4, 2026-12-27.
+- **Cited by:** `Sources/TUIFoundation/Views/LayoutSubview.swift`,
+  `Sources/TUIFoundation/Views/LayoutCore+Composite.swift`,
+  `Tests/TUIFoundationTests/LayoutUnplacedSubviewTests.swift`,
+  `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md` (L24).
