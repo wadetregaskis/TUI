@@ -433,6 +433,9 @@ extension RGBAImage {
     /// pixels that exist keeps the outermost column from being pulled toward a
     /// value counted twice.
     private func horizontallyAveraged(span: Int) -> [Double] {
+        // Unchecked below: `pixels.count == width * height` is the initialiser's precondition, and the image is
+        // not empty (`0...min(width - 1, span)` would trap): `sharpened(amount:radiusX:radiusY:)`, the one caller, returns
+        // before this for one that is. Each of a pixel's three slots is written, so all of `total` is.
         let total = pixels.count * 3
         return unsafe [Double](unsafeUninitializedCapacity: total) { blurred, initialized in
             pixels.withUnsafeBufferPointer { source in

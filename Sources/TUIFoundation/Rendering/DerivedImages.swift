@@ -697,7 +697,9 @@ struct DerivedImages {
     static func boxBlurred(
         _ pixels: [UInt8], width: Int, height: Int, radius: (across: Int, down: Int)
     ) -> [UInt8] {
-        guard width > 0, height > 0 else { return pixels }
+        // The loops below index both buffers unchecked, over `width × height × 4` bytes: a caller that passes a
+        // region's size with the whole picture's bytes (or the reverse) gets its bytes back, not a read past them.
+        guard width > 0, height > 0, Self.holdsRGBA(pixels, width: width, height: height) else { return pixels }
         let alongRows = radius.down == 0
         let reach = alongRows ? radius.across : radius.down
         guard reach > 0 else { return pixels }
@@ -709,6 +711,7 @@ struct DerivedImages {
         // and between the starts of two, in bytes.
         let (length, lines) = alongRows ? (width, height) : (height, width)
         let (step, lineStep) = alongRows ? (4, width * 4) : (width * 4, 4)
+        // Every one of `lines × length × 4` bytes is written, and that is the capacity (the guard above).
         return unsafe [UInt8](unsafeUninitializedCapacity: pixels.count) { target, initialized in
             pixels.withUnsafeBufferPointer { source in
                 for line in 0..<lines {
@@ -740,8 +743,17 @@ struct DerivedImages {
             initialized = pixels.count
         }
     }
+    /// Whether `pixels` is exactly `width` × `height` RGBA pixels, both more than 0. By division, so that no
+    /// size overflows.
+    private static func holdsRGBA(_ pixels: [UInt8], width: Int, height: Int) -> Bool {
+        pixels.count.isMultiple(of: 4) && (pixels.count / 4).isMultiple(of: width) && pixels.count / 4 / width == height
+    }
+
     /// ``boxBlurred(_:width:height:radius:)`` for a picture with a pixel that
     /// is not opaque: the same running sums, of each colour times its alpha.
+    ///
+    /// Its one caller has checked that `pixels` is `width` × `height` RGBA pixels and that the radius is more
+    /// than 0, which the unchecked loops below lean on.
     private static func boxBlurredByAlpha(
         _ pixels: [UInt8], width: Int, height: Int, radius: (across: Int, down: Int)
     ) -> [UInt8] {
@@ -750,6 +762,7 @@ struct DerivedImages {
         let (length, lines) = alongRows ? (width, height) : (height, width)
         let (step, lineStep) = alongRows ? (4, width * 4) : (width * 4, 4)
         let denom = 2 * reach + 1
+        // Every one of `lines × length × 4` bytes is written, and that is the capacity (the caller's guard).
         return unsafe [UInt8](unsafeUninitializedCapacity: pixels.count) { target, initialized in
             pixels.withUnsafeBufferPointer { source in
                 for line in 0..<lines {

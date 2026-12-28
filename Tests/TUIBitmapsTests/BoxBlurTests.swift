@@ -70,4 +70,17 @@ struct BoxBlurTests {
                 "\(size.width)x\(size.height), radius \(radius)")
         } }
     }
+
+    @Test(
+        "Bytes that are not the stated size's come back as they are",
+        arguments: [-4, 4, -1, 1, -16, 16])
+    func mismatchedLengthIsReturned(extra: Int) {
+        // 4 × 3 pixels, a row short or long, or a byte or a pixel out: a region's size with another picture's bytes.
+        let whole = noise(4 * 3 * 4)
+        let pixels = extra < 0 ? Array(whole.dropLast(-extra)) : whole + noise(extra)
+        for radius in [(1, 0), (0, 2)] {
+            #expect(DerivedImages.boxBlurred(pixels, width: 4, height: 3, radius: radius) == pixels)
+        }
+        #expect(DerivedImages.boxBlurred([], width: 4, height: 3, radius: (1, 0)).isEmpty)
+    }
 }

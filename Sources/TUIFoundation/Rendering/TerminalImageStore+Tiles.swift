@@ -209,8 +209,12 @@ extension TerminalImageStore {
 
     // Profiled (fun's Toadie in pixels): checked subscripts made this 3% of the app's time, for a copy.
     /// Drops the alpha channel from RGBA `rgba` (whole, or the byte slice `range`) into a tight RGB buffer.
+    ///
+    /// `range` lies within `rgba`: checked here, once a call, because the copy below reads unchecked. A whole
+    /// number of pixels is read (`bounds.count / 4`), so every byte of the answer is written.
     static func rgbBytes(droppingAlphaFrom rgba: [UInt8], in range: Range<Int>? = nil) -> [UInt8] {
         let bounds = range ?? 0..<rgba.count
+        precondition(bounds.lowerBound >= 0 && bounds.upperBound <= rgba.count, "a slice outside the picture's bytes")
         let pixels = bounds.count / 4
         return unsafe [UInt8](unsafeUninitializedCapacity: pixels * 3) { rgb, count in
             rgba.withUnsafeBufferPointer { source in

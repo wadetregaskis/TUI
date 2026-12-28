@@ -280,4 +280,24 @@ struct TerminalImageStoreTileTests {
         #expect(count("f=24,", in: pending) == 1)
         #expect(count("f=32,", in: pending) == 0)
     }
+
+    @Test("Dropping alpha copies the slice's pixels, three bytes of each")
+    func rgbBytesOfASlice() {
+        let rgba: [UInt8] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        #expect(TerminalImageStore.rgbBytes(droppingAlphaFrom: rgba) == [1, 2, 3, 5, 6, 7, 9, 10, 11])
+        #expect(TerminalImageStore.rgbBytes(droppingAlphaFrom: rgba, in: 4..<12) == [5, 6, 7, 9, 10, 11])
+        #expect(TerminalImageStore.rgbBytes(droppingAlphaFrom: rgba, in: 4..<4).isEmpty)
+        #expect(TerminalImageStore.rgbBytes(droppingAlphaFrom: []).isEmpty)
+    }
+
+    #if !os(WASI)  // Exit tests need a child process, which WASI cannot start.
+        /// The copy reads unchecked, so the slice is checked once before it: in a child process, because the
+        /// stop would end the whole test run.
+        @Test("Dropping alpha from a slice past the picture's bytes stops, and does not read past them")
+        func rgbBytesPastTheEndStops() async {
+            await #expect(processExitsWith: .failure) {
+                _ = TerminalImageStore.rgbBytes(droppingAlphaFrom: [1, 2, 3, 4, 5, 6, 7, 8], in: 4..<12)
+            }
+        }
+    #endif
 }
