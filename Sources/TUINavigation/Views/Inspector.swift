@@ -40,6 +40,10 @@ extension View {
     /// divider, the next launch puts it back, as an ``HSplitView``'s, unless
     /// ``View/splitViewRestoresSizes(_:)`` says otherwise.
     ///
+    /// A `.frame(minWidth:)` on this view, written before `inspector`, is the
+    /// least the divider leaves it (`minHeight:` with the inspector at the top
+    /// or the bottom).
+    ///
     /// The divider's middle row is a ▶ that hides the inspector — a still click
     /// on it, or Return or Space with the divider focused — writing `false`
     /// through `isPresented`, as a split view's leftmost divider carries a ◀.
@@ -147,13 +151,18 @@ struct _InspectorHost<Content: View, Inspector: View>: View, Renderable, Layouta
         let shown = isPresented.wrappedValue
         let first = edge == .leading || edge == .top
         let pane = inspectorPane(at: edge)
+        let axis: Axis = edge == .leading || edge == .trailing ? .horizontal : .vertical
+        // The least the view states for itself, which the divider keeps it at.
+        let least = SplitPaneBounds.of(content, along: axis).minimum
         return _SplitViewCore(
-            axis: edge == .leading || edge == .trailing ? .horizontal : .vertical, layout: Int(edge.rawValue)
+            axis: axis, layout: Int(edge.rawValue)
         ) {
             if shown && first { pane }
             // The view takes what the inspector leaves: a split gives a pane
             // that fills the rest, and two that hug an even share each.
-            content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            content.frame(
+                minWidth: axis == .horizontal && least > 1 ? least : nil, maxWidth: .infinity,
+                minHeight: axis == .vertical && least > 1 ? least : nil, maxHeight: .infinity, alignment: .topLeading)
             if shown && !first { pane }
         }
     }

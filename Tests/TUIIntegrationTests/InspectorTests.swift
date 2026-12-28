@@ -92,6 +92,36 @@ struct InspectorTests {
         #expect(try #require(column(of: "traits", in: harness.frame(page()))) == 42, "no narrower than 18")
     }
 
+    @Test("A frame on the view gives it a minimum the divider stops at, and that it starts with")
+    func viewMinimum() {
+        let harness = InputChainHarness(width: 100, height: 6)
+        let view = {
+            Text("list").frame(minWidth: 30, alignment: .leading).inspector(isPresented: .constant(true)) {
+                Text("details").inspectorColumnWidth(50)
+            }
+        }
+        harness.frame(view())
+        harness.frame(view())
+        harness.mouse(MouseEvent(button: .left, phase: .pressed, x: 49, y: 1))
+        harness.mouse(MouseEvent(button: .left, phase: .dragged, x: 0, y: 1))
+        harness.mouse(MouseEvent(button: .left, phase: .released, x: 0, y: 1))
+        #expect(column(of: "details", in: harness.frame(view())) == 31)
+        harness.play([KeyEvent(key: .home)]) { view() }
+        #expect(column(of: "details", in: harness.frame(view())) == 31)
+        let narrow = InputChainHarness(width: 60, height: 6)
+        narrow.frame(view())
+        #expect(column(of: "details", in: narrow.frame(view())) == 31, "the inspector gives way")
+        let band = InputChainHarness(width: 60, height: 20)
+        let below = {
+            Text("list").frame(minHeight: 6).inspector(isPresented: .constant(true)) { Text("details") }
+                .inspectorPlacement(.bottom)
+        }
+        band.frame(below())
+        band.frame(below())
+        band.play([KeyEvent(key: .home)]) { below() }
+        #expect(band.frame(below()).lines.map(\.stripped).firstIndex { $0.contains("details") } == 7)
+    }
+
     @Test("Hidden, there is no column; and the view keeps its state across showing and hiding")
     func hidingKeepsState() {
         let harness = InputChainHarness(width: 60, height: 6)

@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An inspector's divider stops at the minimum of the view it's on.** Give that view a `.frame(minWidth:)`, or `minHeight:` with the
+inspector at the top or the bottom, before `.inspector`. It used to be ignored, and the divider could squeeze the view to one cell.
+
 **In the colour picker's swatch grids, Left and Right stop at the end of a row.** Right from a row's last swatch
 used to go to the first of the next row, and Left from a first swatch to the end of the row before; now neither
 moves, as in the 256-colour grid. Up and Down are as they were.
