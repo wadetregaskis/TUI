@@ -149,6 +149,10 @@ extension String {
     ///   characters drawn wide: the startup probe".
     /// - **A row that does not decompose to exactly `width` columns** — an empty
     ///   row against a full one, most often.
+    /// - **A picture's cell to write in the column before the last.** After it
+    ///   the cursor is on the last column with the cell's marks still to come,
+    ///   and a terminal with autowrap off may give them to what the last
+    ///   column holds. A whole row erases that column first.
     ///
     /// - Parameters:
     ///   - previous: The row currently on screen.

@@ -37,6 +37,10 @@ error's `attemptRecovery`, and if that answers `true` the document is saved once
 save still waiting. If the error answers `false`, or the second save fails too, you get the usual alert with Save As… and Cancel.
 An error with no recovery options is shown exactly as before. Useful where another file would not help, such as text the file's
 encoding cannot hold: offer to convert, or to remove the characters.
+**A picture that ends one cell short of the terminal's right edge no longer leaves a `?` in a diamond in the last column in Ghostty.**
+A chart in a view padded by one cell is the usual case. When the picture's last cell changed, TUI wrote that cell alone, and Ghostty,
+with autowrap off, gave the cell's row and column marks to the blank cell after it. A row with a picture's cell in the column before
+the last is now written whole when that cell changes, as picture rows were before their cells were written one by one.
 
 **Keys the other program left unread after a terminal hand-off are dropped.** A second Return after an editor's `:wq` used to be your
 app's first key once `handOffTerminal` returned, and pressed whatever had the focus, often the button that opened the editor. The app

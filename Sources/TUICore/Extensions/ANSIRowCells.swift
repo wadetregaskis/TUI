@@ -238,8 +238,10 @@ package struct ANSIRowCells: Sendable {
             differs[column] = true
         }
         guard !differs.isEmpty else { return .identical }
-        return .spans(
-            spans(covering: differs, width: width, mergingGapsUpTo: gap, emitted: &emitted))
+        guard let spans = spans(covering: differs, width: width, mergingGapsUpTo: gap, emitted: &emitted) else {
+            return .wholeLine
+        }
+        return .spans(spans)
     }
 
     /// Calls `body` with each column in `columns` that shows something different
@@ -277,12 +279,19 @@ package struct ANSIRowCells: Sendable {
         }
     }
 
+    // Ghostty 1.3.1 and 1.4.0, read, not measured: the survey's "A picture's cell beside the last column".
     /// The runs to write, from the columns that differ: consecutive differing
     /// columns, with runs joined while the unchanged cells between them stay
     /// within both `gap` cells and the byte budget of a cursor move.
+    ///
+    /// `nil`, with `emitted` as it was, where a run would write a picture's
+    /// cell in the column before the last. That leaves the cursor on the last
+    /// column with the cell's marks still to come, and with autowrap off
+    /// Ghostty gives them to whatever the last column holds. The row's erase
+    /// empties that column first, so the row is written whole.
     private func spans(
         covering differs: [Bool], width: Int, mergingGapsUpTo gap: Int, emitted: inout SGRState?
-    ) -> [ANSICellSpan] {
+    ) -> [ANSICellSpan]? {
         var bounds: [(lower: Int, upper: Int)] = []
         var scratch: [UInt8] = []
         var column = 0
@@ -303,6 +312,11 @@ package struct ANSIRowCells: Sendable {
             }
             bounds.append((column, upper))
             column = upper + 1
+        }
+
+        let beside = width - 2
+        if beside >= 0, mark(at: beside) != 0, bounds.contains(where: { $0.lower <= beside && beside <= $0.upper }) {
+            return nil
         }
 
         var spans: [ANSICellSpan] = []

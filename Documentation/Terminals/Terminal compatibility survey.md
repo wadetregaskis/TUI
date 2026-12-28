@@ -287,6 +287,32 @@ saw a playing card's `♥` two cells wide, 2026-12-21; seen there before and aft
   (`String.keepingSymbolsInTheirCells()`), so the symbol keeps to the cell it was laid out in. Text selected with
   Ghostty's own selection copies that no-break space; TUI's own selection copies the space the app wrote.
 
+### A picture's cell beside the last column
+
+Read in the source of 1.3.1, 1.4.0 and the tip of 2026-12-21 (`print`, `src/terminal/Terminal.zig`) after the owner saw
+a replacement glyph (a `?` in a diamond) in the last column of each row of am's rightmost chart, 2026-12-27, Ghostty
+1.4.0. **Not measured:** no probe has been run, and what follows is the code's logic.
+
+- With mode 2027 set and autowrap **off** (as TUI runs, [below](#autowrap-off-while-the-app-runs--not-on-apple-terminal)),
+  a combining mark that arrives while the cursor is on the last column joins the last column's cell if that cell holds
+  text, and the cell to its left only if the last column is empty. Ghostty cannot tell a cursor that has just printed
+  in the last column from one that has just moved onto it.
+- So a picture's cell written in the column **before** the last, in a span, loses its three marks to whatever the last
+  column already holds. am's header is padded by one cell: the chart's last cell is in that column and the padding's
+  space in the last. The space with three marks on it has no glyph in any font, and Ghostty draws U+FFFD for it; the
+  picture's cell is left a bare placeholder.
+- A row written whole is right: its opening `ESC[2K` empties the last column (an erased cell holds no text), so the
+  marks join the cell just written, and the last column's own cell is written after.
+- **TUI:** a span never writes a picture's cell in the column before the last; such a row is written whole
+  (`ANSIRowCells.diff`), as every row with a picture in it was before 2026-12-21. On every host, since none is measured.
+- A picture's cell in the last column itself is read to be right in Ghostty (the cell just written holds text, so its
+  marks join it). With mode 2027 reset the two cases swap, by the same source: the marks then always join the cell to
+  the cursor's left.
+
+To measure: `CSI ? 7 l`, a row of spaces to the last column, then `CSI row;col H` to the column before the last and one
+placeholder cell of a transmitted image (its id in the foreground, three marks), and look at both cells; again with the
+row erased first, with the cell in the last column, with mode 2027 reset, and on kitty and iTerm2.
+
 ### Mode 2027 (grapheme clustering)
 
 All Ghostty numbers assume DEC mode 2027 **set**, the default. Reset (1.3.1, 2026-08-26):

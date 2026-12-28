@@ -159,13 +159,64 @@ struct TerminalImagePlaceholderWidthTests {
         #expect(Array(spans[0].content.unicodeScalars.filter { $0.value > 0x7F })
             == Array(tile.unicodeScalars.filter { $0.value > 0x7F }))
 
-        // The same images a row up: every cell names another place in its image, so every cell is written.
+        // The same images a row up: every cell names another place in its image, so every cell is written. Two
+        // blank cells after them: a picture's cell in the column before the last has its row written whole.
         let upper = [11, 12, 13, 14].map { KittyGraphics.placeholderRows(id: $0, columns: 4, rows: 2)[0] }.joined()
-        guard case .spans(let all) = upper.ansiCellDiff(replacing: before, width: 16, mergingGapsUpTo: 2) else {
+        guard case .spans(let all) = (upper + "  ").ansiCellDiff(replacing: before + "  ", width: 18, mergingGapsUpTo: 2) else {
             Issue.record("a row of the same images, a row up in each, should be written as spans")
             return
         }
         #expect(all.map(\.column) == [0])
         #expect(all[0].content.unicodeScalars.filter { $0 == .terminalImagePlaceholder }.count == 16)
+    }
+
+    // Ghostty 1.3.1 and 1.4.0, read: `print` in src/terminal/Terminal.zig. See the survey, "A picture's cell beside
+    // the last column".
+    /// A chart that ends a cell short of the terminal's right edge, a blank cell after it. Written in a span, its
+    /// last cell leaves the cursor on the last column, and with autowrap off Ghostty gives that cell's marks to
+    /// whatever the last column holds. So a span never writes a picture's cell in the column before the last: the
+    /// row is written whole, after its erase.
+    @Test("A picture's cell in the column before the last is written with its whole row")
+    func cellBesideTheLastColumnDeclines() {
+        func row(_ id: KittyGraphics.ImageID, padding: Int) -> String {
+            KittyGraphics.placeholderRows(id: id, columns: 6, rows: 1)[0] + String(repeating: " ", count: padding)
+        }
+        func isWholeLine(_ diff: ANSICellDiff) -> Bool {
+            if case .wholeLine = diff { true } else { false }
+        }
+        #expect(isWholeLine(row(22, padding: 1).ansiCellDiff(replacing: row(21, padding: 1), width: 7, mergingGapsUpTo: 2)))
+        // Flush with the edge, the same cell is followed by the last column's own.
+        #expect(isWholeLine(row(22, padding: 0).ansiCellDiff(replacing: row(21, padding: 0), width: 6, mergingGapsUpTo: 2)))
+
+        // A cell further in is written alone, as before.
+        guard case .spans(let spans) = row(22, padding: 2).ansiCellDiff(replacing: row(21, padding: 2), width: 8, mergingGapsUpTo: 2)
+        else {
+            Issue.record("a picture two cells from the edge should be diffed into spans")
+            return
+        }
+        #expect(spans.map(\.column) == [0] && spans[0].cellCount == 6)
+
+        // And so is the rest of the row, where that cell is not among what is written.
+        let unchanged = ("x" + row(21, padding: 1)).ansiCellDiff(replacing: "y" + row(21, padding: 1), width: 8, mergingGapsUpTo: 2)
+        guard case .spans(let text) = unchanged else {
+            Issue.record("a row whose picture did not change should be diffed into spans")
+            return
+        }
+        #expect(text.map(\.column) == [0] && text[0].cellCount == 1)
+    }
+
+    @Test("Declining the row leaves the styling in force as it was")
+    func decliningKeepsTheStylingInForce() throws {
+        func cells(_ id: KittyGraphics.ImageID) throws -> ANSIRowCells {
+            try #require(ANSIRowCells(decomposing: KittyGraphics.placeholderRows(id: id, columns: 6, rows: 1)[0] + " ", width: 7))
+        }
+        var emitted: SGRState? = SGRState()
+        let diff = try cells(22).diff(replacing: cells(21), mergingGapsUpTo: 2, continuing: &emitted)
+        guard case .wholeLine = diff else {
+            Issue.record("the row should be declined")
+            return
+        }
+        // Nothing was written, so nothing changed: the writer closes whatever is in force before a whole row.
+        #expect(emitted == SGRState())
     }
 }
