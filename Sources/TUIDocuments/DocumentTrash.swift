@@ -30,7 +30,9 @@ enum DocumentTrash {
     /// Moves the file at `url` to the Trash, or throws where it cannot.
     static func move(_ url: URL) throws {
         #if canImport(Darwin)
-            try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+            // `resultingItemURL` is an unsafe pointer type, so Swift 6.4's strict memory safety wants the
+            // call marked even when it is given nil.
+            try unsafe FileManager.default.trashItem(at: url, resultingItemURL: nil)
         #elseif os(Windows) || canImport(WASILibc)
             throw CocoaError(.featureUnsupported)
         #else
