@@ -363,6 +363,8 @@ extension TerminalClient {
     @MainActor public static var pointerShapeSupport: Bool?
 
     // See Terminal compatibility survey, "Pointer shapes (OSC 22)".
+    // Not public. Apps ask the environment's `terminalCapabilities`, which also says when the answer is not yet
+    // known. Could be public if an app needs this answer outside a view.
     /// Whether `pointerStyle(_:)` changes the pointer in the terminal
     /// painting this app's output — the override, then the environment, then
     /// the table of documented hosts (Ghostty from 1.0.0, kitty, foot, iTerm2
@@ -373,7 +375,7 @@ extension TerminalClient {
     /// `true`, but undetermined where nobody knows whether the person sees
     /// the shape (GNOME Terminal and tmux, and a terminal TUI did not
     /// identify where this is `false`).
-    @MainActor public static var pointerShapesSupported: Bool {
+    @MainActor package static var pointerShapesSupported: Bool {
         pointerShapeHost(override: pointerShapeSupport, environment: TerminalHost.environment) != nil
     }
 

@@ -1148,7 +1148,7 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   documentation, B8).
 - **TUI:** the commands exist on Apple platforms only (gated on
   `UniformTypeIdentifiers`, so they fail to compile on Linux and Windows rather
-  than do nothing). Where the terminal speaks OSC 5522 (`TerminalClient.mimeClipboard`)
+  than do nothing). Where the terminal speaks OSC 5522
   they carry any type, as SwiftUI's do: a copy writes every representation its
   items register that has a MIME type beside their text, and a paste reads every
   type the clipboard holds that the focused view's paste commands accept, by

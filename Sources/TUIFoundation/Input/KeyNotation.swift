@@ -164,7 +164,7 @@ extension EnvironmentValues {
     /// ``KeyNotation``.
     ///
     /// ``KeyNotation/symbols`` unless the user set `TUI_KEY_SYMBOLS=0` in
-    /// the environment the app runs in (``TerminalClient/keyNotationRequested``),
+    /// the environment the app runs in,
     /// kept the names in the settings panel, or the app asked for the names with the TUI-specific
     /// `Scene.keyNotation(_:)`. Read-only, so that a view cannot hand symbols
     /// back to a user who asked for names; read it to write a key in text of

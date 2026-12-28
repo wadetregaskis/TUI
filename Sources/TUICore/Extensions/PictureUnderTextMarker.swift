@@ -163,7 +163,7 @@ extension KittyGraphics {
     /// placement and orders `z` differently; kitty is unmeasured. **Defaults to
     /// `false`**: everywhere else the glyph stands on the average colour, as it
     /// always has.
-    public static var isPictureUnderTextSupported: Bool {
+    package static var isPictureUnderTextSupported: Bool {
         get { taskPictureUnderTextSupported ?? processPictureUnderTextSupported.load(ordering: .relaxed) }
         set { processPictureUnderTextSupported.store(newValue, ordering: .relaxed) }
     }
@@ -178,7 +178,7 @@ extension KittyGraphics {
     /// Runs `operation` with ``isPictureUnderTextSupported`` pinned on this
     /// task only: tests run in parallel.
     @discardableResult
-    public static func withPictureUnderTextSupport<T>(_ supported: Bool, operation: () throws -> T) rethrows -> T {
+    package static func withPictureUnderTextSupport<T>(_ supported: Bool, operation: () throws -> T) rethrows -> T {
         try $taskPictureUnderTextSupported.withValue(supported, operation: operation)
     }
 }

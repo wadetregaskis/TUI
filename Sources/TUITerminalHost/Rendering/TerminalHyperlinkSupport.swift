@@ -140,7 +140,7 @@ extension TerminalClient {
     /// make and not one an application can override, which is why TUI emits
     /// regardless: the link costs nothing where it is dropped and works
     /// wherever the user has told tmux it can.
-    public static func honoursHyperlinks(_ program: Program) -> Bool {
+    package static func honoursHyperlinks(_ program: Program) -> Bool {
         switch program {
         case .iTerm2, .ghostty, .tmux, .gnomeTerminal, .xtermJS, .windowsTerminal: true
         // conhost swallows the sequence and does nothing with it: no
@@ -152,7 +152,7 @@ extension TerminalClient {
     /// Force the answer for the terminal in front of you, whatever was
     /// detected.
     ///
-    /// The counterpart of ``simulatedQuirks`` for the capability half: TUI
+    /// The counterpart of `simulatedQuirks` for the capability half: TUI
     /// has models for a fixed set of measured terminals and there are a great
     /// many more, most of which do support OSC 8. `true` turns links on for a
     /// host with no measurement; `false` turns them off — which an app may
@@ -183,17 +183,19 @@ extension TerminalClient {
     /// before anything renders — and again from the diagnostic setters, whose
     /// whole point is changing it.
     @MainActor
-    public static func applyHyperlinkSupport() {
+    package static func applyHyperlinkSupport() {
         TerminalHyperlink.isSupported = hyperlinksSupported
     }
 
+    // Not public. Apps ask the environment's `terminalCapabilities`, which also says when the answer is not yet
+    // known. Could be public if an app needs this answer outside a view.
     /// Whether the terminal painting this app's output honours OSC 8 — the
     /// override, then the environment, then the measured table.
     ///
     /// Reads through ``effective``, so ``simulated`` changes this too: a
     /// diagnostic that renders as Apple Terminal gets Apple Terminal's answer,
     /// which is the point of the setting.
-    @MainActor public static var hyperlinksSupported: Bool {
+    @MainActor package static var hyperlinksSupported: Bool {
         hyperlinksSupported(
             override: hyperlinkSupport, environment: ProcessInfo.processInfo.environment,
             program: effective.program)

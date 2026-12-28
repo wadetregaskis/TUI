@@ -12,6 +12,9 @@
 extension TerminalCapabilities {
     // Which sources were judged sound, and for what:
     // `Documentation/Terminals/Second-hand terminal sources.md`.
+    // Not public. How TUI knows a capability is its own book-keeping, and changes as terminals are measured.
+    // Could be public, perhaps as a simpler first-hand or second-hand answer, if an app needs to say how sure
+    // TUI is.
     /// Where TUI's answer about a feature came from, and so how far it can be
     /// trusted: ``provenance(of:)``.
     ///
@@ -26,7 +29,7 @@ extension TerminalCapabilities {
     /// where it has judged the source's method sound for that feature, and never to
     /// repair how wide a character is drawn. An app that tells the person
     /// what their terminal can do may want to say so more softly here.
-    public enum Provenance: Hashable, Sendable {
+    package enum Provenance: Hashable, Sendable {
         /// The app, a test, or the person (a `TUI_*` switch) said so; or TUI
         /// turned the feature off itself, and does not send it.
         case configured
@@ -44,7 +47,7 @@ extension TerminalCapabilities {
 
         /// Whether TUI has this first hand: from the app or the person, the
         /// terminal, or its own measurement.
-        public var isFirstHand: Bool {
+        package var isFirstHand: Bool {
             switch self {
             case .configured, .queried, .measured: true
             case .secondHand, .unknown: false
@@ -66,23 +69,23 @@ extension TerminalCapabilities {
     /// Who said what a terminal does, about which version of it, and when.
     ///
     /// Every field but ``source`` is `nil` where the record does not say.
-    public struct Record: Hashable, Sendable {
+    package struct Record: Hashable, Sendable {
         /// Who said it: one of TUI's probes, another project's table, or a
         /// terminal's documentation.
-        public let source: String
+        package let source: String
 
         /// The source's revision it was read at — a commit — for another
         /// project's table.
-        public let revision: String?
+        package let revision: String?
 
         /// The terminal it is about, by name.
-        public let terminal: String?
+        package let terminal: String?
 
         /// The version of that terminal it holds for.
-        public let terminalVersion: String?
+        package let terminalVersion: String?
 
         /// When it was measured or published, as an ISO 8601 date.
-        public let date: String?
+        package let date: String?
 
         package init(
             source: String, revision: String? = nil, terminal: String? = nil, terminalVersion: String? = nil,
@@ -101,7 +104,7 @@ extension TerminalCapabilities {
     ///
     /// For a group such as ``Feature/patternedUnderline``, the least trusted
     /// of its members': an answer is only as good as its weakest part.
-    public func provenance(of feature: Feature) -> Provenance {
+    package func provenance(of feature: Feature) -> Provenance {
         var weakest: Provenance?
         for member in feature.members {
             let provenance = provenances[member.rawValue] ?? .unknown

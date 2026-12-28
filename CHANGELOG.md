@@ -77,6 +77,13 @@ has no status bar.
 **An app can no longer write a `ListStyle` of its own.** As in SwiftUI, you choose one of the styles; the eight there are look as they did.
 `showsBorder`, `rowPadding` and `alternatingRowColors` are no longer public. Start from `.plain`, `.inset` or `.bordered`, and change the
 rows with `.listRowInsets(_:)`, `.listRowBackground(_:)` and `.alternatingRowBackgrounds(.enabled)`.
+**What TUI knows about particular terminals is no longer public.** `TerminalQuirks`, the Kitty graphics protocol's
+messages (`KittyGraphics`' placements, transmissions and placeholders), where each capability was learned
+(`TerminalCapabilities.Provenance` and `Record`), and the `TerminalClient` members that detect a terminal or repeat a
+capability as a `Bool` were public, and changed whenever a terminal was measured. Read
+`EnvironmentValues.terminalCapabilities` for what the terminal can do, and `TerminalClient.current.profile` for its
+name. The `TerminalClient.…Support` switches an app sets are as they were.
+
 **`String` and `Character` no longer carry TUI's own text plumbing.** More than fifty members that every string in an
 app offered (cursor advances for one terminal or another, the pieces that split and pad styled text) are not public any
 more. `Character.terminalWidth`, and `String`'s `strippedLength`, `stripped` and `sanitizedForTerminal`, stay.

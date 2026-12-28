@@ -111,9 +111,12 @@ public struct TerminalClient: Sendable, Equatable {
         }
     }
 
+    // Not public. The record of how the terminal was identified, which changes whenever the detection does.
+    // Could be public if an app needs a diagnostic of its own; `TerminalClientQuirks` is the tool for that
+    // today.
     /// What named the terminal — the diagnostic half of this type, because the
     /// signals differ sharply in how far they reach.
-    public enum Signal: String, Sendable, Equatable {
+    package enum Signal: String, Sendable, Equatable {
         /// `TUI_TERM_PROGRAM`, set by the user. The only signal that can
         /// name a host none of the others reach.
         case explicitOverride
@@ -141,7 +144,7 @@ public struct TerminalClient: Sendable, Equatable {
     }
 
     /// The terminal painting this app's output — or the one being simulated,
-    /// when read through ``effective``.
+    /// where `TUI_TERM_PROGRAM` names one.
     public internal(set) var program: Program
 
     /// Which terminal TUI named, and how it knows it: the measured
@@ -151,7 +154,7 @@ public struct TerminalClient: Sendable, Equatable {
     public internal(set) var profile: Profile
 
     /// What named it.
-    public let namedBy: Signal
+    package let namedBy: Signal
 
     /// The raw `TERM_PROGRAM`-style name found, whether or not it is one TUI
     /// recognises. A name here with ``program`` still ``Program/unidentified``
@@ -161,28 +164,28 @@ public struct TerminalClient: Sendable, Equatable {
 
     /// The terminal's Primary Device Attributes reply (`ESC[?…c`), if it was
     /// asked and answered.
-    public let primaryDeviceAttributes: String?
+    package let primaryDeviceAttributes: String?
 
     /// The terminal's Secondary Device Attributes reply (`ESC[>…c`), if asked
     /// and answered.
-    public let secondaryDeviceAttributes: String?
+    package let secondaryDeviceAttributes: String?
 
     /// Whether the terminal answered XTVERSION when asked. Apple Terminal
     /// answers none, which is one of the three clauses that identifies it.
-    public let answeredVersionQuery: Bool
+    package let answeredVersionQuery: Bool
 
     /// Whether the terminal was asked at all. `false` when `TUI_TERM_PROGRAM`
     /// named it, or when there is no terminal.
     ///
     /// Asked is not answered — see ``answered``.
-    public let wasAsked: Bool
+    package let wasAsked: Bool
 
     /// Whether the exchange completed: the DSR fence, sent last, came back.
     /// `true` means every earlier query either answered or declined to;
     /// `false` with ``wasAsked`` means the deadline passed first — a laggy
     /// hop, or a host that answers no DSR — and any device-attribute reply
     /// held here arrived before it did.
-    public let answered: Bool
+    package let answered: Bool
 
     /// The terminal hosting this process.
     @MainActor
@@ -242,6 +245,8 @@ public struct TerminalClient: Sendable, Equatable {
 
     // MARK: - Rendering as another client
 
+    // Not public. Drawing as another terminal is a diagnostic, and `TUI_TERM_PROGRAM` does it without code.
+    // Could be public if an app needs a "draw as" setting of its own.
     /// Render as though the host were this program, whatever was detected.
     ///
     /// For diagnostics and demonstration — `TerminalClientQuirks` is built
@@ -258,7 +263,7 @@ public struct TerminalClient: Sendable, Equatable {
     /// TerminalClient.simulated = .appleTerminal   // see Apple Terminal's workarounds
     /// TerminalClient.simulated = nil              // back to what was detected
     /// ```
-    @MainActor public static var simulated: Program? {
+    @MainActor package static var simulated: Program? {
         didSet {
             // The claim follows the host, so simulating a different one changes
             // how wide clusters measure — and every memoized measurement taken
@@ -285,7 +290,7 @@ public struct TerminalClient: Sendable, Equatable {
     ///
     /// Like ``simulated``, this is a diagnostic. `nil` is the only value a
     /// shipping app should have.
-    @MainActor public static var simulatedQuirks: TerminalQuirks? {
+    @MainActor package static var simulatedQuirks: TerminalQuirks? {
         didSet {
             // Two of the switches change what a cluster CLAIMS, not just how
             // it is emitted (software ZWJ decomposition, skin-tone
@@ -314,7 +319,7 @@ public struct TerminalClient: Sendable, Equatable {
 
     /// The program whose model is actually being applied: ``simulated`` when
     /// one is set, and the detected client otherwise.
-    @MainActor public static var effective: Self {
+    @MainActor package static var effective: Self {
         guard let simulated else { return current }
         var client = current
         client.program = simulated
@@ -503,7 +508,7 @@ public struct TerminalClient: Sendable, Equatable {
     /// emitted row reads the active host's width claims — and again by the
     /// diagnostic setters, whose whole point is changing them.
     @MainActor
-    public static func applyWidthTraits() {
+    package static func applyWidthTraits() {
         TerminalWidthTraits.current =
             simulatedQuirks?.widthTraits ?? widthTraits(of: effective.program)
     }
@@ -511,6 +516,8 @@ public struct TerminalClient: Sendable, Equatable {
     // MARK: - The models
 
     // The gap is the subject of `Documentation/Terminals/Terminal compatibility survey.md`.
+    // Not public. The per-terminal cursor model, which changes with every measurement. Could be public, without
+    // the terminal as a parameter, if an app that writes to the terminal itself needs its text compensated.
     /// How many cells `cluster` actually moves the cursor on `program`, which
     /// is not always the ``Character/terminalWidth`` it is
     /// laid out as.
@@ -522,7 +529,7 @@ public struct TerminalClient: Sendable, Equatable {
     /// ``Program/unidentified`` answers ``Character/terminalWidth``,
     /// because a terminal we have no measurements for is assumed to advance the
     /// way it paints.
-    public static func cursorAdvance(of cluster: Character, on program: Program) -> Int {
+    package static func cursorAdvance(of cluster: Character, on program: Program) -> Int {
         switch program {
         case .appleTerminal: cluster.terminalAppCursorAdvance
         case .iTerm2: cluster.iTerm2CursorAdvance

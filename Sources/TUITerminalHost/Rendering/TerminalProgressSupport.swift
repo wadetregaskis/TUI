@@ -48,20 +48,22 @@ extension TerminalClient {
     /// kitty draws progress bars on recent releases (0.47.0 and later), while
     /// older releases (before 0.38) posted any `OSC 9` as a notification; TUI
     /// has no ``Program`` for kitty, so set `TUI_PROGRESS=1` to enable it there.
-    public static func honoursProgressReports(_ program: Program) -> Bool {
+    package static func honoursProgressReports(_ program: Program) -> Bool {
         switch program {
         case .ghostty, .iTerm2, .windowsTerminal, .tmux: true
         case .appleTerminal, .warp, .gnomeTerminal, .xtermJS, .windowsConsole, .unidentified: false
         }
     }
 
+    // Not public. Apps ask the environment's `terminalCapabilities`, which also says when the answer is not yet
+    // known. Could be public if an app needs this answer outside a view.
     /// Whether TUI sends the terminal in front of the user a progress
     /// report: the environment, then the table (``honoursProgressReports(_:)``).
     ///
     /// Reads the DETECTED program, never ``simulated``, as
     /// ``clipboardWrites`` does: simulating a terminal changes how the app is
     /// drawn, and a progress report goes to the terminal actually there.
-    @MainActor public static var progressReportsSupported: Bool {
+    @MainActor package static var progressReportsSupported: Bool {
         progressReportsSupported(
             environment: ProcessInfo.processInfo.environment, program: current.program)
     }

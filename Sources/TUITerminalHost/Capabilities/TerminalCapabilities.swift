@@ -38,8 +38,7 @@ import TUICore
 /// itself plays safe there (a plain underline, no link), as it always has.
 ///
 /// The answers are the ones TUI acts on, from the sources each feature's
-/// documentation names, and ``provenance(of:)`` says which one each answer
-/// came from (``Provenance``):
+/// documentation names:
 /// - **Its tables of terminals**, measured or documented, by which terminal
 ///   it identified at launch.
 /// - **The terminal's answers** to what TUI asks it at launch: the
@@ -96,8 +95,6 @@ public struct TerminalCapabilities: Hashable, Sendable {
 
     /// The capabilities with `supported` and `unsupported` known, and
     /// everything else undetermined. A feature in both is taken as supported.
-    /// Every one known is ``Provenance/configured``: whoever made these said
-    /// so.
     ///
     /// An app reads its terminal's from `\.terminalCapabilities` and never
     /// makes one; this is for a test or a preview that plays a terminal, such

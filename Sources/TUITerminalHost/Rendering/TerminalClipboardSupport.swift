@@ -11,6 +11,8 @@ import TUICore
 
 extension TerminalClient {
 
+    // Not public. Apps ask the environment's `terminalCapabilities`, which also says when the answer is not yet
+    // known. Could be public if an app needs this answer outside a view.
     /// How far a terminal can be trusted to put an OSC 52 write on the
     /// clipboard of the machine the user is at.
     ///
@@ -20,7 +22,7 @@ extension TerminalClient {
     /// on the user's machine. No terminal acknowledges the write, though, so
     /// whether it happened is known only from what the terminal is documented
     /// or measured to do.
-    public enum ClipboardWriteSupport: Sendable, Equatable {
+    package enum ClipboardWriteSupport: Sendable, Equatable {
         // Probe: `Tools/TerminalProbes/clipboard_probe.py`; recorded in
         // `Documentation/Terminals/Terminal compatibility survey.md`.
         /// The terminal writes it by default, as documented or measured.
@@ -151,7 +153,7 @@ extension TerminalClient {
     /// own variables instead, and all three write by default: kitty
     /// (`TERM=xterm-kitty`, `KITTY_WINDOW_ID`), WezTerm (`TERM_PROGRAM=WezTerm`,
     /// `TERM=wezterm`) and foot (`TERM=foot`, `foot-extra`).
-    public static func honoursClipboardWrites(_ program: Program) -> Bool {
+    package static func honoursClipboardWrites(_ program: Program) -> Bool {
         support(of: program) == .honoured
     }
 
@@ -209,7 +211,7 @@ extension TerminalClient {
     /// Read through the simulation, rendering as Ghostty inside Apple Terminal
     /// sent every copy by OSC 52 to a terminal that drops it, and called it
     /// copied.
-    @MainActor public static var clipboardWrites: ClipboardWriteSupport {
+    @MainActor package static var clipboardWrites: ClipboardWriteSupport {
         clipboardDelivery.support
     }
 

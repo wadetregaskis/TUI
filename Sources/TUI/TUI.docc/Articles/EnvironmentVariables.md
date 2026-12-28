@@ -283,7 +283,7 @@ Two of the variables above are worth knowing for tests too. `TUI_CONFIG_DIR` kee
 | `TUI_NOTIFICATIONS` | No setting | The variable is the only way. | Each use |
 | `TUI_SYSTEM_NOTIFICATIONS` | No setting | The variable is the only way. | Once |
 | `TUI_PROGRESS` | No setting | The variable is the only way. | Each use |
-| `TUI_TERM_PROGRAM` | Wins | `TerminalClient.simulated`, which draws for another terminal: for diagnosis, not for shipping. | Once |
+| `TUI_TERM_PROGRAM` | No setting | The variable is the only way. | Once |
 | `TUI_GRAPHICS` | Wins | `TerminalClient.graphicsSupport`. `.terminalGraphics(false)` for part of an app; `.terminalGraphics(true)` doesn't turn on what this turned off. | Each use |
 | `TUI_GRAPHICS_COMPRESSION` | Wins | `TerminalClient.graphicsCompressionSupport`. | Each use |
 | `TUI_GRAPHICS_PLAYBACK` | Wins | `TerminalClient.graphicsPlaybackSupport`. | Each use |

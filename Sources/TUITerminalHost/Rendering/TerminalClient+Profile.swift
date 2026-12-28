@@ -59,11 +59,14 @@ extension TerminalClient {
         /// ``Program/unidentified`` for every profile it has no model of.
         public let program: Program
 
+        // Not public. How TUI knows a capability is its own book-keeping, and changes as terminals are
+        // measured. Could be public, perhaps as a simpler first-hand or second-hand answer, if an app needs to
+        // say how sure TUI is.
         /// How TUI knows this terminal: ``TerminalCapabilities/Provenance/measured(_:)``
         /// for one it measured, modelled or not, ``TerminalCapabilities/Provenance/secondHand(_:)``
         /// for one it knows from another project's table, and
         /// ``TerminalCapabilities/Provenance/unknown`` where it named none.
-        public let identification: TerminalCapabilities.Provenance
+        package let identification: TerminalCapabilities.Provenance
 
         /// What identifies a terminal TUI has no model of. Empty for a modelled
         /// one, which ``TerminalHost/hostProgram(environment:)`` names.
@@ -102,7 +105,7 @@ extension TerminalClient {
 
         /// The profile of a measured program, or of no terminal at all for
         /// ``Program/unidentified``.
-        public static func measured(_ program: Program) -> Self {
+        package static func measured(_ program: Program) -> Self {
             guard program != .unidentified else {
                 return Self(id: program.rawValue, name: program.name, program: program, identification: .unknown)
             }

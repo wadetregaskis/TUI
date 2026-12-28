@@ -40,7 +40,7 @@ extension TerminalClient {
     ///
     /// kitty posts desktop notifications too, but has no ``Program``;
     /// `TUI_NOTIFICATIONS=1` turns it on there.
-    public static func honoursNotifications(_ program: Program) -> Bool {
+    package static func honoursNotifications(_ program: Program) -> Bool {
         switch program {
         case .ghostty, .iTerm2: true
         case .tmux, .appleTerminal, .warp, .gnomeTerminal, .xtermJS, .windowsTerminal, .windowsConsole,
@@ -49,12 +49,14 @@ extension TerminalClient {
         }
     }
 
+    // Not public. Apps ask the environment's `terminalCapabilities`, which also says when the answer is not yet
+    // known. Could be public if an app needs this answer outside a view.
     /// Whether the terminal in front of the user posts a notification: the
     /// environment, then the table (``honoursNotifications(_:)``).
     ///
     /// Reads the DETECTED program, never ``simulated``, as
     /// ``progressReportsSupported`` does.
-    @MainActor public static var notificationsSupported: Bool {
+    @MainActor package static var notificationsSupported: Bool {
         notificationsSupported(environment: ProcessInfo.processInfo.environment, program: current.program)
     }
 

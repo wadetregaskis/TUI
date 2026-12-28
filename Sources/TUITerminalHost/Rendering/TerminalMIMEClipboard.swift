@@ -11,7 +11,7 @@
 import Foundation
 
 extension TerminalClient {
-    /// Force the answer to ``mimeClipboard``, whatever was detected: `true`
+    /// Force whether the terminal is sent copies by OSC 5522, whatever was detected: `true`
     /// sends every terminal copy by OSC 5522, `false` never does. `nil`, the
     /// default, defers to `TUI_OSC5522` (`1` or `0`), then to what the
     /// startup exchange learned.
@@ -27,6 +27,8 @@ extension TerminalClient {
     // 5522 "permanently reset"; Apple Terminal and Warp do not answer it; none
     // of those three took a write. See `Documentation/Terminals/Terminal
     // compatibility survey.md`, "OSC 5522 clipboard: any MIME type".
+    // Not public. Apps ask the environment's `terminalCapabilities`, which also says when the answer is not yet
+    // known. Could be public if an app needs this answer outside a view.
     /// Whether a copy that goes to the terminal goes by OSC 5522 — every
     /// representation the app has of it, its text among them — rather than
     /// by OSC 52, its text alone.
@@ -37,7 +39,7 @@ extension TerminalClient {
     /// write. TUI enables it automatically when the terminal advertises private
     /// mode 5522 at startup (such as kitty 0.28 and later), or when overridden
     /// via ``mimeClipboardSupport`` or `TUI_OSC5522`.
-    @MainActor public static var mimeClipboard: Bool {
+    @MainActor package static var mimeClipboard: Bool {
         mimeClipboard(
             environment: ProcessInfo.processInfo.environment, override: mimeClipboardSupport,
             detected: mimeClipboardDetected)

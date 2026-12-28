@@ -40,7 +40,7 @@ import Synchronization
 /// The first two produce no cells and are written once; the third produces the
 /// rows the renderer draws every frame. An image transmitted this way is
 /// *retained* — transmit once, place many — and must be deleted by id when
-/// nothing refers to it any more (``delete(id:)``), or the terminal's image
+/// nothing refers to it any more, or the terminal's image
 /// store grows without bound.
 ///
 /// ## `q=2` is on every command, and it is not tidiness
@@ -60,11 +60,11 @@ public enum KittyGraphics {
     /// always the mark for zero. A wider id would have to vary that mark per
     /// image instead of stating the same thing on every cell. Sixteen
     /// million concurrent images is not the constraint anyone will meet.
-    public typealias ImageID = UInt32
+    @usableFromInline package typealias ImageID = UInt32
 
     /// The largest id that fits a direct-colour foreground, so no cell needs a
     /// high-byte diacritic. Ids start at 1: `0` means "no id" to the protocol.
-    public static let maximumImageID: ImageID = 0xFF_FFFF
+    package static let maximumImageID: ImageID = 0xFF_FFFF
 
     /// The base64 payload each escape carries. The protocol caps a single
     /// command's payload, and 4096 is the value its own documentation uses.
@@ -80,7 +80,8 @@ public enum KittyGraphics {
     /// the wider one: a photograph has no transparency, and a quarter of a
     /// multi-megabyte transmission is a quarter of the time the app spends
     /// not drawing the frame that shows it.
-    public enum PixelFormat: Int, Sendable {
+    @usableFromInline
+    package enum PixelFormat: Int, Sendable {
         /// Opaque — three bytes a pixel.
         case rgb = 24
         /// With an alpha channel — four bytes a pixel. The terminal
@@ -90,7 +91,7 @@ public enum KittyGraphics {
         case rgba = 32
 
         /// Bytes per pixel.
-        public var stride: Int { self == .rgb ? 3 : 4 }
+        package var stride: Int { self == .rgb ? 3 : 4 }
     }
 
     /// The escape (or escapes) that put `pixels` in the terminal's store under
@@ -127,7 +128,7 @@ public enum KittyGraphics {
     ///     spell.
     ///   - compressed: Whether to deflate the pixels first and say so with
     ///     `o=z`. Only where the terminal answered the compression probe
-    ///     (``isCompressionSupported``) — a host that does not understand
+    ///     (`isCompressionSupported`) — a host that does not understand
     ///     `o=z` draws nothing, silently, under `q=2`. The bytes go through
     ///     `SystemZlib`, so a host with no zlib sends them raw whatever is
     ///     asked; so does a payload deflate makes no smaller. The chunking is
@@ -136,7 +137,7 @@ public enum KittyGraphics {
     /// - Returns: the escapes, or `""` for a request that cannot be honoured
     ///   (a non-positive size, an id outside `1...maximumImageID`, or fewer
     ///   pixels than the size claims).
-    public static func transmit(
+    package static func transmit(
         pixels: [UInt8], format: PixelFormat = .rgba, width: Int, height: Int, id: ImageID,
         compressed: Bool = false
     ) -> String {
@@ -244,7 +245,7 @@ public enum KittyGraphics {
     ///   or on a host drawing by classic placements
     ///   (`drawsPicturesByClassicPlacement`): one that has no virtual
     ///   placements either refuses this or draws it at the cursor.
-    public static func placement(id: ImageID, columns: Int, rows: Int, placement: UInt32 = 1) -> String {
+    package static func placement(id: ImageID, columns: Int, rows: Int, placement: UInt32 = 1) -> String {
         guard id > 0, id <= maximumImageID, columns > 0, rows > 0, placement > 0,
             !drawsPicturesByClassicPlacement
         else { return "" }
@@ -258,7 +259,7 @@ public enum KittyGraphics {
     /// application that never sends this leaks the terminal's memory for as
     /// long as the terminal runs, which is a resource TUI now owns and
     /// nothing else will clean up.
-    public static func delete(id: ImageID) -> String {
+    package static func delete(id: ImageID) -> String {
         guard id > 0, id <= maximumImageID, !drawsPicturesBySixel else { return "" }
         return "\u{1B}_Ga=d,d=I,q=2,i=\(id)\u{1B}\\"
     }
@@ -271,7 +272,7 @@ public enum KittyGraphics {
     ///
     /// Deliberately NOT `q=2`: this is the one command whose reply is the
     /// point. Whoever sends it must be reading the answer.
-    public static func query(id: ImageID) -> String {
+    package static func query(id: ImageID) -> String {
         "\u{1B}_Gi=\(id),a=q,t=d,f=24,s=1,v=1;AAAA\u{1B}\\"
     }
 
@@ -382,13 +383,13 @@ extension KittyGraphics {
     /// nothing in the protocol says one that draws them takes them deflated.
     /// Under `q=2` an unsupported `o=z` is a picture that never appears, so
     /// this is `false` until the terminal said otherwise.
-    public static var isCompressionSupported: Bool {
+    package static var isCompressionSupported: Bool {
         get { TerminalCapabilityFlags.isSet(.kittyCompression) }
         set { TerminalCapabilityFlags.setProcessWide(.kittyCompression, newValue) }
     }
 
     /// Runs `operation` with ``isSupported`` — and, when given,
-    /// ``isCompressionSupported`` — pinned on this task only.
+    /// `isCompressionSupported` — pinned on this task only.
     ///
     /// Task-local rather than a mutate-and-restore global because Swift
     /// Testing runs suites in parallel, and a test that pinned the flag
@@ -403,7 +404,7 @@ extension KittyGraphics {
     }
 
     /// Runs `operation` with ``isSupported`` — and, when given,
-    /// ``isCompressionSupported`` — pinned on this task only.
+    /// `isCompressionSupported` — pinned on this task only.
     ///
     /// `nonisolated(nonsending)`, function and `operation` both, so `operation`
     /// runs on the caller's actor (see `ColorDepth.withCap(_:operation:)`). That is

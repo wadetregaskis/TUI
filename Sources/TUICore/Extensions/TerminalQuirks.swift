@@ -7,6 +7,8 @@
 // MARK: - Terminal Quirks
 
 // The known terminals were measured with `Tools/TerminalProbes/advance_probe.py`.
+// Not public. Could be public if someone outside the package needs to describe an unmeasured terminal's
+// defects; the set of switches would have to be free to grow first.
 /// A terminal's cursor-advance defects, as a set of independently-selectable
 /// rules — the shape a NEW terminal's support starts as.
 ///
@@ -25,12 +27,14 @@
 /// The default is **no quirks at all** — a terminal that renders correctly,
 /// which is what any terminal is assumed to be until there is evidence
 /// otherwise.
-public struct TerminalQuirks: Sendable, Equatable, Codable {
+@usableFromInline
+package struct TerminalQuirks: Sendable, Equatable, Codable {
 
     /// What to do about Fitzpatrick skin-tone clusters (👍🏽), which terminals
     /// get wrong by *over*-advancing: the internal cursor column ends past
     /// where the glyph was claimed to end, and a row carrying one wraps early.
-    public enum SkinTones: String, Sendable, Equatable, Codable, CaseIterable {
+    @usableFromInline
+    package enum SkinTones: String, Sendable, Equatable, Codable, CaseIterable {
         /// The terminal joins the cluster into the two cells claimed for it.
         /// Ghostty is the only measured terminal that does.
         case keep
@@ -84,7 +88,7 @@ public struct TerminalQuirks: Sendable, Equatable, Codable {
         /// scalar instead: ``separate`` re-promotes the base itself (both
         /// spellings emit identical bytes) and ``pullBack`` measured
         /// identically either way.
-        public var stripsRedundantToneVS16: Bool {
+        @usableFromInline package var stripsRedundantToneVS16: Bool {
             switch self {
             case .keep, .keepDetached, .keepDetachedOnBMPBases,
                 .stripAll, .stripTmuxDetached:
@@ -98,30 +102,31 @@ public struct TerminalQuirks: Sendable, Equatable, Codable {
     /// `<base>+U+FE0F` pictographs — 🖥️ ❤️ ✏️ ⚠️. Painted two cells, advanced
     /// one. The largest and most visible class: Apple Terminal and iTerm2's
     /// alternate screen both have it.
-    public var vs16Pictographs: Bool
+    @usableFromInline package var vs16Pictographs: Bool
 
     /// Selector-less SMP pictographs — 🖥 🛡 🕹. Painted two cells via emoji
     /// fallback, advanced one.
-    public var barePictographs: Bool
+    @usableFromInline package var barePictographs: Bool
 
     /// VS-15 (text-presentation) chrome glyphs — ⬛︎ ⬜︎. TUI draws toggles
     /// with these, so a terminal with this quirk shows `■On` with the label
     /// colliding with the glyph. Ghostty has it.
-    public var vs15ChromeGlyphs: Bool
+    @usableFromInline package var vs15ChromeGlyphs: Bool
 
     /// A single regional indicator not paired into a flag — 🇦 on its own.
     /// Apple Terminal, Warp and tmux all under-advance these.
-    public var loneRegionalIndicators: Bool
+    @usableFromInline package var loneRegionalIndicators: Bool
 
     /// A flag — two regional indicators, 🇺🇸. Measured to advance correctly on
     /// every terminal so far, which is why it is a separate switch from the
     /// lone case: an earlier model treated them together and the injected CUF
     /// pushed everything after a flag one cell right.
-    public var flagPairs: Bool
+    @usableFromInline package var flagPairs: Bool
 
     /// What this terminal does with a keycap — base + U+20E3, with or without
     /// the U+FE0F that makes it emoji-presentation.
-    public enum Keycaps: String, Sendable, Equatable, Codable, CaseIterable {
+    @usableFromInline
+    package enum Keycaps: String, Sendable, Equatable, Codable, CaseIterable {
         /// Both spellings land on their claim. Ghostty and Warp.
         case correct
         /// Advance 1 against the 2-cell claim of the FE0F form. iTerm2.
@@ -134,17 +139,17 @@ public struct TerminalQuirks: Sendable, Equatable, Codable {
     }
 
     /// How this terminal handles keycaps — 1️⃣ and its selector-less spelling.
-    public var keycaps: Keycaps
+    @usableFromInline package var keycaps: Keycaps
 
     /// Plane-16 Private Use Area — SF Symbols. Painted two cells by any font
     /// that has the glyphs, advanced one on every measured host.
-    public var planeSixteenPUA: Bool
+    @usableFromInline package var planeSixteenPUA: Bool
 
     /// Unicode 16.0's new emoji — 🪉 🪏 🪾 🫆 🫜 🫟 🫩. A width table cut before
     /// that release scores them narrow: painted two cells, advanced one. Warp
     /// is the only measured host with it, and a terminal that has not updated
     /// its tables since 2024 will have it too.
-    public var preUnicode16WidthTable: Bool
+    @usableFromInline package var preUnicode16WidthTable: Bool
 
     /// The terminal's INTERNAL column decomposes a ZWJ sequence — advancing
     /// the sum of the segments plus one per joiner — and no cursor repair
@@ -154,12 +159,12 @@ public struct TerminalQuirks: Sendable, Equatable, Codable {
     /// stripped). The walk decomposes the sequence in software instead —
     /// segments emitted as independent clusters, joiners removed — and the
     /// claim follows (`widthTraits`).
-    public var zwjSequences: Bool
+    @usableFromInline package var zwjSequences: Bool
 
     /// The same divergence for tag-sequence flags (🏴󠁧󠁢󠁳󠁣󠁴󠁿): internal advance
     /// 2 plus one per tag scalar, painted 2. Apple Terminal. The walk pulls
     /// the column back with `CUB` — measured aligned, stored width included.
-    public var tagFlags: Bool
+    @usableFromInline package var tagFlags: Bool
 
     /// Flag pairs and keycaps are STORED one column wider than they paint, so
     /// everything later on the row — absolutely-addressed writes included —
@@ -168,16 +173,16 @@ public struct TerminalQuirks: Sendable, Equatable, Codable {
     /// `CUF(1)`. A flag pair, which that repair leaves drawn as a boxed letter
     /// on Terminal 455.1, is sent as its country code instead (🇯🇵 as `JP`).
     /// Apple Terminal.
-    public var storesWideComposites: Bool
+    @usableFromInline package var storesWideComposites: Bool
 
     /// The terminal cannot draw a flag: it draws the regional indicators as
     /// letters in boxes. A flag pair goes out as the two letters themselves
     /// (🇯🇵 as `JP`), which say the same, plainly. Warp. (Apple Terminal's
     /// flags go out the same way under ``storesWideComposites``.)
-    public var flagsAsCountryCodes: Bool
+    @usableFromInline package var flagsAsCountryCodes: Bool
 
     /// How this terminal handles skin-tone clusters.
-    public var skinTones: SkinTones
+    @usableFromInline package var skinTones: SkinTones
 
     /// A Fitzpatrick cluster on a TEXT-presentation base (☝🏻 ✌🏼 ✍🏽 ⛹🏾, and
     /// the SMP flavour 🏋🏽) merges into **one** cell rather than two: the base
@@ -189,7 +194,7 @@ public struct TerminalQuirks: Sendable, Equatable, Codable {
     /// a BMP base (``SkinTones/keepDetachedOnBMPBases`` widens that claim, and
     /// a widened claim wins) while merging the SMP form. Ghostty merges both
     /// planes and detaches nothing.
-    public var mergesTonesOnTextBases: Bool
+    @usableFromInline package var mergesTonesOnTextBases: Bool
 
     // Measured first on Apple Terminal, then 2026-08-28 on iTerm2, Ghostty and
     // Warp. An earlier note here said "Apple Terminal and nowhere else", which
@@ -206,7 +211,7 @@ public struct TerminalQuirks: Sendable, Equatable, Codable {
     /// Only tmux remains unmeasured, and an unmeasured terminal is assumed to
     /// paint correctly — which is why this stays a switch instead of always
     /// riding along with an under-advance.
-    public var erasesUnderGlyphs: Bool
+    @usableFromInline package var erasesUnderGlyphs: Bool
 
     /// The terminal advances each code point of a cluster of TEXT by its own
     /// width rather than the cluster as one, so a Devanagari conjunct (स्त्र)
@@ -217,11 +222,12 @@ public struct TerminalQuirks: Sendable, Equatable, Codable {
     /// `widthTraits`' `TerminalWidthTraits/textClusters` to
     /// `TerminalWidthTraits/TextClusters/perCodePoint`, and the layout
     /// allocates what the terminal advances.
-    public var advancesTextPerCodePoint: Bool
+    @usableFromInline package var advancesTextPerCodePoint: Bool
 
     /// A terminal with no known defects — the correct starting point, and the
     /// correct answer for most terminals.
-    public init(
+    @usableFromInline
+    package init(
         vs16Pictographs: Bool = false,
         barePictographs: Bool = false,
         vs15ChromeGlyphs: Bool = false,
@@ -287,7 +293,7 @@ public struct TerminalQuirks: Sendable, Equatable, Codable {
     }
 
     /// Whether any workaround at all is selected.
-    public var isEmpty: Bool { self == Self() }
+    @usableFromInline package var isEmpty: Bool { self == Self() }
 
     /// The value as the Swift expression that produces it — every property
     /// that differs from the default, by name.
@@ -297,7 +303,7 @@ public struct TerminalQuirks: Sendable, Equatable, Codable {
     /// fourteen and dropped `zwjSequences`, `tagFlags` and
     /// `storesWideComposites` from the report, so a session that needed only
     /// one of those was written up as "nothing needed".
-    public var swiftLiteral: String {
+    @usableFromInline package var swiftLiteral: String {
         var parts: [String] = []
         if vs16Pictographs { parts.append("vs16Pictographs: true") }
         if barePictographs { parts.append("barePictographs: true") }
@@ -326,7 +332,8 @@ public struct TerminalQuirks: Sendable, Equatable, Codable {
     /// siblings answer for the measured hosts, asked of a set of switches
     /// instead of a measurement — which is what lets an unmeasured terminal be
     /// explored before anybody writes its model down.
-    public func cursorAdvance(of cluster: Character) -> Int {
+    @usableFromInline
+    package func cursorAdvance(of cluster: Character) -> Int {
         let width = cluster.terminalWidth
         let scalars = cluster.unicodeScalars
 

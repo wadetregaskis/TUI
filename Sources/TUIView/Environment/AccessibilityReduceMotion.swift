@@ -72,7 +72,7 @@ extension EnvironmentValues {
     /// launch and whenever the terminal regains the focus: macOS's Reduce
     /// motion, or GNOME's animations switched off. `TUI_REDUCE_MOTION` in the
     /// environment the app runs in overrides that either way: `1` is `true`
-    /// (``TerminalClient/reduceMotionRequested``) wherever the user is, and `0`
+    /// wherever the user is, and `0`
     /// is `false` unless the app asks for less motion itself, with the TUI-specific
     /// `Scene.reduceMotion(_:)`, which also makes it `true`.
     /// Read-only, as SwiftUI's is.

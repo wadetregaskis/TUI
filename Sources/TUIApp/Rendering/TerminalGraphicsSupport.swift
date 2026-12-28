@@ -23,7 +23,7 @@ extension TerminalClient {
     /// apart — ``graphicsSupported`` collapses both to `false`, which is right
     /// for rendering and useless for reporting. Read-only: the way to change
     /// the answer is ``graphicsSupport``.
-    @MainActor public private(set) static var detectedGraphics: Bool?
+    @MainActor package private(set) static var detectedGraphics: Bool?
 
     /// What the handshake said to its second question — whether a deflated
     /// transmission (`o=z`) is understood — or `nil` if it never ran.
@@ -32,7 +32,7 @@ extension TerminalClient {
     /// from it, because a host can draw placements and still not take them
     /// compressed; the two are separate facts about a terminal, reported
     /// separately.
-    @MainActor public private(set) static var detectedGraphicsCompression: Bool?
+    @MainActor package private(set) static var detectedGraphicsCompression: Bool?
 
     /// What the handshake said to its third question — whether the terminal
     /// places a picture at the cursor, as a Kitty classic placement — or `nil`
@@ -81,7 +81,7 @@ extension TerminalClient {
     }
 
     /// Force whether a picture's frames are handed to the terminal to play, where
-    /// pictures go by placeholders. See ``graphicsPlaybackSupported``.
+    /// pictures go by placeholders.
     @MainActor public static var graphicsPlaybackSupport: Bool? {
         didSet {
             guard graphicsPlaybackSupport != oldValue else { return }
@@ -97,7 +97,7 @@ extension TerminalClient {
     /// question is answered here, on the main actor, where the terminal can be
     /// asked; the answer is read from a render path that cannot ask anything.
     @MainActor
-    public static func applyGraphicsSupport() {
+    package static func applyGraphicsSupport() {
         let sixel = sixelInUse
         KittyGraphics.drawsPicturesBySixel = sixel
         KittyGraphics.isSupported = graphicsSupported
@@ -148,6 +148,8 @@ extension TerminalClient {
         program != .warp
     }
 
+    // Not public. Could be public, or better an environment value, if an app needs to know whether pictures
+    // will draw before it lays out.
     /// Whether the terminal painting this app's output draws pictures — the
     /// override, then the environment, then the handshake, whichever kind of
     /// placement it said yes to.
@@ -157,7 +159,7 @@ extension TerminalClient {
     /// Terminal is a statement about which compensations to emit; it is not a
     /// claim that the terminal actually in front of the user has stopped being
     /// able to draw. The override is how a diagnostic turns pictures off.
-    @MainActor public static var graphicsSupported: Bool {
+    @MainActor package static var graphicsSupported: Bool {
         graphicsSupported(
             override: graphicsSupport, environment: ProcessInfo.processInfo.environment,
             detected: detectedPictures) || sixelInUse
@@ -187,7 +189,7 @@ extension TerminalClient {
     /// Whether transmissions to this terminal are deflated: pictures at all,
     /// then the override, the environment, the handshake — and a system zlib
     /// available to deflate them.
-    @MainActor public static var graphicsCompressionSupported: Bool {
+    @MainActor package static var graphicsCompressionSupported: Bool {
         guard graphicsSupported, SystemZlib.isAvailable else { return false }
         if let graphicsCompressionSupport { return graphicsCompressionSupport }
         switch ProcessInfo.processInfo.environment["TUI_GRAPHICS_COMPRESSION"] {
@@ -214,7 +216,7 @@ extension TerminalClient {
     ///
     /// Off with `0` is the answer to give a terminal that said so and then drew
     /// nothing, as ``graphicsCompressionSupport`` has it.
-    @MainActor public static var graphicsPlaybackSupported: Bool {
+    @MainActor package static var graphicsPlaybackSupported: Bool {
         graphicsPlaybackSupported(
             pictures: graphicsSupported, override: graphicsPlaybackSupport,
             environment: ProcessInfo.processInfo.environment,
@@ -270,8 +272,7 @@ extension TerminalClient {
     /// are everywhere else.
     ///
     /// The same three-way ladder as ``graphicsSupport``: this, then
-    /// `TUI_HAIRLINES` (`1` or `0`), then the table of measured hosts
-    /// (``hairlinesSupported``).
+    /// `TUI_HAIRLINES` (`1` or `0`), then the table of measured hosts.
     @MainActor public static var hairlineSupport: Bool? {
         didSet {
             guard hairlineSupport != oldValue else { return }
@@ -281,7 +282,7 @@ extension TerminalClient {
 
     /// Whether the terminal reported its cell's size in pixels when the app
     /// started, which a hairline's crop is counted in. `nil` until asked.
-    @MainActor public private(set) static var detectedCellPixels: Bool?
+    @MainActor package private(set) static var detectedCellPixels: Bool?
 
     /// Whether this terminal draws `.hairline` list separators — a Kitty
     /// classic placement along the boundary between two rows, taking no row —
@@ -290,7 +291,7 @@ extension TerminalClient {
     /// Read through ``TerminalClient/current`` rather than ``effective``, as
     /// ``graphicsSupported`` is: a simulated host changes the compensations,
     /// not what the terminal in front of the user can draw.
-    @MainActor public static var hairlinesSupported: Bool {
+    @MainActor package static var hairlinesSupported: Bool {
         hairlinesSupported(
             override: hairlineSupport, environment: ProcessInfo.processInfo.environment,
             graphics: graphicsSupported, program: current.program, reportsCellPixels: detectedCellPixels ?? false)
@@ -322,14 +323,12 @@ extension TerminalClient {
     }
 
     /// Force whether a glyph over a frosted picture stands on the picture,
-    /// laid under the text by a Kitty classic placement
-    /// (``KittyGraphics/isPictureUnderTextSupported``), whatever the measured
+    /// laid under the text by a Kitty classic placement, whatever the measured
     /// table says: `true` to try it on a host nobody has measured (kitty),
     /// `false` for the average-colour cells everywhere.
     ///
     /// The same ladder as ``hairlineSupport``: this, then
-    /// `TUI_PICTURES_UNDER_TEXT` (`1` or `0`), then the measured hosts
-    /// (``picturesUnderTextSupported``).
+    /// `TUI_PICTURES_UNDER_TEXT` (`1` or `0`), then the measured hosts.
     @MainActor public static var pictureUnderTextSupport: Bool? {
         didSet {
             guard pictureUnderTextSupport != oldValue else { return }
@@ -339,7 +338,7 @@ extension TerminalClient {
 
     /// Whether this terminal draws a picture under a glyph — the override,
     /// then the environment, then the hosts measured to draw one.
-    @MainActor public static var picturesUnderTextSupported: Bool {
+    @MainActor package static var picturesUnderTextSupported: Bool {
         picturesUnderTextSupported(
             override: pictureUnderTextSupport, environment: ProcessInfo.processInfo.environment,
             graphics: graphicsSupported, program: current.program)

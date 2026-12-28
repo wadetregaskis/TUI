@@ -17,7 +17,7 @@ extension KittyGraphics {
     /// possible (a very wide monitor, a small font), and an image needing more
     /// cells than this must fall back to the glyph renderer rather than be
     /// drawn truncated.
-    public static var maximumCellExtent: Int { rowColumnDiacritics.count }
+    package static var maximumCellExtent: Int { rowColumnDiacritics.count }
 
     /// The `rows` lines of placeholder cells that draw image `id`, already
     /// carrying the foreground that names it.
@@ -54,7 +54,7 @@ extension KittyGraphics {
     /// - Returns: the rows, or `[]` for a request the protocol cannot express
     ///   — a non-positive size, an id outside ``maximumImageID``, an extent
     ///   past ``maximumCellExtent``, or a placement outside `1...255`.
-    public static func placeholderRows(
+    package static func placeholderRows(
         id: ImageID, columns: Int, rows: Int, placement: UInt32? = nil
     ) -> [String] {
         guard id > 0, id <= maximumImageID,
@@ -168,15 +168,17 @@ extension KittyGraphics {
 
 extension KittyGraphics {
     /// What one placeholder cell names: an image, and the cell of it.
-    public struct PlaceholderCell: Hashable, Sendable {
+    @usableFromInline
+    package struct PlaceholderCell: Hashable, Sendable {
         /// The image the cell draws part of.
-        public var id: ImageID
+        @usableFromInline package var id: ImageID
         /// The cell's row in the image.
-        public var row: Int
+        @usableFromInline package var row: Int
         /// The cell's column in the image.
-        public var column: Int
+        @usableFromInline package var column: Int
 
-        public init(id: ImageID, row: Int, column: Int) {
+        @usableFromInline
+        package init(id: ImageID, row: Int, column: Int) {
             self.id = id
             self.row = row
             self.column = column
@@ -184,7 +186,7 @@ extension KittyGraphics {
 
         /// The placeholder and its three marks: the cell's character, without
         /// the foreground that names the image.
-        public var character: Character {
+        @usableFromInline package var character: Character {
             var scalars = String.UnicodeScalarView()
             scalars.append(.terminalImagePlaceholder)
             scalars.append(diacritic(row))
@@ -196,7 +198,7 @@ extension KittyGraphics {
         /// The cell as ``placeholderRows(id:columns:rows:placement:)`` spells it: the id in a
         /// direct-colour foreground, then the placeholder and its three marks,
         /// the foreground left in force.
-        public var spelled: String {
+        @usableFromInline package var spelled: String {
             var cell = KittyGraphics.idForeground(id)
             cell.unicodeScalars.append(.terminalImagePlaceholder)
             cell.unicodeScalars.append(diacritic(row))
@@ -228,7 +230,7 @@ extension KittyGraphics {
     /// picture rather than blended as a colour (`TerminalImageStore`'s derived
     /// images). A cell with no third mark is read with a high byte of zero, as
     /// kitty and Ghostty read it.
-    public static func placeholderCell(
+    package static func placeholderCell(
         _ character: Character, foreground: (red: UInt8, green: UInt8, blue: UInt8)
     ) -> PlaceholderCell? {
         var scalars = character.unicodeScalars.makeIterator()

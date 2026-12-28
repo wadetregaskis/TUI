@@ -159,7 +159,7 @@ extension KittyGraphics {
     /// `true`, an `.automatic` separator look is a hairline, which takes no
     /// row; elsewhere it is a rule line of its own. **Defaults to `false`**,
     /// so a list renders as it always has wherever nothing answered.
-    public static var isHairlineSupported: Bool {
+    package static var isHairlineSupported: Bool {
         get { TerminalCapabilityFlags.isSet(.kittyHairline) }
         set { TerminalCapabilityFlags.setProcessWide(.kittyHairline, newValue) }
     }
@@ -168,7 +168,7 @@ extension KittyGraphics {
     /// only, for the reason `withSupport(_:compression:operation:)` is
     /// task-local: tests run in parallel.
     @discardableResult
-    public static func withHairlineSupport<T>(_ supported: Bool, operation: () throws -> T) rethrows -> T {
+    package static func withHairlineSupport<T>(_ supported: Bool, operation: () throws -> T) rethrows -> T {
         try TerminalCapabilityFlags.withFlag(.kittyHairline, supported, operation: operation)
     }
 }

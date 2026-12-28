@@ -292,40 +292,7 @@ KeyEvent.parse(_:) | static func parse(_ bytes: [UInt8]) -> KeyEvent?
 KeyEvent.phase | let phase: KeyEvent.Phase
 KeyEvent.shift | let shift: Bool
 KittyGraphics | enum KittyGraphics
-KittyGraphics.ImageID | typealias ImageID = UInt32
-KittyGraphics.PixelFormat | conforms to Swift.Equatable
-KittyGraphics.PixelFormat | conforms to Swift.Hashable
-KittyGraphics.PixelFormat | conforms to Swift.RawRepresentable
-KittyGraphics.PixelFormat | conforms to Swift.Sendable
-KittyGraphics.PixelFormat | enum PixelFormat
-KittyGraphics.PixelFormat.init(rawValue:) | init?(rawValue: Int)
-KittyGraphics.PixelFormat.rgb | case rgb
-KittyGraphics.PixelFormat.rgba | case rgba
-KittyGraphics.PixelFormat.stride | var stride: Int { get }
-KittyGraphics.PlaceholderCell | conforms to Swift.Equatable
-KittyGraphics.PlaceholderCell | conforms to Swift.Hashable
-KittyGraphics.PlaceholderCell | conforms to Swift.Sendable
-KittyGraphics.PlaceholderCell | struct PlaceholderCell
-KittyGraphics.PlaceholderCell.character | var character: Character { get }
-KittyGraphics.PlaceholderCell.column | var column: Int
-KittyGraphics.PlaceholderCell.id | var id: KittyGraphics.ImageID
-KittyGraphics.PlaceholderCell.init(id:row:column:) | init(id: KittyGraphics.ImageID, row: Int, column: Int)
-KittyGraphics.PlaceholderCell.row | var row: Int
-KittyGraphics.PlaceholderCell.spelled | var spelled: String { get }
-KittyGraphics.delete(id:) | static func delete(id: KittyGraphics.ImageID) -> String
-KittyGraphics.isCompressionSupported | static var isCompressionSupported: Bool { get set }
-KittyGraphics.isHairlineSupported | static var isHairlineSupported: Bool { get set }
-KittyGraphics.isPictureUnderTextSupported | static var isPictureUnderTextSupported: Bool { get set }
 KittyGraphics.isSupported | static var isSupported: Bool { get set }
-KittyGraphics.maximumCellExtent | static var maximumCellExtent: Int { get }
-KittyGraphics.maximumImageID | static let maximumImageID: KittyGraphics.ImageID
-KittyGraphics.placeholderCell(_:foreground:) | static func placeholderCell(_ character: Character, foreground: (red: UInt8, green: UInt8, blue: UInt8)) -> KittyGraphics.PlaceholderCell?
-KittyGraphics.placeholderRows(id:columns:rows:placement:) | static func placeholderRows(id: KittyGraphics.ImageID, columns: Int, rows: Int, placement: UInt32? = nil) -> [String]
-KittyGraphics.placement(id:columns:rows:placement:) | static func placement(id: KittyGraphics.ImageID, columns: Int, rows: Int, placement: UInt32 = 1) -> String
-KittyGraphics.query(id:) | static func query(id: KittyGraphics.ImageID) -> String
-KittyGraphics.transmit(pixels:format:width:height:id:compressed:) | static func transmit(pixels: [UInt8], format: KittyGraphics.PixelFormat = .rgba, width: Int, height: Int, id: KittyGraphics.ImageID, compressed: Bool = false) -> String
-KittyGraphics.withHairlineSupport(_:operation:) | @discardableResult static func withHairlineSupport<T>(_ supported: Bool, operation: () throws -> T) rethrows -> T
-KittyGraphics.withPictureUnderTextSupport(_:operation:) | @discardableResult static func withPictureUnderTextSupport<T>(_ supported: Bool, operation: () throws -> T) rethrows -> T
 KittyGraphics.withSupport(_:compression:operation:) | @discardableResult nonisolated(nonsending) static func withSupport<T>(_ supported: Bool, compression: Bool? = nil, operation: nonisolated(nonsending) () async throws -> T) async rethrows -> T
 KittyGraphics.withSupport(_:compression:operation:) | @discardableResult static func withSupport<T>(_ supported: Bool, compression: Bool? = nil, operation: () throws -> T) rethrows -> T
 MouseButton | conforms to Swift.Equatable
@@ -423,61 +390,6 @@ Spring.velocity(target:initialVelocity:time:) | func velocity<V>(target: V, init
 String.sanitizedForTerminal | var sanitizedForTerminal: String { get }
 String.stripped | var stripped: String { get }
 String.strippedLength | var strippedLength: Int { get }
-TerminalQuirks | conforms to Swift.Decodable
-TerminalQuirks | conforms to Swift.Encodable
-TerminalQuirks | conforms to Swift.Equatable
-TerminalQuirks | conforms to Swift.Sendable
-TerminalQuirks | struct TerminalQuirks
-TerminalQuirks.Keycaps | conforms to Swift.CaseIterable
-TerminalQuirks.Keycaps | conforms to Swift.Decodable
-TerminalQuirks.Keycaps | conforms to Swift.Encodable
-TerminalQuirks.Keycaps | conforms to Swift.Equatable
-TerminalQuirks.Keycaps | conforms to Swift.Hashable
-TerminalQuirks.Keycaps | conforms to Swift.RawRepresentable
-TerminalQuirks.Keycaps | conforms to Swift.Sendable
-TerminalQuirks.Keycaps | enum Keycaps
-TerminalQuirks.Keycaps.alwaysTwoColumns | case alwaysTwoColumns
-TerminalQuirks.Keycaps.correct | case correct
-TerminalQuirks.Keycaps.init(rawValue:) | init?(rawValue: String)
-TerminalQuirks.Keycaps.underAdvances | case underAdvances
-TerminalQuirks.SkinTones | conforms to Swift.CaseIterable
-TerminalQuirks.SkinTones | conforms to Swift.Decodable
-TerminalQuirks.SkinTones | conforms to Swift.Encodable
-TerminalQuirks.SkinTones | conforms to Swift.Equatable
-TerminalQuirks.SkinTones | conforms to Swift.Hashable
-TerminalQuirks.SkinTones | conforms to Swift.RawRepresentable
-TerminalQuirks.SkinTones | conforms to Swift.Sendable
-TerminalQuirks.SkinTones | enum SkinTones
-TerminalQuirks.SkinTones.init(rawValue:) | init?(rawValue: String)
-TerminalQuirks.SkinTones.keep | case keep
-TerminalQuirks.SkinTones.keepDetached | case keepDetached
-TerminalQuirks.SkinTones.keepDetachedOnBMPBases | case keepDetachedOnBMPBases
-TerminalQuirks.SkinTones.pullBack | case pullBack
-TerminalQuirks.SkinTones.separate | case separate
-TerminalQuirks.SkinTones.stripAll | case stripAll
-TerminalQuirks.SkinTones.stripTmuxDetached | case stripTmuxDetached
-TerminalQuirks.SkinTones.stripsRedundantToneVS16 | var stripsRedundantToneVS16: Bool { get }
-TerminalQuirks.advancesTextPerCodePoint | var advancesTextPerCodePoint: Bool
-TerminalQuirks.barePictographs | var barePictographs: Bool
-TerminalQuirks.cursorAdvance(of:) | func cursorAdvance(of cluster: Character) -> Int
-TerminalQuirks.erasesUnderGlyphs | var erasesUnderGlyphs: Bool
-TerminalQuirks.flagPairs | var flagPairs: Bool
-TerminalQuirks.flagsAsCountryCodes | var flagsAsCountryCodes: Bool
-TerminalQuirks.init(from:) | init(from decoder: any Decoder) throws
-TerminalQuirks.init(vs16Pictographs:barePictographs:vs15ChromeGlyphs:loneRegionalIndicators:flagPairs:keycaps:planeSixteenPUA:preUnicode16WidthTable:zwjSequences:tagFlags:storesWideComposites:flagsAsCountryCodes:skinTones:mergesTonesOnTextBases:erasesUnderGlyphs:advancesTextPerCodePoint:) | init(vs16Pictographs: Bool = false, barePictographs: Bool = false, vs15ChromeGlyphs: Bool = false, loneRegionalIndicators: Bool = false, flagPairs: Bool = false, keycaps: TerminalQuirks.Keycaps = .correct, planeSixteenPUA: Bool = false, preUnicode16WidthTable: Bool = false, zwjSequences: Bool = false, tagFlags: Bool = false, storesWideComposites: Bool = false, flagsAsCountryCodes: Bool = false, skinTones: TerminalQuirks.SkinTones = .keep, mergesTonesOnTextBases: Bool = false, erasesUnderGlyphs: Bool = false, advancesTextPerCodePoint: Bool = false)
-TerminalQuirks.isEmpty | var isEmpty: Bool { get }
-TerminalQuirks.keycaps | var keycaps: TerminalQuirks.Keycaps
-TerminalQuirks.loneRegionalIndicators | var loneRegionalIndicators: Bool
-TerminalQuirks.mergesTonesOnTextBases | var mergesTonesOnTextBases: Bool
-TerminalQuirks.planeSixteenPUA | var planeSixteenPUA: Bool
-TerminalQuirks.preUnicode16WidthTable | var preUnicode16WidthTable: Bool
-TerminalQuirks.skinTones | var skinTones: TerminalQuirks.SkinTones
-TerminalQuirks.storesWideComposites | var storesWideComposites: Bool
-TerminalQuirks.swiftLiteral | var swiftLiteral: String { get }
-TerminalQuirks.tagFlags | var tagFlags: Bool
-TerminalQuirks.vs15ChromeGlyphs | var vs15ChromeGlyphs: Bool
-TerminalQuirks.vs16Pictographs | var vs16Pictographs: Bool
-TerminalQuirks.zwjSequences | var zwjSequences: Bool
 Transaction | conforms to Swift.Equatable
 Transaction | conforms to Swift.Sendable
 Transaction | struct Transaction

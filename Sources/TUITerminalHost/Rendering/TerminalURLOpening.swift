@@ -196,7 +196,7 @@ extension TerminalClient {
     /// Called once at startup — before anything can be activated — and again
     /// from the setter, whose whole point is changing it.
     @MainActor
-    public static func applyURLOpeningSupport() {
+    package static func applyURLOpeningSupport() {
         TerminalURLOpening.isEnabled = urlOpeningEnabled
     }
 }

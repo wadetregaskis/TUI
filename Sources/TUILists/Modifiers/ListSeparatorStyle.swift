@@ -42,8 +42,8 @@ import TUIView
 /// such as Ghostty — has SwiftUI's separators and the density of one without
 /// them, and a list anywhere else looks as it always has.
 public enum ListSeparatorStyle: Sendable, Equatable {
-    /// A hairline where the terminal draws one, a rule line elsewhere
-    /// (``KittyGraphics/isHairlineSupported``). The default.
+    /// A hairline where the terminal draws one, a rule line elsewhere.
+    /// The default.
     case automatic
     /// A faint `─` rule on a line of its own, below the row it separates —
     /// what every terminal can draw, at the price of a row.

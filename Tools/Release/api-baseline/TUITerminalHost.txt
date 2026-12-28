@@ -39,25 +39,6 @@ TerminalCapabilities.Feature.strikethrough | static let strikethrough: TerminalC
 TerminalCapabilities.Feature.strikethroughColor | static let strikethroughColor: TerminalCapabilities.Feature
 TerminalCapabilities.Feature.textDecorations | static let textDecorations: TerminalCapabilities.Feature
 TerminalCapabilities.Feature.underlineColor | static let underlineColor: TerminalCapabilities.Feature
-TerminalCapabilities.Provenance | conforms to Swift.Equatable
-TerminalCapabilities.Provenance | conforms to Swift.Hashable
-TerminalCapabilities.Provenance | conforms to Swift.Sendable
-TerminalCapabilities.Provenance | enum Provenance
-TerminalCapabilities.Provenance.configured | case configured
-TerminalCapabilities.Provenance.isFirstHand | var isFirstHand: Bool { get }
-TerminalCapabilities.Provenance.measured(_:) | case measured(TerminalCapabilities.Record)
-TerminalCapabilities.Provenance.queried | case queried
-TerminalCapabilities.Provenance.secondHand(_:) | case secondHand(TerminalCapabilities.Record)
-TerminalCapabilities.Provenance.unknown | case unknown
-TerminalCapabilities.Record | conforms to Swift.Equatable
-TerminalCapabilities.Record | conforms to Swift.Hashable
-TerminalCapabilities.Record | conforms to Swift.Sendable
-TerminalCapabilities.Record | struct Record
-TerminalCapabilities.Record.date | let date: String?
-TerminalCapabilities.Record.revision | let revision: String?
-TerminalCapabilities.Record.source | let source: String
-TerminalCapabilities.Record.terminal | let terminal: String?
-TerminalCapabilities.Record.terminalVersion | let terminalVersion: String?
 TerminalCapabilities.Status | conforms to Swift.Equatable
 TerminalCapabilities.Status | conforms to Swift.Hashable
 TerminalCapabilities.Status | conforms to Swift.Sendable
@@ -66,7 +47,6 @@ TerminalCapabilities.Status.supported | case supported
 TerminalCapabilities.Status.undetermined | case undetermined
 TerminalCapabilities.Status.unsupported | case unsupported
 TerminalCapabilities.init(supported:unsupported:) | init(supported: TerminalCapabilities.Feature, unsupported: TerminalCapabilities.Feature)
-TerminalCapabilities.provenance(of:) | func provenance(of feature: TerminalCapabilities.Feature) -> TerminalCapabilities.Provenance
 TerminalCapabilities.status(of:) | func status(of feature: TerminalCapabilities.Feature) -> TerminalCapabilities.Status
 TerminalCapabilities.supported | var supported: TerminalCapabilities.Feature { get }
 TerminalCapabilities.supports(_:) | func supports(_ features: TerminalCapabilities.Feature) -> Bool
@@ -76,22 +56,13 @@ TerminalCapabilities.unsupported | var unsupported: TerminalCapabilities.Feature
 TerminalClient | conforms to Swift.Equatable
 TerminalClient | conforms to Swift.Sendable
 TerminalClient | struct TerminalClient
-TerminalClient.ClipboardWriteSupport | conforms to Swift.Equatable
-TerminalClient.ClipboardWriteSupport | conforms to Swift.Hashable
-TerminalClient.ClipboardWriteSupport | conforms to Swift.Sendable
-TerminalClient.ClipboardWriteSupport | enum ClipboardWriteSupport
-TerminalClient.ClipboardWriteSupport.honoured | case honoured
-TerminalClient.ClipboardWriteSupport.unconfirmed | case unconfirmed
-TerminalClient.ClipboardWriteSupport.unsupported | case unsupported
 TerminalClient.Profile | conforms to Swift.Equatable
 TerminalClient.Profile | conforms to Swift.Hashable
 TerminalClient.Profile | conforms to Swift.Identifiable
 TerminalClient.Profile | conforms to Swift.Sendable
 TerminalClient.Profile | struct Profile
 TerminalClient.Profile.id | let id: String
-TerminalClient.Profile.identification | let identification: TerminalCapabilities.Provenance
 TerminalClient.Profile.isSecondHand | var isSecondHand: Bool { get }
-TerminalClient.Profile.measured(_:) | static func measured(_ program: TerminalClient.Program) -> TerminalClient.Profile
 TerminalClient.Profile.name | let name: String
 TerminalClient.Profile.program | let program: TerminalClient.Program
 TerminalClient.Program | conforms to Swift.CaseIterable
@@ -114,50 +85,13 @@ TerminalClient.Program.warp | case warp
 TerminalClient.Program.windowsConsole | case windowsConsole
 TerminalClient.Program.windowsTerminal | case windowsTerminal
 TerminalClient.Program.xtermJS | case xtermJS
-TerminalClient.Signal | conforms to Swift.Equatable
-TerminalClient.Signal | conforms to Swift.Hashable
-TerminalClient.Signal | conforms to Swift.RawRepresentable
-TerminalClient.Signal | conforms to Swift.Sendable
-TerminalClient.Signal | enum Signal
-TerminalClient.Signal.deviceAttributes | case deviceAttributes
-TerminalClient.Signal.explicitOverride | case explicitOverride
-TerminalClient.Signal.forwardedLocale | case forwardedLocale
-TerminalClient.Signal.init(rawValue:) | init?(rawValue: String)
-TerminalClient.Signal.none | case none
-TerminalClient.Signal.termProgram | case termProgram
-TerminalClient.Signal.termType | case termType
-TerminalClient.Signal.tmuxSession | case tmuxSession
-TerminalClient.answered | let answered: Bool
-TerminalClient.answeredVersionQuery | let answeredVersionQuery: Bool
-TerminalClient.applyHyperlinkSupport() | @MainActor static func applyHyperlinkSupport()
-TerminalClient.applyURLOpeningSupport() | @MainActor static func applyURLOpeningSupport()
-TerminalClient.applyWidthTraits() | @MainActor static func applyWidthTraits()
 TerminalClient.clipboardWriteSupport | @MainActor static var clipboardWriteSupport: Bool?
-TerminalClient.clipboardWrites | @MainActor static var clipboardWrites: TerminalClient.ClipboardWriteSupport { get }
 TerminalClient.current | @MainActor static var current: TerminalClient { get }
-TerminalClient.cursorAdvance(of:on:) | static func cursorAdvance(of cluster: Character, on program: TerminalClient.Program) -> Int
-TerminalClient.effective | @MainActor static var effective: TerminalClient { get }
-TerminalClient.honoursClipboardWrites(_:) | static func honoursClipboardWrites(_ program: TerminalClient.Program) -> Bool
-TerminalClient.honoursHyperlinks(_:) | static func honoursHyperlinks(_ program: TerminalClient.Program) -> Bool
-TerminalClient.honoursNotifications(_:) | static func honoursNotifications(_ program: TerminalClient.Program) -> Bool
-TerminalClient.honoursProgressReports(_:) | static func honoursProgressReports(_ program: TerminalClient.Program) -> Bool
 TerminalClient.hyperlinkSupport | @MainActor static var hyperlinkSupport: Bool? { get set }
-TerminalClient.hyperlinksSupported | @MainActor static var hyperlinksSupported: Bool { get }
-TerminalClient.mimeClipboard | @MainActor static var mimeClipboard: Bool { get }
 TerminalClient.mimeClipboardSupport | @MainActor static var mimeClipboardSupport: Bool?
 TerminalClient.name | let name: String?
-TerminalClient.namedBy | let namedBy: TerminalClient.Signal
-TerminalClient.notificationsSupported | @MainActor static var notificationsSupported: Bool { get }
 TerminalClient.pointerShapeSupport | @MainActor static var pointerShapeSupport: Bool?
-TerminalClient.pointerShapesSupported | @MainActor static var pointerShapesSupported: Bool { get }
-TerminalClient.primaryDeviceAttributes | let primaryDeviceAttributes: String?
 TerminalClient.profile | var profile: TerminalClient.Profile { get }
 TerminalClient.program | var program: TerminalClient.Program { get }
-TerminalClient.progressReportsSupported | @MainActor static var progressReportsSupported: Bool { get }
-TerminalClient.reduceMotionRequested | static let reduceMotionRequested: Bool
-TerminalClient.secondaryDeviceAttributes | let secondaryDeviceAttributes: String?
-TerminalClient.simulated | @MainActor static var simulated: TerminalClient.Program? { get set }
-TerminalClient.simulatedQuirks | @MainActor static var simulatedQuirks: TerminalQuirks? { get set }
 TerminalClient.urlOpeningEnabled | @MainActor static var urlOpeningEnabled: Bool { get }
 TerminalClient.urlOpeningSupport | @MainActor static var urlOpeningSupport: Bool? { get set }
-TerminalClient.wasAsked | let wasAsked: Bool

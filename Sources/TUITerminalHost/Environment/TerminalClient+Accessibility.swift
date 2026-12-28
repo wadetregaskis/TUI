@@ -55,7 +55,7 @@ extension TerminalClient {
     /// ``EnvironmentValues/accessibilityReduceMotion``, before the scene's own
     /// `.reduceMotion(_:)`. Only the app runner reads it: a headless app's
     /// loop, and every test's, draws as if it were unset.
-    public static let reduceMotionRequested: Bool =
+    package static let reduceMotionRequested: Bool =
         reduceMotionRequested(environment: ProcessInfo.processInfo.environment)
 
     /// The rule behind ``reduceMotionRequested``, posed on its input so it can
