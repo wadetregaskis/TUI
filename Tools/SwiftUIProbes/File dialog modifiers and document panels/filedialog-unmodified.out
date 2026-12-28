@@ -1,0 +1,9 @@
+at launch: no panel
+documents: 1
+document Save: NSSavePanel message="" prompt="Save" directory=/private/var/tmp
+document Save: NSSavePanel message="" prompt="Save" directory=/private/var/tmp
+document Save As: NSSavePanel message="" prompt="Save" directory=/private/var/tmp
+document Save As: NSSavePanel message="" prompt="Save" directory=/private/var/tmp
+document Open: NSOpenPanel message="" prompt="Open" directory=/private/var/tmp
+content fileExporter: NSSavePanel message="" prompt="Export" directory=/private/var/tmp
+content fileExporter: NSSavePanel message="" prompt="Export" directory=/private/var/tmp

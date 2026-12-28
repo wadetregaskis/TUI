@@ -2624,3 +2624,12 @@ messages cite that path), and what cites it.
   `Tests/TUITextInputTests/AppTextEditSelectionTests.swift`,
   `Tests/TUITextInputTests/ShorterTextSelectionTests.swift`,
   `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md`.
+
+### File dialog modifiers and document panels
+
+- **Asks:** whether `fileDialogMessage`, `fileDialogConfirmationLabel` and `fileDialogDefaultDirectory` on a
+  document's content reach the Save, Save As and Open panels a `DocumentGroup` puts up itself (`filedialog.swift`,
+  `filedialog.out`, `filedialog-unmodified.out`, `NOTES.md`).
+- **Answers:** no; they reach the panel of a `fileExporter` in that content only.
+- **Ran:** macOS 15.8, 2026-12-27.
+- **Cited by:** `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md`.

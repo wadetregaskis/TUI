@@ -1,0 +1,9 @@
+at launch: no panel
+documents: 1
+document Save: NSSavePanel message="" prompt="Save" directory=/Volumes/Work
+document Save: NSSavePanel message="" prompt="Save" directory=/Volumes/Work
+document Save As: NSSavePanel message="" prompt="Save" directory=/Volumes/Work
+document Save As: NSSavePanel message="" prompt="Save" directory=/Volumes/Work
+document Open: NSOpenPanel message="" prompt="Open" directory=/Volumes/Work
+content fileExporter: NSSavePanel message="PROBE-MESSAGE" prompt="PROBE-LABEL" directory=/private/var/tmp
+content fileExporter: NSSavePanel message="PROBE-MESSAGE" prompt="PROBE-LABEL" directory=/private/var/tmp
