@@ -29,12 +29,23 @@ struct DeclaredStepperValue<V: Strideable>: StepperValueSync {
     let step: V.Stride
 
     @MainActor func sync(_ handler: any StepperDriving, _ context: RenderContext) -> Bool {
-        guard let handler = handler as? StepperHandler<V> else { return false }
+        // Not a callbacks stepper's handler, whatever its value's type: that
+        // one steps nothing, and is replaced.
+        guard let handler = handler as? StepperHandler<V>, !handler.stepsByCallbacks else { return false }
         // A person's steps are steps in the app's undo manager, a run of them
         // one step.
         handler.value = context.undoable(value, coalescing: true, propertyIndex: StepperUndoIndex.undo)
         handler.bounds = bounds
         handler.step = step
         return true
+    }
+}
+
+/// What a stepper made from callbacks keeps: nothing to re-point, since it has
+/// no value. Its handler steps by the callbacks alone, so there is no binding
+/// to make undoable and no step for the app's undo manager to record.
+struct CallbackStepperSteps: StepperValueSync {
+    @MainActor func sync(_ handler: any StepperDriving, _ context: RenderContext) -> Bool {
+        (handler as? StepperHandler<Int>)?.stepsByCallbacks == true
     }
 }

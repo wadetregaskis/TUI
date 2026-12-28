@@ -293,8 +293,10 @@ extension Stepper where Label == Text {
     ///
     /// - Parameters:
     ///   - titleKey: The key for the stepper's title.
-    ///   - onIncrement: Callback when increment is requested.
-    ///   - onDecrement: Callback when decrement is requested.
+    ///   - onIncrement: Called for each step up. With `nil`, the stepper's
+    ///     increment arrow is disabled.
+    ///   - onDecrement: Called for each step down. With `nil`, the stepper's
+    ///     decrement arrow is disabled.
     ///   - onEditingChanged: Called with `true` when a press of an arrow or a
     ///     key starts changing the value, and with `false` when that stops.
     public init(
@@ -312,8 +314,10 @@ extension Stepper where Label == Text {
     ///
     /// - Parameters:
     ///   - title: The title of the stepper.
-    ///   - onIncrement: Callback when increment is requested.
-    ///   - onDecrement: Callback when decrement is requested.
+    ///   - onIncrement: Called for each step up. With `nil`, the stepper's
+    ///     increment arrow is disabled.
+    ///   - onDecrement: Called for each step down. With `nil`, the stepper's
+    ///     decrement arrow is disabled.
     ///   - onEditingChanged: Called with `true` when a press of an arrow or a
     ///     key starts changing the value, and with `false` when that stops.
     @_disfavoredOverload
@@ -380,8 +384,10 @@ extension Stepper {
     ///
     /// - Parameters:
     ///   - label: A view describing the purpose of the stepper.
-    ///   - onIncrement: Callback when increment is requested.
-    ///   - onDecrement: Callback when decrement is requested.
+    ///   - onIncrement: Called for each step up. With `nil`, the stepper's
+    ///     increment arrow is disabled.
+    ///   - onDecrement: Called for each step down. With `nil`, the stepper's
+    ///     decrement arrow is disabled.
     ///   - onEditingChanged: Called with `true` when a press of an arrow or a
     ///     key starts changing the value, and with `false` when that stops.
     public init(
@@ -390,20 +396,20 @@ extension Stepper {
         onDecrement: (() -> Void)?,
         onEditingChanged: @escaping (Bool) -> Void = { _ in }
     ) {
-        // The handler still needs a value to drive its auto-repeat and its
-        // bounds arithmetic, and there is none — so it drives a throwaway. What
-        // it must NOT do is DISPLAY that throwaway: SwiftUI's callbacks stepper
-        // has no value at all, and showing a `0` that never moves however many
-        // times you press is a read-out that lies. The slot collapses instead;
-        // `stepperValueText(_:)` fills it when the caller has something to put
-        // there, which for this init — a stepper over colours, fonts, enum
-        // cases — it usually does.
-        var dummy = 0
-        let value = Binding(get: { dummy }, set: { dummy = $0 })
-        let erased = eraseStepperValue(value: value, bounds: nil, step: 1)
+        // SwiftUI's callbacks stepper has no value at all, so there is none to
+        // step, to undo or to DISPLAY: showing a `0` that never moves however
+        // many times you press is a read-out that lies. The slot collapses
+        // instead; `stepperValueText(_:)` fills it when the caller has
+        // something to put there, which for this init — a stepper over
+        // colours, fonts, enum cases — it usually does. A direction with no
+        // callback is disabled (`StepperHandler.canIncrement`).
         self.init(
             label: label(),
-            display: { "" }, makeHandler: erased.makeHandler, syncValue: erased.syncValue,
+            display: { "" },
+            makeHandler: { focusID, canBeFocused in
+                StepperHandler<Int>(focusID: focusID, onIncrement: nil, onDecrement: nil, canBeFocused: canBeFocused)
+            },
+            syncValue: CallbackStepperSteps(),
             onIncrement: onIncrement, onDecrement: onDecrement, onEditingChanged: onEditingChanged)
     }
 }
@@ -485,6 +491,13 @@ enum StepperUndoIndex {
     static let undo = 5
 }
 
+/// Which of a stepper's two sides step: both, but for a callbacks stepper
+/// given no callback for one.
+private struct StepperSides {
+    let decrement: Bool
+    let increment: Bool
+}
+
 /// Internal view that handles the actual rendering of Stepper. The value type is
 /// erased into `display`/`makeHandler`/`syncValue` (see ``Stepper``), so this
 /// core is not generic over it. The label is a separate `_CollapsingLabel`
@@ -550,6 +563,9 @@ private struct _StepperCore: View, Renderable, Layoutable {
         handler.onIncrement = onIncrement
         handler.onDecrement = onDecrement
         handler.onEditingChanged = onEditingChanged
+        // After the callbacks are set: a callbacks stepper's side with none is
+        // disabled, so it is drawn so, does not breathe and takes no press.
+        let live = StepperSides(decrement: handler.canDecrement, increment: handler.canIncrement)
 
         FocusRegistration.register(
             context: context, handler: handler, focusID: persistedFocusID)
@@ -588,7 +604,7 @@ private struct _StepperCore: View, Renderable, Layoutable {
                 // The bordered button's density table, round the value.
                 padding: context.environment.controlSize.padding(regular: 1),
                 width: context.environment.stepperValueWidth ?? boundsWidth(context.textSpelling),
-                spelling: context.textSpelling)
+                spelling: context.textSpelling, live: live)
         )
 
         // The arrows breathe the accent from their dimmed grey, and the value turns
@@ -604,7 +620,7 @@ private struct _StepperCore: View, Renderable, Layoutable {
         // repaint that colour, unreversed, over the reversal above.
         if !context.isMeasuring, !focusUnseen {
             buffer.animatedCells = arrowRuns(
-                cycle: cycle, palette: palette, totalWidth: buffer.width)
+                cycle: cycle, palette: palette, totalWidth: buffer.width, live: live)
         }
 
         attachMouseHandlers(
@@ -682,47 +698,63 @@ private struct _StepperCore: View, Renderable, Layoutable {
         let decrementTimer = stateStorage.autoRepeatTimer(
             context: context, propertyIndex: StateIndex.decrementRepeat)
 
+        // A callbacks stepper's side with no callback is disabled: it has no
+        // arrow region, so a click there is the row's (it takes the focus and
+        // steps nothing). A callback can go while its arrow is held
+        // (`onDecrement: page > 0 ? { page -= 1 } : nil`, at the first page),
+        // and the release then has no region to come to: the hold, and the
+        // edit it began, end here.
+        for (isLive, timer) in [(handler.canIncrement, incrementTimer), (handler.canDecrement, decrementTimer)]
+        where !isLive && timer.isRunning {
+            timer.stop()
+            handler.endEditingIfNeeded()
+        }
+
         // Right-arrow region — single cell at x = totalWidth - 1.
         // Closure literals (rather than bare `handler.increment`
         // method references) give Swift a proper
         // @MainActor @Sendable () -> Void to capture; an
         // unapplied method reference isn't Sendable on its own.
-        let incrementID = mouseDispatcher.register(
-            in: context, hoverBox: hoverBox,
-            arrowHandler(
-                handler: handler,
-                timer: incrementTimer,
-                focusManager: focusManager,
-                focusID: persistedFocusID,
-                action: { handler.increment(times: 1) }
+        if handler.canIncrement {
+            let incrementID = mouseDispatcher.register(
+                in: context, hoverBox: hoverBox,
+                arrowHandler(
+                    handler: handler,
+                    timer: incrementTimer,
+                    focusManager: focusManager,
+                    focusID: persistedFocusID,
+                    action: { handler.increment(times: 1) }
+                )
             )
-        )
-        buffer.hitTestRegions.append(
-            HitTestRegion(
-                offsetX: totalWidth - 1, offsetY: 0,
-                width: 1, height: buffer.height,
-                handlerID: incrementID
+            buffer.hitTestRegions.append(
+                HitTestRegion(
+                    offsetX: totalWidth - 1, offsetY: 0,
+                    width: 1, height: buffer.height,
+                    handlerID: incrementID
+                )
             )
-        )
+        }
 
         // Left-arrow region — single cell at x = 0.
-        let decrementID = mouseDispatcher.register(
-            in: context, hoverBox: hoverBox,
-            arrowHandler(
-                handler: handler,
-                timer: decrementTimer,
-                focusManager: focusManager,
-                focusID: persistedFocusID,
-                action: { handler.decrement(times: 1) }
+        if handler.canDecrement {
+            let decrementID = mouseDispatcher.register(
+                in: context, hoverBox: hoverBox,
+                arrowHandler(
+                    handler: handler,
+                    timer: decrementTimer,
+                    focusManager: focusManager,
+                    focusID: persistedFocusID,
+                    action: { handler.decrement(times: 1) }
+                )
             )
-        )
-        buffer.hitTestRegions.append(
-            HitTestRegion(
-                offsetX: 0, offsetY: 0,
-                width: 1, height: buffer.height,
-                handlerID: decrementID
+            buffer.hitTestRegions.append(
+                HitTestRegion(
+                    offsetX: 0, offsetY: 0,
+                    width: 1, height: buffer.height,
+                    handlerID: decrementID
+                )
             )
-        )
+        }
     }
 
     /// Builds the row-wide mouse handler closure: scroll-wheel and
@@ -740,14 +772,19 @@ private struct _StepperCore: View, Renderable, Layoutable {
                 // values" — towards smaller / earlier.
                 // A notch is a discrete adjustment like an arrow KEY, not a
                 // hold: it begins the edit and, like a key, leaves the end to
-                // focus loss. There is no release to end it on.
-                handler.beginEditingIfNeeded()
-                handler.decrement(times: 1)
+                // focus loss. There is no release to end it on. Towards a
+                // side with no callback it is no edit at all.
+                if handler.canDecrement {
+                    handler.beginEditingIfNeeded()
+                    handler.decrement(times: 1)
+                }
                 focusManager?.focus(id: focusID)
                 return true
             case .scrollDown:
-                handler.beginEditingIfNeeded()
-                handler.increment(times: 1)
+                if handler.canIncrement {
+                    handler.beginEditingIfNeeded()
+                    handler.increment(times: 1)
+                }
                 focusManager?.focus(id: focusID)
                 return true
             case .left:
@@ -797,15 +834,18 @@ private struct _StepperCore: View, Renderable, Layoutable {
     /// drawn over.
     @MainActor
     private func arrowRuns(
-        cycle: SelectionEmphasisCycle, palette: any Palette, totalWidth: Int
+        cycle: SelectionEmphasisCycle, palette: any Palette, totalWidth: Int, live: StepperSides
     ) -> [AnimatedCellRun] {
         guard cycle.isAnimating, totalWidth > 1 else { return [] }
         let (dim, bright) = palette.accentPulse()
+        // A disabled side's arrow keeps its grey: no run to repaint it.
         return [
-            cycle.run(TerminalSymbols.leftArrow, dim: dim, bright: bright, offsetX: 0, offsetY: 0),
-            cycle.run(
-                TerminalSymbols.rightArrow, dim: dim, bright: bright,
-                offsetX: totalWidth - 1, offsetY: 0),
+            live.decrement
+                ? cycle.run(TerminalSymbols.leftArrow, dim: dim, bright: bright, offsetX: 0, offsetY: 0) : nil,
+            live.increment
+                ? cycle.run(
+                    TerminalSymbols.rightArrow, dim: dim, bright: bright,
+                    offsetX: totalWidth - 1, offsetY: 0) : nil,
         ].compactMap { $0 }
     }
 
@@ -818,7 +858,7 @@ private struct _StepperCore: View, Renderable, Layoutable {
         valueStyle: StyleAttributes,
         legibilityWeight: LegibilityWeight?,
         isDisabled: Bool,
-        readOut: (padding: Int, width: Int, spelling: TextSpelling)
+        readOut: (padding: Int, width: Int, spelling: TextSpelling, live: StepperSides)
     ) -> (content: String, valueClaim: OpacityRegion?) {
         // Arrow and value colors:
         //   - Focused: pulsing accent
@@ -827,6 +867,8 @@ private struct _StepperCore: View, Renderable, Layoutable {
         //     Focus wins on these cells, as it does on a Slider's arrows and for
         //     the same reason — a hover must not freeze the pulse.
         //   - Otherwise: dimmed
+        // The arrow of a side with no callback is drawn as a disabled
+        // stepper's, whatever the other is doing.
         let dimmedArrow = palette.disabledInk
         let arrowColor: Color
         let valueColor: Color
@@ -847,8 +889,10 @@ private struct _StepperCore: View, Renderable, Layoutable {
         }
 
         // Build arrows
-        let leftArrow = ANSIRenderer.colorize(TerminalSymbols.leftArrow, foreground: arrowColor)
-        let rightArrow = ANSIRenderer.colorize(TerminalSymbols.rightArrow, foreground: arrowColor)
+        let leftArrow = ANSIRenderer.colorize(
+            TerminalSymbols.leftArrow, foreground: readOut.live.decrement ? arrowColor : dimmedArrow)
+        let rightArrow = ANSIRenderer.colorize(
+            TerminalSymbols.rightArrow, foreground: readOut.live.increment ? arrowColor : dimmedArrow)
 
         // Build value display — its colour/weight inherit the stepper's scoped
         // style cascade (`.style(.control(.stepper)) { … }`) as soft overrides.

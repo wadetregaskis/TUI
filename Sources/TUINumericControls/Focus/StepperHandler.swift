@@ -19,6 +19,10 @@ protocol StepperDriving: Focusable {
     var onIncrement: (() -> Void)? { get set }
     var onDecrement: (() -> Void)? { get set }
     var onEditingChanged: ((Bool) -> Void)? { get set }
+    /// Whether a step up does anything: see ``StepperHandler/canIncrement``.
+    var canIncrement: Bool { get }
+    /// Whether a step down does anything: see ``StepperHandler/canDecrement``.
+    var canDecrement: Bool { get }
     func increment(times: Int)
     func decrement(times: Int)
     /// See ``StepperHandler/beginEditingIfNeeded()`` — a requirement so the
@@ -91,6 +95,21 @@ final class StepperHandler<V: Strideable>: PersistedFocusable where V.Stride: Si
     /// ``beginEditingIfNeeded()``.
     var onEditingChanged: ((Bool) -> Void)?
 
+    /// Whether this is the handler of a stepper made from callbacks, with no
+    /// value of its own.
+    ///
+    /// Said at creation, not read off the callbacks: a value stepper has
+    /// neither callback and steps its value both ways, where a callbacks
+    /// stepper with one callback steps one way and not the other.
+    let stepsByCallbacks: Bool
+
+    /// Whether a step up does anything. `false` only for a callbacks stepper
+    /// with no `onIncrement`: that side is disabled, as SwiftUI's button is.
+    var canIncrement: Bool { !stepsByCallbacks || onIncrement != nil }
+
+    /// Whether a step down does anything. See ``canIncrement``.
+    var canDecrement: Bool { !stepsByCallbacks || onDecrement != nil }
+
     /// Whether the stepper is currently being edited.
     private var isEditing = false
 
@@ -114,9 +133,13 @@ final class StepperHandler<V: Strideable>: PersistedFocusable where V.Stride: Si
         self.bounds = bounds
         self.step = step
         self.canBeFocused = canBeFocused
+        self.stepsByCallbacks = false
     }
 
     /// Creates a stepper handler with custom increment/decrement callbacks.
+    ///
+    /// A direction with no callback does nothing: its key, its wheel notch and
+    /// its arrow are dead, and no edit begins for them.
     ///
     /// - Parameters:
     ///   - focusID: The unique focus identifier.
@@ -130,7 +153,8 @@ final class StepperHandler<V: Strideable>: PersistedFocusable where V.Stride: Si
         canBeFocused: Bool = true
     ) where V: ExpressibleByIntegerLiteral, V.Stride: ExpressibleByIntegerLiteral {
         self.focusID = focusID
-        // Create a dummy binding that does nothing
+        // A value nothing reads or writes: every step is a callback's, or
+        // nothing (`canIncrement`, `canDecrement`).
         var dummy: V?
         self.value = Binding(
             get: { dummy ?? 0 },
@@ -139,6 +163,7 @@ final class StepperHandler<V: Strideable>: PersistedFocusable where V.Stride: Si
         self.bounds = nil
         self.step = 1
         self.canBeFocused = canBeFocused
+        self.stepsByCallbacks = true
         self.onIncrement = onIncrement
         self.onDecrement = onDecrement
     }
@@ -158,12 +183,17 @@ extension StepperHandler {
         // `+`/`-` keep the single step.)
         let times = event.shift ? max(1, shiftStepMultiplier) : 1
         switch event.key {
+        // A direction a callbacks stepper has no callback for is disabled: the
+        // key is still the stepper's (it must not move the focus on, any more
+        // than at a value's bound), and it neither steps nor begins an edit.
         case .right, .character("+"), .character("="):
+            guard canIncrement else { return true }
             beginEditingIfNeeded()
             increment(times: times)
             return true
 
         case .left, .character("-"), .character("_"):
+            guard canDecrement else { return true }
             beginEditingIfNeeded()
             decrement(times: times)
             return true
@@ -197,6 +227,7 @@ extension StepperHandler {
     /// time clamps to `bounds` at each move and fires `onIncrement` per step, so a
     /// Shift-accelerated press behaves exactly like that many ordinary presses.
     func increment(times: Int = 1) {
+        guard canIncrement else { return }
         for _ in 0..<max(1, times) {
             if let onIncrement {
                 onIncrement()
@@ -230,6 +261,7 @@ extension StepperHandler {
 
     /// Decrements the value by `times` step sizes (default one). See ``increment(times:)``.
     func decrement(times: Int = 1) {
+        guard canDecrement else { return }
         let negativeStep = step.negatedSaturating
         for _ in 0..<max(1, times) {
             if let onDecrement {

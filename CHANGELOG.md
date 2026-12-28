@@ -26,6 +26,10 @@ the rest are set again as they were handed over, when `handOffTerminal { … }` 
 program ended. Before, only a program started by `handOffTerminal(running:)` and killed by a signal was covered, so a closure whose editor
 crashed in raw mode still left the shell without echo once the app quit. A change made on purpose meanwhile, an `stty` in a shell your
 closure ran say, now lasts only until the hand-off ends.
+**A `Stepper` with no callback for a direction has that side disabled, as SwiftUI's is.** `Stepper("Page", onIncrement: next,
+onDecrement: nil)` draws its decrement arrow as a disabled stepper's, and the Left and minus keys, the wheel and a press on that arrow do
+nothing. Before, each of them stepped a value nobody saw: `onEditingChanged` was called, and Undo was enabled for a step that undid
+nothing. A callbacks stepper no longer records undo steps at all; what its callbacks change is the app's to record.
 
 **Two rows whose unequal ids hash alike keep their own state however many ids an app has shown.** After 65,536 different ids of a
 type of the app's own (not a string, an integer or a UUID), two such rows could swap their `@State`, focus and animations.
