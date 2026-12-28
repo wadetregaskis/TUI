@@ -34,7 +34,8 @@ extension String {
     ///   - width: The cell width of the run at an index, left to right.
     ///   - receive: Called once per run, in order, with the run's index and its
     ///     piece of this row.
-    public func ansiAwareSlicedRuns(
+    @usableFromInline
+    package func ansiAwareSlicedRuns(
         runCount: Int,
         width: (Int) -> Int,
         receive: (Int, String) -> Void
@@ -101,7 +102,8 @@ extension String {
     ///
     /// - Parameter runWidths: The cell width of each run, left to right.
     /// - Returns: One piece per run, in the same order.
-    public func ansiAwareSlices(runWidths: [Int]) -> [String] {
+    @usableFromInline
+    package func ansiAwareSlices(runWidths: [Int]) -> [String] {
         var pieces: [String] = []
         pieces.reserveCapacity(runWidths.count)
         ansiAwareSlicedRuns(

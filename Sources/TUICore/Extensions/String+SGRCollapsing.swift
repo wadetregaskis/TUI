@@ -95,7 +95,8 @@ extension String {
     ///
     /// - Parameter resetRestoresAField: Whether a reset in this row will have a
     ///   field put back after it before the row reaches the terminal.
-    public func collapsingAdjacentSGR(resetRestoresAField: Bool = false) -> String {
+    @usableFromInline
+    package func collapsingAdjacentSGR(resetRestoresAField: Bool = false) -> String {
         var absolutesSpelled = 0
         return collapsingAdjacentSGR(resetRestoresAField: resetRestoresAField, absolutesSpelled: &absolutesSpelled)
     }

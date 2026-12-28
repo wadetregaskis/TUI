@@ -167,21 +167,7 @@ CGFloat | conforms to VectorArithmetic
 CGFloat.AnimatableData | typealias AnimatableData = CGFloat
 CGFloat.magnitudeSquared | var magnitudeSquared: Double { get }
 CGFloat.scale(by:) | mutating func scale(by rhs: Double)
-Character.ghosttyCursorAdvance | var ghosttyCursorAdvance: Int { get }
-Character.gnomeTerminalCursorAdvance | var gnomeTerminalCursorAdvance: Int { get }
-Character.iTerm2CursorAdvance | var iTerm2CursorAdvance: Int { get }
-Character.isUnicode16EmojiOlderTablesMiss | var isUnicode16EmojiOlderTablesMiss: Bool { get }
-Character.leadsWithVS16Segment | var leadsWithVS16Segment: Bool { get }
-Character.terminalAppCursorAdvance | var terminalAppCursorAdvance: Int { get }
 Character.terminalWidth | var terminalWidth: Int { get }
-Character.tmuxCursorAdvance | var tmuxCursorAdvance: Int { get }
-Character.unidentifiedHostCursorAdvance | var unidentifiedHostCursorAdvance: Int { get }
-Character.warpCursorAdvance | var warpCursorAdvance: Int { get }
-Character.windowsConsoleCells | var windowsConsoleCells: Int { get }
-Character.windowsConsoleCursorAdvance | var windowsConsoleCursorAdvance: Int { get }
-Character.windowsConsoleRespelling | var windowsConsoleRespelling: Character? { get }
-Character.windowsTerminalCursorAdvance | var windowsTerminalCursorAdvance: Int { get }
-Character.xtermJSCursorAdvance | var xtermJSCursorAdvance: Int { get }
 CustomAnimation | @preconcurrency protocol CustomAnimation : Hashable, Sendable
 CustomAnimation | conforms to Swift.Equatable
 CustomAnimation | conforms to Swift.Hashable
@@ -434,52 +420,9 @@ Spring.value(fromValue:toValue:initialVelocity:time:) | @MainActor func value<V>
 Spring.value(target:initialVelocity:time:) | func value<V>(target: V, initialVelocity: V = .zero, time: TimeInterval) -> V where V : VectorArithmetic
 Spring.velocity(fromValue:toValue:initialVelocity:time:) | @MainActor func velocity<V>(fromValue: V, toValue: V, initialVelocity: V, time: TimeInterval) -> V where V : Animatable
 Spring.velocity(target:initialVelocity:time:) | func velocity<V>(target: V, initialVelocity: V = .zero, time: TimeInterval) -> V where V : VectorArithmetic
-String.SkinToneFallbackScope | conforms to Swift.Equatable
-String.SkinToneFallbackScope | conforms to Swift.Hashable
-String.SkinToneFallbackScope | conforms to Swift.Sendable
-String.SkinToneFallbackScope | enum SkinToneFallbackScope
-String.SkinToneFallbackScope.all | case all
-String.SkinToneFallbackScope.keepingTmuxMerged | case keepingTmuxMerged
-String.ansiAwarePrefix(visibleCount:) | func ansiAwarePrefix(visibleCount: Int) -> String
-String.ansiAwarePrefix(visibleCount:knownVisibleWidth:) | func ansiAwarePrefix(visibleCount: Int, knownVisibleWidth: Int) -> String
-String.ansiAwarePrefixForTerminalApp(visibleCount:) | func ansiAwarePrefixForTerminalApp(visibleCount: Int) -> String
-String.ansiAwarePrefixForTerminalAppWithWidth(visibleCount:) | func ansiAwarePrefixForTerminalAppWithWidth(visibleCount: Int) -> (prefix: String, visibleWidth: Int)
-String.ansiAwarePrefixWithWidth(visibleCount:) | func ansiAwarePrefixWithWidth(visibleCount: Int) -> (prefix: String, visibleWidth: Int)
-String.ansiAwarePrefixWithWidth(visibleCount:knownVisibleWidth:) | func ansiAwarePrefixWithWidth(visibleCount: Int, knownVisibleWidth: Int) -> (prefix: String, visibleWidth: Int)
-String.ansiAwareSlice(visibleStart:visibleCount:) | func ansiAwareSlice(visibleStart: Int, visibleCount: Int) -> String
-String.ansiAwareSlicedRuns(runCount:width:receive:) | func ansiAwareSlicedRuns(runCount: Int, width: (Int) -> Int, receive: (Int, String) -> Void)
-String.ansiAwareSlices(runWidths:) | func ansiAwareSlices(runWidths: [Int]) -> [String]
-String.ansiAwareSuffix(droppingVisible:) | func ansiAwareSuffix(droppingVisible dropCount: Int) -> String
-String.ansiSGRContextAndCleanSuffix(from:) | func ansiSGRContextAndCleanSuffix(from visibleOffset: Int) -> String?
-String.ansiStateBefore(visibleColumn:) | func ansiStateBefore(visibleColumn column: Int) -> String
-String.collapsingAdjacentSGR(resetRestoresAField:) | func collapsingAdjacentSGR(resetRestoresAField: Bool = false) -> String
-String.containsTerminalAppCursorAdvanceQuirk | var containsTerminalAppCursorAdvanceQuirk: Bool { get }
-String.cursorAdvance(perCharacter:) | func cursorAdvance(perCharacter advance: (Character) -> Int) -> Int
-String.isCSIBodyByte(_:) | static func isCSIBodyByte(_ value: UInt32) -> Bool
-String.isCSIFinalByte(_:) | static func isCSIFinalByte(_ value: UInt32) -> Bool
-String.isStringFamilyIntroducer(_:) | static func isStringFamilyIntroducer(_ value: UInt32) -> Bool
-String.leadingANSISequences() | func leadingANSISequences() -> String
-String.leadingANSISplit() | func leadingANSISplit() -> (prefix: String, remainder: String)
-String.leavesSGROpen | var leavesSGROpen: Bool { get }
-String.padToVisibleWidth(_:) | func padToVisibleWidth(_ targetWidth: Int) -> String
-String.padToVisibleWidth(_:knownVisibleWidth:) | func padToVisibleWidth(_ targetWidth: Int, knownVisibleWidth currentWidth: Int) -> String
 String.sanitizedForTerminal | var sanitizedForTerminal: String { get }
-String.sanitizedForTerminalRow() | func sanitizedForTerminalRow() -> String
 String.stripped | var stripped: String { get }
 String.strippedLength | var strippedLength: Int { get }
-String.strippedLength(atMost:) | func strippedLength(atMost limit: Int) -> Int?
-String.withChromeOverhangCompensation() | func withChromeOverhangCompensation() -> String
-String.withCursorCompensation(for:) | func withCursorCompensation(for quirks: TerminalQuirks) -> String
-String.withGhosttyCursorCompensation() | func withGhosttyCursorCompensation() -> String
-String.withGnomeTerminalCursorCompensation() | func withGnomeTerminalCursorCompensation() -> String
-String.withITerm2CursorCompensation() | func withITerm2CursorCompensation() -> String
-String.withSkinToneFallback(scope:) | func withSkinToneFallback(scope: String.SkinToneFallbackScope = .all) -> String
-String.withTerminalAppCursorCompensation() | func withTerminalAppCursorCompensation() -> String
-String.withTmuxCursorCompensation() | func withTmuxCursorCompensation() -> String
-String.withWarpCursorCompensation() | func withWarpCursorCompensation() -> String
-String.withWindowsConsoleCursorCompensation() | func withWindowsConsoleCursorCompensation() -> String
-String.withWindowsTerminalCursorCompensation() | func withWindowsTerminalCursorCompensation() -> String
-String.withXtermJSCursorCompensation() | func withXtermJSCursorCompensation() -> String
 TerminalQuirks | conforms to Swift.Decodable
 TerminalQuirks | conforms to Swift.Encodable
 TerminalQuirks | conforms to Swift.Equatable
@@ -557,7 +500,6 @@ TransactionKey._valuesEqual(_:_:) | static func _valuesEqual(_ lhs: Self.Value, 
 TransactionKey._valuesEqual(_:_:) | static func _valuesEqual(_ lhs: Self.Value, _ rhs: Self.Value) -> Bool
 TransactionKey._valuesEqual(_:_:) | static func _valuesEqual(_ lhs: Self.Value, _ rhs: Self.Value) -> Bool [extension where Self.Value : Equatable]
 TransactionKey.defaultValue | static var defaultValue: Self.Value { get }
-Unicode.Scalar.terminalImagePlaceholder | static let terminalImagePlaceholder: Unicode.Scalar
 UnitCurve | conforms to Swift.Equatable
 UnitCurve | conforms to Swift.Hashable
 UnitCurve | conforms to Swift.Sendable

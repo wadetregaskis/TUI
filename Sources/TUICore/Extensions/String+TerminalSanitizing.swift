@@ -64,7 +64,7 @@ extension String {
     /// `\r`) is legitimate content — the text views break lines on it — and a
     /// tab is drawn as a space, so removing either here would corrupt ordinary
     /// input. Each is neutralised instead at the write boundary, by
-    /// ``String/sanitizedForTerminalRow()``, which no view can bypass, where the
+    /// `sanitizedForTerminalRow()`, which no view can bypass, where the
     /// views leave one in a row.
     ///
     /// ## Why this is not ``String/stripped``

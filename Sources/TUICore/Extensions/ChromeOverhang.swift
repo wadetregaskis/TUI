@@ -298,7 +298,7 @@ extension Character {
     /// (``String/withChromeOverhangCompensation()``) and by the oracle
     /// that checks the walk conserves — two spellings of one model is how a
     /// conservation test comes to certify a walk against itself.
-    public var unidentifiedHostCursorAdvance: Int {
+    @usableFromInline package var unidentifiedHostCursorAdvance: Int {
         isOverhangingChromeGlyph ? 1 : terminalWidth
     }
 }

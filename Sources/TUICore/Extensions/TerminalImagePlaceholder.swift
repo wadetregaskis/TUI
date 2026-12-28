@@ -41,7 +41,7 @@ extension Unicode.Scalar {
     /// and pushed past, and an image would shear one cell further right on
     /// each column — which reads as a picture in the wrong place rather than
     /// as a bug, and is why the exemption is by codepoint and tested.
-    public static let terminalImagePlaceholder: Unicode.Scalar = "\u{10EEEE}"
+    @usableFromInline package static let terminalImagePlaceholder: Unicode.Scalar = "\u{10EEEE}"
 
     /// ``terminalImagePlaceholder`` in UTF-8, the four bytes no other scalar encodes to: what a scan of a
     /// row's bytes looks for.

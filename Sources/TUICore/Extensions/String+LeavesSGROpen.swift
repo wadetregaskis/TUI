@@ -26,7 +26,7 @@ extension String {
     /// walker's rule on bytes) and decodes nothing: the text between escapes is
     /// never segmented, and a line with no escape at all is one pass over its
     /// bytes.
-    public var leavesSGROpen: Bool {
+    @usableFromInline package var leavesSGROpen: Bool {
         func scan(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
             var open = false
             var index = 0

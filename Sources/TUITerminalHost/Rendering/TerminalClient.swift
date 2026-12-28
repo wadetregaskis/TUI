@@ -572,7 +572,7 @@ public struct TerminalClient: Sendable, Equatable {
     ///     claim and detaches the rest (a per-codepoint fact — see
     ///     `Character.tmuxMergedToneBases`), so whether the
     ///     merged ones can be KEPT depends on which clients are attached.
-    public static func compensating(
+    package static func compensating(
         _ text: String,
         for program: Program,
         tmuxSkinTones: String.SkinToneFallbackScope = .all

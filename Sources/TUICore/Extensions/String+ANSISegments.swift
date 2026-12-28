@@ -39,13 +39,15 @@ extension String {
     /// (documented as sanitising user input against escape injection) let it
     /// through, and the wrapper measured 4 cells for a sequence the terminal
     /// paints in 0 — border and column misalignment.
-    public static func isCSIBodyByte(_ value: UInt32) -> Bool {
+    @usableFromInline
+    package static func isCSIBodyByte(_ value: UInt32) -> Bool {
         (0x20...0x3F).contains(value)
     }
 
     /// Whether `value` terminates a CSI sequence (ECMA-48 final bytes
     /// `0x40...0x7E` — the letters plus `@[\]^_\`{|}~`).
-    public static func isCSIFinalByte(_ value: UInt32) -> Bool {
+    @usableFromInline
+    package static func isCSIFinalByte(_ value: UInt32) -> Bool {
         (0x40...0x7E).contains(value)
     }
 
@@ -64,7 +66,8 @@ extension String {
     /// (``TerminalHyperlink``) — and every scanner recognises all five, because
     /// the skipping rule is the same for all five and a rule written for one
     /// sequence is the kind that gets found again by the next.
-    public static func isStringFamilyIntroducer(_ value: UInt32) -> Bool {
+    @usableFromInline
+    package static func isStringFamilyIntroducer(_ value: UInt32) -> Bool {
         switch value {
         case 0x5D, 0x50, 0x5F, 0x5E, 0x58: true  // ] P _ ^ X
         default: false

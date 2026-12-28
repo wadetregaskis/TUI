@@ -145,6 +145,7 @@ extension String {
         utf8.contains { $0 == 0xE0 || $0 == 0xE1 || $0 == 0xEA }
     }
 
+    // Not public. Could be public if an app writes rows to a terminal without TUI's writer.
     /// Returns a copy safe to emit as a single terminal row.
     ///
     /// Every C0 control character that would move the cursor off the row — a
@@ -171,7 +172,8 @@ extension String {
     ///
     /// Returns `self` unchanged — no allocation — when there is nothing to
     /// sanitize, which is the overwhelmingly common case.
-    public func sanitizedForTerminalRow() -> String {
+    @usableFromInline
+    package func sanitizedForTerminalRow() -> String {
         func isStray(_ value: UInt32) -> Bool {
             // C0 (bar the ESC that introduces a sequence), DEL, and the C1
             // controls: a pasted U+009B is an 8-bit CSI and a U+0085 a NEL on
@@ -238,7 +240,8 @@ extension String {
     /// - Parameter advance: the host's cursor advance for one character —
     ///   ``Character/terminalAppCursorAdvance`` and its siblings, or
     ///   ``TerminalQuirks/cursorAdvance(of:)`` for a terminal being explored.
-    public func cursorAdvance(perCharacter advance: (Character) -> Int) -> Int {
+    @usableFromInline
+    package func cursorAdvance(perCharacter advance: (Character) -> Int) -> Int {
         var total = 0
         var index = startIndex
 
@@ -283,7 +286,7 @@ extension String {
     /// separated tone pair drops OUT of the repaint's scope here — its
     /// rewritten cluster advances exactly its claim, and its card measured
     /// the right edge clean.
-    public var containsTerminalAppCursorAdvanceQuirk: Bool {
+    @usableFromInline package var containsTerminalAppCursorAdvanceQuirk: Bool {
         // Every quirk cluster is non-ASCII, so a pure-ASCII row cannot
         // contain one — the same byte gate as the walks, which this check
         // lacked: it ran the full per-Character advance-model walk over
@@ -381,7 +384,8 @@ extension String {
     ///   store included.
     ///
     /// ANSI escape sequences in the input are preserved.
-    public func withTerminalAppCursorCompensation() -> String {
+    @usableFromInline
+    package func withTerminalAppCursorCompensation() -> String {
         // Fast path: every cursor-advance quirk is an emoji cluster, which is
         // always non-ASCII, so a line whose bytes are all < 0x80 cannot need
         // compensation — return it untouched and skip the char-by-char rebuild.
@@ -523,7 +527,8 @@ extension String {
     ///   showed the split is per-codepoint: 🤙 (SMP) detaches while 🧑 (also
     ///   SMP) merges, so a plane test would keep clusters tmux shears, and the
     ///   Fitzpatrick row would render short exactly as with no strip at all.
-    public enum SkinToneFallbackScope: Sendable {
+    @usableFromInline
+    package enum SkinToneFallbackScope: Sendable {
         /// Strip every skin-tone cluster, whatever its base.
         case all
         /// Strip only clusters whose base tmux was measured to detach.
@@ -563,7 +568,8 @@ extension String {
     ///   safe fallback. `.keepingTmuxMerged` keeps the bases tmux was
     ///   measured to merge into the claim — used when every attached client
     ///   also renders tmux's re-emission of them correctly.
-    public func withSkinToneFallback(scope: SkinToneFallbackScope = .all) -> String {
+    @usableFromInline
+    package func withSkinToneFallback(scope: SkinToneFallbackScope = .all) -> String {
         // Fast path: a skin-tone cluster is always non-ASCII, so a line whose
         // bytes are all < 0x80 cannot need the fallback (same gate as
         // `withTerminalAppCursorCompensation` — this too runs on every
@@ -632,7 +638,8 @@ extension String {
     /// terminal's default background — user-reported under SF Symbols,
     /// card-confirmed for all three classes, and `ECH` (like a styled
     /// space) fills the hole. ANSI escape sequences are preserved.
-    public func withITerm2CursorCompensation() -> String {
+    @usableFromInline
+    package func withITerm2CursorCompensation() -> String {
         withCursorForwardCompensation(erasingUnderGlyph: true) { $0.iTerm2CursorAdvance }
     }
 
@@ -655,7 +662,8 @@ extension String {
     /// to 1 and takes the same ECH+CUF repair as the glyphs above. Apart from
     /// that strip, nothing is rewritten on this path.
     /// ANSI escape sequences are preserved.
-    public func withGhosttyCursorCompensation() -> String {
+    @usableFromInline
+    package func withGhosttyCursorCompensation() -> String {
         withCursorForwardCompensation(erasingUnderGlyph: true) { $0.ghosttyCursorAdvance }
     }
 
@@ -675,7 +683,8 @@ extension String {
     /// divergences are OVER-advances (keycaps, 〰️/〽️) which no CUF can
     /// correct; they are left alone and documented.
     /// ANSI escape sequences are preserved.
-    public func withWarpCursorCompensation() -> String {
+    @usableFromInline
+    package func withWarpCursorCompensation() -> String {
         // Warp draws a flag as its two letters, each in a box (measured
         // 2026-10-25, the Unicode clip): sent as the letters themselves, they
         // read plainly, as Apple Terminal's do.
@@ -689,7 +698,8 @@ extension String {
     /// a 2-cell claim. Skin tones pass through whole under `.detached` claims;
     /// ZWJ joiners are dropped under `.decomposedDroppingJoiners`.
     /// ANSI escape sequences are preserved.
-    public func withGnomeTerminalCursorCompensation() -> String {
+    @usableFromInline
+    package func withGnomeTerminalCursorCompensation() -> String {
         withCursorForwardCompensation(erasingUnderGlyph: true) { $0.gnomeTerminalCursorAdvance }
     }
 
@@ -697,7 +707,8 @@ extension String {
     /// worked around by CUF (``Character/xtermJSCursorAdvance``), erasing the
     /// cell a CUF skips, which a glyph drawn into one cell no longer covers.
     /// ANSI escape sequences are preserved.
-    public func withXtermJSCursorCompensation() -> String {
+    @usableFromInline
+    package func withXtermJSCursorCompensation() -> String {
         withCursorForwardCompensation(erasingUnderGlyph: true, admittingSpacingMarks: true) { $0.xtermJSCursorAdvance }
     }
 
@@ -707,7 +718,8 @@ extension String {
     /// It paints a bare pictograph two cells wide from a one-cell advance, so
     /// the `CUF` is what keeps the next character off its right half.
     /// ANSI escape sequences are preserved.
-    public func withWindowsTerminalCursorCompensation() -> String {
+    @usableFromInline
+    package func withWindowsTerminalCursorCompensation() -> String {
         withCursorForwardCompensation(erasingUnderGlyph: true) { $0.windowsTerminalCursorAdvance }
     }
 
@@ -721,7 +733,8 @@ extension String {
     /// `.decomposedDroppingJoiners`, as on Warp and GNOME Terminal. What is
     /// left over — a combining mark that composes with nothing — over-advances
     /// and is documented. ANSI escape sequences are preserved.
-    public func withWindowsConsoleCursorCompensation() -> String {
+    @usableFromInline
+    package func withWindowsConsoleCursorCompensation() -> String {
         withCursorForwardCompensation(
             erasingUnderGlyph: true, flagsAsCountryCodes: true, respelling: { $0.windowsConsoleRespelling },
             advance: { $0.windowsConsoleCursorAdvance })
@@ -753,7 +766,8 @@ extension String {
     /// This is the walk for tmux's default `variation-selector-always-wide`
     /// (on); ``withTmuxCursorCompensation(widensVariationSelectors:)`` serves
     /// either setting.
-    public func withTmuxCursorCompensation() -> String {
+    @usableFromInline
+    package func withTmuxCursorCompensation() -> String {
         withTmuxCursorCompensation(widensVariationSelectors: true)
     }
 
@@ -820,7 +834,8 @@ extension String {
     /// came from somewhere else — a diagnostic pinning a measured host's
     /// traits while emitting through this path — which is why the guard asks
     /// the traits rather than assuming them.
-    public func withChromeOverhangCompensation() -> String {
+    @usableFromInline
+    package func withChromeOverhangCompensation() -> String {
         guard !TerminalWidthTraits.current.chromeOverhang.codepoints.isEmpty else { return self }
         return withCursorForwardCompensation(erasingUnderGlyph: true, normalizing: false) {
             $0.unidentifiedHostCursorAdvance

@@ -18,6 +18,9 @@ extension String {
 
     // MARK: - ANSI-Aware Splitting
 
+    // Not public. Could be public if an app that draws its own cells needs to cut styled text by cells; a
+    // namespace of TUI's own, or names in cells (`prefix(cells:)`), would suit better than `ansiAware…` on
+    // `String`.
     /// Returns the first `visibleCount` terminal cells worth of visible characters,
     /// preserving all ANSI codes that appear before or within that range.
     ///
@@ -28,7 +31,8 @@ extension String {
     ///
     /// - Parameter visibleCount: The number of terminal cells to include.
     /// - Returns: A substring with ANSI codes intact up to the visible boundary.
-    public func ansiAwarePrefix(visibleCount: Int) -> String {
+    @usableFromInline
+    package func ansiAwarePrefix(visibleCount: Int) -> String {
         ansiAwarePrefixWithWidth(visibleCount: visibleCount).prefix
     }
 
@@ -67,7 +71,8 @@ extension String {
     ///   - visibleCount: The number of terminal cells to include.
     ///   - knownVisibleWidth: This string's ``strippedLength``, which the
     ///     caller computed to decide the clip was needed at all.
-    public func ansiAwarePrefix(visibleCount: Int, knownVisibleWidth: Int) -> String {
+    @usableFromInline
+    package func ansiAwarePrefix(visibleCount: Int, knownVisibleWidth: Int) -> String {
         ansiAwarePrefixWithWidth(
             visibleCount: visibleCount, knownVisibleWidth: knownVisibleWidth
         ).prefix
@@ -77,7 +82,8 @@ extension String {
     /// returns the visible cell width of the clipped result (see
     /// ``ansiAwarePrefixWithWidth(visibleCount:)`` for why the pair is worth
     /// having: it spares the caller a re-scan for right-padding arithmetic).
-    public func ansiAwarePrefixWithWidth(
+    @usableFromInline
+    package func ansiAwarePrefixWithWidth(
         visibleCount: Int, knownVisibleWidth: Int
     ) -> (prefix: String, visibleWidth: Int) {
         ansiAwarePrefixWithWidth(
@@ -179,7 +185,8 @@ extension String {
     /// `visibleCount`: padded after the reset, the cell was a hole in the run's
     /// fill. Without a close, the straddler leaves the width one short, as it
     /// always has, for the caller to pad.
-    public func ansiAwarePrefixWithWidth(visibleCount: Int) -> (prefix: String, visibleWidth: Int) {
+    @usableFromInline
+    package func ansiAwarePrefixWithWidth(visibleCount: Int) -> (prefix: String, visibleWidth: Int) {
         ansiAwarePrefixWithWidth(visibleCount: visibleCount, closingStyling: true)
     }
 
@@ -434,7 +441,8 @@ extension String {
     /// - Parameters:
     ///   - visibleStart: The first visible column to include (0-based).
     ///   - visibleCount: How many visible columns to include.
-    public func ansiAwareSlice(visibleStart: Int, visibleCount: Int) -> String {
+    @usableFromInline
+    package func ansiAwareSlice(visibleStart: Int, visibleCount: Int) -> String {
         ansiAwareSliceWithWidth(visibleStart: visibleStart, visibleCount: visibleCount).slice
     }
 
@@ -546,7 +554,8 @@ extension String {
     /// - Parameter visibleCount: The number of terminal cells to include.
     /// - Returns: A substring with ANSI codes intact, clipped so that no
     ///   character wraps off the right edge.
-    public func ansiAwarePrefixForTerminalApp(visibleCount: Int) -> String {
+    @usableFromInline
+    package func ansiAwarePrefixForTerminalApp(visibleCount: Int) -> String {
         ansiAwarePrefixForTerminalAppWithWidth(visibleCount: visibleCount).prefix
     }
 
@@ -554,7 +563,8 @@ extension String {
     /// — see ``ansiAwarePrefixWithWidth(visibleCount:)`` for why the visible
     /// width is free. The width is exactly `prefix.strippedLength` (the space
     /// substitution for an over-advancer keeps the visible width intact).
-    public func ansiAwarePrefixForTerminalAppWithWidth(visibleCount: Int) -> (prefix: String, visibleWidth: Int) {
+    @usableFromInline
+    package func ansiAwarePrefixForTerminalAppWithWidth(visibleCount: Int) -> (prefix: String, visibleWidth: Int) {
         guard visibleCount > 0 else { return ("", 0) }
 
         // Same "it already fits" short-cut as the plain clip, but it needs a
@@ -774,7 +784,8 @@ extension String {
     /// - Parameter visibleOffset: The number of visible terminal cells to skip.
     /// - Returns: Accumulated SGR state + visible content from `visibleOffset` onward,
     ///   or `nil` if the string has fewer than `visibleOffset` visible cells.
-    public func ansiSGRContextAndCleanSuffix(from visibleOffset: Int) -> String? {
+    @usableFromInline
+    package func ansiSGRContextAndCleanSuffix(from visibleOffset: Int) -> String? {
         var sgrContext = ""
         var suffix = ""
         var visible = 0
@@ -850,7 +861,8 @@ extension String {
     ///
     /// - Parameter dropCount: The number of terminal cells to skip.
     /// - Returns: The remainder of the string with ANSI codes intact.
-    public func ansiAwareSuffix(droppingVisible dropCount: Int) -> String {
+    @usableFromInline
+    package func ansiAwareSuffix(droppingVisible dropCount: Int) -> String {
         var visible = 0
         var result = ""
         var link = HyperlinkScan()
@@ -898,7 +910,8 @@ extension String {
     ///
     /// - Returns: The concatenated leading ANSI sequences, or an empty string
     ///   if the line starts with a visible character.
-    public func leadingANSISequences() -> String {
+    @usableFromInline
+    package func leadingANSISequences() -> String {
         leadingANSISplit().prefix
     }
 
@@ -913,7 +926,8 @@ extension String {
     /// character-counted split point dropped it from the text too. Callers
     /// that need both halves take THIS, rather than re-deriving the remainder
     /// by count.
-    public func leadingANSISplit() -> (prefix: String, remainder: String) {
+    @usableFromInline
+    package func leadingANSISplit() -> (prefix: String, remainder: String) {
         let scalars = unicodeScalars
         var index = scalars.startIndex
 
@@ -973,7 +987,8 @@ extension String {
     /// correct tail state after an overlay is composited over a line's middle —
     /// preserving a uniform background while not bleeding the prefix's text
     /// decorations (bold/underline) onto the suffix. See `FrameBuffer.insertOverlay`.
-    public func ansiStateBefore(visibleColumn column: Int) -> String {
+    @usableFromInline
+    package func ansiStateBefore(visibleColumn column: Int) -> String {
         sgrState(throughColumn: column, includingBoundary: false).rendered
     }
 

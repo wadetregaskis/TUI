@@ -134,7 +134,6 @@ TerminalClient.applyURLOpeningSupport() | @MainActor static func applyURLOpening
 TerminalClient.applyWidthTraits() | @MainActor static func applyWidthTraits()
 TerminalClient.clipboardWriteSupport | @MainActor static var clipboardWriteSupport: Bool?
 TerminalClient.clipboardWrites | @MainActor static var clipboardWrites: TerminalClient.ClipboardWriteSupport { get }
-TerminalClient.compensating(_:for:tmuxSkinTones:) | static func compensating(_ text: String, for program: TerminalClient.Program, tmuxSkinTones: String.SkinToneFallbackScope = .all) -> String
 TerminalClient.current | @MainActor static var current: TerminalClient { get }
 TerminalClient.cursorAdvance(of:on:) | static func cursorAdvance(of cluster: Character, on program: TerminalClient.Program) -> Int
 TerminalClient.effective | @MainActor static var effective: TerminalClient { get }

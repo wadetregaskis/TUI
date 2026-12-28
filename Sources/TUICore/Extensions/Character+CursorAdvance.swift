@@ -45,7 +45,7 @@ extension Character {
     /// conservation test then verified paint and was blind to internal drift,
     /// and every full-width row carrying a skin tone wrapped. Everything here
     /// is the DSR measurement; the walk squares the other two per class.
-    public var terminalAppCursorAdvance: Int {
+    @usableFromInline package var terminalAppCursorAdvance: Int {
         // A joined cluster first: its INTERNAL advance is the sum of its
         // segments' plus one column per joiner — ZWJ or ZWNJ — including the
         // segments' VS-16 under-advance. DSR-measured to predict every corpus
@@ -470,7 +470,7 @@ extension Character {
     /// advances 3 (raw truth — the walk normalises it away), and the SMP
     /// text-presentation pair 🏋🏽 merges NARROW at 1 against its composed
     /// claim of 2, closed by ECH(2)+CUF(1).
-    public var iTerm2CursorAdvance: Int {
+    @usableFromInline package var iTerm2CursorAdvance: Int {
         // A ZWJ sequence whose FIRST segment is a VS-16 cluster — ❤️‍🔥 🏳️‍🌈 —
         // advances 1 against a claim of 2: the leading segment carries this
         // host's VS-16 under-advance and the rest folds into it. Long
@@ -542,7 +542,7 @@ extension Character {
     ///   claim the layout allocated — the glyph is simply narrower here, so
     ///   a symbol is followed by one blank cell rather than shearing every
     ///   later column on the row left by one.
-    public var ghosttyCursorAdvance: Int {
+    @usableFromInline package var ghosttyCursorAdvance: Int {
         // A skin-tone cluster on a text-presentation base — ☝🏻 ✌🏼 ✍🏽 ⛹🏾, and
         // the SMP flavour 🏋🏽 — merges to ONE cell here, not two: the base is
         // a 1-cell text glyph and Ghostty keeps it that way with the modifier
@@ -614,7 +614,7 @@ extension Character {
     ///   Warp additionally disagrees with itself across screen buffers (its
     ///   primary screen advances VS-16 by 1, the alternate by 2); the model
     ///   uses the alternate screen, where TUI apps run.
-    public var warpCursorAdvance: Int {
+    @usableFromInline package var warpCursorAdvance: Int {
         if let summed = Self.summedZWJAdvance(self, segmentAdvance: { $0.warpCursorAdvance }) {
             return summed
         }
@@ -683,7 +683,7 @@ extension Character {
     /// - **Bare SMP pictographs**: 1, against a 2-cell claim
     /// - **Skin-tone clusters**: detached for all bases (bare base advance + 2 per swatch)
     /// - Everything else: matches ``terminalWidth``
-    public var gnomeTerminalCursorAdvance: Int {
+    @usableFromInline package var gnomeTerminalCursorAdvance: Int {
         if isOverhangingChromeGlyph { return 1 }
         if let summed = Self.summedZWJAdvance(self, segmentAdvance: { $0.gnomeTerminalCursorAdvance }) {
             return summed
@@ -725,7 +725,7 @@ extension Character {
     /// any terminal carrying a
     /// pre-16.0 table would, which is why ``TerminalQuirks`` offers it as a
     /// switch. Apple Terminal, iTerm2 and Ghostty advance all seven by 2.
-    public var isUnicode16EmojiOlderTablesMiss: Bool {
+    @usableFromInline package var isUnicode16EmojiOlderTablesMiss: Bool {
         // Range guard before the set: the seven all sit in 1FA89…1FAE9, so
         // every other single-scalar character skips the set hash.
         guard unicodeScalars.count == 1, let only = unicodeScalars.first,
@@ -745,7 +745,7 @@ extension Character {
     ///
     /// The first segment is what matters, not the base's plane: ❤️ is BMP and
     /// 🏳️ is SMP, and both behave the same because both carry the selector.
-    public var leadsWithVS16Segment: Bool {
+    @usableFromInline package var leadsWithVS16Segment: Bool {
         guard let joiner = unicodeScalars.firstIndex(where: { $0.value == 0x200D }) else {
             return false
         }
@@ -799,7 +799,7 @@ extension Character {
     /// This is tmux's advance under its default `variation-selector-always-wide`
     /// (on); ``tmuxCursorAdvance(widensVariationSelectors:)`` answers for
     /// either setting.
-    public var tmuxCursorAdvance: Int {
+    @usableFromInline package var tmuxCursorAdvance: Int {
         tmuxCursorAdvance(widensVariationSelectors: true)
     }
 
@@ -950,7 +950,7 @@ extension Character {
     /// Two classes over-advance, and no forward movement can repair them, so
     /// they read as the claim here: a Devanagari conjunct (3 against 2) and a
     /// bidi mark (1 against 0). ZWJ sequences and skin tones already agree.
-    public var xtermJSCursorAdvance: Int {
+    @usableFromInline package var xtermJSCursorAdvance: Int {
         let claim = terminalWidth
         guard claim == 2 else { return claim }
         if isLoneRegionalIndicator || isBarePictographUnderAdvancer { return 1 }

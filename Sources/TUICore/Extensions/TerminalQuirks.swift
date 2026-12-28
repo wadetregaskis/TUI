@@ -539,7 +539,8 @@ extension String {
     /// ``TerminalQuirks/SkinTones/separate``) must have the matching
     /// ``TerminalQuirks/widthTraits`` in force, exactly as the real walk
     /// requires the identified host's traits.
-    public func withCursorCompensation(for quirks: TerminalQuirks) -> String {
+    @usableFromInline
+    package func withCursorCompensation(for quirks: TerminalQuirks) -> String {
         let stripped =
             switch quirks.skinTones {
             case .keep, .keepDetached, .keepDetachedOnBMPBases, .pullBack, .separate: self

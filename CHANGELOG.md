@@ -77,6 +77,10 @@ has no status bar.
 **An app can no longer write a `ListStyle` of its own.** As in SwiftUI, you choose one of the styles; the eight there are look as they did.
 `showsBorder`, `rowPadding` and `alternatingRowColors` are no longer public. Start from `.plain`, `.inset` or `.bordered`, and change the
 rows with `.listRowInsets(_:)`, `.listRowBackground(_:)` and `.alternatingRowBackgrounds(.enabled)`.
+**`String` and `Character` no longer carry TUI's own text plumbing.** More than fifty members that every string in an
+app offered (cursor advances for one terminal or another, the pieces that split and pad styled text) are not public any
+more. `Character.terminalWidth`, and `String`'s `strippedLength`, `stripped` and `sanitizedForTerminal`, stay.
+
 **The API for views that draw their own cells is smaller.** `Renderable`, `Layoutable`, `BufferModifier`,
 `RenderContext` and `FrameBuffer` are still public, with the members the "Drawing Your Own Views" article uses. What
 only TUI's own renderer needs no longer is: `HitTestRegion`, `OpacityRegion`, `GradientFrame`, `AnimatedRunAlpha`,

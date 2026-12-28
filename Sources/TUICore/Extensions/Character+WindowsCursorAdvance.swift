@@ -27,7 +27,7 @@ extension Character {
     /// One class over-advances, which no forward movement can repair, so it
     /// reads as the claim here: the invisible format characters — LRM, RLM,
     /// U+2060…2064 and the Mongolian vowel separator — advance 1 against 0.
-    public var windowsTerminalCursorAdvance: Int {
+    @usableFromInline package var windowsTerminalCursorAdvance: Int {
         let claim = terminalWidth
         guard claim == 2 else { return claim }
         if isLoneRegionalIndicator || isBarePictographUnderAdvancer { return 1 }
@@ -53,7 +53,7 @@ extension Character {
     /// indicator and a skin-tone swatch two. Its width table is TUI's, but
     /// for two classes it gives one cell: a bare SMP pictograph (`Emoji=Yes`,
     /// `Emoji_Presentation=No`), and the emoji added in Unicode 16.
-    public var windowsConsoleCells: Int {
+    @usableFromInline package var windowsConsoleCells: Int {
         unicodeScalars.reduce(0) { $0 + Self.windowsConsoleCells(of: $1) }
     }
 
@@ -75,7 +75,7 @@ extension Character {
     /// The traits (``TerminalWidthTraits/textClusters`` per code point,
     /// joiners dropped, tones detached) are what bring most of the rest into
     /// line: what remains over is a mark that composes with nothing.
-    public var windowsConsoleCursorAdvance: Int {
+    @usableFromInline package var windowsConsoleCursorAdvance: Int {
         min(windowsConsoleCells, terminalWidth)
     }
 
@@ -94,7 +94,7 @@ extension Character {
     /// Accepted only when the result is still one character whose claim is
     /// this one's and which conhost advances exactly that far, so the layout
     /// and the rest of the walk see the same cells either way.
-    public var windowsConsoleRespelling: Character? {
+    @usableFromInline package var windowsConsoleRespelling: Character? {
         let claim = terminalWidth
         guard windowsConsoleCells > claim else { return nil }
         var kept = String.UnicodeScalarView()

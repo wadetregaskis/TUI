@@ -1015,6 +1015,7 @@ extension String {
         return nonASCIIStrippedLength
     }
 
+    // Not public. Could be public if an app measures lines long enough for the early stop to matter.
     /// This line's visible width, or `nil` if it is wider than `limit` cells.
     ///
     /// The question a truncation actually asks. `truncatedToWidth` measured the
@@ -1031,7 +1032,8 @@ extension String {
     /// - Parameter limit: The width to compare against. Non-positive limits are
     ///   answered by the measure itself (an empty line is 0 cells and so fits a
     ///   limit of 0).
-    public func strippedLength(atMost limit: Int) -> Int? {
+    @usableFromInline
+    package func strippedLength(atMost limit: Int) -> Int? {
         if let ascii = asciiStrippedLength(stoppingAbove: limit) {
             return ascii <= limit ? ascii : nil
         }
@@ -1326,13 +1328,16 @@ extension String {
         return result
     }
 
+    // Not public. Could be public if apps that draw their own rows ask for it; the known-width form should stay
+    // internal.
     /// Pads the string to the specified visible width using spaces.
     ///
     /// ANSI codes and wide characters are handled correctly.
     ///
     /// - Parameter targetWidth: The desired visible width in terminal cells.
     /// - Returns: The padded string.
-    public func padToVisibleWidth(_ targetWidth: Int) -> String {
+    @usableFromInline
+    package func padToVisibleWidth(_ targetWidth: Int) -> String {
         padToVisibleWidth(targetWidth, knownVisibleWidth: strippedLength)
     }
 
@@ -1340,7 +1345,8 @@ extension String {
     /// width — a buffer carrying `lineWidths`, a clamp that just measured —
     /// so the scan is not repeated to learn it. `knownVisibleWidth` MUST be
     /// this string's visible width; a wrong one pads to the wrong length.
-    public func padToVisibleWidth(_ targetWidth: Int, knownVisibleWidth currentWidth: Int) -> String {
+    @usableFromInline
+    package func padToVisibleWidth(_ targetWidth: Int, knownVisibleWidth currentWidth: Int) -> String {
         if currentWidth >= targetWidth {
             return self
         }
