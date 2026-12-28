@@ -69,6 +69,11 @@ package struct TableHorizontalScroll {
     /// Whether there is anything to scroll.
     package var scrolls: Bool { stops.count > 1 }
 
+    /// Whether a person may scroll it: there is something to scroll, and it is
+    /// not under ``View/scrollDisabled(_:)``. A column revealed for the
+    /// keyboard, or for a title dragged to the edge, still scrolls into sight.
+    package var scrollsForUser: Bool { scrolls && axis.isScrollEnabled }
+
     /// The stop `delta` columns along from the one drawn, or `nil` at that edge.
     package func stop(steppingBy delta: Int) -> Int? {
         let current = stops.lastIndex { $0 <= drawnStart } ?? 0
@@ -84,7 +89,8 @@ extension ItemListHandler {
     /// or Right: `false` at the edge, or where nothing scrolls, so the key
     /// goes on as it did before the table could scroll.
     func stepColumnsSideways(_ event: KeyEvent) -> Bool {
-        stepColumns(by: event.key == .left ? -1 : 1)
+        guard horizontalScroll?.scrollsForUser == true else { return false }
+        return stepColumns(by: event.key == .left ? -1 : 1)
     }
 
     /// Moves the window `delta` columns, when it can go that way.
@@ -107,21 +113,24 @@ extension ItemListHandler {
     /// goes on to whatever is around the table, as a `ScrollView`'s does; and
     /// `nil` for a tick that is not sideways, or a table that does not scroll
     /// sideways, which the rows' wheel takes. A Shift tick at an edge is not
-    /// the rows': it never scrolls them.
+    /// the rows': it never scrolls them. Under ``View/scrollDisabled(_:)`` a
+    /// sideways tick moves nothing and goes on, as at an edge.
     package func handleHorizontalWheel(_ event: MouseEvent) -> Bool? {
-        guard horizontalScroll?.scrolls == true else { return nil }
+        guard let scroll = horizontalScroll, scroll.scrolls else { return nil }
+        let delta: Int
         switch event.button {
-        case .scrollLeft: return stepColumns(by: -1)
-        case .scrollRight: return stepColumns(by: 1)
-        case .scrollUp where event.shift: return stepColumns(by: -1)
-        case .scrollDown where event.shift: return stepColumns(by: 1)
+        case .scrollLeft: delta = -1
+        case .scrollRight: delta = 1
+        case .scrollUp where event.shift: delta = -1
+        case .scrollDown where event.shift: delta = 1
         default: return nil
         }
+        return scroll.scrollsForUser && stepColumns(by: delta)
     }
 }
 
 // MARK: - The list of keys
 
 extension ItemListHandler: SidewaysScrollFocusHandler {
-    package var scrollsSideways: Bool { horizontalScroll?.scrolls == true }
+    package var scrollsSideways: Bool { horizontalScroll?.scrollsForUser == true }
 }

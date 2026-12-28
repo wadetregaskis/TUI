@@ -6273,6 +6273,8 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         scroll.axis.extent = window.extent
         scroll.axis.viewportHeight = window.viewport
         scroll.axis.scrollOffset = window.offset
+        // The bar, the wheel and the keys all go by it, as the rows' do by the handler's.
+        scroll.axis.isScrollEnabled = context.environment.isScrollEnabled
         handler.horizontalScroll = scroll
     }
 

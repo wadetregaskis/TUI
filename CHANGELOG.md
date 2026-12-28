@@ -26,6 +26,10 @@ edge with an arrow that brings the pane back, at its old size and with its state
 
 **An inspector's divider stops at the minimum of the view it's on.** Give that view a `.frame(minWidth:)`, or `minHeight:` with the
 inspector at the top or the bottom, before `.inspector`. It used to be ignored, and the divider could squeeze the view to one cell.
+**`scrollDisabled(_:)` holds a `Table`'s columns too.** In a table too narrow for its columns, the bar below them, a sideways wheel,
+the wheel with Shift, and Left and Right all scrolled it still. Now none of them does, and the bar doesn't light under the pointer.
+A column picked from the keyboard still scrolls into sight.
+
 **A subview a custom `Layout` never places is drawn when the layout has no size, too, as in SwiftUI.** A layout that answers a zero
 width or height used to draw nothing for it. Now it is centred on the layout and drawn whole past its edges, over the views before
 the layout and under the views after it. The layout still takes no room. To hide a view, leave it out of the layout's content.

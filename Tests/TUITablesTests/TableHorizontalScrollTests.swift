@@ -407,6 +407,50 @@ struct TableHorizontalScrollTests {
         #expect(harness.header(showing: "Alpha") == nil, "\(harness.screen)")
     }
 
+    /// Under `.scrollDisabled(true)` nothing a person does scrolls the columns: the bar's arrow and track, the wheel
+    /// with Shift or sideways, and the arrow keys. The bar is still drawn, and does not light under the pointer.
+    @Test("scrollDisabled holds the columns against the bar, the wheel and the keys", arguments: [false, true])
+    func scrollDisabledHoldsTheColumns(disabled: Bool) throws {
+        func moved(by input: (Harness, _ barY: Int) -> Void) throws -> Bool {
+            let harness = Harness(SixColumns().scrollDisabled(disabled), width: 20)
+            try #require(harness.header(showing: "Alpha") != nil, "\(harness.screen)")
+            let bar = try #require(harness.barLine, "\(harness.screen)")
+            #expect(bar.contains("◀") && bar.contains("▶"), "the bar is drawn either way: \(harness.screen)")
+            input(harness, try #require(harness.lines.firstIndex { $0 == bar }))
+            return harness.header(showing: "Alpha") == nil
+        }
+        func click(at x: Int) -> (Harness, Int) -> Void {
+            { harness, y in
+                harness.send(MouseEvent(button: .left, phase: .pressed, x: x, y: y))
+                harness.send(MouseEvent(button: .left, phase: .released, x: x, y: y))
+            }
+        }
+        #expect(try moved(by: click(at: 17)) == !disabled, "the bar's right arrow")
+        #expect(try moved(by: click(at: 15)) == !disabled, "the bar's track")
+        #expect(
+            try moved { harness, y in harness.send(MouseEvent(button: .scrollRight, phase: .scrolled, x: 5, y: y - 2)) }
+                == !disabled, "a sideways wheel")
+        #expect(
+            try moved { harness, y in
+                harness.send(MouseEvent(button: .scrollDown, phase: .scrolled, x: 5, y: y - 2, shift: true))
+            } == !disabled, "the wheel with Shift")
+        for shift in [false, true] {
+            #expect(
+                try moved { harness, _ in
+                    harness.key(KeyEvent(key: .tab))
+                    harness.key(KeyEvent(key: .right, shift: shift))
+                } == !disabled, "Right, with Shift: \(shift)")
+        }
+
+        let harness = Harness(SixColumns().scrollDisabled(disabled), width: 20)
+        let y = try #require(harness.lines.firstIndex { $0 == harness.barLine }, "\(harness.screen)")
+        let x = try #require(harness.column(of: "▶", on: y))
+        harness.send(MouseEvent(button: .none, phase: .moved, x: 5, y: y - 2))
+        let resting = harness.app.screen.styledLines[y]
+        harness.send(MouseEvent(button: .none, phase: .moved, x: x, y: y))
+        #expect((harness.app.screen.styledLines[y] != resting) == !disabled, "the arrow under the pointer")
+    }
+
     @Test("Under .overContent, the horizontal scrollbar is drawn over the rows for the pointer, and works there")
     func overlaidBarForThePointer() throws {
         let harness = Harness(UnderAButton().scrollIndicatorPlacement(.overContent), width: 20)

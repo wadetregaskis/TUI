@@ -33,7 +33,7 @@ extension ItemListHandler {
     @MainActor
     package func leavesSidewaysScrolling(_ event: KeyEvent) -> Bool {
         guard outlineActivation != nil, event.shift, event.key == .left || event.key == .right,
-            horizontalScroll?.scrolls != true
+            horizontalScroll?.scrollsForUser != true
         else { return false }
         guard let edge = swipeEdge(for: event), !cursorIsUnplaced else { return true }
         return swipeEdges[focusedIndex]?[edge] == nil
@@ -73,7 +73,7 @@ extension ItemListHandler {
 
     @MainActor
     private func handleEmptyListHorizontalScroll(_ event: KeyEvent) -> Bool {
-        guard event.key == .left || event.key == .right, event.shift, horizontalScroll?.scrolls == true else {
+        guard event.key == .left || event.key == .right, event.shift, horizontalScroll?.scrollsForUser == true else {
             return false
         }
         _ = stepColumnsSideways(event)
@@ -168,7 +168,7 @@ extension ItemListHandler {
         // is the table's at its edges as well: it is there for scrolling, and
         // one press too many would otherwise move the focus off the table.
         case .right, .left:
-            if event.shift, horizontalScroll?.scrolls == true {
+            if event.shift, horizontalScroll?.scrollsForUser == true {
                 _ = stepColumnsSideways(event)
                 return true
             }
