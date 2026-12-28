@@ -795,10 +795,8 @@ DefaultListStyle | conforms to ListStyle
 DefaultListStyle | conforms to Swift.Equatable
 DefaultListStyle | conforms to Swift.Sendable
 DefaultListStyle | struct DefaultListStyle
-DefaultListStyle.alternatingRowColors | var alternatingRowColors: Bool { get }
+DefaultListStyle._look | var _look: _ListLook { get }
 DefaultListStyle.init() | init()
-DefaultListStyle.rowPadding | var rowPadding: EdgeInsets { get }
-DefaultListStyle.showsBorder | var showsBorder: Bool { get }
 DefaultPickerStyle | conforms to PickerStyle
 DefaultPickerStyle | conforms to Swift.Equatable
 DefaultPickerStyle | conforms to Swift.Sendable
@@ -2396,9 +2394,7 @@ ListSectionSpacing.compact | static let compact: ListSectionSpacing
 ListSectionSpacing.custom(_:) | static func custom(_ spacing: Int) -> ListSectionSpacing
 ListSectionSpacing.default | static let `default`: ListSectionSpacing
 ListStyle | protocol ListStyle
-ListStyle.alternatingRowColors | var alternatingRowColors: Bool { get }
-ListStyle.rowPadding | var rowPadding: EdgeInsets { get }
-ListStyle.showsBorder | var showsBorder: Bool { get }
+ListStyle._look | var _look: _ListLook { get }
 LocalCoordinateSpace | conforms to CoordinateSpaceProtocol
 LocalCoordinateSpace | conforms to Swift.Sendable
 LocalCoordinateSpace | struct LocalCoordinateSpace
@@ -5108,6 +5104,9 @@ _FormatSpecifiable | protocol _FormatSpecifiable : Equatable
 _FormatSpecifiable._Arg | associatedtype _Arg : CVarArg
 _FormatSpecifiable._arg | var _arg: Self._Arg { get }
 _FormatSpecifiable._specifier | var _specifier: String { get }
+_ListLook | conforms to Swift.Equatable
+_ListLook | conforms to Swift.Sendable
+_ListLook | struct _ListLook
 _ShapeView | conforms to Animatable [where Content : Shape, Style : ShapeStyle]
 _ShapeView | conforms to ShapeView [where Content : Shape, Style : ShapeStyle]
 _ShapeView | conforms to View

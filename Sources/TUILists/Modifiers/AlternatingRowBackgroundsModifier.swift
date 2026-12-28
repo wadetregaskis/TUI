@@ -25,8 +25,7 @@ public struct AlternatingRowBackgroundBehavior: Hashable, Sendable {
     /// Stripes as the list or table does by itself.
     ///
     /// This defers to the component, matching macOS: a `Table` stripes under
-    /// every style, and a `List` stripes only when its style asks
-    /// (`ListStyle.alternatingRowColors`), which none of the built-in ones does.
+    /// every style, and a `List` under none.
     public static let automatic = Self(kind: .automatic)
 
     /// Stripes the rows.

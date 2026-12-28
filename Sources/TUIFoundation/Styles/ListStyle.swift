@@ -7,8 +7,7 @@
 /// A style that customises the appearance of lists.
 ///
 /// List styles control how lists render: whether the list draws a border, the
-/// padding around its rows, and whether rows alternate backgrounds. The
-/// built-in styles:
+/// padding around its rows, and how its section headers look. The styles:
 /// - ``DefaultListStyle`` (`.automatic`): the default — a bordered box in
 ///   TUI, where SwiftUI's macOS default has no border.
 /// - ``BorderedListStyle`` (`.bordered`): a box around full-width rows.
@@ -54,17 +53,30 @@
 /// .listStyle(.insetGrouped)
 /// ```
 ///
-/// ## Performance
+/// ## Styling a list of your own
 ///
-/// Every built-in list style conforms to `Equatable` so TUI can skip redundant
-/// redraws for subtrees under ``View/listStyle(_:)``. Custom styles are
-/// encouraged to conform as well; see <doc:KeepingYourAppFast>.
+/// As in SwiftUI, choose among these styles rather than writing one. To change
+/// how a list's rows look, use the modifiers for rows, such as
+/// `listRowBackground(_:)`, `listRowInsets(_:)` and `listRowSeparator(_:edges:)`,
+/// or `alternatingRowBackgrounds(_:)` for stripes.
 public protocol ListStyle {
-    /// Whether the list should display borders around the container.
-    var showsBorder: Bool { get }
+    // Underscored, as SwiftUI's own requirements are: an app chooses a style and does not write one.
+    // Could become a public description of a look, in a compatible release, once an app needs one.
+    // swiftlint:disable identifier_name
+    /// How a list in this style looks: for TUI's own styles alone.
+    var _look: _ListLook { get }
+    // swiftlint:enable identifier_name
+}
 
-    /// The padding applied to list rows.
-    var rowPadding: EdgeInsets { get }
+// Not a stored struct per style: each style answers with one of these, and `_ListCore` reads its parts through
+// the extension below. Public only because `ListStyle`'s requirement names it; nothing outside TUI can make one.
+/// What a ``ListStyle`` says of a list's look, for TUI's own styles alone.
+public struct _ListLook: Sendable, Equatable {
+    /// Whether the list draws a border around its rows.
+    package let showsBorder: Bool
+
+    /// The cells between the rows and the list's edges, or its border.
+    package let rowPadding: EdgeInsets
 
     /// Whether rows alternate backgrounds.
     ///
@@ -77,8 +89,26 @@ public protocol ListStyle {
     /// the row, not to where it happens to be drawn: it counts from the
     /// section's first row however far the list has scrolled, so the stripes
     /// stay on their rows. A focused or selected row keeps its own highlight
-    /// either way. Both built-in styles return
-    /// false, so this is a hook for a conforming style rather than something
-    /// TUI's own styles turn on.
-    var alternatingRowColors: Bool { get }
+    /// either way. None of the built-in styles turns it on; TUI's tests do.
+    package let alternatingRowColors: Bool
+
+    /// A list's look, by default with no border, no padding and no stripes.
+    package init(
+        showsBorder: Bool = false, rowPadding: EdgeInsets = EdgeInsets(all: 0), alternatingRowColors: Bool = false
+    ) {
+        self.showsBorder = showsBorder
+        self.rowPadding = rowPadding
+        self.alternatingRowColors = alternatingRowColors
+    }
+}
+
+extension ListStyle {
+    /// Whether the list draws a border around its rows.
+    package var showsBorder: Bool { _look.showsBorder }
+
+    /// The cells between the rows and the list's edges, or its border.
+    package var rowPadding: EdgeInsets { _look.rowPadding }
+
+    /// Whether rows alternate backgrounds: see ``_ListLook/alternatingRowColors``.
+    package var alternatingRowColors: Bool { _look.alternatingRowColors }
 }

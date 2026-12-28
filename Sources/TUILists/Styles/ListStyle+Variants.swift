@@ -24,9 +24,8 @@ public struct BorderedListStyle: ListStyle, Equatable, Sendable {
     /// Creates a bordered list style.
     public init() {}
 
-    public var showsBorder: Bool { true }
-    public var rowPadding: EdgeInsets { EdgeInsets(all: 0) }
-    public var alternatingRowColors: Bool { false }
+    // swiftlint:disable:next identifier_name
+    public var _look: _ListLook { _ListLook(showsBorder: true) }
 }
 
 // MARK: - Inset
@@ -40,9 +39,8 @@ public struct InsetListStyle: ListStyle, Equatable, Sendable {
     /// Creates an inset list style.
     public init() {}
 
-    public var showsBorder: Bool { false }
-    public var rowPadding: EdgeInsets { EdgeInsets(top: 0, leading: 1, bottom: 0, trailing: 1) }
-    public var alternatingRowColors: Bool { false }
+    // swiftlint:disable:next identifier_name
+    public var _look: _ListLook { _ListLook(rowPadding: EdgeInsets(top: 0, leading: 1, bottom: 0, trailing: 1)) }
 }
 
 // MARK: - Sidebar
@@ -57,9 +55,8 @@ public struct SidebarListStyle: ListStyle, Equatable, Sendable {
     /// Creates a sidebar list style.
     public init() {}
 
-    public var showsBorder: Bool { false }
-    public var rowPadding: EdgeInsets { EdgeInsets(all: 0) }
-    public var alternatingRowColors: Bool { false }
+    // swiftlint:disable:next identifier_name
+    public var _look: _ListLook { _ListLook() }
 }
 
 // MARK: - Surface
@@ -82,9 +79,8 @@ public struct SurfaceListStyle: ListStyle, Equatable, Sendable {
     /// Creates a surface list style.
     public init() {}
 
-    public var showsBorder: Bool { false }
-    public var rowPadding: EdgeInsets { EdgeInsets(top: 0, leading: 1, bottom: 0, trailing: 1) }
-    public var alternatingRowColors: Bool { false }
+    // swiftlint:disable:next identifier_name
+    public var _look: _ListLook { _ListLook(rowPadding: EdgeInsets(top: 0, leading: 1, bottom: 0, trailing: 1)) }
 }
 
 // MARK: - Leading-dot spellings

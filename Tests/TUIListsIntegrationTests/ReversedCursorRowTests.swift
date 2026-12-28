@@ -45,9 +45,8 @@ private struct ReversedRowTerminalTierPalette: Palette {
 /// A style that turns alternating rows on — no built-in style does, so this is the
 /// only way to reach the code that draws them (`ListStyleTests` has the same fixture).
 private struct ReversedRowZebraStyle: ListStyle {
-    var alternatingRowColors: Bool { true }
-    var showsBorder: Bool { true }
-    var rowPadding: EdgeInsets { EdgeInsets(all: 0) }
+    // swiftlint:disable:next identifier_name
+    var _look: _ListLook { _ListLook(showsBorder: true, alternatingRowColors: true) }
 }
 
 /// One control under one of the palettes above, as a whole app, for the run loop.

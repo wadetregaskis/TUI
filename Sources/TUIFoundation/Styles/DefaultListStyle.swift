@@ -16,7 +16,6 @@ public struct DefaultListStyle: ListStyle, Equatable, Sendable {
     /// Creates a default list style.
     public init() {}
 
-    public var showsBorder: Bool { true }
-    public var rowPadding: EdgeInsets { EdgeInsets(all: 0) }
-    public var alternatingRowColors: Bool { false }
+    // swiftlint:disable:next identifier_name
+    public var _look: _ListLook { _ListLook(showsBorder: true) }
 }

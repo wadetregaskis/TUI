@@ -1,7 +1,7 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  ListAlternatingRowTests.swift
 //
-//  `ListStyle.alternatingRowColors` tints every other content row, counted
+//  A list look's `alternatingRowColors` tints every other content row, counted
 //  across the list's sections — the odd-indexed ones, macOS's phase. Both of
 //  `_ListCore`'s composers counted that index from the first row they DREW, which is the row's own index only while the list sits at the
 //  top: scrolled to an odd row, every stripe moved onto the row beside it, and
@@ -24,11 +24,11 @@ import TUILists
 struct ListAlternatingRowTests {
 
     /// Turns the stripes on or off and changes nothing else, so two renders that
-    /// differ only in `alternatingRowColors` differ only on the tinted lines.
+    /// differ only in `stripes` differ only on the tinted lines.
     private struct ZebraListStyle: ListStyle {
-        let alternatingRowColors: Bool
-        var showsBorder: Bool { false }
-        var rowPadding: EdgeInsets { EdgeInsets(all: 0) }
+        let stripes: Bool
+        // swiftlint:disable:next identifier_name
+        var _look: _ListLook { _ListLook(alternatingRowColors: stripes) }
     }
 
     /// Twice the viewport, so the wheel has somewhere to go. No label is part of
@@ -50,7 +50,7 @@ struct ListAlternatingRowTests {
         List(selection: .constant(String?.none)) {
             ForEach(Self.labels, id: \.self) { Text($0) }
         }
-        .listStyle(ZebraListStyle(alternatingRowColors: zebra))
+        .listStyle(ZebraListStyle(stripes: zebra))
     }
 
     /// The eager path: a header at row 0, so `r0` is row 1 and the stripe index
@@ -61,7 +61,7 @@ struct ListAlternatingRowTests {
                 ForEach(Self.labels, id: \.self) { Text($0) }
             }
         }
-        .listStyle(ZebraListStyle(alternatingRowColors: zebra))
+        .listStyle(ZebraListStyle(stripes: zebra))
     }
 
     /// Two sections, the first of an ODD number of rows, so a count that
@@ -79,7 +79,7 @@ struct ListAlternatingRowTests {
                 ForEach(Self.labels.dropFirst(7), id: \.self) { Text($0) }
             }
         }
-        .listStyle(ZebraListStyle(alternatingRowColors: zebra))
+        .listStyle(ZebraListStyle(stripes: zebra))
     }
 
     /// Every frame of `list` from the top to past the bottom, one wheel tick (three

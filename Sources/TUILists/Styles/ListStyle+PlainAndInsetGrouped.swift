@@ -23,8 +23,7 @@ extension ListStyle {
 
 // `Equatable` for the reason given under `ListStyle`: a memo below a value
 // the render cache cannot compare declines to cache. It holds nothing, and its
-// three answers are literal constants, so every instance styles a list
-// identically.
+// look is a constant, so every instance styles a list identically.
 /// A list style that uses minimal visual styling with no borders or backgrounds.
 ///
 /// PlainListStyle renders lists with no border, no padding insets,
@@ -39,36 +38,23 @@ public struct PlainListStyle: ListStyle, Equatable, Sendable {
     /// Creates a plain list style.
     public init() {}
 
-    public var showsBorder: Bool {
-        false
-    }
-
-    public var rowPadding: EdgeInsets {
-        EdgeInsets(all: 0)
-    }
-
-    public var alternatingRowColors: Bool {
-        false
-    }
+    // swiftlint:disable:next identifier_name
+    public var _look: _ListLook { _ListLook() }
 }
 
 // MARK: - The grouped styles
 
-/// What iOS's two grouped styles share, `.insetGrouped` and `.grouped`: all of
-/// their look but the inset, which is the inset grouped style's border. Each
-/// style answers from one of these, so the two cannot drift apart.
-private struct GroupedLook {
-    /// Whether the rows are set in from the space around the list, in a box.
-    let isInset: Bool
-
-    var showsBorder: Bool { isInset }
-
-    // No container padding: row backgrounds need to extend to the border, or
-    // to the list's edges. The row gutters are `_ListCore`'s, as in every
-    // other style.
-    var rowPadding: EdgeInsets { EdgeInsets(all: 0) }
-
-    var alternatingRowColors: Bool { false }
+extension _ListLook {
+    /// What iOS's two grouped styles share, `.insetGrouped` and `.grouped`: all of
+    /// their look but the inset, which is the inset grouped style's border. Each
+    /// style answers with one of these, so the two cannot drift apart.
+    ///
+    /// No row padding: row backgrounds need to extend to the border, or to the
+    /// list's edges. The row gutters are `_ListCore`'s, as in every other style.
+    ///
+    /// - Parameter isInset: Whether the rows are set in from the space around
+    ///   the list, in a box.
+    fileprivate static func grouped(isInset: Bool) -> _ListLook { _ListLook(showsBorder: isInset) }
 }
 
 extension ListStyle {
@@ -89,8 +75,8 @@ extension ListStyle {
 /// # Rendering
 /// - Rows have inset padding (1 character on each side)
 /// - Border surrounds the entire list
-/// - No alternating row backgrounds: ``alternatingRowColors`` is false, so a
-///   row's background comes from focus and selection alone
+/// - No alternating row backgrounds, so a row's background comes from focus and
+///   selection alone
 ///
 /// ``GroupedListStyle`` is the same style without the border.
 ///
@@ -103,13 +89,8 @@ public struct InsetGroupedListStyle: ListStyle, Equatable, Sendable {
     /// Creates an inset grouped list style.
     public init() {}
 
-    private var look: GroupedLook { GroupedLook(isInset: true) }
-
-    public var showsBorder: Bool { look.showsBorder }
-
-    public var rowPadding: EdgeInsets { look.rowPadding }
-
-    public var alternatingRowColors: Bool { look.alternatingRowColors }
+    // swiftlint:disable:next identifier_name
+    public var _look: _ListLook { .grouped(isInset: true) }
 }
 
 // MARK: - Grouped List Style
@@ -138,13 +119,8 @@ public struct GroupedListStyle: ListStyle, Equatable, Sendable {
     /// Creates a grouped list style.
     public init() {}
 
-    private var look: GroupedLook { GroupedLook(isInset: false) }
-
-    public var showsBorder: Bool { look.showsBorder }
-
-    public var rowPadding: EdgeInsets { look.rowPadding }
-
-    public var alternatingRowColors: Bool { look.alternatingRowColors }
+    // swiftlint:disable:next identifier_name
+    public var _look: _ListLook { .grouped(isInset: false) }
 }
 
 // MARK: - List Style Convenience

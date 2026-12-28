@@ -46,7 +46,7 @@ package struct ContainerConfig: Sendable, Equatable {
     /// side walls) and the chrome height excludes the two border rows. This is
     /// distinct from a `nil` ``borderStyle``, which still draws a border using
     /// the appearance default — it is the only "no border at all" path. Used by
-    /// `.listStyle(.plain)` (``PlainListStyle/showsBorder`` is `false`).
+    /// `.listStyle(.plain)` (whose look has no border).
     package var hasBorder: Bool
 
     /// Whether an over-tall BODY scrolls instead of being clipped, leaving the

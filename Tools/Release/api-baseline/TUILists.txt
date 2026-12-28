@@ -11,10 +11,8 @@ BorderedListStyle | conforms to ListStyle
 BorderedListStyle | conforms to Swift.Equatable
 BorderedListStyle | conforms to Swift.Sendable
 BorderedListStyle | struct BorderedListStyle
-BorderedListStyle.alternatingRowColors | var alternatingRowColors: Bool { get }
+BorderedListStyle._look | var _look: _ListLook { get }
 BorderedListStyle.init() | init()
-BorderedListStyle.rowPadding | var rowPadding: EdgeInsets { get }
-BorderedListStyle.showsBorder | var showsBorder: Bool { get }
 EditActions | conforms to Swift.Equatable
 EditActions | conforms to Swift.ExpressibleByArrayLiteral
 EditActions | conforms to Swift.OptionSet
@@ -55,10 +53,8 @@ GroupedListStyle | conforms to ListStyle
 GroupedListStyle | conforms to Swift.Equatable
 GroupedListStyle | conforms to Swift.Sendable
 GroupedListStyle | struct GroupedListStyle
-GroupedListStyle.alternatingRowColors | var alternatingRowColors: Bool { get }
+GroupedListStyle._look | var _look: _ListLook { get }
 GroupedListStyle.init() | init()
-GroupedListStyle.rowPadding | var rowPadding: EdgeInsets { get }
-GroupedListStyle.showsBorder | var showsBorder: Bool { get }
 IndexedIdentifierCollection | conforms to Swift.BidirectionalCollection [where Base : BidirectionalCollection, ID : Hashable]
 IndexedIdentifierCollection | conforms to Swift.BidirectionalCollection [where Base : RandomAccessCollection, ID : Hashable]
 IndexedIdentifierCollection | conforms to Swift.Collection
@@ -82,18 +78,14 @@ InsetGroupedListStyle | conforms to ListStyle
 InsetGroupedListStyle | conforms to Swift.Equatable
 InsetGroupedListStyle | conforms to Swift.Sendable
 InsetGroupedListStyle | struct InsetGroupedListStyle
-InsetGroupedListStyle.alternatingRowColors | var alternatingRowColors: Bool { get }
+InsetGroupedListStyle._look | var _look: _ListLook { get }
 InsetGroupedListStyle.init() | init()
-InsetGroupedListStyle.rowPadding | var rowPadding: EdgeInsets { get }
-InsetGroupedListStyle.showsBorder | var showsBorder: Bool { get }
 InsetListStyle | conforms to ListStyle
 InsetListStyle | conforms to Swift.Equatable
 InsetListStyle | conforms to Swift.Sendable
 InsetListStyle | struct InsetListStyle
-InsetListStyle.alternatingRowColors | var alternatingRowColors: Bool { get }
+InsetListStyle._look | var _look: _ListLook { get }
 InsetListStyle.init() | init()
-InsetListStyle.rowPadding | var rowPadding: EdgeInsets { get }
-InsetListStyle.showsBorder | var showsBorder: Bool { get }
 List | conforms to View
 List | nonisolated struct List<SelectionValue, Content> where SelectionValue : Hashable, Content : View
 List.body | @MainActor var body: some View { get }
@@ -192,10 +184,8 @@ PlainListStyle | conforms to ListStyle
 PlainListStyle | conforms to Swift.Equatable
 PlainListStyle | conforms to Swift.Sendable
 PlainListStyle | struct PlainListStyle
-PlainListStyle.alternatingRowColors | var alternatingRowColors: Bool { get }
+PlainListStyle._look | var _look: _ListLook { get }
 PlainListStyle.init() | init()
-PlainListStyle.rowPadding | var rowPadding: EdgeInsets { get }
-PlainListStyle.showsBorder | var showsBorder: Bool { get }
 RowAction | conforms to Swift.CaseIterable
 RowAction | conforms to Swift.Equatable
 RowAction | conforms to Swift.Hashable
@@ -258,10 +248,8 @@ SidebarListStyle | conforms to ListStyle
 SidebarListStyle | conforms to Swift.Equatable
 SidebarListStyle | conforms to Swift.Sendable
 SidebarListStyle | struct SidebarListStyle
-SidebarListStyle.alternatingRowColors | var alternatingRowColors: Bool { get }
+SidebarListStyle._look | var _look: _ListLook { get }
 SidebarListStyle.init() | init()
-SidebarListStyle.rowPadding | var rowPadding: EdgeInsets { get }
-SidebarListStyle.showsBorder | var showsBorder: Bool { get }
 SidebarRowSize | conforms to Swift.Equatable
 SidebarRowSize | conforms to Swift.Hashable
 SidebarRowSize | conforms to Swift.Sendable
@@ -273,10 +261,8 @@ SurfaceListStyle | conforms to ListStyle
 SurfaceListStyle | conforms to Swift.Equatable
 SurfaceListStyle | conforms to Swift.Sendable
 SurfaceListStyle | struct SurfaceListStyle
-SurfaceListStyle.alternatingRowColors | var alternatingRowColors: Bool { get }
+SurfaceListStyle._look | var _look: _ListLook { get }
 SurfaceListStyle.init() | init()
-SurfaceListStyle.rowPadding | var rowPadding: EdgeInsets { get }
-SurfaceListStyle.showsBorder | var showsBorder: Bool { get }
 View.alternatingRowBackgrounds(_:) | nonisolated func alternatingRowBackgrounds(_ behavior: AlternatingRowBackgroundBehavior = .enabled) -> some View
 View.contextMenu(forSelectionType:menu:primaryAction:) | nonisolated func contextMenu<I, M>(forSelectionType itemType: I.Type = I.self, @ViewBuilder menu: @escaping (Set<I>) -> M, primaryAction: ((Set<I>) -> Void)? = nil) -> some View where I : Hashable, M : View
 View.deleteDisabled(_:) | nonisolated func deleteDisabled(_ isDisabled: Bool = true) -> some View

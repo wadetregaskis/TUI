@@ -48,6 +48,9 @@ menu's never did, though they could be clicked all along.
 wrote it did not compile. Now it reads the most lines text may take, or `nil` for no limit, and `.environment(\.lineLimit, 3)` does
 what `.lineLimit(3)` does. The `lineLimit` modifiers, with their ranges and `reservesSpace:`, draw as before. `LineLimit` and
 `LineRange` are no longer public: code that matched `.lines(3)` or `.unlimited` should compare with `3` or `nil`.
+**An app can no longer write a `ListStyle` of its own.** As in SwiftUI, you choose one of the styles; the eight there are look as they did.
+`showsBorder`, `rowPadding` and `alternatingRowColors` are no longer public. Start from `.plain`, `.inset` or `.bordered`, and change the
+rows with `.listRowInsets(_:)`, `.listRowBackground(_:)` and `.alternatingRowBackgrounds(.enabled)`.
 
 **In the colour picker's swatch grids, Left and Right stop at the end of a row.** Right from a row's last swatch
 used to go to the first of the next row, and Left from a first swatch to the end of the row before; now neither

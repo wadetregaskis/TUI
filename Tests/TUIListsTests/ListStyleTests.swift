@@ -233,18 +233,19 @@ struct ListStyleTests {
     /// A style that turns alternating rows on — which neither built-in style
     /// does, so this is the only way to reach the code that draws them.
     private struct ZebraListStyle: ListStyle {
-        let alternatingRowColors: Bool
-        var showsBorder: Bool { false }
-        var rowPadding: EdgeInsets { EdgeInsets(all: 0) }
+        let stripes: Bool
+        // swiftlint:disable:next identifier_name
+        var _look: _ListLook { _ListLook(alternatingRowColors: stripes) }
     }
 
     /// A style with row padding either side — which no built-in style had, so
     /// the widths ignored it and the container's padding pushed the rows' last
     /// cells past the border.
     private struct PaddedListStyle: ListStyle {
-        var showsBorder: Bool { true }
-        var rowPadding: EdgeInsets { EdgeInsets(top: 0, leading: 2, bottom: 0, trailing: 2) }
-        var alternatingRowColors: Bool { false }
+        // swiftlint:disable:next identifier_name
+        var _look: _ListLook {
+            _ListLook(showsBorder: true, rowPadding: EdgeInsets(top: 0, leading: 2, bottom: 0, trailing: 2))
+        }
     }
 
     @Test("A style's row padding comes out of the rows' width, not off their trailing cells")
@@ -284,8 +285,8 @@ struct ListStyleTests {
     @Test("alternatingRowColors tints rows, and it is a background only")
     @MainActor
     func alternatingRowColorsTintsRows() {
-        let flat = renderedListLines(ZebraListStyle(alternatingRowColors: false), stripped: false)
-        let zebra = renderedListLines(ZebraListStyle(alternatingRowColors: true), stripped: false)
+        let flat = renderedListLines(ZebraListStyle(stripes: false), stripped: false)
+        let zebra = renderedListLines(ZebraListStyle(stripes: true), stripped: false)
 
         #expect(flat != zebra, "the tint is the only difference between them, and it must show")
         #expect(
