@@ -171,7 +171,7 @@ struct UserDefaultsDirectWriteTests {
             #expect(app.screen.contains("value unset"))
 
             await Task.detached { UserDefaults(suiteName: suite)!.set("background", forKey: key) }.value
-            try await app.wait(for: "value background", timeout: .seconds(10))
+            try await app.wait(for: "value background")
         }
     }
 
@@ -195,7 +195,7 @@ struct UserDefaultsDirectWriteTests {
                 writer.terminationHandler = { _ in done.resume() }
                 do { try writer.run() } catch { done.resume(throwing: error) }
             }
-            try await app.wait(for: "value elsewhere", timeout: .seconds(10))
+            try await app.wait(for: "value elsewhere")
         }
     }
     #endif
@@ -229,7 +229,7 @@ struct UserDefaultsDirectWriteTests {
         #expect(app.screen.contains("value unset"))
 
         UserDefaults.standard.set("dotted", forKey: key)
-        try await app.wait(for: "value dotted", timeout: .seconds(10))
+        try await app.wait(for: "value dotted")
     }
 
     /// A write to a key the views did not read redraws nothing.

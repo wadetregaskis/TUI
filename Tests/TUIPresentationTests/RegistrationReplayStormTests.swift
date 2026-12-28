@@ -452,7 +452,7 @@ private final class StormRun {
 /// turns rather than ending the wait.
 @MainActor
 private func settle(_ cached: StormRun, _ uncached: StormRun, reaching expected: (Int, Int)) async {
-    var wait = HangBreaker(timeout: .seconds(15))
+    var wait = HangBreaker(timeout: HangBreaker.defaultTimeout)
     while cached.log.count < expected.0 || uncached.log.count < expected.1
         || cached.log.isRefreshing || uncached.log.isRefreshing
     {

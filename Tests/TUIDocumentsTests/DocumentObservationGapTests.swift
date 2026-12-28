@@ -123,7 +123,7 @@ struct DocumentObservationGapTests {
         doc.text = "first"
         #expect(session.isEdited)
         session.savePanelChose(fileURL)
-        await settle(until: { !session.isEdited && !session.isWriting }, timeout: .seconds(10))
+        await settle(until: { !session.isEdited && !session.isWriting })
         #expect(!session.isEdited)
 
         // Clean again: the next mutation must mark edited synchronously.
@@ -136,7 +136,7 @@ struct DocumentObservationGapTests {
         session.save()
         #expect(session.isWriting)
         doc.text = "during-save"
-        await settle(until: { !session.isWriting }, timeout: .seconds(10))
+        await settle(until: { !session.isWriting })
         #expect(session.isEdited, "edit made during an in-flight save must keep session.isEdited true")
     }
 
@@ -154,19 +154,19 @@ struct DocumentObservationGapTests {
         #expect(session.isEdited)
 
         let openTask = Task { try await session.open(otherURL) }
-        await settle(until: { session.isAskingToSave }, timeout: .seconds(10))
+        await settle(until: { session.isAskingToSave })
         let countBeforeDontSave = session.editCount
         session.isAskingToSave = false
         session.answerDontSave()
 
         // Wait until open(_:) has passed pastChanges(), re-armed watch(), and entered store.read.
-        await settle(until: { pausingStore.readStarted }, timeout: .seconds(10))
+        await settle(until: { pausingStore.readStarted })
         doc.text = "edited-during-open"
         #expect(session.editCount > countBeforeDontSave, "open(_:) must re-arm observation before async read")
         pausingStore.resumeRead()
 
         // Because editCount increased during read, open(_:) must prompt a second time.
-        await settle(until: { session.isAskingToSave }, timeout: .seconds(10))
+        await settle(until: { session.isAskingToSave })
         #expect(session.isAskingToSave, "edit during async open read must re-prompt before replacing")
         session.isAskingToSave = false
         session.answerCancel()

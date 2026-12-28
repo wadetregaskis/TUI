@@ -157,7 +157,7 @@ struct FileDialogCustomizationTests {
         #expect(store.entry(forKey: keys.directory, as: String.self).value == fixture.url("Alpha").path)
         // Presented again, it opens in Alpha, not on the default directory.
         caller.isPresented = true
-        let again = await driver.waitFor("inner.txt", timeout: .seconds(5))
+        let again = await driver.waitFor("inner.txt")
         #expect(again.contains("inner.txt") && !again.contains("beta.txt"), "\(again)")
     }
 

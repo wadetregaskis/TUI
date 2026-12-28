@@ -22,6 +22,27 @@ import Testing
 import TUICore
 import TUIFoundation
 
+extension HangBreaker {
+    // 60 seconds until 2026-12-26. The owner has kept 15 for now (2026-12-27),
+    // to be raised if it proves a problem.
+    /// How long a wait for work a test spawned goes on before it counts as a
+    /// hang: the one number for ``settle(until:timeout:)``, the file panels'
+    /// `waitFor`, the registration storm's poll, and (by value, since it is
+    /// TUITesting's own default) `TestApp.wait`.
+    ///
+    /// A hang-breaker, not a schedule: work that is healthy is done in
+    /// milliseconds, and nothing should pass a shorter number to say how long
+    /// it expects to take. It was once 60 seconds, chosen because a single
+    /// `Task.yield()` hop had been measured at 17.4 s and at 21.7 s with
+    /// parallel builds loading the machine. At 15 seconds a hop that slow
+    /// outlasts the deadline, and what saves the wait then is the grace
+    /// (``graceTurns`` turns and ``minimumGrace`` after the deadline), not the
+    /// deadline: a wait whose work needs MORE than the grace's turns after
+    /// such a hop fails, on a machine that slow, through no fault of the
+    /// change under test. Raise it here, and in `TestApp.wait`, not at a call.
+    static let defaultTimeout: Duration = .seconds(15)
+}
+
 /// Waits until `condition` holds, or gives up once `timeout` has passed and
 /// ``HangBreaker/graceTurns`` more turns have not made it hold either.
 ///
@@ -39,18 +60,21 @@ import TUIFoundation
 /// spinning gate starving the pool (19e2ce85); and each failure was a deadline
 /// running out. So the steady state here yields, and only the grace naps.)
 ///
-/// The deadline is a HANG-BREAKER, NOT A SCHEDULE: 15 seconds is long enough
-/// for healthy work while still failing cleanly (with `Issue.record` and
-/// `HangBreaker`'s report) well before `parallel_test.py`'s 45-second stall
-/// killer terminates the whole test process.
+/// The deadline is a HANG-BREAKER, NOT A SCHEDULE
+/// (``HangBreaker/defaultTimeout``, which says what the number rests on): a
+/// wait that gives up fails cleanly, with `Issue.record` and `HangBreaker`'s
+/// report, well before `parallel_test.py`'s stall killer (`STALL_SECONDS`)
+/// ends the whole test process.
 ///
 /// And no deadline is long enough by itself. On 2026-09-23, with parallel
 /// builds loading the machine, waits in the refresh suites gave up the moment
 /// their first hop came back — "gave up after 1 iterations in 100.67 seconds"
-/// — on work queued behind that hop, which had not had a turn of its own. So
+/// (the deadline was 60 seconds then) — on work queued behind that hop, which
+/// had not had a turn of its own. So
 /// the deadline starts a grace instead of ending the wait (``HangBreaker`` has
-/// the rule): a slow main-actor turn (even one taking 17–22 s on a saturated
-/// main actor) still gets ``HangBreaker/graceTurns`` turns and at least
+/// the rule): a slow main-actor turn (one measured at 17.4 s and another at
+/// 21.7 s on a saturated main actor, each longer than the deadline is now)
+/// still gets ``HangBreaker/graceTurns`` turns and at least
 /// ``HangBreaker/minimumGrace`` after waking, costing wait time rather than
 /// its verdict. Every turn of the grace naps. There are few of them, and as
 /// yields they could all be over before a hop to the pool had been picked up —
@@ -71,7 +95,7 @@ import TUIFoundation
 ///   from the state itself (`isRunning`) or from a frame rendered after it.
 @MainActor
 func settle(
-    until condition: @MainActor () -> Bool, timeout: Duration = .seconds(15)
+    until condition: @MainActor () -> Bool, timeout: Duration = HangBreaker.defaultTimeout
 ) async {
     var wait = HangBreaker(timeout: timeout)
     while !condition() {

@@ -40,7 +40,7 @@ struct FilePanelColumnsTests {
                 },
                 onChoose: { caller.chose($0) }, onCancel: { caller.cancelled() })
         }
-        return await driver.waitFor("notes.md", timeout: .seconds(10))
+        return await driver.waitFor("notes.md")
     }
 
     @Test("The columns beside the name give way from the right, each where the name would have under 20 cells")

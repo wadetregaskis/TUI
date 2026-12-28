@@ -99,12 +99,12 @@ struct FilePanelLiveLocaleAndExportTests {
             try fixture.url("beta.txt").resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)
         let germanDate = Date.FormatStyle(date: .numeric, time: .omitted, locale: Locale(identifier: "de_DE"))
             .format(modified)
-        await settle(until: { driver.screen().contains(germanDate) }, timeout: .seconds(10))
+        await settle(until: { driver.screen().contains(germanDate) })
         #expect(driver.screen().contains(germanDate), "expected the rows' dates in German:\n\(driver.screen())")
 
         // Back to the folder: beta.txt, of a type All Files takes, is chosen.
         driver.press([KeyEvent(key: .tab, shift: true)])
-        await settle(until: { driver.press(.enter); return !caller.heard.isEmpty }, timeout: .seconds(10))
+        await settle(until: { driver.press(.enter); return !caller.heard.isEmpty })
         #expect(caller.chosenPaths == [fixture.url("beta.txt").path] as [String])
     }
 

@@ -336,7 +336,7 @@ struct FileImporterPanelTests {
         #expect(caller.heard == ["cancelled (presented: false)"] as [String])
         driver.screen()
         caller.isPresented = true
-        let shown = await driver.waitFor("notes.md", timeout: .seconds(10))
+        let shown = await driver.waitFor("notes.md")
         #expect(!shown.contains("inner.txt"), "\(shown)")
     }
 

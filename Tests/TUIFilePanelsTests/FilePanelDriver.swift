@@ -136,7 +136,7 @@ final class FilePanelDriver<Page: View> {
     /// Draws frames until the screen shows `text` — a folder is read on
     /// another thread — and returns that screen.
     @discardableResult
-    func waitFor(_ text: String, timeout: Duration = .seconds(15)) async -> String {
+    func waitFor(_ text: String, timeout: Duration = HangBreaker.defaultTimeout) async -> String {
         do {
             try await app.wait(for: text, timeout: timeout)
         } catch {

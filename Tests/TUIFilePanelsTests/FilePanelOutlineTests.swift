@@ -119,11 +119,11 @@ struct FilePanelOutlineTests {
         driver.press(.down)
         driver.press(.up)
         driver.press(.right)
-        try await driver.app.wait(for: "inner.txt", timeout: .seconds(2))
+        try await driver.app.wait(for: "inner.txt")
         // Toggling Show Hidden Files also redraws as soon as the folder is read.
         driver.press(.tab)
         driver.press(.space)
-        try await driver.app.wait(for: ".hidden", timeout: .seconds(2))
+        try await driver.app.wait(for: ".hidden")
     }
 
     private func panelWithTypePopUp(_ fixture: FilePanelFixture, caller: FilePanelCaller) -> some View {
@@ -186,8 +186,8 @@ struct FilePanelOutlineTests {
         driver.press(.enter)
 
         // Wait for type pop-up change to take effect and for the open branch to reload
-        try await driver.app.wait(for: "All Files", timeout: .seconds(2))
-        try await driver.app.wait(for: "inner.txt", timeout: .seconds(2))
+        try await driver.app.wait(for: "All Files")
+        try await driver.app.wait(for: "inner.txt")
 
         // Assert that Alpha/ remains expanded and still shows inner.txt
         let afterScreen = driver.screen()

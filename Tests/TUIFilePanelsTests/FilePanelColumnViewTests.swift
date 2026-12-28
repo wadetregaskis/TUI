@@ -217,7 +217,7 @@ struct FilePanelColumnViewTests {
             until: {
                 let screen = driver.screen()
                 return screen.contains("notes.md") && screen.contains("inner.txt")
-            }, timeout: .seconds(15))
+            })
         let shown = driver.screen()
         #expect(shown.contains("notes.md") && shown.contains("inner.txt"), "\(shown)")
     }

@@ -63,7 +63,7 @@ struct InputChainHarnessLifecycleTests {
         harness.frame(page(record))
         record.shown = true
         harness.frame(page(record))
-        await settle(until: { record.taskStarts == 2 }, timeout: .seconds(5))
+        await settle(until: { record.taskStarts == 2 })
         #expect(record.taskStarts == 2, "the task of the view that came back never started again")
     }
 }

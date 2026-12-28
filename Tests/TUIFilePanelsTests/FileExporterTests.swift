@@ -185,7 +185,7 @@ struct SavePanelTests {
             let shown = await driver.waitFor("notes.md")
             #expect(shown.contains("Untitled"), "\(shown)")
             driver.press(.enter)
-            await settle(until: { !caller.heard.isEmpty }, timeout: .seconds(10))
+            await settle(until: { !caller.heard.isEmpty })
             #expect(caller.saved.map(\.path) == [fixture.url("Untitled.txt").path] as [String])
             #expect(contents(fixture.url("Untitled.txt")) == "unnamed")
         }

@@ -87,7 +87,7 @@ struct FileMoverTests {
         defer { fixture.remove() }
         let caller = FileMoverCaller()
         let driver = FilePanelDriver { mover([fixture.url("Alpha/inner.txt")], caller: caller) }
-        let shown = await driver.waitFor("inner.txt", timeout: .seconds(10))
+        let shown = await driver.waitFor("inner.txt")
         #expect(shown.contains("inner.txt") && !shown.contains("beta.txt"), "\(shown)")
     }
 
@@ -106,7 +106,7 @@ struct FileMoverTests {
         files = [fixture.url("gamma.pdf")]
         caller.heard = []
         caller.isPresented = true
-        let shown = await driver.waitFor("beta.txt", timeout: .seconds(10))
+        let shown = await driver.waitFor("beta.txt")
         #expect(shown.contains("inner.txt") && !shown.contains("notes.md"), "\(shown)")
     }
 
@@ -124,7 +124,7 @@ struct FileMoverTests {
         file = fixture.url("Alpha/inner.txt")
         driver.screen()
         caller.isPresented = true
-        let shown = await driver.waitFor("inner.txt", timeout: .seconds(10))
+        let shown = await driver.waitFor("inner.txt")
         #expect(shown.contains("inner.txt") && !shown.contains("beta.txt"), "\(shown)")
     }
 

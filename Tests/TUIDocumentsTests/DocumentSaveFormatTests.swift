@@ -94,7 +94,7 @@ struct DocumentSaveFormatTests {
         session.noteEdit()
         session.save()
         await settle(
-            until: { session.isAskingAboutFormat || session.isSavePanelShown || !session.isEdited }, timeout: .seconds(15))
+            until: { session.isAskingAboutFormat || session.isSavePanelShown || !session.isEdited })
     }
 
     /// The file was written in place as the first related type the app
@@ -111,7 +111,7 @@ struct DocumentSaveFormatTests {
         #expect(folder.read("notes.conf") == "a = b")
 
         session.answerReplaceFile()
-        await settle(until: { !session.isEdited }, timeout: .seconds(15))
+        await settle(until: { !session.isEdited })
         #expect(folder.read("notes.conf") == "public.plain-text|mine")
         #expect(session.fileURL?.lastPathComponent == "notes.conf")
 
@@ -134,7 +134,7 @@ struct DocumentSaveFormatTests {
 
         session.isSavePanelShown = false
         session.savePanelChose(folder.url("notes.txt"))
-        await settle(until: { !session.isEdited }, timeout: .seconds(15))
+        await settle(until: { !session.isEdited })
         #expect(!session.isAskingAboutFormat, "a file chosen in the panel is asked about")
         #expect(folder.read("notes.conf") == "a = b")
         #expect(folder.read("notes.txt") == "public.plain-text|mine")
@@ -205,7 +205,7 @@ struct DocumentSaveFormatTests {
         #expect(!session.isSavePanelShown)
 
         session.answerReplaceFile()
-        await settle(until: { !session.isEdited }, timeout: .seconds(15))
+        await settle(until: { !session.isEdited })
         #expect(folder.read("Info.plist") == "\(UTType.xmlPropertyList.identifier)|mine")
         #expect(session.fileURL?.lastPathComponent == "Info.plist")
     }
@@ -226,7 +226,7 @@ struct DocumentSaveFormatTests {
             session.pastChanges(.init(run: { outcome = "ran" }, abandoned: { outcome = "abandoned" }))
             session.isAskingToSave = false
             session.answerSave()
-            await settle(until: { session.isAskingAboutFormat || !session.isEdited }, timeout: .seconds(15))
+            await settle(until: { session.isAskingAboutFormat || !session.isEdited })
         }
 
         await quitAndSave()
@@ -253,7 +253,7 @@ struct DocumentSaveFormatTests {
 
         await quitAndSave()
         session.answerReplaceFile()
-        await settle(until: { outcome == "ran" }, timeout: .seconds(15))
+        await settle(until: { outcome == "ran" })
         #expect(outcome == "ran")
         #expect(folder.read("notes.conf") == "public.plain-text|mine")
     }
