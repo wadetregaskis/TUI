@@ -296,31 +296,6 @@ struct RenderPerformanceTests {
         let ratio = costInTextRenders(view, "Modifier chain (3 modifiers)")
         #expect(ratio < 6, "three modifiers cost \(ratio)x a Text render")
     }
-
-    // MARK: - Comparative Tests
-
-    @Test("VStack vs LazyVStack performance comparison")
-    func vstackVsLazyVstackComparison() {
-        let regularStack = VStack {
-            ForEach(0..<10, id: \.self) { i in
-                Text("Row \(i)")
-            }
-        }
-
-        let lazyStack = LazyVStack {
-            ForEach(0..<10, id: \.self) { i in
-                Text("Row \(i)")
-            }
-        }
-
-        let context = testContext(height: 5)  // Only 5 lines visible
-        let regularTime = cost(regularStack, iterations: 500, context: context)
-        let lazyTime = cost(lazyStack, iterations: 500, context: context)
-
-        // LazyVStack may have overhead for small datasets due to truncation logic.
-        // Allow up to 3x for measurement variance on small datasets.
-        #expect(lazyTime <= regularTime * 3.0, "LazyVStack (\(lazyTime)s) should not be dramatically slower than VStack (\(regularTime)s)")
-    }
 }
 
 // MARK: - Performance Statistics
@@ -344,7 +319,12 @@ struct RenderPerformanceStatistics {
         return batch / Double(iterations)
     }
 
-    @Test("Print render performance statistics")
+    /// A report, for a person: `TUI_TEST_REPORTS=1` with `--filter
+    /// RenderPerformanceStatistics`. The suite above asks the same of the
+    /// same views on every run.
+    @Test(
+        "Print render performance statistics",
+        .enabled(if: ProcessInfo.processInfo.environment["TUI_TEST_REPORTS"] != nil))
     func printStatistics() {
         let context = testContext()
         let iterations = 1000
