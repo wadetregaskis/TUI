@@ -259,6 +259,44 @@ DocumentGroup(newDocument: TextFile()) { file in
 A save that fails says why, and offers Save As…, so the changes can go to
 another file. Cancel leaves the document open, still edited.
 
+Sometimes another file is no help: the text has a character the file's
+encoding cannot hold, say. Then let the error offer the way on. Throw one that
+conforms to Foundation's `RecoverableError` and `LocalizedError` from
+`fileWrapper(configuration:)` or `snapshot(contentType:)`, and the alert shows
+its description and recovery suggestion, with its recovery options as buttons
+in place of Save As…:
+
+```swift
+/// The editor's way to the open document: it sets `apply` to a closure that
+/// edits through its binding, and says whether that worked.
+@MainActor
+final class FixBox {
+    var apply: (Int) -> Bool = { _ in false }
+}
+
+struct UnencodableText: RecoverableError, LocalizedError {
+    let fix: FixBox
+
+    var errorDescription: String? { "The file's encoding has no “→”." }
+    var recoverySuggestion: String? { "Convert the file to UTF-8, or remove the character." }
+    var recoveryOptions: [String] { ["Convert to UTF-8", "Remove the Character"] }
+
+    func attemptRecovery(optionIndex: Int) -> Bool {
+        MainActor.assumeIsolated { fix.apply(optionIndex) }
+    }
+}
+```
+
+Return takes the first option, the arrows and Tab reach the others, and
+Escape is Cancel, which the alert adds itself. The option chosen goes to
+`attemptRecovery`, on the main actor. Answer `true` and the document is saved
+once more; a quit that waited on the save still waits. Answer `false`, or let
+that second save fail, and the usual alert comes, with Save As… and Cancel.
+
+The error is thrown from a copy of the document, so it needs a way to the one
+on screen: the document carries the `FixBox`, hands it to the error it throws,
+and the editor fills it in.
+
 ## Customising the Panel
 
 The `fileDialog` modifiers customise the panel, written outside the modifier

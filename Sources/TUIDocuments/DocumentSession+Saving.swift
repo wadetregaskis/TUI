@@ -3,7 +3,8 @@
 //
 //  A document's saves: one written at a time, in the order they were asked
 //  for, each to the file the document has when its turn comes, and none that
-//  changes a file's format unasked. One that fails offers Save As….
+//  changes a file's format unasked. One that fails offers Save As…, or what
+//  its error offers (DocumentSession+FailedSave.swift).
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -82,6 +83,10 @@ extension DocumentSession {
         /// The file this save leaves behind, to ask about once it is
         /// written: a converted document's original.
         var leaves: URL?
+        /// Whether this is a save tried again after its error's own recovery
+        /// (``DocumentSession/answerRecovery(_:)``): one that fails too is
+        /// not offered a recovery again.
+        var isRetry = false
     }
 
     // MARK: The commands
@@ -139,9 +144,11 @@ extension DocumentSession {
     /// Saves of the document's own file that wait together are one: each
     /// would write what the one before it wrote. Two that each have work
     /// waiting on them stay two, so that neither's work runs for the other's.
+    /// A save tried again after a recovery stays by itself, or the save the
+    /// person asked for after it would be told as the second try.
     private func requestSave(_ request: SaveRequest) {
         if request.url == nil, let last = savesWaiting.indices.last, savesWaiting[last].url == nil,
-            savesWaiting[last].document == request.document,
+            savesWaiting[last].document == request.document, !savesWaiting[last].isRetry,
             savesWaiting[last].next == nil || request.next == nil
         {
             savesWaiting[last].next = savesWaiting[last].next ?? request.next
@@ -301,7 +308,7 @@ extension DocumentSession {
     /// keeps its own file, or none: given this one's, its next Save would
     /// write over that file with no panel and no question. And `next` is then
     /// abandoned, as it waited to replace a document already replaced. A
-    /// write that fails says so whatever came since (``saveFailed(to:_:ofDocument:then:)``).
+    /// write that fails says so whatever came since (``saveFailed(_:to:_:)``).
     ///
     /// A save that leaves a file behind (``SaveRequest/leaves``) asks about
     /// it once it is written, and `next` waits on that answer.
@@ -337,7 +344,7 @@ extension DocumentSession {
                     next?.abandoned()
                 }
             case .failure(let error):
-                saveFailed(to: url, error, ofDocument: saved, then: next)
+                saveFailed(request, to: url, error)
             }
             startNextSave()
         }

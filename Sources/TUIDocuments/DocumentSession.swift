@@ -90,7 +90,8 @@ final class DocumentSession {
     var oldFileAsked: OldFileQuestion?
 
     /// What went wrong, while an alert says so. A failed save of the document
-    /// shown offers Save As… there (``DocumentFailure/offersSaveAs``).
+    /// shown offers Save As… there (``DocumentFailure/offersSaveAs``), or its
+    /// error's own ways on (``DocumentFailure/recoveryOptions``).
     var failure: DocumentFailure?
 
     /// What waits on the answer to the question about unsaved changes.
@@ -131,6 +132,18 @@ final class DocumentSession {
     /// What waited on a save that failed, while the alert that says so offers
     /// Save As…: it goes on from the panel, or is abandoned with the alert.
     @ObservationIgnored var waitingOnFailedSave: PendingWork?
+
+    /// The failed save whose error's own ways on the alert offers, while it
+    /// does (``DocumentFailure/recoveryOptions``).
+    @ObservationIgnored var recoverableSave: RecoverableSave?
+
+    /// The failed save whose error has been asked to recover, until it
+    /// answers; what waited on the save is in its request.
+    @ObservationIgnored var awaitedRecovery: RecoverableSave?
+
+    /// Counts the recoveries asked for, so that an answer given twice, or to
+    /// one since given up, is told from the one awaited.
+    @ObservationIgnored var recoveryCount = 0
 
     /// What the document's file was when the document was read from it or
     /// last written to it: what tells that another program has changed it.
@@ -394,6 +407,13 @@ final class DocumentSession {
         waitingOnFailedSave = nil
         waited?.abandoned()
         if failure?.offersSaveAs == true { failure?.offersSaveAs = false }
+        // Nor its error's own ways on, which would change this document; and
+        // a recovery already asked for has no save left to try again.
+        recoverableSave = nil
+        failure?.recoveryOptions = []
+        let recovering = awaitedRecovery
+        awaitedRecovery = nil
+        recovering?.request.next?.abandoned()
         fileState = state
         fileURL = url
         if let url { lastFolder = url.deletingLastPathComponent() }
@@ -461,4 +481,7 @@ struct DocumentFailure: Equatable {
     /// Whether the alert offers Save As… beside Cancel: a save of the document
     /// shown failed, and another file may take what this one could not.
     var offersSaveAs = false
+    /// The ways on that the save's own error offers, as the alert's buttons
+    /// before Cancel, in place of Save As…; empty where it offers none.
+    var recoveryOptions: [String] = []
 }

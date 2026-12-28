@@ -86,14 +86,22 @@ struct DocumentWindow<Content: View>: View {
                 buttonAxis: .horizontal)
             // A failed save's alert has Save As… first, and so opens on it: the
             // edits are in no file, and the panel after it can still be
-            // cancelled. Any other failure has only its OK.
+            // cancelled. One whose error says how to recover has the error's
+            // options there instead, in its order, and so opens on the first:
+            // Foundation gives an error no way to name another. Any other
+            // failure has only its OK.
             .alert(
                 session.failure?.title ?? "",
                 isPresented: Binding(
                     get: { session.failure != nil },
                     set: { if !$0 { session.dismissFailure() } })
             ) {
-                if session.failure?.offersSaveAs == true {
+                if let options = session.failure?.recoveryOptions, !options.isEmpty {
+                    ForEach(Array(options.enumerated()), id: \.offset) { option in
+                        Button(option.element) { session.answerRecovery(option.offset) }
+                    }
+                    Button(localized: LocalizationKey.Button.cancel, role: .cancel) { session.dismissFailure() }
+                } else if session.failure?.offersSaveAs == true {
                     Button(localized: LocalizationKey.Document.saveAs) { session.answerSaveAsAfterFailure() }
                     Button(localized: LocalizationKey.Button.cancel, role: .cancel) { session.dismissFailure() }
                 } else {

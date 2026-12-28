@@ -30,6 +30,13 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 subview it never placed was drawn over all the rest. Now a later subview in the content is drawn over an earlier one, and takes the
 clicks where they overlap, whatever order they were placed in; `zIndex` still comes first. A layout that relied on the order of its
 `place` calls to choose which subview is on top should give that subview a `zIndex` instead. Tab moves through the subviews as before.
+**A document can say how to recover from its own failed save.** When a `DocumentGroup` save throws an error that conforms to
+Foundation's `RecoverableError` and has recovery options, the alert now shows the error's description and recovery suggestion and
+offers those options as its buttons, the first on Return, with Cancel after them, in place of Save As…. Choosing one calls the
+error's `attemptRecovery`, and if that answers `true` the document is saved once more, with a quit, New or Open that waited on the
+save still waiting. If the error answers `false`, or the second save fails too, you get the usual alert with Save As… and Cancel.
+An error with no recovery options is shown exactly as before. Useful where another file would not help, such as text the file's
+encoding cannot hold: offer to convert, or to remove the characters.
 
 **Keys the other program left unread after a terminal hand-off are dropped.** A second Return after an editor's `:wq` used to be your
 app's first key once `handOffTerminal` returned, and pressed whatever had the focus, often the button that opened the editor. The app

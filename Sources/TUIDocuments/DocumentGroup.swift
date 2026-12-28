@@ -105,6 +105,41 @@ import TUIFoundation
 /// and on the panel after Save As…; Cancel leaves the document open and
 /// edited.
 ///
+/// Another file is no help where the document itself is what cannot be
+/// written. There the error can say how to go on: throw one that conforms to
+/// Foundation's `RecoverableError`, and the alert shows its description and
+/// recovery suggestion (`LocalizedError`) and offers its `recoveryOptions`
+/// as buttons, the first on Return, then Cancel, with no Save As….
+///
+/// ```swift
+/// @MainActor
+/// final class FixBox {    // the editor's way to the open document
+///     var apply: (Int) -> Bool = { _ in false }
+/// }
+///
+/// struct UnencodableText: RecoverableError, LocalizedError {
+///     let fix: FixBox
+///
+///     var errorDescription: String? { "The file's encoding has no “→”." }
+///     var recoverySuggestion: String? { "Convert the file to UTF-8, or remove the character." }
+///     var recoveryOptions: [String] { ["Convert to UTF-8", "Remove the Character"] }
+///
+///     func attemptRecovery(optionIndex: Int) -> Bool {
+///         MainActor.assumeIsolated { fix.apply(optionIndex) }
+///     }
+/// }
+/// ```
+///
+/// Choosing an option calls the error's `attemptRecovery`, on the main actor.
+/// If it answers `true` the document is saved once more, and whatever waited
+/// on the save goes on waiting. If it answers `false`, or that second save
+/// fails too, the alert is the plain one, with Save As… and Cancel, so
+/// nothing goes round for ever. The error is thrown from a copy of a value
+/// document, so give it a way to the open one, such as a box the document
+/// carries into which the editor puts its binding. An option that changes
+/// the document should register an undo, as any edit does. Don't list a
+/// Cancel among the options: the alert has its own.
+///
 /// There is no autosave: macOS can undo an autosave through a document's
 /// versions, and a terminal app has none. File has no Close, which would leave
 /// a window with nothing in it, nor Duplicate, Rename, Move To or Revert To,
