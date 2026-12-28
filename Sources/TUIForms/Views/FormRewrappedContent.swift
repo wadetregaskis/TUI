@@ -68,12 +68,18 @@ func rewrapped(_ element: _FormElement, _ putBack: @escaping @MainActor (AnyView
     case .row(var row):
         let innermost = row.rewrap
         row.rewrap = { view in AnyView(putBack(innermost?(view) ?? view)) }
-        // Not memoised by its element (`FormRowMemo.swift`): the modifiers
-        // were written outside the loop's closure, so what they hold — an
-        // `.environment` value, a `.disabled` flag — is no part of the
-        // element, nor read by the walk, and a row served by its element
-        // would keep the value it was drawn with. Drawn afresh, as the loop
-        // was drawn whole before.
+        // Not memoised by its loop's element (`FormRowMemo.swift`): the
+        // modifiers were written outside the loop's closure, so what they
+        // hold — an `.environment` value, a `.disabled` flag — is no part of
+        // the element, nor read by the walk, and a row served by its element
+        // would keep the value it was drawn with.
+        //
+        // A row written straight into the form keeps its `staticPlace`, so it
+        // IS still memoised, by its place (`_FormRow.memoElement`), and is
+        // kept right by the walk's version, not by being drawn afresh: the
+        // modifier's value is part of the form's content, and a change in it
+        // renews the version (`_FormLayout.walkVersion(context:)`).
+        // `FormStaticRowMemoTests` holds that for a `.disabled` flag.
         row.loopElement = nil
         return .row(row)
     case .section(var section):

@@ -231,6 +231,25 @@ private enum _FormRowShapeKind {
     /// to something the walk read, or above it, or by the cache being emptied.
     /// A new one on the third pass in a row to take one does not memoise.
     /// `nil` outside a render loop, where nothing is memoised.
+    ///
+    /// A static row is memoised by its place, which never changes, so this
+    /// version is all that keeps it fresh. It is renewed in two cases, and a
+    /// way of drawing a form again that takes neither serves the rows as they
+    /// were:
+    ///
+    /// 1. The walk's mark was cleared: a state write, an `@Observable` change,
+    ///    a `TimelineView` tick or a `GeometryReader` move at or above the
+    ///    form. Every rebuild of the form's content an app can cause takes
+    ///    this one.
+    /// 2. The form's content differs from last pass's in a field the value
+    ///    plans can compare (`strict: false`): plain data, such as a
+    ///    modifier's flag or value. A closure and a `Binding` are opaque to
+    ///    the comparison, and a difference in one alone does not renew.
+    ///
+    /// `FormStaticRowMemoTests` draws a form twice with nothing written
+    /// between, where only the second case can act, and holds that a
+    /// modifier's changed value outside the rows is followed, and that a
+    /// row's button runs the rebuilt form's action.
     func walkVersion(context: RenderContext) -> _FormWalkVersion? {
         guard let cache = context.renderCache, let stateStorage = context.stateStorage else { return nil }
         let key = StateStorage.StateKey(identity: context.identity, propertyIndex: FormWalkStateIndex.walkVersion)

@@ -10,9 +10,11 @@
 
 import Observation
 import Testing
+@testable import TUIAppTestSupport
 @testable import TUIForms
 import TUIFoundation
 import TUITesting
+@testable import TUITestSupport
 import TUIView
 
 @MainActor
@@ -150,5 +152,58 @@ struct FormStaticRowMemoTests {
             #expect(app.screen.contains("Step \(step)"))
             #expect(app.screen.contains("RowClicks 1"), "row @State lost at step \(step): \(app.screen)")
         }
+    }
+
+    // MARK: A form rebuilt with no state write
+
+    /// Where a click lands, outside the views.
+    private final class Box: @unchecked Sendable {
+        var value = 0
+    }
+
+    /// Clicks the first row of `buffer` that draws `title`, at the title's
+    /// first column.
+    private func click(_ title: String, in buffer: FrameBuffer, _ harness: InputChainHarness) async {
+        let rows = buffer.lines.map(\.stripped)
+        guard let y = rows.firstIndex(where: { $0.contains(title) }), let range = rows[y].range(of: title) else {
+            Issue.record("no \(title) in \(rows)")
+            return
+        }
+        let x = rows[y].distance(from: rows[y].startIndex, to: range.lowerBound)
+        harness.mouse(MouseEvent(button: .left, phase: .pressed, x: x, y: y))
+        harness.mouse(MouseEvent(button: .left, phase: .released, x: x, y: y))
+        await yieldToSpawnedWork()
+    }
+
+    // The harness draws each root value it is given through one context and
+    // clears nothing between them: the shape in which only the form's content
+    // comparison (`_FormLayout.walkVersion(context:)`) can renew a static row.
+    @Test("A static row's action is the rebuilt form's, where nothing was written between the frames")
+    func rebuiltFormRunsItsNewAction() async {
+        let box = Box()
+        let harness = InputChainHarness(width: 40, height: 6)
+        func form(_ value: Int) -> some View {
+            Form { Button("Go") { box.value = value } }
+        }
+        harness.frame(form(1))
+        let second = harness.frame(form(2))
+        await click("Go", in: second, harness)
+        #expect(box.value == 2, "the row kept the action it was first drawn with")
+    }
+
+    @Test("A static row under a modifier follows the modifier's value, where nothing was written between the frames")
+    func rebuiltFormFollowsAModifierOutsideItsRows() async {
+        let box = Box()
+        let harness = InputChainHarness(width: 40, height: 6)
+        func form(disabled: Bool) -> some View {
+            Form { Group { Button("Go") { box.value += 1 } }.disabled(disabled) }
+        }
+        harness.frame(form(disabled: true))
+        let enabled = harness.frame(form(disabled: false))
+        await click("Go", in: enabled, harness)
+        #expect(box.value == 1, "the row stayed disabled, as it was first drawn")
+        let disabled = harness.frame(form(disabled: true))
+        await click("Go", in: disabled, harness)
+        #expect(box.value == 1, "the row stayed enabled, as it was last drawn")
     }
 }
