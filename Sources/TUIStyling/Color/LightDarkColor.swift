@@ -66,7 +66,8 @@ extension Color {
     /// out (a file, a preference, a pasteboard). Another process's table holds
     /// other pairs. Write the colour's components, as everything that saves a
     /// colour does (`estimatedRGB`, the light value).
-    public struct LightDarkIndex: Sendable, Hashable {
+    @usableFromInline
+    package struct LightDarkIndex: Sendable, Hashable {
         let high: UInt8
         let low: UInt8
 

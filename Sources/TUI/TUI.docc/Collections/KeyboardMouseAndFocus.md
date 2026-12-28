@@ -64,7 +64,6 @@ Respond to keys, clicks, drags and gestures, and decide where the focus goes.
 ### Mouse and Pointer
 
 - ``MouseSupport``
-- ``MouseFeature``
 - ``MouseEvent``
 - ``PointerStyle``
 - ``HoverPhase``

@@ -375,7 +375,7 @@ public struct FocusState<Value: Hashable>: RenderIdentityBindable {
         store = FocusStateStore(emptyValue: nil)
     }
 
-    public func bindRenderIdentity(path: String, propertyIndex: Int) {
+    package func bindRenderIdentity(path: String, propertyIndex: Int) {
         store.storeID = "focusstate::\(path)::\(propertyIndex)"
     }
 

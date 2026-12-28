@@ -11,7 +11,8 @@
 /// Keeping opacity values and other visual parameters in one place ensures
 /// consistency and makes global adjustments easy. All values are `Double`
 /// for direct use with ``Color/opacity(_:)``.
-public enum ViewConstants {
+@usableFromInline
+package enum ViewConstants {
 
     // MARK: - Focus & Selection Opacity
 
@@ -29,10 +30,10 @@ public enum ViewConstants {
     /// pulse walks the rendered steps rather than sampling a continuous lerp
     /// (see `Color.pulseRamp(from:to:depth:samples:)`), so a narrow span
     /// degrades to fewer, evenly-timed shades instead of to a stutter.
-    public static let focusPulseMin: Double = 0.22
+    @usableFromInline package static let focusPulseMin: Double = 0.22
 
     /// Maximum accent opacity during focus pulsing animation (bright phase).
-    public static let focusPulseMax: Double = 0.50
+    @usableFromInline package static let focusPulseMax: Double = 0.50
 
     /// The least contrast a row's own text keeps against the BRIGHT end of the
     /// breath behind it.
@@ -45,7 +46,7 @@ public enum ViewConstants {
     /// (``Palette/accentFillPulse(over:)``) keeps it on every shade a 256-colour
     /// terminal draws, and `PaletteContrastAuditTests` measures that and the
     /// truecolour top.
-    public static let rowBreathPeakContrastFloor: Double = 2.0
+    @usableFromInline package static let rowBreathPeakContrastFloor: Double = 2.0
 
     // The bare-label button on 256-colour Apple Terminal was seen 2026-10-15.
     /// The least contrast a rounded-rectangle button's lines keep against the
@@ -56,15 +57,15 @@ public enum ViewConstants {
     /// ink, drawn without a floor, met the page on 256-colour Apple Terminal
     /// and the button was a bare label until it took the focus. Lower than
     /// ``labelContrastFloor``: a line is a shape, not text to be read.
-    public static let buttonOutlineContrastFloor: Double = 2.0
+    @usableFromInline package static let buttonOutlineContrastFloor: Double = 2.0
 
     /// Background opacity for selected (but unfocused) rows.
-    public static let selectedBackground: Double = 0.25
+    @usableFromInline package static let selectedBackground: Double = 0.25
 
     /// The most of the accent an alternating row's stripe takes over its
     /// ground: the stripe is the share of it that sets the stripe
     /// ``alternatingRowContrast`` off the ground, up to this.
-    public static let alternatingRowBackground: Double = 0.15
+    @usableFromInline package static let alternatingRowBackground: Double = 0.15
 
     // The owner's ruling, 2026-10-16: Green's stripe on Apple Terminal too
     // strong, Basic's too faint.
@@ -73,13 +74,13 @@ public enum ViewConstants {
     /// needs to show and nothing more. The same step off a surface table's
     /// body as off the page, so a surface table's stripes sit a step above its
     /// rows as a plain table's sit a step above the page.
-    public static let alternatingRowContrast: Double = 1.15
+    @usableFromInline package static let alternatingRowContrast: Double = 1.15
 
     /// Accent opacity for focus borders and indicator caps in their dim state.
-    public static let focusBorderDim: Double = 0.20
+    @usableFromInline package static let focusBorderDim: Double = 0.20
 
     /// Foreground opacity for disabled interactive controls.
-    public static let disabledForeground: Double = 0.50
+    @usableFromInline package static let disabledForeground: Double = 0.50
 
     /// The contrast floor a framework-chosen label colour must clear against
     /// the face it is drawn on (WCAG's large-text / UI-component ratio).
@@ -95,7 +96,7 @@ public enum ViewConstants {
     /// Applied with ``Color/ensuringRenderedContrast(atLeast:against:)``, not
     /// the plain floor: the cube moves the FACE too, and a label that clears
     /// this against the true colour can be under it against the drawn one.
-    public static let labelContrastFloor: Double = 3.0
+    @usableFromInline package static let labelContrastFloor: Double = 3.0
 
     /// The floor for a **disabled** label, which is lower on purpose.
     ///
@@ -110,7 +111,7 @@ public enum ViewConstants {
     ///
     /// 2.4, which is where Green picks `#00af00` (2.71:1) instead of collapsing
     /// onto the enabled label's `#00d700` (4.07:1).
-    public static let disabledLabelContrastFloor: Double = 2.4
+    @usableFromInline package static let disabledLabelContrastFloor: Double = 2.4
 
     /// The floor between one piece of chrome and another it sits on — a
     /// scrollbar's thumb against its own track.
@@ -124,7 +125,7 @@ public enum ViewConstants {
     /// 1.6, which clears the 256-colour cube's spacing between adjacent
     /// greyscale rungs without lifting the dim end of the pulse enough to stop
     /// it reading as a breath.
-    public static let chromeSeparationFloor: Double = 1.6
+    @usableFromInline package static let chromeSeparationFloor: Double = 1.6
 
     /// The least contrast between the two ENDS of a chrome breath for the
     /// breath to be seen at all.
@@ -138,7 +139,7 @@ public enum ViewConstants {
     /// all sat at exactly 1.00: Ocean's accent is already `215,255,255` and one
     /// step further from the page is the same colour, and Man Page's had been
     /// pushed to black by its own track separation.
-    public static let chromePulseFloor: Double = 1.15
+    @usableFromInline package static let chromePulseFloor: Double = 1.15
 
     /// How much of the resting colour survives at the far end of a chrome
     /// breath that has nowhere to lift to — the rest being the extreme it is
@@ -149,7 +150,7 @@ public enum ViewConstants {
     /// large move before its contrast changes at all, so the walk stopped short
     /// every time on exactly the palettes that needed it. Four fifths is always
     /// a visible change and never more than a breath.
-    public static let chromePulseDepth: Double = 0.8
+    @usableFromInline package static let chromePulseDepth: Double = 0.8
 
     /// The least contrast a scroll TRACK keeps against the page it sits on.
     ///
@@ -158,10 +159,10 @@ public enum ViewConstants {
     /// constraining the track against the ACCENT — which moves it along the
     /// foreground-to-background line — cannot make any of them fainter than the
     /// faintest that was already shipping.
-    public static let chromeGrooveFloor: Double = 1.45
+    @usableFromInline package static let chromeGrooveFloor: Double = 1.45
 
     /// Accent opacity for selection indicator bullets.
-    public static let selectionIndicator: Double = 0.60
+    @usableFromInline package static let selectionIndicator: Double = 0.60
 
     /// Accent opacity for the background tint of a control while
     /// the cursor is hovering over it (not focused, not pressed).
@@ -173,7 +174,7 @@ public enum ViewConstants {
     /// value neither the constant nor the name has any more: it was renamed and
     /// then deleted, and a cap is no longer bounded for readability at all — so
     /// it was never the right thing to bracket a background tint against.
-    public static let hoverBackground: Double = 0.32
+    @usableFromInline package static let hoverBackground: Double = 0.32
 
     // MARK: - Interaction
 
@@ -185,7 +186,7 @@ public enum ViewConstants {
     /// wheel-driven scrolling. Wheel events scroll the viewport
     /// directly; they do not move the selection (the model
     /// matches Finder, Explorer, etc.).
-    public static let mouseWheelScrollLines: Int = 3
+    @usableFromInline package static let mouseWheelScrollLines: Int = 3
 
     // MARK: - Default Strings
 
@@ -195,5 +196,5 @@ public enum ViewConstants {
     /// which sees both this type and the localisation service in
     /// TUIStrings) so the one framework-owned string an empty list shows
     /// is translated like every other.
-    public static let emptyListPlaceholder = "No items"
+    @usableFromInline package static let emptyListPlaceholder = "No items"
 }

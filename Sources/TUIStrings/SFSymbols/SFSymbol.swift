@@ -12,6 +12,8 @@
 
 // `TUI_SF_SYMBOLS`: owner ruling O-16, 2026-11-21. The table's generator is
 // `Tools/GenerateSFSymbols`.
+// Not public. Image(systemName:)` and `Label(_:systemImage:)` draw a symbol, and fall back where it cannot be
+// drawn. The table could be public if an app needs the glyph or the list of names itself.
 /// Resolves an SF Symbol name (`"star.fill"`, `"gearshape"`) to the terminal
 /// glyph that renders it, and enumerates every known symbol.
 ///
@@ -48,15 +50,15 @@
 /// Label("Favourite", systemImage: "star.fill")   // ★ glyph + title on Apple
 /// SFSymbol.glyph(named: "gearshape")              // "􀍟" on Apple, nil elsewhere
 /// ```
-public enum SFSymbol {
+package enum SFSymbol {
 
     /// One symbol: its name and the terminal glyph (a single Private-Use
     /// grapheme) that renders it.
-    public struct Entry: Sendable, Equatable {
+    package struct Entry: Sendable, Equatable {
         /// The SF Symbol name, e.g. `"square.and.arrow.up"`.
-        public let name: String
+        package let name: String
         /// The glyph string — one Plane-16 Private-Use scalar.
-        public let glyph: String
+        package let glyph: String
     }
 
     /// The glyph that renders the named symbol, or `nil` when it can't be
@@ -68,7 +70,7 @@ public enum SFSymbol {
     /// `Character.terminalAppCursorAdvance`).
     ///
     /// - Parameter name: The SF Symbol name, e.g. `"star.fill"`.
-    public static func glyph(named name: String) -> String? {
+    package static func glyph(named name: String) -> String? {
         #if canImport(AppKit)
         guard let scalar = scalar(forName: name) else { return nil }
         return String(scalar)
@@ -112,7 +114,7 @@ public enum SFSymbol {
     /// `false` though this Mac has the font.
     ///
     /// - Parameter name: The SF Symbol name, e.g. `"star.fill"`.
-    public static func canRender(named name: String) -> Bool {
+    package static func canRender(named name: String) -> Bool {
         isFontAvailable && glyph(named: name) != nil
     }
 
@@ -122,7 +124,7 @@ public enum SFSymbol {
     /// only place this type builds a `String` (``glyph(named:)`` never does).
     /// Intended for tooling and browsers (such as the example app's symbol
     /// explorer), not per-frame use.
-    public static var all: [Entry] {
+    package static var all: [Entry] {
         #if canImport(AppKit)
         return entries
         #else
@@ -151,7 +153,7 @@ public enum SFSymbol {
     ///
     /// Evaluated once and cached. `false` wherever the table is not compiled in:
     /// any platform without CoreText (Linux, Windows) or without AppKit.
-    public static let isFontAvailable: Bool = {
+    package static let isFontAvailable: Bool = {
         #if canImport(CoreText) && canImport(AppKit)
         let glyph = String(fontProbeScalar)
         let utf16 = Array(glyph.utf16)  // a Plane-16 scalar → one UTF-16 surrogate pair

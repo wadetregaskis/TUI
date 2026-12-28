@@ -36,10 +36,11 @@ public struct BorderStyle: Sendable, Hashable {
     /// right side apart, as ``braille(thickness:)`` does.
     public let rightVertical: Character
 
+    // Not public. Could be public if custom drawing needs to match a dotted border's thickness.
     /// How thick a dotted border's lines are, in Braille dots — `nil` for a
     /// border of glyphs. Read by a bordered button, which draws its face in
     /// the same dots (``ButtonBorderShape``).
-    public let brailleThickness: Int?
+    package let brailleThickness: Int?
 
     /// Left T-junction character (├).
     public let leftT: Character

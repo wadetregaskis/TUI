@@ -103,10 +103,10 @@ extension View {
 /// over two rows of two sees four subviews.
 nonisolated public struct GridRow<Content: View>: View {
     /// Overrides the grid's vertical alignment for this row.
-    public let alignment: VerticalAlignment?
+    package let alignment: VerticalAlignment?
 
     /// The row's cells.
-    public let content: Content
+    package let content: Content
 
     /// Creates a grid row.
     ///
@@ -205,16 +205,16 @@ nonisolated public struct GridRow<Content: View>: View {
 /// TUI's stacks do, where SwiftUI's grid would be wider than its offer.
 nonisolated public struct Grid<Content: View>: View {
     /// How cells sit inside the boxes the grid gives them.
-    public let alignment: Alignment
+    package let alignment: Alignment
 
     /// Cells between columns, in cells.
-    public let horizontalSpacing: Int
+    package let horizontalSpacing: Int
 
     /// Blank lines between rows.
-    public let verticalSpacing: Int
+    package let verticalSpacing: Int
 
     /// The grid's rows.
-    public let content: Content
+    package let content: Content
 
     /// Creates a grid.
     ///

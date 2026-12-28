@@ -80,6 +80,8 @@ extension Color {
         return .rgb(red, green, blue)
     }
 
+    // Not public. Could be public, as properties of a colour (`color.hsl`, `color.oklch`) rather than statics
+    // over raw bytes, if an app needs a colour's components in another space.
     /// Converts RGB components to HSL (hue 0–360, saturation 0–100, lightness 0–100).
     ///
     /// - Parameters:
@@ -87,7 +89,8 @@ extension Color {
     ///   - green: Green component (0–255).
     ///   - blue: Blue component (0–255).
     /// - Returns: A tuple of (hue, saturation, lightness) in their standard ranges.
-    public static func rgbToHSL(red: UInt8, green: UInt8, blue: UInt8) -> (hue: Double, saturation: Double, lightness: Double) {
+    @usableFromInline
+    package static func rgbToHSL(red: UInt8, green: UInt8, blue: UInt8) -> (hue: Double, saturation: Double, lightness: Double) {
         let normalizedRed = Double(red) / 255.0
         let normalizedGreen = Double(green) / 255.0
         let normalizedBlue = Double(blue) / 255.0
@@ -199,7 +202,8 @@ extension Color {
     ///   - green: Green component (0–255).
     ///   - blue: Blue component (0–255).
     /// - Returns: A tuple of (hue, saturation, brightness) in their standard ranges.
-    public static func rgbToHSB(red: UInt8, green: UInt8, blue: UInt8) -> (hue: Double, saturation: Double, brightness: Double) {
+    @usableFromInline
+    package static func rgbToHSB(red: UInt8, green: UInt8, blue: UInt8) -> (hue: Double, saturation: Double, brightness: Double) {
         let normalizedRed = Double(red) / 255.0
         let normalizedGreen = Double(green) / 255.0
         let normalizedBlue = Double(blue) / 255.0
@@ -225,6 +229,7 @@ extension Color {
 
     // MARK: - CMYK
 
+    // Not public. Could be public if an app needs to accept CMYK values.
     /// Creates a colour from CMYK values via the naive device conversion.
     ///
     /// CMYK is a subtractive (print) model; this is the standard reversible
@@ -238,7 +243,8 @@ extension Color {
     ///   - yellow: The yellow component (0-100).
     ///   - black: The key/black component (0-100).
     /// - Returns: The corresponding RGB colour.
-    public static func cmyk(_ cyan: Double, _ magenta: Double, _ yellow: Double, _ black: Double) -> Self {
+    @usableFromInline
+    package static func cmyk(_ cyan: Double, _ magenta: Double, _ yellow: Double, _ black: Double) -> Self {
         let c = cyan / 100.0
         let m = magenta / 100.0
         let y = yellow / 100.0
@@ -259,7 +265,8 @@ extension Color {
     ///   - green: Green component (0–255).
     ///   - blue: Blue component (0–255).
     /// - Returns: A tuple of (cyan, magenta, yellow, black) percentages.
-    public static func rgbToCMYK(red: UInt8, green: UInt8, blue: UInt8) -> (cyan: Double, magenta: Double, yellow: Double, black: Double) {
+    @usableFromInline
+    package static func rgbToCMYK(red: UInt8, green: UInt8, blue: UInt8) -> (cyan: Double, magenta: Double, yellow: Double, black: Double) {
         let normalizedRed = Double(red) / 255.0
         let normalizedGreen = Double(green) / 255.0
         let normalizedBlue = Double(blue) / 255.0

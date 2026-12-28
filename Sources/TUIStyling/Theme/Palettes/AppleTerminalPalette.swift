@@ -310,6 +310,8 @@ extension AppleTerminalPalette {
 // MARK: - Convenience
 
 extension AppleTerminalPalette {
+    // Not public. Could be public if an app needs the profiles as `[AppleTerminalPalette]` rather than `[any
+    // Palette]`.
     /// Every Terminal.app profile palette, in Terminal's listing order.
-    public static let all: [AppleTerminalPalette] = Profile.allCases.map(AppleTerminalPalette.init)
+    package static let all: [AppleTerminalPalette] = Profile.allCases.map(AppleTerminalPalette.init)
 }

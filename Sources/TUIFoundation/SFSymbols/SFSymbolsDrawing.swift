@@ -55,7 +55,7 @@ extension EnvironmentValues {
     /// ```
     ///
     /// Outside an app's run — a headless render, a test — it is whether this
-    /// Mac has the font (``SFSymbol/isFontAvailable``).
+    /// Mac has the font.
     public var drawsSFSymbols: Bool {
         get { self[DrawsSFSymbolsKey.self] }
         set { self[DrawsSFSymbolsKey.self] = newValue }

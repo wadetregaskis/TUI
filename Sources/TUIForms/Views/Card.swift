@@ -42,7 +42,7 @@ import TUIFoundation
 /// - **Header**: Optional title (rendered in the top border for standard
 ///   appearances)
 /// - **Body**: Main content, wrapped in configurable padding
-/// - **Footer**: Optional, typically ``Button`` or ``ButtonRow``
+/// - **Footer**: Optional, typically ``Button``s
 ///
 /// ## Examples
 ///

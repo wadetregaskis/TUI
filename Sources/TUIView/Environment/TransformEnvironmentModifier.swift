@@ -204,7 +204,7 @@ extension EnvironmentValues {
     /// under a memoised subtree with nothing to notice, so subtrees below one
     /// decline to cache — losing memoisation there, rather than serving pixels
     /// rendered under a value that has since changed.
-    public var hasUncomparableEnvironmentValue: Bool {
+    @usableFromInline package var hasUncomparableEnvironmentValue: Bool {
         get { self[UncomparableEnvironmentKey.self] }
         set { self[UncomparableEnvironmentKey.self] = newValue }
     }

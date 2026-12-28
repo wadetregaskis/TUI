@@ -277,7 +277,7 @@ clicks.
 
 ## Focus Indicator
 
-The visual indicator depends on the view type. Buttons and similar controls use a **highlight background bar** for the focused item. Text fields render as a bracketed field (`[ text ]`) and show a **visible text cursor** inside it when focused — a block, bar or underscore that pulses unless the `.textCursor(_:)` modifier says to blink or hold still. Lists and tables **breathe the background of the cursor row**: the accent when that row is selected, the neutral focus wash (``Palette/focusWashPulse()``) when it is not — under `.rowSelectionIndicator(.hidden)` too, where there is no ●: the focus indicator always visibly breathes.
+The visual indicator depends on the view type. Buttons and similar controls use a **highlight background bar** for the focused item. Text fields render as a bracketed field (`[ text ]`) and show a **visible text cursor** inside it when focused — a block, bar or underscore that pulses unless the `.textCursor(_:)` modifier says to blink or hold still. Lists and tables **breathe the background of the cursor row**: the accent when that row is selected, the neutral focus wash when it is not — under `.rowSelectionIndicator(.hidden)` too, where there is no ●: the focus indicator always visibly breathes.
 
 Without colour (<doc:TerminalSupport>) there is nothing to pulse, so a control shows the focus in reverse video instead, and nothing animates but a text cursor's blink and a cursor row's weight.
 
@@ -291,7 +291,7 @@ no dark tinted colours, so a continuous fade quantises to grey partway down.
 
 A view made focusable with `focusable(_:interactions:)` draws the standard
 focus tint **behind its cells** while it holds the focus: the neutral focus wash
-a list's cursor row breathes (``Palette/focusWashPulse()``), on the same shared
+a list's cursor row breathes, on the same shared
 clock, in the same colour as every other focus on screen. It is TUI's rendering
 of the focus ring SwiftUI draws round a focused focusable view on macOS. A ring
 needs a cell on every side of the view, which a terminal layout has no spare
@@ -530,7 +530,7 @@ vanished with the window read as the focus having been lost.
 - **A cursor row that is not selected**, and a focused `.focusable()` view's
   tint, hold still in the plain focus wash,
   ``Palette/focusBackground`` — the bottom of the breath they draw while the
-  window is active (``Palette/focusWashPulse()``), and the look a cursor row
+  window is active, and the look a cursor row
   has always had. A palette that leaves `focusBackground` to its default, or a shipped
   palette, holds the dim end chosen with its other row fills instead. A translucent wash is held spent over the page, as the breath spends it,
   so the row stops where it was on whatever it is drawn over.

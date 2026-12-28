@@ -550,6 +550,7 @@ extension Text {
         return copy
     }
 
+    // Not public. Could be public if an app needs truncation to stop at a word boundary.
     /// Sets whether truncation cuts only at word boundaries.
     ///
     /// By default an over-long line is cut at any character position
@@ -565,7 +566,7 @@ extension Text {
     ///
     /// - Parameter enabled: Whether to truncate only at word boundaries.
     /// - Returns: A new text with the word-boundary truncation setting.
-    public func truncatesAtWordBoundary(_ enabled: Bool = true) -> Text {
+    package func truncatesAtWordBoundary(_ enabled: Bool = true) -> Text {
         var copy = self
         copy.style.truncatesAtWordBoundary = enabled
         return copy

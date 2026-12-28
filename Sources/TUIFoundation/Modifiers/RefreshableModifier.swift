@@ -139,11 +139,13 @@ public struct RefreshAction: Equatable, Sendable {
         self.state = state
     }
 
+    // Not public. Could be public if an app drawing its own refresh indicator needs to know a refresh is in
+    // flight.
     /// Whether this refresh is currently running.
     ///
     /// What the in-flight indicator draws from, and what makes a second request
     /// a no-op rather than a second run.
-    public var isRunning: Bool { state.isRunning }
+    package var isRunning: Bool { state.isRunning }
 
     /// Runs the refresh action and waits for it to finish.
     ///

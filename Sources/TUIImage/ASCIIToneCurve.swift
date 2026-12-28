@@ -77,7 +77,7 @@ public struct ASCIIToneCurve: Sendable, Equatable, ExpressibleByArrayLiteral {
         /// A curve is a function of LUMINANCE alone — see ``channels``
         /// — so this is the whole of what `from` contributes. It answers `nil`
         /// for a `from` that is still `.semantic`, which has no tone
-        /// until a palette resolves it; see ``ASCIIToneCurve/resolved(with:)``.
+        /// until a palette resolves it, as it does when the picture is drawn.
         public var position: Double? {
             guard let rgb = from.rgbComponents else { return nil }
             return RGBA(r: rgb.red, g: rgb.green, b: rgb.blue).luminance / 255
@@ -458,7 +458,7 @@ public struct ASCIIToneCurve: Sendable, Equatable, ExpressibleByArrayLiteral {
 
     /// This curve with every colour it names made concrete, so a stop may be
     /// `.palette.accent` and follow the theme exactly as a palette entry does.
-    public func resolved(with palette: any Palette) -> Self {
+    package func resolved(with palette: any Palette) -> Self {
         guard channels == nil else { return self }  // names no colours
         return Self(
             stops.map { Stop(from: $0.from.resolve(with: palette), to: $0.to.resolve(with: palette)) })

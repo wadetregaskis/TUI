@@ -104,7 +104,7 @@ private struct TintPaintKey: EnvironmentKey, _InkEnvironmentKey {
 extension EnvironmentValues {
     /// The tint colour applied to this subtree, if any (set via
     /// ``View/tint(_:)-(S?)``). The accent affordance of controls follows it:
-    /// a gradient's representative (``Gradient/representative``).
+    /// a gradient's middle colour, for a gradient.
     public var tint: Color? {
         get { self[TintKey.self] }
         set { self[TintKey.self] = newValue }

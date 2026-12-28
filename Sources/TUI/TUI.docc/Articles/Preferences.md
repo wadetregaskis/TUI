@@ -8,7 +8,7 @@ TUI's preference system enables **bottom-up data flow**: the reverse of environm
 
 The system mirrors SwiftUI's preference API. You define a ``PreferenceKey``: a named value with a default, and a rule for combining several into one.
 
-A built-in example is ``NavigationTitleKey``: a child view sets `.navigationTitle("Settings")`, and a pushed ``NavigationStack`` screen reads that preference to draw its title.
+TUI uses preferences itself: a child view sets `.navigationTitle("Settings")`, and a pushed ``NavigationStack`` screen reads that preference to draw its title.
 
 ## Defining a Preference Key
 
@@ -69,7 +69,7 @@ The modifier pushes a new preference context, renders all children (which set th
 
 ## The Navigation Title Shortcut
 
-TUI provides ``NavigationTitleKey`` as a built-in preference key with a convenience modifier:
+A screen's title is a preference too, set with a modifier of its own:
 
 ```swift
 struct SettingsPage: View {
@@ -82,7 +82,7 @@ struct SettingsPage: View {
 }
 ```
 
-`NavigationTitleKey` uses the default `reduce` (last value wins), so in the published preference the deepest child's title takes precedence. The window's own top bar, and the title the terminal window shows, take the **outermost** title instead, the one nearest the root of the window.
+Its rule is the default one, that the last value wins, so the deepest child's title takes precedence. The window's own top bar, and the title the terminal window shows, take the **outermost** title instead, the one nearest the root of the window.
 
 ## Reading Preferences in an Overlay or Background
 
@@ -135,4 +135,3 @@ struct BreadcrumbKey: PreferenceKey {
 ### Protocols
 
 - ``PreferenceKey``
-- ``NavigationTitleKey``

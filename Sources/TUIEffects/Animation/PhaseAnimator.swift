@@ -40,7 +40,7 @@ import TUIFoundation
 /// phase rests at it once it appears, as SwiftUI's does, and never asks for
 /// its animation.
 ///
-/// A step lasts its animation's ``Animation/logicalCompletionDuration`` on the
+/// A step lasts as long as its animation takes to complete, on the
 /// frame clock whether or not anything in the content animates: a `Text`
 /// whose string is the phase steps at the animation's pace, as a fade does.
 /// This is a deliberate deviation from SwiftUI, which stalls such an animator

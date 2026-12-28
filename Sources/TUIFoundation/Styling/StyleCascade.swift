@@ -17,7 +17,7 @@
 /// wins" rule, generalised with scopes.
 ///
 /// Within a single application point — a `Theme` bundle or one multi-scope
-/// `.style` call — entries are appended in ``StyleScope/specificity`` order
+/// `.style` call — entries are appended in order of how specific their scope is
 /// (broad first, specific last) so the more specific wins there, while any deeper
 /// subtree entry still wins by proximity.
 public struct StyleCascade: Sendable, Hashable {

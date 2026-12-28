@@ -334,7 +334,7 @@ extension Animation {
     ///
     /// A custom animation with no delay, speed or repeat is asked itself, with
     /// `value` and `context` as given. Any other is sampled as TUI draws
-    /// it: the whole change scaled by ``fraction(at:)``.
+    /// it: the whole change scaled by how far along it is.
     public func animate<V: VectorArithmetic>(
         value: V, time: TimeInterval, context: inout AnimationContext<V>
     ) -> V? {
@@ -349,7 +349,7 @@ extension Animation {
     /// of `value` — mirrors SwiftUI's `Animation.velocity(value:time:context:)`.
     ///
     /// A plain custom animation answers itself; any other is differentiated
-    /// across a frame of ``fraction(at:)``, and is `nil` once it has finished.
+    /// across a frame, and is `nil` once it has finished.
     public func velocity<V: VectorArithmetic>(
         value: V, time: TimeInterval, context: AnimationContext<V>
     ) -> V? {

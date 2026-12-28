@@ -8,23 +8,6 @@ ColorPicker.init(_:selection:supportsOpacity:step:) | init<S>(_ title: S, select
 ColorPicker.init(selection:supportsOpacity:label:) | init<Label>(selection: Binding<Color>, supportsOpacity: Bool = true, @ViewBuilder label: () -> Label) where Label : View
 ColorPickerPanel | conforms to View
 ColorPickerPanel | struct ColorPickerPanel
-ColorPickerPanel.Mode | conforms to Swift.CaseIterable
-ColorPickerPanel.Mode | conforms to Swift.Equatable
-ColorPickerPanel.Mode | conforms to Swift.Hashable
-ColorPickerPanel.Mode | conforms to Swift.RawRepresentable
-ColorPickerPanel.Mode | conforms to Swift.Sendable
-ColorPickerPanel.Mode | enum Mode
-ColorPickerPanel.Mode.cmyk | case cmyk
-ColorPickerPanel.Mode.crayons | case crayons
-ColorPickerPanel.Mode.greyscale | case greyscale
-ColorPickerPanel.Mode.hsb | case hsb
-ColorPickerPanel.Mode.hsl | case hsl
-ColorPickerPanel.Mode.init(rawValue:) | init?(rawValue: String)
-ColorPickerPanel.Mode.named | case named
-ColorPickerPanel.Mode.palette256 | case palette256
-ColorPickerPanel.Mode.rgb | case rgb
-ColorPickerPanel.Mode.semantic | case semantic
-ColorPickerPanel.Mode.webSafe | case webSafe
 ColorPickerPanel.body | @MainActor @ViewBuilder var body: some View { get }
 ColorPickerPanel.init(_:selection:supportsOpacity:isPresented:) | init(_ titleKey: LocalizedStringKey, selection: Binding<Color>, supportsOpacity: Bool = true, isPresented: Binding<Bool>)
 ColorPickerPanel.init(_:selection:supportsOpacity:isPresented:) | init<S>(_ title: S, selection: Binding<Color>, supportsOpacity: Bool = true, isPresented: Binding<Bool>) where S : StringProtocol

@@ -85,21 +85,8 @@ SpacerSizing.fixed | static let fixed: SpacerSizing
 SpacerSizing.flexible | static let flexible: SpacerSizing
 StatusBar | conforms to View
 StatusBar | nonisolated struct StatusBar
-StatusBar.alignment | let alignment: StatusBarAlignment
-StatusBar.allItems | @MainActor var allItems: [any StatusBarItemProtocol] { get }
 StatusBar.body | @MainActor var body: some View { get }
-StatusBar.hasItems | @MainActor var hasItems: Bool { get }
-StatusBar.height | @MainActor var height: Int { get }
-StatusBar.highlightColor | let highlightColor: Color?
 StatusBar.init() | init()
-StatusBar.init(items:style:alignment:highlightColor:labelColor:) | init(items: [any StatusBarItemProtocol], style: ChromeStyle = .bordered, alignment: StatusBarAlignment = .justified, highlightColor: Color? = nil, labelColor: Color? = nil)
-StatusBar.init(style:alignment:highlightColor:labelColor:_:) | init(style: ChromeStyle = .bordered, alignment: StatusBarAlignment = .justified, highlightColor: Color? = nil, labelColor: Color? = nil, @StatusBarItemBuilder _ builder: () -> [any StatusBarItemProtocol])
-StatusBar.init(userItems:systemItems:style:alignment:highlightColor:labelColor:tooltipLines:) | init(userItems: [any StatusBarItemProtocol] = [], systemItems: [any StatusBarItemProtocol] = [], style: ChromeStyle = .bordered, alignment: StatusBarAlignment = .leading, highlightColor: Color? = nil, labelColor: Color? = nil, tooltipLines: [String] = [])
-StatusBar.labelColor | let labelColor: Color?
-StatusBar.style | let style: ChromeStyle
-StatusBar.systemItems | let systemItems: [any StatusBarItemProtocol]
-StatusBar.tooltipLines | var tooltipLines: [String]
-StatusBar.userItems | let userItems: [any StatusBarItemProtocol]
 ToolbarContent | @MainActor @preconcurrency protocol ToolbarContent
 ToolbarContent.Body | associatedtype Body : ToolbarContent
 ToolbarContent.body | @ToolbarContentBuilder @MainActor var body: Self.Body { get }

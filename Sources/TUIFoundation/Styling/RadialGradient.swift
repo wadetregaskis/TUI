@@ -9,8 +9,8 @@ import TUIStyling
 // MARK: - RadialGradient
 
 /// A ``Gradient`` drawn outward from a centre: the ramp runs from
-/// ``startRadius`` to ``endRadius``, and every cell takes its colour from how
-/// far it is from ``center``.
+/// its start radius to its end radius, and every cell takes its colour from
+/// how far it is from the centre.
 ///
 /// ```swift
 /// Text("warning")
@@ -37,17 +37,18 @@ import TUIStyling
 /// same correction images use. For a ramp that follows the box's own shape
 /// instead, use ``EllipticalGradient``.
 public struct RadialGradient: ShapeStyle, Equatable, Sendable {
+    // Not public. Could be public if an app needs to read a gradient back.
     /// The stops.
-    public var gradient: Gradient
+    package var gradient: Gradient
 
     /// Where the rings are centred, in unit space.
-    public var center: UnitPoint
+    package var center: UnitPoint
 
     /// The radius, in cells, at which the ramp begins.
-    public var startRadius: Int
+    package var startRadius: Int
 
     /// The radius, in cells, at which the ramp ends.
-    public var endRadius: Int
+    package var endRadius: Int
 
     /// Creates a radial gradient from a stop list.
     public init(gradient: Gradient, center: UnitPoint, startRadius: Int, endRadius: Int) {

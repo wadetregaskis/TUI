@@ -56,6 +56,7 @@ extension Color {
 
     // The numbers and the reversal: `Documentation/Colour and styling/Opacity as
     // composition.md`, rule 5.
+    // Not public. Could be public if an app needs physically correct (linear-light) blending of two colours.
     /// This colour composited at `opacity` over `surface`, in **linear
     /// light** — physical alpha blending.
     ///
@@ -87,7 +88,8 @@ extension Color {
     ///   - surface: What is underneath.
     /// - Returns: The composite: RGB, an end as it is spelled, or `self` if either
     ///   side is semantic.
-    public func compositing(_ opacity: Double, over surface: Color) -> Color {
+    @usableFromInline
+    package func compositing(_ opacity: Double, over surface: Color) -> Color {
         let alpha = min(1, max(0, opacity))
         let source: RGBTriple
         let behind: RGBTriple

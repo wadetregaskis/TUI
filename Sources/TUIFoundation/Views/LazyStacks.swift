@@ -121,13 +121,13 @@
 /// <doc:ScrollingGuide> and <doc:KeepingYourAppFast>.
 nonisolated public struct LazyVStack<Content: View>: View {
     /// The horizontal alignment of the children.
-    public let alignment: HorizontalAlignment
+    package let alignment: HorizontalAlignment
 
     /// The vertical spacing between children.
-    public let spacing: Int
+    package let spacing: Int
 
     /// The content of the stack.
-    public let content: Content
+    package let content: Content
 
     /// The kinds of child views pinned to the enclosing scroll view's edges.
     let pinnedViews: PinnedScrollableViews
@@ -228,14 +228,14 @@ nonisolated public struct LazyVStack<Content: View>: View {
 ///   columns, or when clipping should stop at whole children.
 nonisolated public struct LazyHStack<Content: View>: View {
     /// The vertical alignment of the children.
-    public let alignment: VerticalAlignment
+    package let alignment: VerticalAlignment
 
     /// The blank columns between children — between two that state no
     /// spacing preference of their own, when the stack was given `nil`.
-    public let spacing: Int
+    package let spacing: Int
 
     /// The content of the stack.
-    public let content: Content
+    package let content: Content
 
     /// The kinds of child views pinned to the enclosing scroll view's edges.
     let pinnedViews: PinnedScrollableViews

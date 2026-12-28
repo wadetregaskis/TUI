@@ -9,7 +9,6 @@ AnyView.init(_:) | init<V>(_ view: V) where V : View
 AnyView.init(erasing:) | init<V>(erasing view: V) where V : View
 AnyView.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer
 AnyView.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize
-Array.extends(_:) | func extends(_ previous: Any) -> Bool [extension where Element : Equatable]
 Bindable | @propertyWrapper @dynamicMemberLookup struct Bindable<Value>
 Bindable | conforms to Swift.Identifiable [where Value : Identifiable]
 Bindable.ID | typealias ID = Value.ID [extension where Value : Identifiable]
@@ -99,7 +98,6 @@ ConditionalView.falseContent(_:) | case falseContent(FalseContent)
 ConditionalView.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where TrueContent : View, FalseContent : View]
 ConditionalView.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where TrueContent : View, FalseContent : View]
 ConditionalView.trueContent(_:) | case trueContent(TrueContent)
-ContiguousArray.extends(_:) | func extends(_ previous: Any) -> Bool [extension where Element : Equatable]
 CubicKeyframe | conforms to KeyframeTrackContent
 CubicKeyframe | nonisolated struct CubicKeyframe<Value> where Value : Animatable
 CubicKeyframe._resolve(into:) | func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>)
@@ -133,13 +131,8 @@ Environment.init(_:) | init(_ type: Value.Type) where Value : Observable
 Environment.init(_:) | init<T>(_ objectType: T.Type) where Value == T?, T : Observable
 Environment.wrappedValue | var wrappedValue: Value { get }
 EnvironmentValues.accessibilityReduceMotion | var accessibilityReduceMotion: Bool { get set }
-EnvironmentValues.animationStep | var animationStep: Int { get set }
-EnvironmentValues.canAnimate | var canAnimate: Bool { get set }
 EnvironmentValues.colorScheme | var colorScheme: ColorScheme { get set }
-EnvironmentValues.frameNowNanos | var frameNowNanos: Int64 { get set }
-EnvironmentValues.hasUncomparableEnvironmentValue | var hasUncomparableEnvironmentValue: Bool { get set }
 EnvironmentValues.palette | var palette: any Palette { get set }
-EnvironmentValues.transaction | var transaction: Transaction { get set }
 EnvironmentalModifier | @MainActor protocol EnvironmentalModifier : ViewModifier where Self.Body == Never
 EnvironmentalModifier | conforms to ViewModifier
 EnvironmentalModifier.ResolvedModifier | associatedtype ResolvedModifier : ViewModifier
@@ -287,7 +280,6 @@ PlaceholderContentView | nonisolated struct PlaceholderContentView<Value>
 PlaceholderContentView.body | @MainActor var body: Never { get }
 PlaceholderContentView.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer
 PlaceholderContentView.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize
-Range.extends(_:) | func extends(_ previous: Any) -> Bool [extension where Bound : Strideable, Bound.Stride : SignedInteger]
 RenderContext | struct RenderContext
 RenderContext.availableHeight | var availableHeight: Int
 RenderContext.availableWidth | var availableWidth: Int

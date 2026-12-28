@@ -226,11 +226,13 @@ public enum TextContentType: Sendable, Equatable {
 // MARK: - Character Filtering
 
 extension TextContentType {
+    // Not public. Could be public if an app needs to apply a content type's filter to text of its own
+    // (validating a value before it reaches a field).
     /// The set of Unicode scalars allowed for this content type.
     ///
     /// `nil` for a type whose values are free text — `.password`, a name, an
     /// address — to indicate no filtering.
-    public var allowedCharacters: CharacterSet? {
+    package var allowedCharacters: CharacterSet? {
         switch self {
         case .URL: Self.urlCharacters
         case .emailAddress: Self.emailCharacters
@@ -260,7 +262,7 @@ extension TextContentType {
     /// - Parameter character: The character to check.
     /// - Returns: `true` if the character passes the filter, or if this type
     ///   has no filter (`.password`).
-    public func isAllowed(_ character: Character) -> Bool {
+    package func isAllowed(_ character: Character) -> Bool {
         guard let allowed = allowedCharacters else { return true }
         return character.unicodeScalars.allSatisfy { allowed.contains($0) }
     }
@@ -269,7 +271,7 @@ extension TextContentType {
     ///
     /// - Parameter string: The input string to filter.
     /// - Returns: A new string containing only the allowed characters.
-    public func filterString(_ string: String) -> String {
+    package func filterString(_ string: String) -> String {
         guard allowedCharacters != nil else { return string }
         return String(string.filter { isAllowed($0) })
     }

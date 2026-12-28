@@ -136,10 +136,6 @@ Shortcut.range("1", "9")
 | Constant | Value |
 |----------|-------|
 | `Shortcut.quit` | `⌃Q` |
-| `Shortcut.yes` | `y` |
-| `Shortcut.no` | `n` |
-| `Shortcut.cancel` | `c` |
-| `Shortcut.ok` | `o` |
 
 ### One-letter keys
 
@@ -183,7 +179,7 @@ Status bar items use a **context stack**. Context-specific items can temporarily
 Dialog(title: "Confirm") {
     Text("Delete file?")
 } footer: {
-    ButtonRow {
+    HStack(spacing: 2) {
         Button("Delete") { delete() }
         Button("Cancel") { cancel() }
     }

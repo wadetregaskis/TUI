@@ -234,7 +234,7 @@ extension EnvironmentValues {
     /// Comparing with ``ToggleCharacterSet/automatic`` does NOT answer this
     /// question: that value is a marker, unequal to every decided set by design,
     /// so `style == .automatic` is false for all of them.
-    public var resolvedAutomaticToggleCharacterSet: ToggleCharacterSet {
+    @usableFromInline package var resolvedAutomaticToggleCharacterSet: ToggleCharacterSet {
         get { self[ResolvedAutomaticToggleCharacterSetKey.self] }
         set { self[ResolvedAutomaticToggleCharacterSetKey.self] = newValue }
     }

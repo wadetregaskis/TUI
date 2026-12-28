@@ -162,8 +162,8 @@ extension Paint {
     ///
     /// A gradient is accepted where a colour is PAINTED and collapses where a
     /// colour is DERIVED FROM — contrast floors, the button styles' face /
-    /// border / label chain, the scrollbar's separation rules. See
-    /// ``Gradient/representative``.
+    /// border / label chain, the scrollbar's separation rules. A gradient
+    /// answers its middle colour.
     public var representative: Color {
         switch kind {
         case .color(let colour): colour

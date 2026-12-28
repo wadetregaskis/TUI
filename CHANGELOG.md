@@ -77,6 +77,22 @@ has no status bar.
 **An app can no longer write a `ListStyle` of its own.** As in SwiftUI, you choose one of the styles; the eight there are look as they did.
 `showsBorder`, `rowPadding` and `alternatingRowColors` are no longer public. Start from `.plain`, `.inset` or `.bordered`, and change the
 rows with `.listRowInsets(_:)`, `.listRowBackground(_:)` and `.alternatingRowBackgrounds(.enabled)`.
+**About 350 names that no app needs have left the public API.** They were parts of TUI that were public only because
+another of its modules used them. Most have nothing to replace them, because no app had a use for them. Of the rest:
+
+- `ButtonRow { … }` is `HStack(spacing: 2) { … }`, and `view.asAnyView()` is `AnyView(view)`.
+- `Color`'s `cmyk`, `rgbToHSL`, `rgbToHSB`, `rgbToCMYK`, `rgbToOKLab` and `rgbToOKLCh`, and the types
+  `ColorValue` and `SystemColor`, are not public. Name colours as before: `.red`, `.palette.accent`, `.rgb`,
+  `.hsl`, `.oklch`.
+- `Shortcut` keeps its keys, modifiers and arrows, `quit` and `cross`, and loses the symbols and letters that are not
+  keys (`checkmark`, `bullet`, `yes`, `ok` and so on). Write the character itself.
+- `StatusBar` is made with `StatusBar()`; colour it through `StatusBarState`.
+- `NavigationTitleKey`: set the title with `navigationTitle(_:)`, as before.
+- `imageSynchronousDecodeLimit(_:)`, `SFSymbol`, `ASCIIConverter`, `ASCIIArt` and the image loaders: use `Image`, which
+  does all that they did.
+- The stored properties of the stacks, the grids and the gradients (`HStack.spacing`, `LinearGradient.startPoint`), as
+  in SwiftUI.
+
 **Only the button titles among TUI's own words are public.** `LocalizationKey.Button` stays, for `Text(localized:)` and
 `LocalizationService.shared.string(for:)`; the keys for the rest of TUI's interface, and the `LocalizedString` view,
 are not public any more. Thirty-nine keys that nothing in TUI used are gone, with their translations: all of `Error`,

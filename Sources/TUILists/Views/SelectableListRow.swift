@@ -13,7 +13,8 @@ import TUIFoundation
 ///
 /// Section headers and footers are non-selectable visual separators, while content rows
 /// are individually selectable and focusable. This enum provides type-safe classification.
-public enum ListRowType<SelectionValue: Hashable>: Equatable {
+@usableFromInline
+package enum ListRowType<SelectionValue: Hashable>: Equatable {
     /// A section header (non-selectable, non-focusable).
     ///
     /// Headers render with dimmed styling and never participate in selection or focus.
@@ -76,9 +77,10 @@ extension ListRowType {
 /// in the visible window are ever rendered. ``type``/``id``/``isSelectable``
 /// are resolved eagerly and cheaply, which is all the scroll/selection handler
 /// needs for off-screen rows.
-public struct SelectableListRow<SelectionValue: Hashable> {
+@usableFromInline
+package struct SelectableListRow<SelectionValue: Hashable> {
     /// The row type (header, content with ID, or footer).
-    public let type: ListRowType<SelectionValue>
+    @usableFromInline package let type: ListRowType<SelectionValue>
 
     /// The lazily-rendered buffer + badge for this row.
     let content: LazyListRowContent
@@ -100,14 +102,14 @@ public struct SelectableListRow<SelectionValue: Hashable> {
     ///
     /// Forces the lazy render on first access (then memoised). Only ever read
     /// for rows in the visible window, so off-screen rows never render.
-    @MainActor public var buffer: FrameBuffer {
+    @usableFromInline @MainActor package var buffer: FrameBuffer {
         // Borrowed through, so a read of a row's buffer copies nothing at
         // either level — see ``LazyListRowContent/buffer``.
         _read { yield content.buffer }
     }
 
     /// The badge value for this row (from environment). Forces the lazy render.
-    @MainActor public var badge: BadgeValue? { content.badge }
+    @usableFromInline @MainActor package var badge: BadgeValue? { content.badge }
 
     /// The prominence written around the row's own `.badge(_:)`, or `nil` for
     /// the list's — see ``LazyListRowContent/badgeProminence``. Forces the
@@ -137,7 +139,8 @@ public struct SelectableListRow<SelectionValue: Hashable> {
     ///   - type: The row type (header, content, or footer).
     ///   - buffer: The rendered row content.
     ///   - badge: The badge value for this row (default: nil).
-    public init(type: ListRowType<SelectionValue>, buffer: FrameBuffer, badge: BadgeValue? = nil) {
+    @usableFromInline
+    package init(type: ListRowType<SelectionValue>, buffer: FrameBuffer, badge: BadgeValue? = nil) {
         self.type = type
         self.content = LazyListRowContent(buffer: buffer, badge: badge)
     }
@@ -151,7 +154,7 @@ public struct SelectableListRow<SelectionValue: Hashable> {
     /// Indicates whether this row can be selected and focused.
     ///
     /// Only content rows are selectable. Headers and footers are always false.
-    public var isSelectable: Bool {
+    @usableFromInline package var isSelectable: Bool {
         if case .content = type {
             return true
         }
@@ -162,7 +165,7 @@ public struct SelectableListRow<SelectionValue: Hashable> {
     ///
     /// Only content rows have an ID. Headers, footers and unselectable rows
     /// always return nil.
-    public var id: SelectionValue? {
+    @usableFromInline package var id: SelectionValue? {
         if case .content(let id) = type {
             return id
         }

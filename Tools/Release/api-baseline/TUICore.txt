@@ -61,10 +61,8 @@ Animation.base | var base: any CustomAnimation { get }
 Animation.bouncy | static var bouncy: Animation { get }
 Animation.bouncy(duration:extraBounce:) | static func bouncy(duration: TimeInterval = 0.5, extraBounce: Double = 0) -> Animation
 Animation.customMirror | var customMirror: Mirror { get }
-Animation.cyclePeriod | var cyclePeriod: TimeInterval? { get }
 Animation.debugDescription | var debugDescription: String { get }
 Animation.default | static let `default`: Animation
-Animation.defaultDuration | static let defaultDuration: TimeInterval
 Animation.delay(_:) | func delay(_ delay: TimeInterval) -> Animation
 Animation.description | var description: String { get }
 Animation.easeIn | static var easeIn: Animation { get }
@@ -73,9 +71,6 @@ Animation.easeInOut | static var easeInOut: Animation { get }
 Animation.easeInOut(duration:) | static func easeInOut(duration: TimeInterval) -> Animation
 Animation.easeOut | static var easeOut: Animation { get }
 Animation.easeOut(duration:) | static func easeOut(duration: TimeInterval) -> Animation
-Animation.effectiveDelay | var effectiveDelay: TimeInterval { get }
-Animation.effectivePassDuration | var effectivePassDuration: TimeInterval { get }
-Animation.fraction(at:) | func fraction(at elapsed: TimeInterval) -> Double
 Animation.init(_:) | init<A>(_ base: A) where A : CustomAnimation
 Animation.interactiveSpring | static var interactiveSpring: Animation { get }
 Animation.interactiveSpring(duration:extraBounce:blendDuration:) | static func interactiveSpring(duration: TimeInterval = 0.15, extraBounce: Double = 0.0, blendDuration: TimeInterval = 0.25) -> Animation
@@ -84,14 +79,11 @@ Animation.interpolatingSpring | static var interpolatingSpring: Animation { get 
 Animation.interpolatingSpring(_:initialVelocity:) | static func interpolatingSpring(_ spring: Spring, initialVelocity: Double = 0.0) -> Animation
 Animation.interpolatingSpring(duration:bounce:initialVelocity:) | static func interpolatingSpring(duration: TimeInterval = 0.5, bounce: Double = 0.0, initialVelocity: Double = 0.0) -> Animation
 Animation.interpolatingSpring(mass:stiffness:damping:initialVelocity:) | static func interpolatingSpring(mass: Double = 1.0, stiffness: Double, damping: Double, initialVelocity: Double = 0.0) -> Animation
-Animation.isFinished(at:) | func isFinished(at elapsed: TimeInterval) -> Bool
 Animation.linear | static var linear: Animation { get }
 Animation.linear(duration:) | static func linear(duration: TimeInterval) -> Animation
-Animation.logicalCompletionDuration | var logicalCompletionDuration: TimeInterval? { get }
 Animation.logicallyComplete(after:) | func logicallyComplete(after duration: TimeInterval) -> Animation
 Animation.repeatCount(_:autoreverses:) | func repeatCount(_ repeatCount: Int, autoreverses: Bool = true) -> Animation
 Animation.repeatForever(autoreverses:) | func repeatForever(autoreverses: Bool = true) -> Animation
-Animation.repeatsForever | var repeatsForever: Bool { get }
 Animation.shouldMerge(previous:value:time:context:) | func shouldMerge<V>(previous: Animation, value: V, time: TimeInterval, context: inout AnimationContext<V>) -> Bool where V : VectorArithmetic
 Animation.smooth | static var smooth: Animation { get }
 Animation.smooth(duration:extraBounce:) | static func smooth(duration: TimeInterval = 0.5, extraBounce: Double = 0) -> Animation
@@ -104,7 +96,6 @@ Animation.spring(duration:bounce:blendDuration:) | static func spring(duration: 
 Animation.spring(response:dampingFraction:blendDuration:) | static func spring(response: Double = 0.5, dampingFraction: Double = 0.825, blendDuration: TimeInterval = 0) -> Animation
 Animation.timingCurve(_:_:_:_:duration:) | static func timingCurve(_ p1x: Double, _ p1y: Double, _ p2x: Double, _ p2y: Double, duration: TimeInterval = defaultDuration) -> Animation
 Animation.timingCurve(_:duration:) | static func timingCurve(_ curve: UnitCurve, duration: TimeInterval) -> Animation
-Animation.totalDuration | var totalDuration: TimeInterval? { get }
 Animation.velocity(value:time:context:) | func velocity<V>(value: V, time: TimeInterval, context: AnimationContext<V>) -> V? where V : VectorArithmetic
 AnimationClock | conforms to Swift.CaseIterable
 AnimationClock | conforms to Swift.Equatable
@@ -202,8 +193,6 @@ EnvironmentValues | conforms to Swift.CustomStringConvertible
 EnvironmentValues | struct EnvironmentValues
 EnvironmentValues.description | var description: String { get }
 EnvironmentValues.init() | init()
-EnvironmentValues.setting(_:to:) | func setting<V>(_ keyPath: WritableKeyPath<EnvironmentValues, V>, to value: V) -> EnvironmentValues
-EnvironmentValues.storedObject(ofType:) | func storedObject(ofType type: any Any.Type) -> Any?
 EnvironmentValues.subscript(_:) | subscript<K>(key: K.Type) -> K.Value where K : EnvironmentKey { get set }
 EnvironmentValues.subscript(observable:) | subscript<T>(observable type: T.Type) -> T? where T : Observable { get set }
 Float | conforms to VectorArithmetic
@@ -255,7 +244,6 @@ Key.f6 | case f6
 Key.f7 | case f7
 Key.f8 | case f8
 Key.f9 | case f9
-Key.from(_:) | static func from(_ char: Character) -> Key
 Key.home | case home
 Key.left | case left
 Key.menu | case menu
@@ -283,10 +271,7 @@ KeyEvent.ctrl | let ctrl: Bool
 KeyEvent.init(character:) | init(character: Character)
 KeyEvent.init(key:ctrl:alt:shift:command:phase:capsLock:numericPad:) | init(key: Key, ctrl: Bool = false, alt: Bool = false, shift: Bool = false, command: Bool = false, phase: KeyEvent.Phase = .press, capsLock: Bool = false, numericPad: Bool = false)
 KeyEvent.key | let key: Key
-KeyEvent.legacyControlEquivalent | var legacyControlEquivalent: KeyEvent? { get }
-KeyEvent.normalizingLegacyShiftedFunctionKeys() | func normalizingLegacyShiftedFunctionKeys() -> KeyEvent
 KeyEvent.numericPad | let numericPad: Bool
-KeyEvent.parse(_:) | static func parse(_ bytes: [UInt8]) -> KeyEvent?
 KeyEvent.phase | let phase: KeyEvent.Phase
 KeyEvent.shift | let shift: Bool
 KittyGraphics | enum KittyGraphics
@@ -314,17 +299,12 @@ MouseEvent.clickCount | let clickCount: Int
 MouseEvent.ctrl | let ctrl: Bool
 MouseEvent.init(button:phase:x:y:shift:ctrl:meta:clickCount:subcellX:subcellY:) | init(button: MouseButton, phase: MousePhase, x: Int, y: Int, shift: Bool = false, ctrl: Bool = false, meta: Bool = false, clickCount: Int = 1, subcellX: Double = 0, subcellY: Double = 0)
 MouseEvent.meta | let meta: Bool
-MouseEvent.movedTo(x:y:subcellX:subcellY:) | func movedTo(x: Int, y: Int, subcellX: Double, subcellY: Double) -> MouseEvent
-MouseEvent.parseLegacy(_:) | static func parseLegacy(_ bytes: [UInt8]) -> MouseEvent?
-MouseEvent.parseSGR(_:) | static func parseSGR(_ bytes: [UInt8]) -> MouseEvent?
 MouseEvent.phase | let phase: MousePhase
 MouseEvent.preciseX | var preciseX: Double { get }
 MouseEvent.preciseY | var preciseY: Double { get }
 MouseEvent.shift | let shift: Bool
 MouseEvent.subcellX | let subcellX: Double
 MouseEvent.subcellY | let subcellY: Double
-MouseEvent.withClick(count:shift:ctrl:meta:) | func withClick(count: Int, shift: Bool, ctrl: Bool, meta: Bool) -> MouseEvent
-MouseEvent.withClickCount(_:) | func withClickCount(_ count: Int) -> MouseEvent
 MouseEvent.x | let x: Int
 MouseEvent.y | let y: Int
 MousePhase | conforms to Swift.Equatable
@@ -346,7 +326,6 @@ PreferenceKey.reduce(value:nextValue:) | static func reduce(value: inout Self.Va
 ProposedViewSize | conforms to Swift.Equatable
 ProposedViewSize | conforms to Swift.Sendable
 ProposedViewSize | struct ProposedViewSize
-ProposedViewSize.fixed(_:_:) | static func fixed(_ width: Int, _ height: Int) -> ProposedViewSize
 ProposedViewSize.height | var height: Int?
 ProposedViewSize.init(_:) | init(_ size: ViewSize)
 ProposedViewSize.init(width:height:) | init(width: Int?, height: Int?)
@@ -391,13 +370,10 @@ String.strippedLength | var strippedLength: Int { get }
 Transaction | conforms to Swift.Equatable
 Transaction | conforms to Swift.Sendable
 Transaction | struct Transaction
-Transaction.$ambient | static let $ambient: TaskLocal<Transaction?>
 Transaction._isEqual(_:_:) | static func _isEqual(_ lhs: Transaction, _ rhs: Transaction) -> Bool
 Transaction.addAnimationCompletion(criteria:_:) | mutating func addAnimationCompletion(criteria: AnimationCompletionCriteria = .logicallyComplete, _ completion: @escaping @MainActor () -> Void)
-Transaction.ambient | static var ambient: Transaction? { get }
 Transaction.animation | var animation: Animation?
 Transaction.disablesAnimations | var disablesAnimations: Bool { get set }
-Transaction.effectiveAnimation | var effectiveAnimation: Animation? { get }
 Transaction.init() | init()
 Transaction.init(animation:) | init(animation: Animation?)
 Transaction.isContinuous | var isContinuous: Bool { get set }

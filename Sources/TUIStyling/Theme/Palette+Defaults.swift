@@ -150,6 +150,8 @@ extension Palette {
         return .light
     }
 
+    // Not public. Could be public if a custom text field needs the well TUI's own fields draw on a given
+    // surface.
     /// The field surface for a field drawn on `surface` instead of on the page.
     ///
     /// On the page this is ``fieldBackground`` itself — including any tone the
@@ -157,7 +159,8 @@ extension Palette {
     /// whatever is actually behind the field, because the palette's one answer
     /// is the page's answer, and a container that already took a step would
     /// hand the field its own colour back.
-    public func fieldBackground(on surface: Color) -> Color {
+    @usableFromInline
+    package func fieldBackground(on surface: Color) -> Color {
         let page = background.resolve(with: self)
         let resolved = surface.resolve(with: self)
         guard resolved != page else { return fieldBackground }
@@ -177,7 +180,7 @@ extension Palette {
     /// exactly equal to what was already there, which is the same as drawing
     /// none.
     ///
-    /// **How far** is measured in ``Color/perceivedLightness`` (see
+    /// **How far** is measured in perceived lightness (see
     /// `planeSeparation`), not in contrast ratios and not in cube entries.
     /// A cube-entry difference is a yes/no that says nothing about size — Man
     /// Page's stated tone and Novel's derived one both cleared it while sitting
@@ -788,7 +791,7 @@ extension Palette {
     /// (``Color/ansi(_:)``), a 256-colour index below 16, or ``Color/default``.
     /// A step in RGB would re-spell a name the user's terminal profile keeps as
     /// a triple the profile does not. It climbs a ladder of names instead: a
-    /// standard slot to its bright twin (``ANSIColor/brightTwin``), a bright
+    /// standard slot to its bright twin, a bright
     /// slot to the terminal's default foreground, SGR 39, which has no rung
     /// above it and comes back unchanged. While the terminal has not reported
     /// the colours involved, the first rung spelled differently is taken. Once
@@ -916,6 +919,7 @@ extension Palette {
 }
 
 extension Palette {
+    // Not public. Could be public if a custom list-like view needs the built-in rows' exact pulse.
     /// The two ends a focus pulse breathes between, for a mark drawn in the
     /// accent over the page.
     ///
@@ -937,7 +941,8 @@ extension Palette {
     ///   page — a filled row, a well. The dim end is blended toward it, so the
     ///   pulse stays a pulse of the accent rather than a fade toward the page's
     ///   colour somewhere the page is not.
-    public func accentPulse(over surface: Color? = nil) -> (dim: Color, bright: Color) {
+    @usableFromInline
+    package func accentPulse(over surface: Color? = nil) -> (dim: Color, bright: Color) {
         // Both ends spend a translucent tint's alpha against the same stated
         // ground — `Color.breathEnds(dimmedTo:over:)` is where that rule and the
         // reason an opaque colour must not be re-spelled both live, shared with
@@ -979,7 +984,8 @@ extension Palette {
     /// (a row reverses instead, `Palette.emphasisFill(over:)`).
     ///
     /// - Parameter surface: What the fill sits on, when that is not the page.
-    public func accentFillPulse(over surface: Color? = nil) -> (dim: Color, bright: Color) {
+    @usableFromInline
+    package func accentFillPulse(over surface: Color? = nil) -> (dim: Color, bright: Color) {
         if let fills = rowFills(over: surface) { return (fills.emphasisDim, fills.emphasisBright) }
         // `Color.breathEnds(dimmedTo:over:)`'s rule for a side with no RGB, applied to
         // this pair's own bright end, which stops short of the accent.
@@ -1034,7 +1040,8 @@ extension Palette {
     /// end of a list's or a table's cursor row breath is reverse video. This pair
     /// cannot say that, so it gives that end the other end's slot: a still fill, which
     /// is what a site that cannot draw a reversal shows.
-    public func focusWashPulse() -> (dim: Color, bright: Color) {
+    @usableFromInline
+    package func focusWashPulse() -> (dim: Color, bright: Color) {
         // The palette's row fills (see `RowFills`) wherever it has them: a shipped
         // palette's F, chosen at coding time whatever `focusBackground` it states (every
         // shipped palette states one, and the wash is what left Amber's cursor row all

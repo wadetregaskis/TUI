@@ -85,8 +85,8 @@ import Foundation
 /// ```
 ///
 /// The rendering modifiers above apply to raster images only; there is nothing
-/// for them to do to a character. See ``SFSymbol`` for where symbols draw at
-/// all, and ``Label/init(_:systemImage:)-(LocalizedStringKey,_)`` for the icon-with-title shape, which
+/// for them to do to a character. See ``EnvironmentValues/drawsSFSymbols`` for where symbols
+/// draw at all, and ``Label/init(_:systemImage:)-(LocalizedStringKey,_)`` for the icon-with-title shape, which
 /// is usually the better one because it can drop its gap as well as its glyph.
 nonisolated public struct Image: View {
     /// What this image *is* — the two unrelated things SwiftUI's `Image` also

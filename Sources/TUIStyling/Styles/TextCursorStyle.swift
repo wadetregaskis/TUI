@@ -105,8 +105,9 @@ extension TextCursorStyle {
         /// A horizontal line at the bottom of the character cell.
         case underscore
 
+        // Not public. Could be public if custom drawing needs to draw the same caret glyph as TUI's fields.
         /// The Unicode character representing this cursor shape.
-        public var character: Character {
+        @usableFromInline package var character: Character {
             switch self {
             case .block: "█"
             case .bar: "▎"

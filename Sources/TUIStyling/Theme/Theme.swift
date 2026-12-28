@@ -114,9 +114,9 @@ public protocol Palette: Sendable {
     /// shipped palettes' own rows: those draw the fills chosen for them at coding
     /// time, whatever this says.
     ///
-    /// Where the list has the keys the row breathes up from this colour
-    /// (``focusWashPulse()``); where it does not — its window has lost the
-    /// terminal's focus — the row holds still in it.
+    /// Where the list has the keys the row breathes up from this colour; where
+    /// it does not — its window has lost the terminal's focus — the row holds
+    /// still in it.
     var focusBackground: Color { get }
 
     /// Text cursor colour for TextField and SecureField.

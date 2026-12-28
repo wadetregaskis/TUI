@@ -69,16 +69,6 @@ LocalizationService.init() | init()
 LocalizationService.shared | static let shared: LocalizationService
 LocalizationService.string(for:) | func string(for key: LocalizationKey.Button) -> String
 LocalizationService.string(for:) | func string(for key: String) -> String
-SFSymbol | enum SFSymbol
-SFSymbol.Entry | conforms to Swift.Equatable
-SFSymbol.Entry | conforms to Swift.Sendable
-SFSymbol.Entry | struct Entry
-SFSymbol.Entry.glyph | let glyph: String
-SFSymbol.Entry.name | let name: String
-SFSymbol.all | static var all: [SFSymbol.Entry] { get }
-SFSymbol.canRender(named:) | static func canRender(named name: String) -> Bool
-SFSymbol.glyph(named:) | static func glyph(named name: String) -> String?
-SFSymbol.isFontAvailable | static let isFontAvailable: Bool
 StorageDiagnostics | enum StorageDiagnostics
 StorageDiagnostics.failureCount | static var failureCount: Int { get }
 StorageDiagnostics.lastFailure | static var lastFailure: StorageFailure? { get }

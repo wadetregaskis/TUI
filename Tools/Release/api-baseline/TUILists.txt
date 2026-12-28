@@ -147,13 +147,6 @@ List.init(selection:content:) | init(selection: Binding<Set<SelectionValue>>?, @
 List.init(selection:content:footer:) | init<Footer>(selection: Binding<SelectionValue?>?, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) where Footer : View [extension where SelectionValue : Hashable, Content : View]
 List.init(selection:content:footer:) | init<Footer>(selection: Binding<Set<SelectionValue>>?, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) where Footer : View [extension where SelectionValue : Hashable, Content : View]
 List.listFooterSeparator(_:) | func listFooterSeparator(_ show: Bool = true) -> List<SelectionValue, Content> [extension where SelectionValue : Hashable, Content : View]
-ListRowType | conforms to Swift.Equatable
-ListRowType | conforms to Swift.Sendable [where SelectionValue : Hashable, SelectionValue : Sendable]
-ListRowType | enum ListRowType<SelectionValue> where SelectionValue : Hashable
-ListRowType.content(id:) | case content(id: SelectionValue)
-ListRowType.footer | case footer
-ListRowType.header | case header
-ListRowType.unselectable | case unselectable
 ListSeparatorStyle | conforms to Swift.Equatable
 ListSeparatorStyle | conforms to Swift.Hashable
 ListSeparatorStyle | conforms to Swift.Sendable
@@ -230,20 +223,6 @@ RowShortcuts.hint(for:on:commandKey:) | func hint(for action: RowAction, on term
 RowShortcuts.init(_:) | init(_ overrides: [RowAction : ShortcutSet] = [:])
 RowShortcuts.overrides | let overrides: [RowAction : ShortcutSet]
 RowShortcuts.shortcuts(for:commandKey:) | func shortcuts(for action: RowAction, commandKey: CommandKeyBinding = .control) -> [KeyboardShortcut]
-SelectableListRow | conforms to Swift.Sendable [where SelectionValue : Hashable, SelectionValue : Sendable]
-SelectableListRow | struct SelectableListRow<SelectionValue> where SelectionValue : Hashable
-SelectableListRow.badge | @MainActor var badge: BadgeValue? { get }
-SelectableListRow.buffer | @MainActor var buffer: FrameBuffer { get }
-SelectableListRow.id | var id: SelectionValue? { get }
-SelectableListRow.init(type:buffer:badge:) | init(type: ListRowType<SelectionValue>, buffer: FrameBuffer, badge: BadgeValue? = nil)
-SelectableListRow.isSelectable | var isSelectable: Bool { get }
-SelectableListRow.type | let type: ListRowType<SelectionValue>
-SelectionMode | conforms to Swift.Equatable
-SelectionMode | conforms to Swift.Hashable
-SelectionMode | conforms to Swift.Sendable
-SelectionMode | enum SelectionMode
-SelectionMode.multi | case multi
-SelectionMode.single | case single
 SidebarListStyle | conforms to ListStyle
 SidebarListStyle | conforms to Swift.Equatable
 SidebarListStyle | conforms to Swift.Sendable

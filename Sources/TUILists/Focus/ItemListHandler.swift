@@ -10,7 +10,7 @@ import TUIFoundation
 // MARK: - Selection Mode
 
 /// The selection mode for a list or table component.
-public enum SelectionMode: Sendable {
+package enum SelectionMode: Sendable {
     /// Single selection with optional binding (nil = no selection).
     case single
 

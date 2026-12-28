@@ -45,29 +45,31 @@ import TUIFoundation
 /// └────────────────────────────────────────┴───────────────────────────────┘
 /// ```
 nonisolated public struct StatusBar: View {
+    // Not public. What a hand-built bar holds, for the window's chrome to lay out. Could be public with the
+    // initialisers that take items.
     /// User items (left container).
-    public let userItems: [any StatusBarItemProtocol]
+    package let userItems: [any StatusBarItemProtocol]
 
     /// System items (right container).
-    public let systemItems: [any StatusBarItemProtocol]
+    package let systemItems: [any StatusBarItemProtocol]
 
     /// The visual style.
-    public let style: ChromeStyle
+    package let style: ChromeStyle
 
     /// The horizontal alignment of user items within the left container.
-    public let alignment: StatusBarAlignment
+    package let alignment: StatusBarAlignment
 
     /// The colour for shortcut keys, or `nil` for the palette's accent.
-    public let highlightColor: Color?
+    package let highlightColor: Color?
 
     /// The colour for labels, or `nil` for the palette's foreground.
-    public let labelColor: Color?
+    package let labelColor: Color?
 
     /// This frame's tooltip, already wrapped to the bar's content width.
     ///
     /// Passed in rather than read from the environment so `height` and the
     /// render agree by construction. See `StatusBarState.tooltipLines`.
-    public var tooltipLines: [String] = []
+    package var tooltipLines: [String] = []
 
     /// Whether this is the app's own line, read from the app's status bar state
     /// as the frame is drawn (``init()``).
@@ -84,8 +86,7 @@ nonisolated public struct StatusBar: View {
     /// app.
     ///
     /// What it draws is read when the frame is drawn, so the value itself
-    /// describes none of it: its ``userItems`` and ``systemItems`` are empty,
-    /// ``hasItems`` is `false` and ``height`` is 0.
+    /// describes none of it: its items are empty.
     public init() {
         self.userItems = []
         self.systemItems = []
@@ -96,6 +97,8 @@ nonisolated public struct StatusBar: View {
         self.readsAppState = true
     }
 
+    // Not public. Builds a bar from items given by hand, as the window's chrome does. Could be public if an app
+    // needs a bar of its own items where `StatusBar()` cannot go.
     /// Creates a status bar with separate user and system items.
     ///
     /// - Parameters:
@@ -109,7 +112,7 @@ nonisolated public struct StatusBar: View {
     ///     foreground).
     ///   - tooltipLines: This frame's tooltip, already wrapped to the bar's
     ///     content width (default: none).
-    public init(
+    package init(
         userItems: [any StatusBarItemProtocol] = [],
         systemItems: [any StatusBarItemProtocol] = [],
         style: ChromeStyle = .bordered,
@@ -137,7 +140,7 @@ nonisolated public struct StatusBar: View {
     ///     palette's accent).
     ///   - labelColor: The colour for labels (default: `nil`, the palette's
     ///     foreground).
-    public init(
+    package init(
         items: [any StatusBarItemProtocol],
         style: ChromeStyle = .bordered,
         alignment: StatusBarAlignment = .justified,
@@ -161,7 +164,7 @@ nonisolated public struct StatusBar: View {
     ///     accent.
     ///   - labelColor: The colour for labels, or `nil` for the palette's foreground.
     ///   - builder: A closure that returns items.
-    public init(
+    package init(
         style: ChromeStyle = .bordered,
         alignment: StatusBarAlignment = .justified,
         highlightColor: Color? = nil,
@@ -182,14 +185,14 @@ nonisolated public struct StatusBar: View {
     /// System items maintain their fixed order (quit, help, theme).
     /// User items override system items with the same shortcut.
     /// Use this for event handling to check all items.
-    @MainActor public var allItems: [any StatusBarItemProtocol] {
+    @MainActor package var allItems: [any StatusBarItemProtocol] {
         let userShortcuts = Set(userItems.map { $0.shortcut })
         let filteredSystemItems = systemItems.filter { !userShortcuts.contains($0.shortcut) }
         return userItems.sorted { $0.order < $1.order } + filteredSystemItems
     }
 
     /// Whether the status bar has any items to display.
-    @MainActor public var hasItems: Bool {
+    @MainActor package var hasItems: Bool {
         !userItems.isEmpty || !systemItems.isEmpty
     }
 
@@ -1021,7 +1024,7 @@ private struct _StatusBarCore: View, Renderable {
 @MainActor extension StatusBar {
     /// The height of the status bar in lines: its one row of items, any tooltip
     /// rows above them, plus whatever chrome the style draws around it.
-    public var height: Int {
+    package var height: Int {
         style.barHeight(contentRows: (hasItems ? 1 : 0) + tooltipLines.count)
     }
 }

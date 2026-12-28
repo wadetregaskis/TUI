@@ -37,6 +37,8 @@ extension Color {
         return .rgb(rgb.red, rgb.green, rgb.blue)
     }
 
+    // Not public. Could be public, as properties of a colour (`color.hsl`, `color.oklch`) rather than statics
+    // over raw bytes, if an app needs a colour's components in another space.
     /// Converts RGB components to OKLab: lightness 0–1, and the `a` and `b`
     /// axes, each about −0.4 to 0.4 (see ``oklab(_:_:_:)``).
     ///
@@ -45,7 +47,8 @@ extension Color {
     ///   - green: Green component (0–255).
     ///   - blue: Blue component (0–255).
     /// - Returns: A tuple of (lightness, a, b).
-    public static func rgbToOKLab(red: UInt8, green: UInt8, blue: UInt8) -> (lightness: Double, a: Double, b: Double) {
+    @usableFromInline
+    package static func rgbToOKLab(red: UInt8, green: UInt8, blue: UInt8) -> (lightness: Double, a: Double, b: Double) {
         let lab = oklab(red: red, green: green, blue: blue)
         return (lightness: lab.l, a: lab.a, b: lab.b)
     }
@@ -89,7 +92,8 @@ extension Color {
     ///   - green: Green component (0–255).
     ///   - blue: Blue component (0–255).
     /// - Returns: A tuple of (lightness, chroma, hue).
-    public static func rgbToOKLCh(
+    @usableFromInline
+    package static func rgbToOKLCh(
         red: UInt8, green: UInt8, blue: UInt8
     ) -> (lightness: Double, chroma: Double, hue: Double) {
         let lab = oklab(red: red, green: green, blue: blue)

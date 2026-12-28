@@ -29,11 +29,12 @@
 /// everything that *displays* a binding sorts it the same way rather than
 /// depending on the order some call site happened to write.
 public struct ShortcutSet: Hashable, Sendable, ExpressibleByArrayLiteral {
+    // Not public. Could be public if an app needs to show or merge the bindings a set holds.
     /// Whether the framework's own bindings for the action are included.
-    public let includesDefaults: Bool
+    @usableFromInline package let includesDefaults: Bool
 
     /// The bindings the app added, over and above the defaults.
-    public let explicit: Set<KeyboardShortcut>
+    @usableFromInline package let explicit: Set<KeyboardShortcut>
 
     private init(includesDefaults: Bool, explicit: Set<KeyboardShortcut>) {
         self.includesDefaults = includesDefaults

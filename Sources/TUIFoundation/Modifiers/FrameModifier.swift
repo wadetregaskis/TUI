@@ -19,7 +19,7 @@ public enum FrameDimension: Equatable, Sendable, ExpressibleByIntegerLiteral {
     case infinity
 
     /// The special infinity value for frame constraints.
-    public static let max: FrameDimension = .infinity
+    package static let max: FrameDimension = .infinity
 
     /// A fixed size of `value` cells.
     public init(integerLiteral value: Int) {

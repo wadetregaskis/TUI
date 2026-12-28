@@ -11,6 +11,8 @@ private struct TransactionKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // Not public. Could be public, read-only, if a drawn view needs the frame's transaction or clock and
+    // `Animatable` or `TimelineView` cannot serve.
     /// The transaction the change being rendered was made under.
     ///
     /// Published for the whole frame by the run loop, from whatever
@@ -21,7 +23,7 @@ extension EnvironmentValues {
     /// animated, and how. A view whose appearance is a function of an
     /// ``Animatable`` value does not need to: the framework interpolates that
     /// for it.
-    public var transaction: Transaction {
+    @usableFromInline package var transaction: Transaction {
         get { self[TransactionKey.self] }
         set { self[TransactionKey.self] = newValue }
     }

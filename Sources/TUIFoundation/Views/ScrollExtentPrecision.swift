@@ -28,7 +28,7 @@
 /// Only the middle of the travel can drift, and only when rows differ wildly in
 /// height.
 ///
-/// Below ``exactRowLimit`` rows every row is measured rather than sampled — a
+/// Below `exactRowLimit` rows every row is measured rather than sampled — a
 /// table small enough to measure outright is simply measured — but the answer is
 /// then KEPT while the layout that produced it holds, so editing the rows'
 /// content without changing their number or their columns leaves the middle of
@@ -55,7 +55,7 @@ public enum ScrollExtentPrecision: Sendable, Hashable, CaseIterable {
     /// only pays for itself once the walk it replaces is long, and a small
     /// table that reports an approximate extent would be all cost and no
     /// benefit. Matches the exact-walk rung of the lazy stacks' measure ladder.
-    public static let exactRowLimit = 256
+    package static let exactRowLimit = 256
 
     /// How many rows ``approximate`` measures to derive its mean row height.
     ///
@@ -63,7 +63,7 @@ public enum ScrollExtentPrecision: Sendable, Hashable, CaseIterable {
     /// change as the view scrolls, or the thumb would resize under the pointer.
     /// The sample is taken at evenly spaced indices over the whole collection,
     /// so it is the same sample every frame for a given row count.
-    public static let sampleCount = 64
+    package static let sampleCount = 64
 }
 
 // MARK: - Environment

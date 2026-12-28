@@ -315,8 +315,8 @@ public struct IndicatorAnimations: OptionSet, Hashable, Sendable {
     /// nearest, up to a thousand frames a pass. A longer pass keeps a thousand frames
     /// or fewer, each a whole number of 2-tick frames.
     ///
-    /// A named ``IndeterminateStyle`` preset's period and one an app sets, through
-    /// ``IndeterminateStyle/custom(_:)``, are laid out alike.
+    /// A named ``IndeterminateStyle`` preset's period and one an app sets, in an
+    /// ``IndeterminateConfiguration``, are laid out alike.
     public static let indeterminateProgress = Self(rawValue: 1 << 3)
 
     /// Every kind.

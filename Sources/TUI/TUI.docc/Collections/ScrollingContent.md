@@ -44,7 +44,6 @@ Scroll content, control where it stops, and style its scroll bars.
 - ``ScrollIndicatorVisibility``
 - ``ScrollIndicatorStyle``
 - ``ScrollbarArrows``
-- ``ScrollbarEdges``
 - ``ScrollbarClickBehavior``
 
 ### Scroll Geometry and Phases

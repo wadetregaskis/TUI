@@ -9,7 +9,7 @@ import TUIStyling
 // MARK: - AngularGradient
 
 /// A ``Gradient`` swept around a centre — the "conic" or colour-wheel one: a
-/// cell's colour comes from its *angle* from ``center``, not its distance.
+/// cell's colour comes from its *angle* from that centre, not its distance.
 ///
 /// ```swift
 /// Text("◍").foregroundStyle(AngularGradient(colors: [.red, .green, .blue],
@@ -34,17 +34,18 @@ import TUIStyling
 /// For example, a `0°…180°` sweep of red→blue stays blue from 180° round to
 /// 270°, then switches to red for the rest of the circle, matching SwiftUI.
 public struct AngularGradient: ShapeStyle, Equatable, Sendable {
+    // Not public. Could be public if an app needs to read a gradient back after making it.
     /// The stops.
-    public var gradient: Gradient
+    package var gradient: Gradient
 
     /// Where the sweep is centred, in unit space.
-    public var center: UnitPoint
+    package var center: UnitPoint
 
     /// The angle at which the ramp begins.
-    public var startAngle: Angle
+    package var startAngle: Angle
 
     /// The angle at which the ramp ends.
-    public var endAngle: Angle
+    package var endAngle: Angle
 
     /// Creates an angular gradient from a stop list and a sweep.
     public init(

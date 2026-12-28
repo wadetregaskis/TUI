@@ -251,10 +251,12 @@ nonisolated struct TransformPreferenceModifier<Content: View, K: PreferenceKey>:
 
 // MARK: - Common Preference Keys
 
+// Not public. Could be public if an app that draws its own navigation bar needs to read the title its screens
+// set.
 /// A preference key for the navigation title.
-public struct NavigationTitleKey: PreferenceKey {
+package struct NavigationTitleKey: PreferenceKey {
     /// The default navigation title (empty string).
-    public static let defaultValue: String = ""
+    package static let defaultValue: String = ""
 }
 
 /// A preference key for the navigation subtitle: what
@@ -269,9 +271,9 @@ package struct NavigationSubtitleKey: PreferenceKey {
 /// A preference rather than a static conformance — unlike a sheet's detent,
 /// which decides the height it renders into, this is read AFTER the screen has
 /// rendered, which is exactly when the navigation bar is built.
-public struct NavigationBackButtonHiddenKey: PreferenceKey {
+package struct NavigationBackButtonHiddenKey: PreferenceKey {
     /// Screens show their Back control unless they say otherwise.
-    public static let defaultValue: Bool = false
+    package static let defaultValue: Bool = false
 }
 
 // MARK: - Seeing Through the Wrapper (the READ direction)

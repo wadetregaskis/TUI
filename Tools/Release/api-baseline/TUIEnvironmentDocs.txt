@@ -32,15 +32,6 @@ TUIEnvironmentVariable.CodeSetting.cannotOverride(_:) | case cannotOverride(Stri
 TUIEnvironmentVariable.CodeSetting.explanation | var explanation: String? { get }
 TUIEnvironmentVariable.CodeSetting.none | case none
 TUIEnvironmentVariable.CodeSetting.overrides(_:) | case overrides(String)
-TUIEnvironmentVariable.Reading | conforms to Swift.CaseIterable
-TUIEnvironmentVariable.Reading | conforms to Swift.Equatable
-TUIEnvironmentVariable.Reading | conforms to Swift.Hashable
-TUIEnvironmentVariable.Reading | conforms to Swift.RawRepresentable
-TUIEnvironmentVariable.Reading | conforms to Swift.Sendable
-TUIEnvironmentVariable.Reading | enum Reading
-TUIEnvironmentVariable.Reading.eachUse | case eachUse
-TUIEnvironmentVariable.Reading.init(rawValue:) | init?(rawValue: String)
-TUIEnvironmentVariable.Reading.once | case once
 TUIEnvironmentVariable.Topic | conforms to Swift.CaseIterable
 TUIEnvironmentVariable.Topic | conforms to Swift.Equatable
 TUIEnvironmentVariable.Topic | conforms to Swift.Hashable
@@ -68,7 +59,6 @@ TUIEnvironmentVariable.codeSetting | let codeSetting: TUIEnvironmentVariable.Cod
 TUIEnvironmentVariable.effect | let effect: String
 TUIEnvironmentVariable.id | var id: String { get }
 TUIEnvironmentVariable.name | let name: String
-TUIEnvironmentVariable.reading | let reading: TUIEnvironmentVariable.Reading
 TUIEnvironmentVariable.topic | let topic: TUIEnvironmentVariable.Topic
 TUIEnvironmentVariable.values | let values: String
 TUIEnvironmentVariables | enum TUIEnvironmentVariables

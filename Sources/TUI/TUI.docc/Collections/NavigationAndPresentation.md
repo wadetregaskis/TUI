@@ -19,8 +19,6 @@ Move between screens with stacks, split views and tabs, and present sheets, dial
 - ``NavigationTransition``
 - ``AutomaticNavigationTransition``
 - ``EmptyMatchedTransitionSourceConfiguration``
-- ``NavigationBackButtonHiddenKey``
-- ``NavigationTitleKey``
 - ``ZoomNavigationTransition``
 
 ### Split Views

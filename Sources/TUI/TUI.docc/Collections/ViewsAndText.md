@@ -65,9 +65,6 @@ Show text, pictures, shapes and other content, and compose views of your own.
 - ``Image``
 - ``ImageSource``
 - ``URLImageCache``
-- ``ImageLoader``
-- ``ASCIIArt``
-- ``ASCIIConverter``
 - ``ASCIIPalette``
 - ``ASCIIToneCurve``
 - ``AsyncImage``
@@ -84,7 +81,6 @@ Show text, pictures, shapes and other content, and compose views of your own.
 - ``DitheringMode``
 - ``ImageFitTarget``
 - ``ImageLoadError``
-- ``SFSymbol``
 
 ### Shapes and Drawing
 

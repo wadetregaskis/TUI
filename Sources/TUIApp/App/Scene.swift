@@ -151,7 +151,7 @@ extension Scene {
 public struct WindowGroup<Content: View>: Scene {
     /// The content of the window: what the builder made as the scene was
     /// declared, which the window opened at launch draws.
-    public let content: Content
+    package let content: Content
 
     /// What builds the content of each other window of the group, as it draws
     /// (``WindowGroup/renderScene(context:)``); `nil` where `content` serves

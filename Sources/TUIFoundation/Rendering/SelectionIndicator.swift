@@ -127,12 +127,14 @@ public struct SelectionEmphasis: Equatable, Sendable {
     /// while ``isHeld`` stops it.
     public let animation: TextCursorStyle.Animation
 
+    // Not public. Could be public if a view needs to animate something other than a colour with the focus
+    // breath.
     /// The pulse position this frame, 0...1 (1 when not pulsing). ½ for a pulse
     /// held still (``isHeld``), which is where it is held.
-    public let phase: Double
+    @usableFromInline package let phase: Double
 
     /// The blink state this frame (always `true` when not blinking, or held).
-    public let blinkOn: Bool
+    @usableFromInline package let blinkOn: Bool
 
     /// Whether this is a focused element held still because its view does not
     /// appear active (``EnvironmentValues/appearsActive``) — its window has lost

@@ -26,14 +26,14 @@
 ///
 /// ## SF Symbols render only in very limited circumstances
 ///
-/// ``init(_:systemImage:)-(LocalizedStringKey,_)`` resolves the symbol through ``SFSymbol``, which only
+/// ``init(_:systemImage:)-(LocalizedStringKey,_)`` only
 /// produces a glyph on **Apple platforms** in a **terminal whose font carries
 /// the SF Symbol glyphs** (Terminal.app with SF Mono and the SF Symbols font
 /// installed), and only where the user is at that Mac or has said their
 /// terminal draws them (``EnvironmentValues/drawsSFSymbols``, `TUI_SF_SYMBOLS`).
 /// When the symbol isn't drawn — a non-Apple platform, a session over ssh, or
 /// an unknown name — the label renders **just its title**, with no icon column
-/// and no stray gap, so the call site stays correct everywhere. See ``SFSymbol``.
+/// and no stray gap, so the call site stays correct everywhere.
 public struct Label<Title: View, Icon: View> {
     /// How the title and icon are arranged, and which of them is shown. Set by
     /// ``View/labelStyle(_:)`` anywhere above this label.
@@ -134,7 +134,7 @@ extension Label where Title == Text, Icon == _SymbolIcon {
     /// Creates a label with a string title and an SF Symbol icon.
     ///
     /// Where the symbol is drawn (``EnvironmentValues/drawsSFSymbols``, and a
-    /// name ``SFSymbol`` knows) the glyph is shown before the title; otherwise
+    /// name TUI knows) the glyph is shown before the title; otherwise
     /// only the title is shown. This matches
     /// SwiftUI's `Label(_:systemImage:)` signature — the icon is modelled as a
     /// terminal glyph (a Private-Use character) rather than a raster image,

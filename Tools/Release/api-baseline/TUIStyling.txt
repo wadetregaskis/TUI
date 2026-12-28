@@ -6,7 +6,6 @@ ANSIColor | conforms to Swift.Hashable
 ANSIColor | conforms to Swift.RawRepresentable
 ANSIColor | conforms to Swift.Sendable
 ANSIColor | enum ANSIColor
-ANSIColor.backgroundCode | var backgroundCode: UInt8 { get }
 ANSIColor.black | case black
 ANSIColor.blue | case blue
 ANSIColor.brightBlack | case brightBlack
@@ -15,14 +14,11 @@ ANSIColor.brightCyan | case brightCyan
 ANSIColor.brightGreen | case brightGreen
 ANSIColor.brightMagenta | case brightMagenta
 ANSIColor.brightRed | case brightRed
-ANSIColor.brightTwin | var brightTwin: ANSIColor { get }
 ANSIColor.brightWhite | case brightWhite
 ANSIColor.brightYellow | case brightYellow
 ANSIColor.cyan | case cyan
-ANSIColor.foregroundCode | var foregroundCode: UInt8 { get }
 ANSIColor.green | case green
 ANSIColor.init(rawValue:) | init?(rawValue: UInt8)
-ANSIColor.isBright | var isBright: Bool { get }
 ANSIColor.magenta | case magenta
 ANSIColor.red | case red
 ANSIColor.white | case white
@@ -87,7 +83,6 @@ AppleTerminalPalette.Profile.redSands | case redSands
 AppleTerminalPalette.Profile.silverAerogel | case silverAerogel
 AppleTerminalPalette.Profile.solidColors | case solidColors
 AppleTerminalPalette.accent | let accent: Color
-AppleTerminalPalette.all | static let all: [AppleTerminalPalette]
 AppleTerminalPalette.appHeaderBackground | let appHeaderBackground: Color
 AppleTerminalPalette.background | let background: Color
 AppleTerminalPalette.border | let border: Color
@@ -115,7 +110,6 @@ BorderStyle.bottomHorizontal | let bottomHorizontal: Character
 BorderStyle.bottomLeft | let bottomLeft: Character
 BorderStyle.bottomRight | let bottomRight: Character
 BorderStyle.braille(thickness:) | static func braille(thickness: Int = 1) -> BorderStyle
-BorderStyle.brailleThickness | let brailleThickness: Int?
 BorderStyle.doubleLine | static let doubleLine: BorderStyle
 BorderStyle.heavy | static let heavy: BorderStyle
 BorderStyle.horizontal | let horizontal: Character
@@ -135,28 +129,11 @@ Color | conforms to Swift.CustomStringConvertible
 Color | conforms to Swift.Equatable
 Color | conforms to Swift.Hashable
 Color | conforms to Swift.Sendable
-Color.ColorValue | @frozen enum ColorValue
-Color.ColorValue | conforms to Swift.Equatable
-Color.ColorValue | conforms to Swift.Hashable
-Color.ColorValue | conforms to Swift.Sendable
-Color.ColorValue.ansi(_:) | case ansi(ANSIColor)
-Color.ColorValue.lightDark(_:) | case lightDark(Color.LightDarkIndex)
-Color.ColorValue.palette256(_:) | case palette256(UInt8)
-Color.ColorValue.rgb(red:green:blue:) | case rgb(red: UInt8, green: UInt8, blue: UInt8)
-Color.ColorValue.semantic(_:) | case semantic(SemanticColor)
-Color.ColorValue.system(_:) | case system(Color.SystemColor)
-Color.ColorValue.terminalBackground | case terminalBackground
-Color.ColorValue.terminalDefault | case terminalDefault
-Color.ColorValue.terminalForeground | case terminalForeground
 Color.DeltaEMethod | conforms to Swift.Equatable
 Color.DeltaEMethod | conforms to Swift.Hashable
 Color.DeltaEMethod | conforms to Swift.Sendable
 Color.DeltaEMethod | enum DeltaEMethod
 Color.DeltaEMethod.ok | case ok
-Color.LightDarkIndex | conforms to Swift.Equatable
-Color.LightDarkIndex | conforms to Swift.Hashable
-Color.LightDarkIndex | conforms to Swift.Sendable
-Color.LightDarkIndex | struct LightDarkIndex
 Color.RGBColorSpace | conforms to Swift.Equatable
 Color.RGBColorSpace | conforms to Swift.Hashable
 Color.RGBColorSpace | conforms to Swift.Sendable
@@ -198,27 +175,6 @@ Color.Semantic.overlayBackground | static let overlayBackground: Color
 Color.Semantic.statusBarBackground | static let statusBarBackground: Color
 Color.Semantic.success | static let success: Color
 Color.Semantic.warning | static let warning: Color
-Color.SystemColor | conforms to Swift.CaseIterable
-Color.SystemColor | conforms to Swift.Equatable
-Color.SystemColor | conforms to Swift.Hashable
-Color.SystemColor | conforms to Swift.RawRepresentable
-Color.SystemColor | conforms to Swift.Sendable
-Color.SystemColor | enum SystemColor
-Color.SystemColor.blue | case blue
-Color.SystemColor.brown | case brown
-Color.SystemColor.color(in:) | func color(in scheme: ColorScheme) -> Color
-Color.SystemColor.cyan | case cyan
-Color.SystemColor.gray | case gray
-Color.SystemColor.green | case green
-Color.SystemColor.indigo | case indigo
-Color.SystemColor.init(rawValue:) | init?(rawValue: UInt8)
-Color.SystemColor.mint | case mint
-Color.SystemColor.orange | case orange
-Color.SystemColor.pink | case pink
-Color.SystemColor.purple | case purple
-Color.SystemColor.red | case red
-Color.SystemColor.teal | case teal
-Color.SystemColor.yellow | case yellow
 Color.accentColor | static let accentColor: Color
 Color.alpha | var alpha: UInt8
 Color.ansi(_:) | static func ansi(_ slot: ANSIColor) -> Color
@@ -227,18 +183,13 @@ Color.blue | static let blue: Color
 Color.breathEnds(dimmedTo:over:) | func breathEnds(dimmedTo factor: Double, over ground: Color) -> (dim: Color, bright: Color)
 Color.brown | static let brown: Color
 Color.clear | static let clear: Color
-Color.cmyk(_:_:_:_:) | static func cmyk(_ cyan: Double, _ magenta: Double, _ yellow: Double, _ black: Double) -> Color
-Color.compositing(_:over:) | func compositing(_ opacity: Double, over surface: Color) -> Color
 Color.contrastRatio(against:) | func contrastRatio(against other: Color) -> Double
 Color.cyan | static let cyan: Color
 Color.darker(by:) | func darker(by percentage: Double = 0.2) -> Color
 Color.default | static let `default`: Color
 Color.deltaE(_:method:) | func deltaE(_ other: Color, method: Color.DeltaEMethod = .ok) -> Double?
 Color.description | var description: String { get }
-Color.downsampledToANSI16() | func downsampledToANSI16() -> Color
-Color.downsampledToPalette256() | func downsampledToPalette256() -> Color
 Color.ensuringContrast(atLeast:against:) | func ensuringContrast(atLeast minimum: Double, against background: Color) -> Color
-Color.ensuringRenderedContrast(atLeast:against:) | func ensuringRenderedContrast(atLeast minimum: Double, against background: Color) -> Color
 Color.error | static let error: Color
 Color.gray | static let gray: Color
 Color.green | static let green: Color
@@ -256,7 +207,6 @@ Color.init(hue:saturation:brightness:opacity:) | init(hue: Double, saturation: D
 Color.isOpaque | var isOpaque: Bool { get }
 Color.lerp(_:_:phase:) | static func lerp(_ from: Color, _ to: Color, phase: Double) -> Color
 Color.lighter(by:) | func lighter(by percentage: Double = 0.2) -> Color
-Color.lightnessDifference(from:) | func lightnessDifference(from other: Color) -> Double
 Color.magenta | static let magenta: Color
 Color.mint | static let mint: Color
 Color.mix(with:by:in:) | func mix(with rhs: Color, by fraction: Double, in colorSpace: Gradient.ColorSpace = .perceptual) -> Color
@@ -264,31 +214,20 @@ Color.oklab(_:_:_:) | static func oklab(_ lightness: Double, _ a: Double, _ b: D
 Color.oklch(_:_:_:) | static func oklch(_ lightness: Double, _ chroma: Double, _ hue: Double) -> Color
 Color.opacity(_:) | func opacity(_ opacity: Double) -> Color
 Color.opacity(_:over:) | func opacity(_ opacity: Double, over surface: Color) -> Color
-Color.opaqueSpelling | var opaqueSpelling: Color { get }
 Color.orange | static let orange: Color
 Color.palette | static var palette: Color.Semantic.Type { get }
 Color.palette256(_:) | static func palette256(_ index: UInt8) -> Color
-Color.perceivedLightness | var perceivedLightness: Double? { get }
 Color.pink | static let pink: Color
 Color.primary | static let primary: Color
-Color.pulseRamp(from:to:depth:samples:) | static func pulseRamp(from dim: Color, to bright: Color, depth: ColorDepth, samples: Int = 256) -> [Color]
 Color.purple | static let purple: Color
-Color.quantisedRamp(_:count:depth:) | static func quantisedRamp(_ gradient: Gradient, count: Int, depth: ColorDepth) -> [Color]
 Color.red | static let red: Color
 Color.relativeLuminance | var relativeLuminance: Double? { get }
 Color.resolve(with:) | func resolve(with palette: any Palette) -> Color
 Color.rgb(_:_:_:) | static func rgb(_ red: UInt8, _ green: UInt8, _ blue: UInt8) -> Color
 Color.rgbComponents | var rgbComponents: (red: UInt8, green: UInt8, blue: UInt8)? { get }
-Color.rgbToCMYK(red:green:blue:) | static func rgbToCMYK(red: UInt8, green: UInt8, blue: UInt8) -> (cyan: Double, magenta: Double, yellow: Double, black: Double)
-Color.rgbToHSB(red:green:blue:) | static func rgbToHSB(red: UInt8, green: UInt8, blue: UInt8) -> (hue: Double, saturation: Double, brightness: Double)
-Color.rgbToHSL(red:green:blue:) | static func rgbToHSL(red: UInt8, green: UInt8, blue: UInt8) -> (hue: Double, saturation: Double, lightness: Double)
-Color.rgbToOKLCh(red:green:blue:) | static func rgbToOKLCh(red: UInt8, green: UInt8, blue: UInt8) -> (lightness: Double, chroma: Double, hue: Double)
-Color.rgbToOKLab(red:green:blue:) | static func rgbToOKLab(red: UInt8, green: UInt8, blue: UInt8) -> (lightness: Double, a: Double, b: Double)
 Color.secondary | static let secondary: Color
-Color.spendingAlpha(over:) | func spendingAlpha(over ground: Color) -> Color
 Color.success | static let success: Color
 Color.teal | static let teal: Color
-Color.value | let value: Color.ColorValue
 Color.warning | static let warning: Color
 Color.white | static let white: Color
 Color.yellow | static let yellow: Color
@@ -303,7 +242,6 @@ ColorDepth._isLess(_:_:) | static func _isLess(_ lhs: ColorDepth, _ rhs: ColorDe
 ColorDepth.basic16 | case basic16
 ColorDepth.cap | static var cap: ColorDepth { get set }
 ColorDepth.current | static var current: ColorDepth { get set }
-ColorDepth.detect(environment:) | static func detect(environment: [String : String] = ProcessInfo.processInfo.environment) -> ColorDepth
 ColorDepth.init(rawValue:) | init?(rawValue: Int)
 ColorDepth.noColor | case noColor
 ColorDepth.palette256 | case palette256
@@ -348,13 +286,8 @@ Gradient.init(colors:) | init(colors: [Color])
 Gradient.init(colors:colorSpace:) | init(colors: [Color], colorSpace: Gradient.ColorSpace)
 Gradient.init(stops:) | init(stops: [Gradient.Stop])
 Gradient.init(stops:colorSpace:) | init(stops: [Gradient.Stop], colorSpace: Gradient.ColorSpace)
-Gradient.isOpaqueThroughout | var isOpaqueThroughout: Bool { get }
-Gradient.leastContrasting(against:) | func leastContrasting(against background: Color) -> Color
-Gradient.representative | var representative: Color { get }
-Gradient.resolvingStops(with:) | func resolvingStops(with palette: any Palette) -> Gradient
 Gradient.sampled(count:) | func sampled(count: Int) -> [Color]
 Gradient.stops | var stops: [Gradient.Stop]
-Gradient.withStops(_:) | func withStops(_ stops: [Gradient.Stop]) -> Gradient
 LiveTerminalPalette | conforms to Palette
 LiveTerminalPalette | conforms to Swift.Equatable
 LiveTerminalPalette | conforms to Swift.Hashable
@@ -380,8 +313,6 @@ LiveTerminalPalette.warning | let warning: Color
 Palette | conforms to Swift.Sendable
 Palette | protocol Palette : Sendable
 Palette.accent | var accent: Color { get }
-Palette.accentFillPulse(over:) | func accentFillPulse(over surface: Color? = nil) -> (dim: Color, bright: Color)
-Palette.accentPulse(over:) | func accentPulse(over surface: Color? = nil) -> (dim: Color, bright: Color)
 Palette.amber | static var amber: SystemPalette { get } [extension where Self == SystemPalette]
 Palette.appHeaderBackground | var appHeaderBackground: Color { get }
 Palette.appHeaderBackground | var appHeaderBackground: Color { get }
@@ -396,10 +327,8 @@ Palette.default | static var `default`: SystemPalette { get } [extension where S
 Palette.error | var error: Color { get }
 Palette.fieldBackground | var fieldBackground: Color { get }
 Palette.fieldBackground | var fieldBackground: Color { get }
-Palette.fieldBackground(on:) | func fieldBackground(on surface: Color) -> Color
 Palette.focusBackground | var focusBackground: Color { get }
 Palette.focusBackground | var focusBackground: Color { get }
-Palette.focusWashPulse() | func focusWashPulse() -> (dim: Color, bright: Color)
 Palette.foreground | var foreground: Color { get }
 Palette.foregroundQuaternary | var foregroundQuaternary: Color { get }
 Palette.foregroundQuaternary | var foregroundQuaternary: Color { get }
@@ -430,7 +359,6 @@ PaletteRegistry | struct PaletteRegistry
 PaletteRegistry.all | static let all: [any Palette]
 PaletteRegistry.appleTerminalProfiles | static let appleTerminalProfiles: [any Palette]
 PaletteRegistry.palette(withId:) | static func palette(withId id: String) -> (any Palette)?
-PaletteRegistry.palette(withName:) | static func palette(withName name: String) -> (any Palette)?
 PaletteRegistry.phosphorPresets | static let phosphorPresets: [any Palette]
 PaletteRegistry.terminalPalettes | static let terminalPalettes: [any Palette]
 SemanticColor | conforms to Swift.Equatable
@@ -498,7 +426,6 @@ TextContentType.URL | case URL
 TextContentType.addressCity | case addressCity
 TextContentType.addressCityAndState | case addressCityAndState
 TextContentType.addressState | case addressState
-TextContentType.allowedCharacters | var allowedCharacters: CharacterSet? { get }
 TextContentType.birthdate | case birthdate
 TextContentType.birthdateDay | case birthdateDay
 TextContentType.birthdateMonth | case birthdateMonth
@@ -518,12 +445,10 @@ TextContentType.dateTime | case dateTime
 TextContentType.decimal | case decimal
 TextContentType.emailAddress | case emailAddress
 TextContentType.familyName | case familyName
-TextContentType.filterString(_:) | func filterString(_ string: String) -> String
 TextContentType.flightNumber | case flightNumber
 TextContentType.fullStreetAddress | case fullStreetAddress
 TextContentType.givenName | case givenName
 TextContentType.integer | case integer
-TextContentType.isAllowed(_:) | func isAllowed(_ character: Character) -> Bool
 TextContentType.jobTitle | case jobTitle
 TextContentType.location | case location
 TextContentType.middleName | case middleName
@@ -563,7 +488,6 @@ TextCursorStyle.Shape | conforms to Swift.Sendable
 TextCursorStyle.Shape | enum Shape
 TextCursorStyle.Shape.bar | case bar
 TextCursorStyle.Shape.block | case block
-TextCursorStyle.Shape.character | var character: Character { get }
 TextCursorStyle.Shape.init(rawValue:) | init?(rawValue: String)
 TextCursorStyle.Shape.underscore | case underscore
 TextCursorStyle.animation | let animation: TextCursorStyle.Animation
@@ -572,23 +496,3 @@ TextCursorStyle.block | static let block: TextCursorStyle
 TextCursorStyle.init(shape:animation:) | init(shape: TextCursorStyle.Shape = .block, animation: TextCursorStyle.Animation = .pulse)
 TextCursorStyle.shape | let shape: TextCursorStyle.Shape
 TextCursorStyle.underscore | static let underscore: TextCursorStyle
-ViewConstants | enum ViewConstants
-ViewConstants.alternatingRowBackground | static let alternatingRowBackground: Double
-ViewConstants.alternatingRowContrast | static let alternatingRowContrast: Double
-ViewConstants.buttonOutlineContrastFloor | static let buttonOutlineContrastFloor: Double
-ViewConstants.chromeGrooveFloor | static let chromeGrooveFloor: Double
-ViewConstants.chromePulseDepth | static let chromePulseDepth: Double
-ViewConstants.chromePulseFloor | static let chromePulseFloor: Double
-ViewConstants.chromeSeparationFloor | static let chromeSeparationFloor: Double
-ViewConstants.disabledForeground | static let disabledForeground: Double
-ViewConstants.disabledLabelContrastFloor | static let disabledLabelContrastFloor: Double
-ViewConstants.emptyListPlaceholder | static let emptyListPlaceholder: String
-ViewConstants.focusBorderDim | static let focusBorderDim: Double
-ViewConstants.focusPulseMax | static let focusPulseMax: Double
-ViewConstants.focusPulseMin | static let focusPulseMin: Double
-ViewConstants.hoverBackground | static let hoverBackground: Double
-ViewConstants.labelContrastFloor | static let labelContrastFloor: Double
-ViewConstants.mouseWheelScrollLines | static let mouseWheelScrollLines: Int
-ViewConstants.rowBreathPeakContrastFloor | static let rowBreathPeakContrastFloor: Double
-ViewConstants.selectedBackground | static let selectedBackground: Double
-ViewConstants.selectionIndicator | static let selectionIndicator: Double

@@ -221,7 +221,7 @@ public enum Key: Hashable, Sendable {
     /// Real keys on DEC and full-size PC keyboards. On a Mac they are also
     /// what Apple Terminal sends for **Shift+F5…Shift+F12**, because it has no
     /// modifier encoding for function keys at all and re-codes the chord as a
-    /// different key — see ``KeyEvent/normalizingLegacyShiftedFunctionKeys()``.
+    /// different key. TUI turns those back into the shifted keys there.
     case f13, f14, f15, f16, f17, f18, f19, f20
 
     /// The PC keyboard's Menu key (also called the Application key), which
@@ -249,7 +249,7 @@ public enum Key: Hashable, Sendable {
     case paste(String)
 
     /// Creates a Key from a character if it's a simple character.
-    public static func from(_ char: Character) -> Self {
+    package static func from(_ char: Character) -> Self {
         .character(char)
     }
 }
@@ -326,7 +326,7 @@ extension KeyEvent {
     ///
     /// Pure, so it can be tested without a terminal; the host gate lives at the
     /// input edge in `Terminal.finalize`.
-    public func normalizingLegacyShiftedFunctionKeys() -> KeyEvent {
+    package func normalizingLegacyShiftedFunctionKeys() -> KeyEvent {
         let base: Key
         switch key {
         case .f13: base = .f5
@@ -359,7 +359,7 @@ extension KeyEvent {
     /// Return before it did, so a Ctrl-J nothing takes is Return too. Option
     /// is kept, as the legacy encoding's ESC prefix keeps it; a chord with
     /// Shift is not one of these, its control byte having no case.
-    public var legacyControlEquivalent: KeyEvent? {
+    package var legacyControlEquivalent: KeyEvent? {
         guard ctrl, !shift, case .character(let character) = key else { return nil }
         let legacy: Key
         switch character {
@@ -375,7 +375,7 @@ extension KeyEvent {
 
     /// - Parameter bytes: The raw input bytes.
     /// - Returns: The parsed key event, or nil if incomplete or naming no key.
-    public static func parse(_ bytes: [UInt8]) -> KeyEvent? {
+    package static func parse(_ bytes: [UInt8]) -> KeyEvent? {
         guard !bytes.isEmpty else { return nil }
 
         // Single byte

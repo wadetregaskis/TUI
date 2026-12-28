@@ -45,8 +45,10 @@ import Foundation  // `String(format:)` / `trimmingCharacters` — stated, not b
 /// ```
 @frozen
 public struct Color: Sendable, Hashable {
+    // Not public. Could be public if an app needs to tell what kind of colour this is (a terminal slot, a
+    // palette role, RGB); a query such as `kind` would be offered rather than the stored representation.
     /// The internal colour value.
-    public let value: ColorValue
+    @usableFromInline package let value: ColorValue
 
     // See `Documentation/Colour and styling/Opacity as composition.md`.
     /// How opaque this colour is, 0 (invisible) through 255 (fully opaque).
@@ -66,7 +68,7 @@ public struct Color: Sendable, Hashable {
     /// ## What honours it
     ///
     /// The composite. A view that draws a colour (a background, a fill) spells
-    /// it at full strength (``opaqueSpelling``) and carries the alpha beside
+    /// it at full strength (`opaqueSpelling`) and carries the alpha beside
     /// it as an `OpacityRegion`, which is mixed where what is behind the cell
     /// is known. The paths that resolve a colour straight to SGR bytes still
     /// assert it is opaque (see `Color+ANSICodes.swift`), so a translucent
@@ -79,6 +81,7 @@ public struct Color: Sendable, Hashable {
     /// emitter asserts.
     public var isOpaque: Bool { alpha == .max }
 
+    // Not public. Could be public if custom drawing that carries opacity regions itself needs the opaque half.
     /// This colour at full strength — what goes into the SGR bytes when the
     /// alpha travels separately, as an `OpacityRegion`.
     ///
@@ -86,7 +89,7 @@ public struct Color: Sendable, Hashable {
     /// the intent is legible: the bytes and the region are two halves of one
     /// claim, and a reader has to be able to see that the byte half was
     /// deliberately opaque.
-    public var opaqueSpelling: Self {
+    @usableFromInline package var opaqueSpelling: Self {
         var copy = self
         copy.alpha = .max
         return copy
@@ -153,7 +156,8 @@ public struct Color: Sendable, Hashable {
     /// resiliently would build a case through its inject witness, which
     /// leaves a smaller case's unused payload bytes as they were.
     @frozen
-    public enum ColorValue: Sendable, Hashable {
+    @usableFromInline
+    package enum ColorValue: Sendable, Hashable {
         /// One of the terminal's sixteen colour slots: SGR 30–37 or 90–97 as a
         /// foreground, 40–47 or 100–107 as a background. It measures as the colour
         /// the terminal reported for the slot (OSC 4), and as nothing until it has
@@ -367,15 +371,15 @@ public struct Color: Sendable, Hashable {
     /// ``rgbComponents`` until they do — see ``resolve(with:)``.
 
     /// The colour text defaults to — SwiftUI's `.primary`, and the palette's
-    /// ``SemanticColor/foreground``.
+    /// ``Palette/foreground``.
     public static let primary = Self.palette.foreground
 
     /// A lower-emphasis label colour — SwiftUI's `.secondary`, and the
-    /// palette's ``SemanticColor/foregroundSecondary``.
+    /// palette's ``Palette/foregroundSecondary``.
     public static let secondary = Self.palette.foregroundSecondary
 
     /// The app's accent — SwiftUI's `.accentColor`, and the palette's
-    /// ``SemanticColor/accent``.
+    /// ``Palette/accent``.
     ///
     /// Spelled as SwiftUI spells it. It was `Color.accent`, which was a second
     /// name for a thing `Color.palette.accent` already said, and named the
@@ -384,13 +388,13 @@ public struct Color: Sendable, Hashable {
     /// the un-themed one.
     public static let accentColor = Self.palette.accent
 
-    /// Warning colour — the palette's ``SemanticColor/warning``.
+    /// Warning colour — the palette's ``Palette/warning``.
     public static let warning = Self.palette.warning
 
-    /// Error colour — the palette's ``SemanticColor/error``.
+    /// Error colour — the palette's ``Palette/error``.
     public static let error = Self.palette.error
 
-    /// Success colour — the palette's ``SemanticColor/success``.
+    /// Success colour — the palette's ``Palette/success``.
     public static let success = Self.palette.success
 
     // MARK: - Palette-Aware Semantic Colors
@@ -536,13 +540,13 @@ public struct Color: Sendable, Hashable {
 extension Color {
     /// Resolves this colour against a palette.
     ///
-    /// A named colour that follows the scheme (``SystemColor``: `Color.red`,
+    /// A named colour that follows the scheme (`Color.red`,
     /// `.blue` and the others) becomes its value for `palette`'s
     /// ``Palette/colorScheme``, so it is drawn light or dark by the scheme in force
     /// where it is resolved — a `.colorScheme` pin included, since a pin is stated
     /// on the palette. Its alpha is carried: the result is the same colour spelled
     /// for one scheme. A colour with light and dark values of its own (an asset
-    /// catalogue's colour set, ``ColorValue/lightDark(_:)``) is chosen the same
+    /// catalogue's colour set) is chosen the same
     /// way.
     ///
     /// Other non-semantic colours are returned unchanged. Semantic colours are mapped to
@@ -793,7 +797,7 @@ extension Color {
     /// dark-on-dark controls once seen there).
     ///
     /// **The mix is in ENCODED sRGB**, which is the whole difference from
-    /// ``compositing(_:over:)`` and is deliberate: encoded space is near enough
+    /// `compositing(_:over:)` and is deliberate: encoded space is near enough
     /// perceptually uniform that equal steps of `opacity` look like equal steps,
     /// where a linear-light mix puts 22× more visible change at the transparent
     /// end than at the opaque one. This is what every style derivation, every
@@ -836,6 +840,8 @@ extension Color {
         return result
     }
 
+    // Not public. Could be public if an app animating its own colours needs one end spent over a ground without
+    // the other.
     /// This colour with a translucent alpha SPENT against `ground` — the bright
     /// end of a focus breath.
     ///
@@ -848,7 +854,8 @@ extension Color {
     ///
     /// - Parameter ground: What the breath is drawn on. The dim end must be
     ///   composited over the same colour, or the two ends will not agree.
-    public func spendingAlpha(over ground: Color) -> Self {
+    @usableFromInline
+    package func spendingAlpha(over ground: Color) -> Self {
         isOpaque ? self : opacity(1, over: ground)
     }
 

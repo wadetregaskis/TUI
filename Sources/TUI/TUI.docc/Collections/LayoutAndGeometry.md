@@ -46,7 +46,6 @@ Arrange views with stacks, grids and containers, and read where they ended up.
 - ``VerticalAlignment``
 - ``Alignment``
 - ``AlignmentID``
-- ``AlignmentKey``
 - ``Anchor``
 
 ### Custom Layouts
@@ -82,7 +81,6 @@ Arrange views with stacks, grids and containers, and read where they ended up.
 - ``LocalCoordinateSpace``
 - ``NamedCoordinateSpace``
 - ``ResizableAxes``
-- ``ResizeBounds``
 - ``TerminalCellPixels``
 - ``TerminalCellPoints``
 - ``UnitPoint``

@@ -236,6 +236,8 @@ extension ColorDepth {
         try await $taskCurrent.withValue(depth, operation: operation)
     }
 
+    // Not public. Could be public if an app needs to know what TUI would detect for an environment other than
+    // its own.
     /// Detects the colour depth to use from environment variables.
     ///
     /// This method inspects what the person running the program asks for, then
@@ -268,7 +270,8 @@ extension ColorDepth {
     /// Latching once per process is the intended behaviour and is unchanged:
     /// the default argument is evaluated per call, so the lazy initialiser
     /// still reads the live environment exactly once.
-    public static func detect(
+    @usableFromInline
+    package static func detect(
         environment: [String: String] = ProcessInfo.processInfo.environment
     ) -> ColorDepth {
         switch ColorRequest(environment: environment) {

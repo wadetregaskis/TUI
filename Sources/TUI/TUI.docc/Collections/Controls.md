@@ -12,7 +12,6 @@ Take input with buttons, fields, toggles, sliders, pickers, menus and search.
 
 - ``Button``
 - ``ButtonRole``
-- ``ButtonRow``
 - ``EditButton``
 - ``EditMode``
 - ``Link``

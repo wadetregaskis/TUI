@@ -120,9 +120,11 @@ public struct TUIEnvironmentVariable: Sendable, Hashable, Identifiable {
         }
     }
 
+    // Not public. When TUI reads a variable can change between releases. Could be public if an app needs to
+    // know whether setting a variable after launch has an effect.
     /// When TUI reads a variable. A program can only see a variable it was started
     /// with, unless it writes its own, so this matters only to code that does that.
-    public enum Reading: String, Sendable, Hashable, CaseIterable {
+    package enum Reading: String, Sendable, Hashable, CaseIterable {
         /// The first time it's needed. What it said then stays for the whole run.
         case once
 
@@ -150,7 +152,7 @@ public struct TUIEnvironmentVariable: Sendable, Hashable, Identifiable {
     public let codeSetting: CodeSetting
 
     /// When TUI reads it.
-    public let reading: Reading
+    package let reading: Reading
 
     /// ``name``, which is unique in the table.
     public var id: String { name }

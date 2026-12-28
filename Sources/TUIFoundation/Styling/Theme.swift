@@ -78,9 +78,10 @@ public struct Theme {
         self.indicatorAnimationSpeeds = indicatorAnimationSpeeds
     }
 
+    // Not public. Could be public if an app needs a theme's palette with its tint folded in.
     /// The palette with the theme's tint folded into its accent — what the
     /// scene-level `.theme(_:)` applies so out-of-tree surfaces match.
-    public var resolvedPalette: any Palette {
+    package var resolvedPalette: any Palette {
         if let tint { return TintedPalette(base: palette, tint: tint) }
         return palette
     }

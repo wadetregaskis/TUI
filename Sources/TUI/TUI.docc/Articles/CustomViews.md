@@ -227,12 +227,6 @@ func makeView(isCompact: Bool) -> AnyView {
 }
 ```
 
-Or use the convenience method, in a `body` or anywhere else on the main actor:
-
-```swift
-let view = Text("Hello").asAnyView()
-```
-
 `AnyView` captures the concrete view type in a closure, erasing it at the type level while preserving the rendering behaviour.
 
 > Tip: Prefer concrete types and `some View` return types over `AnyView`. Type erasure should be a last resort when the type system can't express what you need.

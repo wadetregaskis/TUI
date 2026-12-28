@@ -62,7 +62,7 @@ public struct Namespace: DynamicProperty, RenderIdentityBindable, Sendable {
         box.state.withLock { $0.id } ?? ID(unbound: ObjectIdentifier(box))
     }
 
-    public func bindRenderIdentity(path: String, propertyIndex: Int) {
+    package func bindRenderIdentity(path: String, propertyIndex: Int) {
         let id = ID(bound: "namespace::\(path)::\(propertyIndex)")
         box.state.withLock { state in
             if state.id != id { state.id = id }

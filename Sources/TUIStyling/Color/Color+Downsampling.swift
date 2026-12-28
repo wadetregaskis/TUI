@@ -10,6 +10,7 @@ import Synchronization
 // MARK: - Public API
 
 extension Color {
+    // Not public. Could be public if an app needs the colour a given depth would actually draw.
     /// Converts this colour to the nearest 256-color palette entry.
     ///
     /// - `.ansi` is already one of palette indices 0–15, and `.terminalDefault`
@@ -28,7 +29,8 @@ extension Color {
     /// - `.system` (`Color.red` and the other named colours that follow the scheme)
     ///   and `.lightDark` (an asset catalogue's colours) are quantised at their
     ///   light value: resolve them first for the scheme in force.
-    public func downsampledToPalette256() -> Color {
+    @usableFromInline
+    package func downsampledToPalette256() -> Color {
         switch value {
         case .ansi, .terminalDefault, .palette256, .terminalForeground, .terminalBackground:
             return self
@@ -60,7 +62,8 @@ extension Color {
     /// - `.semantic` must be resolved before calling this method.
     /// - `.system` and `.lightDark` are quantised at their light value, as in
     ///   ``downsampledToPalette256()``.
-    public func downsampledToANSI16() -> Color {
+    @usableFromInline
+    package func downsampledToANSI16() -> Color {
         switch value {
         case .ansi, .terminalDefault, .terminalForeground, .terminalBackground:
             return self
@@ -83,6 +86,8 @@ extension Color {
 // MARK: - Quantising a whole ramp
 
 extension Color {
+    // Not public. Could be public if custom drawing needs a gradient or a pulse stepped to what a 256-colour
+    // terminal can show.
     /// A gradient's per-cell colours, quantised as a RAMP rather than one cell
     /// at a time.
     ///
@@ -137,7 +142,8 @@ extension Color {
     /// - Returns: `count` colours. Palette entries at 256-colour depth — which
     ///   the ANSI layer passes through untouched — and interpolated RGB
     ///   otherwise.
-    public static func quantisedRamp(_ gradient: Gradient, count: Int, depth: ColorDepth) -> [Color] {
+    @usableFromInline
+    package static func quantisedRamp(_ gradient: Gradient, count: Int, depth: ColorDepth) -> [Color] {
         quantisedRamp(
             gradient, count: count, depth: depth, terminalColorsGeneration: TerminalColors.generation)
     }

@@ -10,7 +10,7 @@ import TUIStyling
 // MARK: - LinearGradient
 
 /// A ``Gradient`` given a direction: the ramp runs along the line from
-/// ``startPoint`` to ``endPoint``, in the unit space of whatever is painted.
+/// its start point to its end point, in the unit space of whatever is painted.
 ///
 /// SwiftUI's type and SwiftUI's three initialisers, unchanged — ``UnitPoint``
 /// is already TUI's with all ten of SwiftUI's constants, so this is
@@ -37,14 +37,15 @@ import TUIStyling
 /// views can inspect the gradient they were handed. Additive, so
 /// nothing that compiles against SwiftUI behaves differently here.
 public struct LinearGradient: ShapeStyle, Equatable, Sendable {
+    // Not public. Could be public if an app needs to read a gradient back.
     /// The stops.
-    public var gradient: Gradient
+    package var gradient: Gradient
 
     /// Where `t = 0` sits, in unit space.
-    public var startPoint: UnitPoint
+    package var startPoint: UnitPoint
 
     /// Where `t = 1` sits, in unit space.
-    public var endPoint: UnitPoint
+    package var endPoint: UnitPoint
 
     /// Creates a linear gradient from a stop list and a direction.
     public init(gradient: Gradient, startPoint: UnitPoint, endPoint: UnitPoint) {

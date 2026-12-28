@@ -6,6 +6,7 @@
 
 // MARK: - System Status Bar Items
 
+// Not public. Could be public if an app needs TUI's own status bar items as values.
 /// System status bar items that are always present.
 ///
 /// These items are automatically added to the status bar by the framework.
@@ -15,13 +16,13 @@
 /// - **quit** (`⌃Q`): Exits the application
 /// - **appearance** (`a`): Cycles through appearances
 /// - **theme** (`t`): Cycles through themes
-public enum SystemStatusBarItem {
+package enum SystemStatusBarItem {
     /// The quit item (`⌃Q quit`).
     ///
     /// This item is always present and exits the application. The label is
     /// localised via the shared ``LocalizationService`` (key `statusbar.quit`),
     /// so it reads in the app's current language.
-    public static var quit: StatusBarItem {
+    package static var quit: StatusBarItem {
         StatusBarItem(
             shortcut: Shortcut.quit,
             label: LocalizationService.shared.string(for: LocalizationKey.StatusBar.quit),
@@ -34,7 +35,7 @@ public enum SystemStatusBarItem {
     /// Cycles through available appearances (border styles).
     /// Action must be set by the framework. The label is localised via the
     /// shared ``LocalizationService`` (key `statusbar.appearance`).
-    public static var appearance: StatusBarItem {
+    package static var appearance: StatusBarItem {
         StatusBarItem(
             shortcut: "a",
             label: LocalizationService.shared.string(for: LocalizationKey.StatusBar.appearance),
@@ -47,7 +48,7 @@ public enum SystemStatusBarItem {
     /// Cycles through available themes. Action must be set by the framework.
     /// The label is localised via the shared ``LocalizationService`` (key
     /// `statusbar.theme`).
-    public static var theme: StatusBarItem {
+    package static var theme: StatusBarItem {
         StatusBarItem(
             shortcut: "t",
             label: LocalizationService.shared.string(for: LocalizationKey.StatusBar.theme),
@@ -65,7 +66,7 @@ public enum SystemStatusBarItem {
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``, as the same literal on
     /// `StatusBarItem(shortcut:label:)` is.
-    public static func escape(label labelKey: LocalizedStringKey) -> StatusBarItem {
+    package static func escape(label labelKey: LocalizedStringKey) -> StatusBarItem {
         escape(label: labelKey.localized)
     }
 
@@ -74,7 +75,7 @@ public enum SystemStatusBarItem {
     /// Generic over `StringProtocol`, which is what keeps a literal binding to
     /// the key overload above — see ``LocalizedStringKey``.
     @_disfavoredOverload
-    public static func escape<S: StringProtocol>(label: S) -> StatusBarItem {
+    package static func escape<S: StringProtocol>(label: S) -> StatusBarItem {
         StatusBarItem(shortcut: Shortcut.escape, label: label, order: .escapeKey)
     }
 
@@ -92,13 +93,13 @@ public enum SystemStatusBarItem {
     /// The Return entry, labelled by whatever claimed the key this frame. See
     /// ``escape(label:)-(LocalizedStringKey)`` — informational for the same
     /// reason, and a literal is a key here too.
-    public static func returnKey(label labelKey: LocalizedStringKey) -> StatusBarItem {
+    package static func returnKey(label labelKey: LocalizedStringKey) -> StatusBarItem {
         returnKey(label: labelKey.localized)
     }
 
     /// The Return entry, labelled as written.
     @_disfavoredOverload
-    public static func returnKey<S: StringProtocol>(label: S) -> StatusBarItem {
+    package static func returnKey<S: StringProtocol>(label: S) -> StatusBarItem {
         StatusBarItem(shortcut: Shortcut.enter, label: label, order: .returnKey)
     }
 
@@ -106,7 +107,7 @@ public enum SystemStatusBarItem {
     ///
     /// The two common keys are absent: they exist only while something has said
     /// what they do, so there is no static form of them.
-    public static var all: [StatusBarItem] {
+    package static var all: [StatusBarItem] {
         [quit, appearance, theme]
     }
 }
@@ -130,7 +131,7 @@ extension SystemStatusBarItem {
     ///   - onAppearance: Action for appearance cycling. `nil` omits the item.
     ///   - onTheme: Action for theme cycling. `nil` omits the item.
     /// - Returns: Array of configured system items, in display order.
-    public static func items(
+    package static func items(
         onQuit: (@Sendable () -> Void)? = nil,
         onAppearance: (@Sendable () -> Void)? = nil,
         onTheme: (@Sendable () -> Void)? = nil

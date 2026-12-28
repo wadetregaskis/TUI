@@ -67,6 +67,8 @@ extension Color {
             + 0.0722 * Self.linearChannel(blue)
     }
 
+    // Not public. Could be public if a palette author needs perceptual lightness itself rather than a contrast
+    // ratio or a ΔE.
     /// The CIE **L\*** lightness of this colour (0...100), or `nil` for colours
     /// without concrete RGB components.
     ///
@@ -79,7 +81,7 @@ extension Color {
     /// while being plainly two different papers. L\* is perceptually spaced, so
     /// the same difference in L\* looks like the same difference anywhere in
     /// the range.
-    public var perceivedLightness: Double? {
+    @usableFromInline package var perceivedLightness: Double? {
         guard let luminance = relativeLuminance else { return nil }
         // The CIE cube root, with the linear segment that keeps it from
         // diverging near black.
@@ -92,7 +94,8 @@ extension Color {
 
     /// How far apart two colours are in ``perceivedLightness`` — 0 when either
     /// has no RGB components.
-    public func lightnessDifference(from other: Color) -> Double {
+    @usableFromInline
+    package func lightnessDifference(from other: Color) -> Double {
         guard let mine = perceivedLightness, let theirs = other.perceivedLightness else { return 0 }
         return abs(mine - theirs)
     }
@@ -145,7 +148,7 @@ extension Color {
     /// ``Color/default``, or the terminal's own foreground or background. Once
     /// the terminal has reported what it paints, such a colour that falls short
     /// is swapped for the first name that reaches `minimum`, in this order: a
-    /// standard slot's bright twin (``ANSIColor/brightTwin``), the terminal's
+    /// standard slot's bright twin, the terminal's
     /// default foreground (SGR 39), then slots 0, 7, 8 and 15, spelled by index
     /// when the colour is. The terminal's background is never one of them. Where
     /// none reaches it, whichever reads best is returned, the colour itself
@@ -161,6 +164,8 @@ extension Color {
         flooring(atLeast: minimum, against: background, asRendered: false)
     }
 
+    // Not public. Could be public if a custom control needs its label floored against a fill as the terminal
+    // will actually draw it.
     /// ``ensuringContrast(atLeast:against:)``, judged on the colours the
     /// terminal will actually paint.
     ///
@@ -178,7 +183,8 @@ extension Color {
     /// Use this for text drawn **on a fill** (a control's face); the plain floor
     /// is right for deriving a palette, where the pair is a design decision
     /// rather than two specific cells.
-    public func ensuringRenderedContrast(
+    @usableFromInline
+    package func ensuringRenderedContrast(
         atLeast minimum: Double, against background: Color
     ) -> Color {
         flooring(atLeast: minimum, against: background, asRendered: true)

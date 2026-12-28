@@ -127,6 +127,7 @@ public struct UndoShortcuts: Hashable, Sendable {
         self.overrides = overrides
     }
 
+    // Not public. Could be public if an app needs to name the undo or redo key in its own interface.
     /// The keys that reach `command`, each once, in ``KeyboardShortcut``'s
     /// own order — only the chords a key press would dispatch to it.
     ///
@@ -134,7 +135,7 @@ public struct UndoShortcuts: Hashable, Sendable {
     ///   - command: Undo or redo.
     ///   - commandKey: What ⌘ stands in for; a shortcut written the SwiftUI
     ///     way is resolved through it.
-    public func shortcuts(
+    package func shortcuts(
         for command: UndoCommand, commandKey: CommandKeyBinding = .control
     ) -> [KeyboardShortcut] {
         boundShortcuts(for: command, commandKey: commandKey)
@@ -159,7 +160,7 @@ public struct UndoShortcuts: Hashable, Sendable {
     /// `U` for a bare u. The bar itself writes a letter held with nothing but
     /// Shift in the case it types, as its own items are written — `u`, and
     /// `U` for Shift-U — because in the bar the case is the Shift.
-    public func hint(
+    package func hint(
         for command: UndoCommand, on terminal: TerminalCapabilities, commandKey: CommandKeyBinding = .control
     ) -> String? {
         hintShortcut(for: command, on: KeyboardReporting(terminal), commandKey: commandKey)?.displayString

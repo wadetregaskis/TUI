@@ -300,19 +300,20 @@ extension EnvironmentValues {
     }
 }
 
+// Not public. Could be public with a modifier that chooses which edges carry a scroll bar.
 /// Which edges carry a scrollbar.
-public struct ScrollbarEdges: OptionSet, Sendable {
-    public let rawValue: Int
-    public init(rawValue: Int) { self.rawValue = rawValue }
+package struct ScrollbarEdges: OptionSet, Sendable {
+    package let rawValue: Int
+    package init(rawValue: Int) { self.rawValue = rawValue }
 
     /// The right edge (the default for vertical scrolling).
-    public static let trailing = Self(rawValue: 1 << 0)
+    package static let trailing = Self(rawValue: 1 << 0)
     /// The left edge.
-    public static let leading = Self(rawValue: 1 << 1)
+    package static let leading = Self(rawValue: 1 << 1)
     /// The bottom edge (the default for horizontal scrolling).
-    public static let bottom = Self(rawValue: 1 << 2)
+    package static let bottom = Self(rawValue: 1 << 2)
     /// The top edge.
-    public static let top = Self(rawValue: 1 << 3)
+    package static let top = Self(rawValue: 1 << 3)
 }
 
 // MARK: - Environment & modifiers

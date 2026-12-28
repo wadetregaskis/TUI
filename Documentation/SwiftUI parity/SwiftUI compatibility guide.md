@@ -573,17 +573,16 @@ stretched into the two cells a symbol takes, beside the title. Their
 product a SwiftPM app does not have.
 
 **SF Symbols DO render as glyphs — but only in very limited circumstances.**
-`Label(_:systemImage:)` matches SwiftUI's signature, and `SFSymbol.glyph(named:)`
-/ `SFSymbol.all` expose the mapping directly. Each SF Symbol lives in the
+`Label(_:systemImage:)` matches SwiftUI's signature. Each SF Symbol lives in the
 Plane-16 Private Use Area, so it renders **only** where a font supplies its
 glyphs: an **Apple platform**, in a terminal using a font that has them
 (**Terminal.app with SF Mono**, with the **SF Symbols font installed** — not the
 default). Everywhere else — Linux, Windows, or a terminal without the font —
 `Label(_:systemImage:)` shows just its title, `Image(systemName:)` shows nothing,
-and `SFSymbol` resolves nothing, so code stays correct; the glyph simply appears only where it can. The name →
+and no symbol is resolved, so code stays correct; the glyph simply appears only where it can. The name →
 codepoint table is Apple's own, extracted deterministically from the SF Symbols
 app (`Tools/GenerateSFSymbols`), and the Private-Use width/advance is handled the
-same way as VS-16 emoji. See `SFSymbol` for the full rules.
+same way as VS-16 emoji. The table itself (`SFSymbol`) is not public API.
 
 **The `systemImage:` shorthand now reaches the controls**, not just `Label`:
 `Button(_:systemImage:action:)` and `Button(_:systemImage:role:action:)`,

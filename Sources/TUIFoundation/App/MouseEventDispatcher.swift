@@ -11,7 +11,7 @@ import TUIView
 
 /// A single mouse feature that view modifiers can ask for on a
 /// per-frame basis (see `MouseEventDispatcher.requestFeature(_:)`).
-public enum MouseFeature: Sendable {
+package enum MouseFeature: Sendable {
     case clicks
     case scrolling
     case drag

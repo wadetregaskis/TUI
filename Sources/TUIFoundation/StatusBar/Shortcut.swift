@@ -73,10 +73,10 @@ public enum Shortcut {
     public static let arrowsAll = arrowsUpDown + arrowsLeftRight
 
     /// Vertical arrows (alternative): ⇅
-    public static let arrowsVertical = "⇅"
+    package static let arrowsVertical = "⇅"
 
     /// Horizontal arrows (alternative): ⇆
-    public static let arrowsHorizontal = "⇆"
+    package static let arrowsHorizontal = "⇆"
 
     // MARK: - Modifier Keys
 
@@ -93,12 +93,12 @@ public enum Shortcut {
     public static let shift = KeySymbols.modifiers(.shift)
 
     /// Caps Lock: ⇪
-    public static let capsLock = "⇪"
+    package static let capsLock = "⇪"
 
     // MARK: - Function Keys
 
     /// Function key prefix: Fn
-    public static let fn = "Fn"
+    package static let fn = "Fn"
 
     /// Function key F1
     public static let f1 = KeySymbols.key(.f1)
@@ -153,25 +153,25 @@ public enum Shortcut {
     // MARK: - Actions
 
     /// Plus/Add symbol: +
-    public static let plus = "+"
+    package static let plus = "+"
 
     /// Minus/Remove symbol: −
-    public static let minus = "−"
+    package static let minus = "−"
 
     /// Checkmark/Confirm: ✓
-    public static let checkmark = "✓"
+    package static let checkmark = "✓"
 
     /// Cross/Cancel: ✗
     public static let cross = "✗"
 
     /// Search/Find: 🔍 (or use "?" for simpler display)
-    public static let search = "?"
+    package static let search = "?"
 
     /// Help symbol: ?
-    public static let help = "?"
+    package static let help = "?"
 
     /// Save symbol: 💾 (or use "S" for simpler display)
-    public static let save = "S"
+    package static let save = "S"
 
     // MARK: - Common Shortcuts
 
@@ -179,30 +179,30 @@ public enum Shortcut {
     public static let quit = ctrl("q")
 
     /// Yes shortcut: y
-    public static let yes = "y"
+    package static let yes = "y"
 
     /// No shortcut: n
-    public static let no = "n"
+    package static let no = "n"
 
     /// Cancel shortcut: c
-    public static let cancel = "c"
+    package static let cancel = "c"
 
     /// OK shortcut: o
-    public static let ok = "o"
+    package static let ok = "o"
 
     // MARK: - Brackets and Selection
 
     /// Selection indicator: ▸
-    public static let selectionRight = "▸"
+    package static let selectionRight = "▸"
 
     /// Selection indicator left: ◂
-    public static let selectionLeft = "◂"
+    package static let selectionLeft = "◂"
 
     /// Bullet point: •
-    public static let bullet = "•"
+    package static let bullet = "•"
 
     /// Square selection: ▪
-    public static let squareBullet = "▪"
+    package static let squareBullet = "▪"
 
     // MARK: - Combining Helpers
 

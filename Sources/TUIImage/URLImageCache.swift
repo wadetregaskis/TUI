@@ -103,8 +103,10 @@ public final class URLImageCache: Sendable {
         state.withLock { $0.bytes }
     }
 
+    // Not public. The cache's keys are TUI's own and change with how pictures are stored. Could be public, as a
+    // way to put a picture in ahead of time, if an app needs to warm the cache.
     /// Returns a cached image for the given URL string, or nil.
-    public func get(_ urlString: String) -> RGBAImage? {
+    package func get(_ urlString: String) -> RGBAImage? {
         entry(urlString)?.image
     }
 
@@ -123,7 +125,7 @@ public final class URLImageCache: Sendable {
 
     /// Stores an image in the cache for the given URL string, letting the
     /// least recently used go until it fits.
-    public func set(_ urlString: String, image: RGBAImage) {
+    package func set(_ urlString: String, image: RGBAImage) {
         _ = file(urlString, image: image, adopting: false)
     }
 

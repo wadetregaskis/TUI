@@ -33,8 +33,7 @@ enum ANSIEscape {
 ///   rendering; widest shape-space spread for shape-aware rendering);
 ///   `nil` uses the full repertoire. For `blocks`, size is the discrete
 ///   ``BlockStyle``.
-/// - **Shape-awareness** — on ``ASCIIConverter`` (and
-///   `View.imageShapeAware(_:)`): whether glyphs are matched by their
+/// - **Shape-awareness** — `View.imageShapeAware(_:)`: whether glyphs are matched by their
 ///   measured in-cell ink DISTRIBUTION (a corner of darkness picks a
 ///   corner-heavy glyph) rather than mapped from the cell's overall
 ///   luminance alone. Applies to every charset except a custom ramp —
@@ -133,8 +132,7 @@ public enum ASCIICharacterSet: Sendable, Equatable {
     /// so dark regions stay blank on a dark terminal) and the LAST renders
     /// white ones. Use this to tune the output to a specific font or
     /// aesthetic (e.g. `" ·∘●"`). Long ramps (over 12 levels) default to
-    /// 2× per-cell supersampling unless ``ASCIIConverter`` is given an
-    /// explicit factor. An empty ramp falls back to a 10-glyph ASCII ramp.
+    /// 2× per-cell supersampling. An empty ramp falls back to a 10-glyph ASCII ramp.
     /// Always luminance-mapped — custom ramps carry no shape calibration,
     /// so the converter's shape-awareness does not apply.
     ///
@@ -170,6 +168,8 @@ public enum ASCIICharacterSet: Sendable, Equatable {
     /// The full non-block Unicode repertoire (`.unicode(glyphs: nil)`).
     public static var unicode: Self { .unicode(glyphs: nil) }
 
+    // Not public. The count follows the glyph tables, which change. Could be public if an app needs to offer a
+    // glyph-count control.
     /// The largest `glyphs:` count this charset can usefully honour under
     /// the given rendering algorithm — the calibrated pool size for
     /// shape-aware matching, or the number of usefully-distinct density
@@ -180,7 +180,7 @@ public enum ASCIICharacterSet: Sendable, Equatable {
     ///
     /// Configuration UIs can use this to keep a glyph-count control's
     /// range — and its displayed value — matching what actually renders.
-    public func maximumGlyphs(shapeAware: Bool) -> Int? {
+    package func maximumGlyphs(shapeAware: Bool) -> Int? {
         switch self {
         case .ascii:
             return shapeAware
@@ -279,7 +279,7 @@ public enum ASCIIColorMode: Sendable, Equatable {
     ///   ``ColorDepth/current``: a picture drawn as terminal graphics is a field
     ///   of RGB pixels whatever the terminal's SGR depth, so the two renderings
     ///   of one picture pass different depths on the same terminal.
-    public func derived(from image: RGBAImage, depth: ColorDepth) -> Self {
+    package func derived(from image: RGBAImage, depth: ColorDepth) -> Self {
         guard case .palette(let colors) = self else { return self }
         return .palette(colors.derived(from: image, depth: depth))
     }
@@ -289,7 +289,7 @@ public enum ASCIIColorMode: Sendable, Equatable {
     /// Only ``palette(_:)`` names any; the rest are returned unchanged. Callers
     /// that render do this once, before consulting a cache keyed on the mode —
     /// see ``ASCIIPalette/resolved(with:)``.
-    public func resolved(with palette: any Palette) -> Self {
+    package func resolved(with palette: any Palette) -> Self {
         guard case .palette(let colors) = self else { return self }
         return .palette(colors.resolved(with: palette))
     }
@@ -383,6 +383,9 @@ public enum DitheringMode: Sendable, Equatable, Hashable {
 
 // MARK: - ASCII Converter
 
+// Not public. The engine behind `Image`, whose inputs and output change as the rendering does. Could be public,
+// with an output that does not expose TUI's escape sequences, if an app needs to turn a picture into text
+// outside a view.
 /// Converts an ``RGBAImage`` to coloured ``ASCIIArt``.
 ///
 /// The conversion pipeline:
@@ -391,7 +394,7 @@ public enum DitheringMode: Sendable, Equatable, Hashable {
 /// 3. Optionally apply dithering during colour quantisation
 /// 4. Map each cell to a character by luminance or shape matching
 /// 5. Colourise each character using the selected colour mode
-public struct ASCIIConverter: Sendable {
+package struct ASCIIConverter: Sendable {
 
     /// The fundamental glyph charset (and its size).
     let characterSet: ASCIICharacterSet
@@ -526,7 +529,7 @@ public struct ASCIIConverter: Sendable {
     let posterizationLevels: Int?
 
     /// Creates a converter with the specified options.
-    public init(
+    package init(
         characterSet: ASCIICharacterSet = .blocks(.fine),
         shapeAware: Bool = false,
         colorMode: ASCIIColorMode = .trueColor,
@@ -574,7 +577,7 @@ extension ASCIIColorMode {
     /// terminal is partially interpreted and garbles the image. This
     /// helper downgrades the requested mode to one the terminal can
     /// handle, matching TUI's downsampling for non-image colours.
-    public func effective(for depth: ColorDepth) -> ASCIIColorMode {
+    package func effective(for depth: ColorDepth) -> ASCIIColorMode {
         switch (self, depth) {
         case (.mono, _):
             return self
@@ -621,7 +624,7 @@ extension ASCIIConverter {
     ///   - height: Target height in character cells.
     /// - Returns: The converted ``ASCIIArt`` (empty when `image` or either
     ///   target dimension is non-positive).
-    public func convert(_ image: RGBAImage, width: Int, height: Int) -> ASCIIArt {
+    package func convert(_ image: RGBAImage, width: Int, height: Int) -> ASCIIArt {
         guard image.width > 0, image.height > 0, width > 0, height > 0 else {
             return ASCIIArt(lines: [])
         }
@@ -1113,7 +1116,7 @@ extension ASCIIConverter {
     ///     hard-coded. Supply the real ratio (measured, or via
     ///     ``View/imageCellAspect(_:)``) to correct it.
     /// - Returns: The target width and height in characters.
-    public static func targetSize(
+    package static func targetSize(
         imageWidth: Int,
         imageHeight: Int,
         maxWidth: Int,
@@ -1192,7 +1195,7 @@ extension ASCIIConverter {
     /// TUIStyling's constant of the same name, re-published: the rule lives
     /// there, below both this converter and TUI's `imageCellAspect`
     /// environment value.
-    public static let cellAspectRange: ClosedRange<Double> = TUIStyling.cellAspectRange
+    package static let cellAspectRange: ClosedRange<Double> = TUIStyling.cellAspectRange
 
     /// `ratio`, if it is a cell aspect the arithmetic can use; otherwise the
     /// default of `2.0`, or the nearer end of ``cellAspectRange``.
@@ -1202,7 +1205,7 @@ extension ASCIIConverter {
     /// `imageCellAspect` environment value that feeds it share, so the two
     /// cannot drift. NaN, infinities and non-positive values have no meaning
     /// as a ratio and fall back to the default rather than to a bound.
-    public static func sanitizedCellAspect(_ ratio: Double) -> Double {
+    package static func sanitizedCellAspect(_ ratio: Double) -> Double {
         // Module-qualified: unqualified, the name finds this static method
         // first and calls itself.
         TUIStyling.sanitizedCellAspect(ratio)

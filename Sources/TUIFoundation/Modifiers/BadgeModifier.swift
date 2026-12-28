@@ -28,8 +28,10 @@ nonisolated package struct BadgeModifier<Content: View>: View {
 
 // MARK: - Badge Value
 
+// Not public. Could be public if a custom row view needs to read the badge it was given.
 /// Represents a badge value that can be Int or String.
-public enum BadgeValue: Sendable {
+@usableFromInline
+package enum BadgeValue: Sendable {
     /// An integer badge (0 hides the badge).
     case int(Int)
 
@@ -37,7 +39,7 @@ public enum BadgeValue: Sendable {
     case string(String?)
 
     /// Returns true if the badge should be hidden.
-    public var isHidden: Bool {
+    @usableFromInline package var isHidden: Bool {
         switch self {
         case .int(let intValue):
             return intValue == 0
@@ -47,7 +49,7 @@ public enum BadgeValue: Sendable {
     }
 
     /// Returns the display text for the badge.
-    public var displayText: String {
+    @usableFromInline package var displayText: String {
         switch self {
         case .int(let intValue):
             return "\(intValue)"

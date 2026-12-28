@@ -41,7 +41,6 @@ Choose colours, palettes, gradients, materials and borders.
 - ``EnvironmentValues/chooseControlStyle``
 - ``AppearanceRegistry``
 - ``Theme``
-- ``ViewConstants``
 
 ### Appearance
 
@@ -65,7 +64,6 @@ Choose colours, palettes, gradients, materials and borders.
 - ``ShadowStyle``
 - ``TintShapeStyle``
 - ``WindowBackgroundShapeStyle``
-- ``BadgeValue``
 - ``Prominence``
 - ``Visibility``
 

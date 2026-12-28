@@ -191,7 +191,7 @@ extension TerminalClient {
     /// undoes names kept there, for one launch. Only the app runner reads it:
     /// a headless app's loop, and every test's, draws the symbols. The
     /// notation in force is ``EnvironmentValues/keyNotation``.
-    public static let keyNotationRequested: KeyNotation? =
+    package static let keyNotationRequested: KeyNotation? =
         keyNotationRequested(environment: ProcessInfo.processInfo.environment)
 
     /// The rule behind ``keyNotationRequested``, posed on its input so it can

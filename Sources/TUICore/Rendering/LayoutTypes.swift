@@ -36,8 +36,9 @@ public struct ProposedViewSize: Equatable, Sendable {
         self.height = height
     }
 
+    // Not public. Could be public if the shorthand is missed.
     /// Creates a proposed size with fixed dimensions.
-    public static func fixed(_ width: Int, _ height: Int) -> Self {
+    package static func fixed(_ width: Int, _ height: Int) -> Self {
         Self(width: width, height: height)
     }
 

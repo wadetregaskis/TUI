@@ -172,7 +172,8 @@ public struct EnvironmentValues {
     ///
     /// - Parameter type: The observable type to look up.
     /// - Returns: The stored object, or `nil` if none was injected.
-    public func storedObject(ofType type: Any.Type) -> Any? {
+    @usableFromInline
+    package func storedObject(ofType type: Any.Type) -> Any? {
         storage[ObjectIdentifier(type)]
     }
 
@@ -191,13 +192,15 @@ public struct EnvironmentValues {
     /// make two share it.
     package var storageWord: UInt { unsafe unsafeBitCast(storage, to: UInt.self) }  // swiftlint:disable:this function_address_identity
 
+    // Not public. Could be public if code that makes a `RenderContext` for a child asks for it.
     /// Creates a copy of this environment with a modified value.
     ///
     /// - Parameters:
     ///   - keyPath: The key path to the value to modify.
     ///   - value: The new value.
     /// - Returns: A new EnvironmentValues with the modified value.
-    public func setting<V>(_ keyPath: WritableKeyPath<Self, V>, to value: V) -> Self {
+    @usableFromInline
+    package func setting<V>(_ keyPath: WritableKeyPath<Self, V>, to value: V) -> Self {
         var copy = self
         copy[keyPath: keyPath] = value
         return copy

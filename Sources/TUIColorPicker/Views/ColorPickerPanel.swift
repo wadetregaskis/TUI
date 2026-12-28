@@ -62,9 +62,11 @@ public struct ColorPickerPanel {
     @Environment(\.stringLanguage) private var language
     @Environment(\.locale) private var locale
 
+    // Not public. Could be public, with a parameter that chooses the panel's tabs or the one it opens on, if an
+    // app needs that.
     /// The editor tabs. The tabs' titles are TUI's words for them, in the
     /// app's language; `rawValue` is the English.
-    public enum Mode: String, CaseIterable, Sendable {
+    package enum Mode: String, CaseIterable, Sendable {
         case rgb = "RGB"
         case hsl = "HSL"
         case hsb = "HSB"

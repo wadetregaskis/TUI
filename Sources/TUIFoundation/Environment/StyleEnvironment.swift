@@ -16,7 +16,7 @@ private struct StyleCascadeKey: EnvironmentKey {
 
 extension EnvironmentValues {
     /// The scoped style cascade contributed by ancestor style modifiers.
-    public var styleCascade: StyleCascade {
+    @usableFromInline package var styleCascade: StyleCascade {
         get { self[StyleCascadeKey.self] }
         set { self[StyleCascadeKey.self] = newValue }
     }
@@ -43,9 +43,10 @@ private struct ChromeRoleKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // Not public. Could be public if a custom control wants its text to answer to `.style(.control(_:))`.
     /// The chrome role of the current subtree, if any (set by `Section` around
     /// its header/footer). Drives chrome text styling (see ``ChromeRole``).
-    public var chromeRole: ChromeRole? {
+    @usableFromInline package var chromeRole: ChromeRole? {
         get { self[ChromeRoleKey.self] }
         set { self[ChromeRoleKey.self] = newValue }
     }
@@ -64,7 +65,7 @@ private struct ControlKindKey: EnvironmentKey {
 
 extension EnvironmentValues {
     /// The control kind whose label the current subtree renders, if any.
-    public var controlKind: ControlKind? {
+    @usableFromInline package var controlKind: ControlKind? {
         get { self[ControlKindKey.self] }
         set { self[ControlKindKey.self] = newValue }
     }

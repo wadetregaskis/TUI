@@ -39,13 +39,13 @@
 /// ```
 nonisolated public struct VStack<Content: View>: View {
     /// The horizontal alignment of the children.
-    public let alignment: HorizontalAlignment
+    package let alignment: HorizontalAlignment
 
     /// The vertical spacing between children.
-    public let spacing: Int
+    package let spacing: Int
 
     /// The content of the stack.
-    public let content: Content
+    package let content: Content
 
     // Deliberate deviation L21.
     /// Creates a vertical stack with the specified options.

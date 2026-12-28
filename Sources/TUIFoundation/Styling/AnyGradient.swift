@@ -86,6 +86,7 @@ public struct AnyGradient: ShapeStyle, Hashable, Sendable {
         source = .derived(color)
     }
 
+    // Not public. Could be public if an app needs the stops of a colour's standard gradient.
     /// The stops this resolves to.
     ///
     /// SwiftUI exposes nothing here — its `AnyGradient` is opaque. TUI
@@ -96,7 +97,8 @@ public struct AnyGradient: ShapeStyle, Hashable, Sendable {
     ///
     /// - Parameter environment: The environment being painted in.
     /// - Returns: The stops, with any palette reference resolved.
-    public func gradient(in environment: EnvironmentValues) -> Gradient {
+    @usableFromInline
+    package func gradient(in environment: EnvironmentValues) -> Gradient {
         switch source {
         case .stops(let gradient): return gradient
         case .derived(let color):

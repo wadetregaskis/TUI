@@ -185,7 +185,6 @@ WindowGroup | conforms to Scene
 WindowGroup | conforms to Scene [where Content : View]
 WindowGroup | conforms to Swift.Sendable
 WindowGroup.body | @MainActor var body: Never { get }
-WindowGroup.content | @MainActor let content: Content
 WindowGroup.init(_:for:content:) | @MainActor init<D, C>(_ title: Text, for type: D.Type, @ViewBuilder content: @escaping (Binding<D?>) -> C) where Content == PresentedWindowContent<D, C>, D : Decodable, D : Encodable, D : Hashable, C : View [extension where Content : View]
 WindowGroup.init(_:for:content:) | @MainActor init<D, C>(_ titleKey: LocalizedStringKey, for type: D.Type, @ViewBuilder content: @escaping (Binding<D?>) -> C) where Content == PresentedWindowContent<D, C>, D : Decodable, D : Encodable, D : Hashable, C : View [extension where Content : View]
 WindowGroup.init(_:for:content:) | @MainActor init<S, D, C>(_ title: S, for type: D.Type, @ViewBuilder content: @escaping (Binding<D?>) -> C) where Content == PresentedWindowContent<D, C>, S : StringProtocol, D : Decodable, D : Encodable, D : Hashable, C : View [extension where Content : View]

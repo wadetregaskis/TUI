@@ -10,22 +10,25 @@
 // See `Documentation/Colour and styling/Opacity as composition.md` §42.
 // Previously `ASCIIConverter.convert(_:width:height:)` returned `[String]`, which
 // had nowhere to carry per-cell alpha; renderers composited over black instead.
+// Not public. The engine behind `Image`, whose inputs and output change as the rendering does. Could be public,
+// with an output that does not expose TUI's escape sequences, if an app needs to turn a picture into text
+// outside a view.
 /// The result of converting an ``RGBAImage`` to styled terminal text.
 ///
 /// Carries the ANSI-styled cell rows alongside per-cell opacity runs
 /// (``coverage``) and fully transparent runs (``uncovered``), so callers can
 /// composite semi-transparent images over whatever sits behind them rather than
 /// flattening onto a solid background.
-public struct ASCIIArt: Sendable, Equatable {
+package struct ASCIIArt: Sendable, Equatable {
     /// The styled lines, one per cell row.
-    public var lines: [String]
+    package var lines: [String]
 
     /// Runs of cells whose glyph (ink) or background (field) has partial
     /// coverage (`< 255`).
     ///
     /// Empty for a fully opaque image, avoiding per-cell allocation on the
     /// common path.
-    public var coverage: [CoverageRun]
+    package var coverage: [CoverageRun]
 
     // See `Documentation/Colour and styling/Opacity as composition.md` §70.5.
     /// The cells nothing of the picture reaches: every pixel each one was drawn from is
@@ -44,7 +47,7 @@ public struct ASCIIArt: Sendable, Equatable {
     /// Recorded by every renderer in every mode, so it is a fact about the picture and
     /// not about one caller's mode. Empty for a picture with no fully transparent cell,
     /// which is nearly every picture: nothing is recorded and nothing allocated.
-    public var uncovered: [CoverageRun]
+    package var uncovered: [CoverageRun]
 
     /// Wraps a cached layout fact so synthesized `Equatable` ignores it.
     struct CachedWidth: Sendable, Equatable {
@@ -64,7 +67,7 @@ public struct ASCIIArt: Sendable, Equatable {
     }
 
     /// Creates a converted picture from styled lines and optional alpha runs.
-    public init(lines: [String], coverage: [CoverageRun] = [], uncovered: [CoverageRun] = []) {
+    package init(lines: [String], coverage: [CoverageRun] = [], uncovered: [CoverageRun] = []) {
         self.lines = lines
         self.coverage = coverage
         self.uncovered = uncovered
@@ -86,21 +89,21 @@ public struct ASCIIArt: Sendable, Equatable {
     /// Stored as runs rather than individual cells because an image's alpha is
     /// typically uniform across large regions (such as a transparent surround),
     /// and a fully opaque photograph produces no runs at all.
-    public struct CoverageRun: Sendable, Equatable {
+    package struct CoverageRun: Sendable, Equatable {
         /// The zero-based row index into ``ASCIIArt/lines``.
-        public var line: Int
+        package var line: Int
 
         /// The zero-based column range on that line.
-        public var columns: Range<Int>
+        package var columns: Range<Int>
 
         /// Foreground (glyph) coverage (`0` = transparent, `.max` = opaque or no glyph).
-        public var ink: UInt8
+        package var ink: UInt8
 
         /// Background (cell field) coverage (`0` = transparent, `.max` = opaque or unpainted).
-        public var field: UInt8
+        package var field: UInt8
 
         /// Creates a coverage run for a contiguous column range on a single line.
-        public init(line: Int, columns: Range<Int>, ink: UInt8, field: UInt8) {
+        package init(line: Int, columns: Range<Int>, ink: UInt8, field: UInt8) {
             self.line = line
             self.columns = columns
             self.ink = ink

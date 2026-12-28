@@ -10,6 +10,8 @@
 extension Color {
     // Probe: `Tools/SwiftUIProbes/Named colours by scheme/namedcolours.swift`,
     // and its `.out`.
+    // Not public. Could be public if an app needs a named system colour's value under a given colour scheme
+    // without an environment.
     /// One of SwiftUI's named colours whose value follows the colour scheme:
     /// `Color.red`, `.blue` and the eleven others with a light and a dark value.
     ///
@@ -27,7 +29,8 @@ extension Color {
     /// The values are measured, not guessed: `Color.resolve(in:)` under a light
     /// and a dark `EnvironmentValues` on macOS 15.8.1, which agree with
     /// `NSColor.systemRed` and friends under the aqua and darkAqua appearances.
-    public enum SystemColor: UInt8, Sendable, CaseIterable {
+    @usableFromInline
+    package enum SystemColor: UInt8, Sendable, CaseIterable {
         case red
         case orange
         case yellow
@@ -81,7 +84,8 @@ extension Color {
         }
 
         /// This colour's value under `scheme`, as an opaque RGB colour.
-        public func color(in scheme: ColorScheme) -> Color {
+        @usableFromInline
+        package func color(in scheme: ColorScheme) -> Color {
             .hex(scheme == .dark ? darkHex : lightHex)
         }
 

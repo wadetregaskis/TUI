@@ -110,10 +110,11 @@ extension RGBAImage {
     // non-true-colour conversion and again per mono recolouring, over a
     // megapixel, and a debug build charges a bounds check and an exclusivity
     // check for every subscript at both ends.
+    // Not public. Could be public if an app that builds pictures in memory needs it.
     /// Replaces every pixel with `transform(pixel)`, in place.
     ///
     /// Mutates the pixel buffer in a single pass without allocating a second copy.
-    public mutating func mapPixels(_ transform: (RGBA) -> RGBA) {
+    package mutating func mapPixels(_ transform: (RGBA) -> RGBA) {
         pixels.withUnsafeMutableBufferPointer { buffer in
             for index in 0..<buffer.count { unsafe buffer[index] = unsafe transform(buffer[index]) }
         }
@@ -135,7 +136,7 @@ extension RGBAImage {
     ///   - rError: Red channel error.
     ///   - gError: Green channel error.
     ///   - bError: Blue channel error.
-    public mutating func addError(at x: Int, _ y: Int, rError: Int16, gError: Int16, bError: Int16) {
+    package mutating func addError(at x: Int, _ y: Int, rError: Int16, gError: Int16, bError: Int16) {
         let index = y * width + x
         let pixel = pixels[index]
         // The alpha is kept: this rebuilds the pixel, and `RGBA(r:g:b:)`
@@ -232,7 +233,7 @@ extension RGBAImage {
     ///   - targetHeight: The desired height.
     /// - Returns: The resampled image — or an empty image when the target is
     ///   empty, or when this image is: there is nothing to read.
-    public func resampled(to targetWidth: Int, _ targetHeight: Int) -> RGBAImage {
+    package func resampled(to targetWidth: Int, _ targetHeight: Int) -> RGBAImage {
         resampled(to: targetWidth, targetHeight, enlargement: .bilinear)
     }
 
@@ -319,7 +320,7 @@ extension RGBAImage {
     ///     and `2` is heavy-handed.
     ///   - radiusX: Half the neighbourhood's width, in pixels. Clamped to ≥ 1.
     ///   - radiusY: Half its height. Clamped to ≥ 1.
-    public func sharpened(amount: Double, radiusX: Int = 1, radiusY: Int = 1) -> RGBAImage {
+    package func sharpened(amount: Double, radiusX: Int = 1, radiusY: Int = 1) -> RGBAImage {
         guard amount > 0, amount.isFinite, width > 0, height > 0 else { return self }
         let spanX = max(1, radiusX)
         let spanY = max(1, radiusY)

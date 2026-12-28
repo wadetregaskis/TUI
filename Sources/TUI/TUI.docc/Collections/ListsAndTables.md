@@ -14,15 +14,12 @@ Show rows of data, with selection, sorting, outlines and reordering.
 
 - ``List``
 - ``View/listCopyCommands(_:)``
-- ``SelectionMode``
 - ``RowReorderFeedback``
 - ``AlternatingRowBackgroundBehavior``
 - ``EditActions``
 - ``ForEachSectionCollection``
 - ``IndexedIdentifierCollection``
 - ``RowShortcuts``
-- ``SelectableListRow``
-- ``ListRowType``
 - ``RowAction``
 - ``SidebarRowSize``
 

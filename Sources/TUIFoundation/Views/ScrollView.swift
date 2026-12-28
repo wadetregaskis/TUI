@@ -22,8 +22,7 @@ import TUICore
 ///
 /// # Interaction model
 ///
-/// - **Mouse wheel** scrolls by 3 lines per tick by default (see
-///   ``ViewConstants/mouseWheelScrollLines``). The wheel works
+/// - **Mouse wheel** scrolls by 3 lines per tick. The wheel works
 ///   regardless of focus.
 /// - **Arrow keys** scroll one line at a time, **Page Up** /
 ///   **Page Down** scroll one viewport, and **Home** / **End**

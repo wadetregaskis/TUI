@@ -69,8 +69,7 @@ public enum ASCIIPaletteMapping: Sendable, Equatable {
 /// A ``Color`` can be `.palette.accent`, so a palette built from the theme
 /// FOLLOWS the theme — recolour the app and the image recolours with it. An
 /// `[RGBA]` would freeze the answer at construction. Resolution happens once
-/// per conversion, against the palette in the environment; see
-/// ``resolved(with:)``.
+/// per conversion, against the palette in the environment.
 ///
 /// ## Two ways to spend a palette
 ///
@@ -125,13 +124,13 @@ public struct ASCIIPalette: Sendable, Equatable {
     let search = SearchIndexHandle()
 
     /// An unanswered ``adaptive(_:by:target:)`` request.
-    public struct Adaptive: Sendable, Equatable, Hashable {
+    package struct Adaptive: Sendable, Equatable, Hashable {
         /// Which `count` colours — see ``Adaptation``.
-        public let method: Adaptation
+        package let method: Adaptation
         /// The number of colours to derive.
-        public let count: Int
+        package let count: Int
         /// Which colours it may choose them from — see ``AdaptationTarget``.
-        public let target: AdaptationTarget
+        package let target: AdaptationTarget
     }
 
     struct Entry: Sendable {
@@ -331,7 +330,7 @@ public struct ASCIIPalette: Sendable, Equatable {
     /// A `.semantic` colour has no RGB of its own — it is a reference into the
     /// theme — so a palette carrying one must be resolved before it can map
     /// anything. Callers that render do this once per conversion.
-    public func resolved(with palette: any Palette) -> Self {
+    package func resolved(with palette: any Palette) -> Self {
         // The adaptation survives: resolving says what a colour IS, and an
         // adaptive palette's stand-in greys are not the colours it will draw.
         Self(colors.map { $0.resolve(with: palette) }, mapping: mapping, adaptive: adaptive, isDerived: isDerived)
@@ -537,7 +536,7 @@ public struct ASCIIPalette: Sendable, Equatable {
     /// two near-identical blues has no 16-colour rendering that keeps them
     /// apart, and pretending otherwise would emit a colour the terminal then
     /// substitutes anyway.
-    public func downsampled(to depth: ColorDepth) -> Self {
+    package func downsampled(to depth: ColorDepth) -> Self {
         switch depth {
         case .truecolor, .noColor: return self
         case .palette256:

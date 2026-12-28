@@ -58,7 +58,7 @@ extension ASCIIPalette {
     ///
     /// Every other palette here is a set of colours the app decided on. This one
     /// cannot be: it is a QUESTION about a picture, and the answer arrives when
-    /// ``derived(from:depth:)`` is handed one — which the converters do, once per
+    /// `derived(from:depth:)` is handed one — which the converters do, once per
     /// conversion, right after the tone curve has run, so the colours are chosen
     /// from the picture as it will actually be drawn rather than as it arrived.
     ///
@@ -99,7 +99,7 @@ extension ASCIIPalette {
     ///     from ``ColorDepth/current`` because the answer is per-call-site: the
     ///     same picture drawn as terminal graphics is a field of RGB pixels
     ///     whatever the terminal's SGR depth. See ``AdaptationTarget``.
-    public func derived(from image: RGBAImage, depth: ColorDepth) -> Self {
+    package func derived(from image: RGBAImage, depth: ColorDepth) -> Self {
         guard let adaptive, !image.pixels.isEmpty else { return self }
         let histogram = Histogram(of: image)
         guard !histogram.buckets.isEmpty else { return self }

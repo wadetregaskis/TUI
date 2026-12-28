@@ -75,7 +75,7 @@ extension ASCIIConverter {
     ///   - monoPaper: …and what it paints the rest in.
     /// - Returns: The recoloured picture, or an empty image for a
     ///   non-positive size.
-    public func recoloured(
+    package func recoloured(
         _ image: RGBAImage, width: Int, height: Int,
         monoInk: RGBA = RGBA(r: 255, g: 255, b: 255),
         monoPaper: RGBA = RGBA(r: 0, g: 0, b: 0)

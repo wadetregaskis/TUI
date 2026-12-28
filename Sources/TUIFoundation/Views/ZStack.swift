@@ -48,10 +48,10 @@
 /// ```
 nonisolated public struct ZStack<Content: View>: View {
     /// The alignment of the children.
-    public let alignment: Alignment
+    package let alignment: Alignment
 
     /// The content of the stack.
-    public let content: Content
+    package let content: Content
 
     /// Creates a z-stack with the specified options.
     ///

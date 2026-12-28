@@ -78,16 +78,16 @@ import TUIView
 /// rows.
 nonisolated public struct LazyVGrid<Content: View>: View {
     /// The column tracks.
-    public let columns: [GridItem]
+    package let columns: [GridItem]
 
     /// Where content sits in a cell, unless its column says otherwise.
-    public let alignment: HorizontalAlignment
+    package let alignment: HorizontalAlignment
 
     /// Blank rows between the grid's rows.
-    public let spacing: Int
+    package let spacing: Int
 
     /// The views to flow.
-    public let content: Content
+    package let content: Content
 
     /// The kinds of child views pinned to the enclosing scroll view's edges.
     let pinnedViews: PinnedScrollableViews

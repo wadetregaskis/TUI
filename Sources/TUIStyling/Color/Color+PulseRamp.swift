@@ -40,6 +40,8 @@ extension Color {
         return floored >= Double(last) ? last : Int(floored)
     }
 
+    // Not public. Could be public if custom drawing needs a gradient or a pulse stepped to what a 256-colour
+    // terminal can show.
     /// The colours a `dim`…`bright` fade can actually PRODUCE on this terminal,
     /// in order, with the off-hue ones removed — all but `bright`'s own.
     ///
@@ -84,7 +86,8 @@ extension Color {
     ///     dictionary hits, not conversions.
     /// - Returns: The distinct rendered colours from `dim` to `bright`, always
     ///   at least `[bright]`.
-    public static func pulseRamp(
+    @usableFromInline
+    package static func pulseRamp(
         from dim: Color, to bright: Color, depth: ColorDepth, samples: Int = 256
     ) -> [Color] {
         pulseRamp(

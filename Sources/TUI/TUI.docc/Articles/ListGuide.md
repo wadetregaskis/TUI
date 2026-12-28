@@ -59,7 +59,7 @@ List("Tasks", selection: $selectedTask) {
         Text(task.title)
     }
 } footer: {
-    ButtonRow {
+    HStack(spacing: 2) {
         Button("Add") { addTask() }
         Button("Remove") { removeTask() }
     }
@@ -264,7 +264,6 @@ Placeholders and styles are view modifiers: they can come anywhere in a chain, a
 - ``ListStyle``
 - ``Section``
 - ``OutlineGroup``
-- ``SelectionMode``
 - <doc:ControlStyles>
 - <doc:DragAndDrop>
 - <doc:FocusSystem>

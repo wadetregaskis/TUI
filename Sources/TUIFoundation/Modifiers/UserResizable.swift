@@ -23,22 +23,23 @@ public struct ResizableAxes: OptionSet, Sendable, Equatable {
 
 // MARK: - Bounds
 
+// Not public. Could be public if a modifier or a custom resizable view needs to take bounds as a value.
 /// How large a user may make a view on one axis.
 ///
 /// Built from any Swift range over `Int`, which is what makes "no maximum" and
 /// "no minimum" spellable without an extra vocabulary: `20...80` is both ends,
 /// `20...` is a floor with no ceiling, `...80` a ceiling with no floor.
-public struct ResizeBounds: Sendable, Equatable {
+package struct ResizeBounds: Sendable, Equatable {
     /// The smallest the view may be. Never below 1 — a zero-cell view cannot be
     /// grabbed to make it larger again, which would be a one-way door.
-    public let minimum: Int
+    package let minimum: Int
 
     /// The largest the view may be, or `nil` for no limit beyond what the
     /// layout offers.
-    public let maximum: Int?
+    package let maximum: Int?
 
     /// Anything from one cell up.
-    public static let unbounded = Self(minimum: 1, maximum: nil)
+    package static let unbounded = Self(minimum: 1, maximum: nil)
 
     init(minimum: Int, maximum: Int?) {
         let floor = max(1, minimum)
@@ -55,7 +56,7 @@ public struct ResizeBounds: Sendable, Equatable {
     /// range for concrete bounds, so `20...`, `...80`, `20...80` and `20..<81`
     /// all arrive here already normalised — no per-range-type overloads, and no
     /// sentinel values invented to mean "open".
-    public init<R: RangeExpression>(_ range: R) where R.Bound == Int {
+    package init<R: RangeExpression>(_ range: R) where R.Bound == Int {
         let concrete = range.relative(to: 0..<Int.max)
         self.init(
             minimum: concrete.lowerBound,
@@ -69,10 +70,10 @@ public struct ResizeBounds: Sendable, Equatable {
     /// Whether these bounds leave nothing to move: one size, and it is both
     /// ends. Such an axis is not marked and takes no drag — see
     /// ``View/userResizable(_:)``.
-    public var isFixed: Bool { maximum == minimum }
+    package var isFixed: Bool { maximum == minimum }
 
     /// `value`, brought inside these bounds.
-    public func clamping(_ value: Int) -> Int {
+    package func clamping(_ value: Int) -> Int {
         if let maximum { return min(maximum, max(minimum, value)) }
         return max(minimum, value)
     }

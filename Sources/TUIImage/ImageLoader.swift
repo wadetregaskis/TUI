@@ -29,11 +29,13 @@ import TUICore
 
 // MARK: - ImageLoader Protocol
 
+// Not public. Nothing in TUI takes an `ImageLoader` other than its own. Could be public, with a way to give
+// `Image` one, if an app needs to decode a format TUI does not.
 /// Loads images from file paths or raw data and converts them to `RGBAImage`.
 ///
 /// See `PlatformImageLoader` for the built-in implementation and the formats
 /// it supports.
-public protocol ImageLoader: Sendable {
+package protocol ImageLoader: Sendable {
     /// Loads an image from a file path.
     ///
     /// - Parameter path: The absolute file path to the image.
@@ -650,7 +652,7 @@ extension PlatformImageLoader {
     ///
     /// - Throws: `ImageLoadError.imageTooLarge` for a held picture past
     ///   `maxPixelCount`.
-    public func cachedImage(fromURL urlString: String, cache: URLImageCache?, maxPixelCount: Int?) throws -> RGBAImage? {
+    package func cachedImage(fromURL urlString: String, cache: URLImageCache?, maxPixelCount: Int?) throws -> RGBAImage? {
         if let path = Self.filePath(ofURL: urlString) {
             return try cachedImage(fromFile: path, cache: cache, maxPixelCount: maxPixelCount)
         }
@@ -677,7 +679,7 @@ extension PlatformImageLoader {
     ///
     /// - Throws: `ImageLoadError.imageTooLarge` for a held picture past
     ///   `maxPixelCount`.
-    public func cachedImage(fromFile path: String, cache: URLImageCache?, maxPixelCount: Int?) throws -> RGBAImage? {
+    package func cachedImage(fromFile path: String, cache: URLImageCache?, maxPixelCount: Int?) throws -> RGBAImage? {
         guard let cache, let key = Self.cacheKey(forFile: path) else { return nil }
         return try Self.clearingLimit(cache.get(key), maxPixelCount: maxPixelCount)
     }
@@ -691,7 +693,7 @@ extension PlatformImageLoader {
     ///   - maxPixelCount: The maximum allowed total pixel count, or `nil` for no limit.
     /// - Returns: The decoded image.
     /// - Throws: `ImageLoadError` if the file cannot be read, decoded, or exceeds the limit.
-    public func loadImage(from path: String, cache: URLImageCache?, maxPixelCount: Int?) throws -> RGBAImage {
+    package func loadImage(from path: String, cache: URLImageCache?, maxPixelCount: Int?) throws -> RGBAImage {
         // The key of the file as it is before it is read. One written while it
         // is decoded has another key after, and these pixels aren't its.
         guard let cache, let key = Self.cacheKey(forFile: path) else {
@@ -743,6 +745,8 @@ extension PlatformImageLoader {
 
 extension PlatformImageLoader {
 
+    // Not public. Image` and `AsyncImage` download through this. Could be public, taking a `URL`, if an app
+    // needs a downloaded picture's pixels outside a view.
     /// Loads an image from a URL, through `cache` when there is one.
     ///
     /// On first access the image is downloaded and kept in `cache`; later
@@ -786,7 +790,7 @@ extension PlatformImageLoader {
     /// - Throws: `CancellationError` if the task was cancelled; `ImageLoadError`
     ///   on network or decoding failure, or if the image or its download
     ///   exceeds its limit.
-    public func loadImage(
+    package func loadImage(
         fromURL urlString: String,
         cache: URLImageCache? = nil,
         timeout: TimeInterval = 30,

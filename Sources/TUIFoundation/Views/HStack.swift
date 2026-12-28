@@ -37,14 +37,14 @@
 /// ```
 nonisolated public struct HStack<Content: View>: View {
     /// The vertical alignment of the children.
-    public let alignment: VerticalAlignment
+    package let alignment: VerticalAlignment
 
     /// The blank columns between children — between two that state no
     /// spacing preference of their own, when the stack was given `nil`.
-    public let spacing: Int
+    package let spacing: Int
 
     /// The content of the stack.
-    public let content: Content
+    package let content: Content
 
     // Decisions B20: spacing resolved per pair.
     /// Whether the stack was given `spacing: nil`, so a gap beside a child

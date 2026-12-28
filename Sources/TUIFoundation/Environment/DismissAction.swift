@@ -83,6 +83,7 @@ public struct DismissAction: Sendable, Equatable {
         }
     }
 
+    // Not public. Could be public if an app needs the top-level dismiss action outside a view.
     /// Creates a dismiss action that exits the run loop of the app whose work
     /// calls it — its event handler, or a task it started.
     ///
@@ -91,7 +92,7 @@ public struct DismissAction: Sendable, Equatable {
     /// action exits that app wherever it is called from. This one names no
     /// app: called on no app's task — on a queue of a framework's own — it
     /// does nothing.
-    public init() {
+    package init() {
         self.box = nil
     }
 

@@ -36,6 +36,7 @@ public struct ButtonStyleConfiguration {
         Label(title: title, view: labelView)
     }
 
+    // Not public. Could be public if a custom style needs the label's text rather than its view.
     /// The button's label text, for a style that draws it itself.
     ///
     /// Terminal-specific: SwiftUI hands a style only the label view. TUI's
@@ -43,7 +44,7 @@ public struct ButtonStyleConfiguration {
     /// focus glow — so the configuration also carries the text. Empty when the
     /// button was built with a `@ViewBuilder` label (`Button(action:label:)`);
     /// the composed view is then in ``labelView``.
-    public let title: String
+    package let title: String
 
     /// The composed `@ViewBuilder` label, type-erased, when the button was built
     /// with `Button(action:label:)`; `nil` for a plain string label.
@@ -51,7 +52,7 @@ public struct ButtonStyleConfiguration {
     /// A custom style can place this view in its body to render an arbitrary
     /// label (styled text, a glyph + text, …). The built-in styles render it
     /// inside their chrome when present.
-    public let labelView: AnyView?
+    package let labelView: AnyView?
 
     /// The semantic role of the button, if any.
     ///

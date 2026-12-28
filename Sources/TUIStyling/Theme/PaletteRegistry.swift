@@ -41,8 +41,9 @@ public struct PaletteRegistry {
         all.first { $0.id == id }
     }
 
+    // Not public. Could be public if an app needs to find a built-in palette by the name shown to the user.
     /// Finds a palette by name.
-    public static func palette(withName name: String) -> (any Palette)? {
+    package static func palette(withName name: String) -> (any Palette)? {
         all.first { $0.name == name }
     }
 }

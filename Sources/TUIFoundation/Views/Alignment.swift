@@ -105,7 +105,7 @@ public struct ViewDimensions: Equatable, Sendable {
 
 /// Identifies one alignment guide, so guides compare and hash by the
 /// `AlignmentID` that defines them.
-public struct AlignmentKey: Hashable, Sendable {
+@usableFromInline package struct AlignmentKey: Hashable, Sendable {
     fileprivate let id: ObjectIdentifier
 
     fileprivate init(_ type: any AlignmentID.Type) {
@@ -121,7 +121,7 @@ public struct HorizontalAlignment: Equatable, Sendable {
     let id: any AlignmentID.Type
 
     /// This guide's identity, for storing explicit values against.
-    public let key: AlignmentKey
+    @usableFromInline package let key: AlignmentKey
 
     /// Creates a horizontal alignment from a custom ``AlignmentID``.
     public init(_ id: any AlignmentID.Type) {
@@ -173,7 +173,7 @@ public struct VerticalAlignment: Equatable, Sendable {
     let id: any AlignmentID.Type
 
     /// This guide's identity, for storing explicit values against.
-    public let key: AlignmentKey
+    @usableFromInline package let key: AlignmentKey
 
     /// Creates a vertical alignment from a custom ``AlignmentID``.
     public init(_ id: any AlignmentID.Type) {

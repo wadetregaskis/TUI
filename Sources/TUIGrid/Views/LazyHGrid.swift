@@ -65,16 +65,16 @@ import TUIView
 /// for vertical reflowing grids or ``Grid`` for static two-dimensional layouts.
 nonisolated public struct LazyHGrid<Content: View>: View {
     /// The row tracks.
-    public let rows: [GridItem]
+    package let rows: [GridItem]
 
     /// Where content sits in a cell, unless its row says otherwise.
-    public let alignment: VerticalAlignment
+    package let alignment: VerticalAlignment
 
     /// Blank columns between the grid's columns.
-    public let spacing: Int
+    package let spacing: Int
 
     /// The views to flow.
-    public let content: Content
+    package let content: Content
 
     /// The kinds of child views pinned to the enclosing scroll view's edges.
     let pinnedViews: PinnedScrollableViews

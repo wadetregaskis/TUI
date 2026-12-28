@@ -36,10 +36,6 @@ Alignment.vertical | var vertical: VerticalAlignment
 AlignmentID | conforms to Swift.Sendable
 AlignmentID | protocol AlignmentID : Sendable
 AlignmentID.defaultValue(in:) | static func defaultValue(in context: ViewDimensions) -> Double
-AlignmentKey | conforms to Swift.Equatable
-AlignmentKey | conforms to Swift.Hashable
-AlignmentKey | conforms to Swift.Sendable
-AlignmentKey | struct AlignmentKey
 Anchor | conforms to Swift.Equatable
 Anchor | conforms to Swift.Hashable
 Anchor | conforms to Swift.Sendable
@@ -89,23 +85,18 @@ AngularGradient | struct AngularGradient
 AngularGradient.Resolved | typealias Resolved = Never
 AngularGradient._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 AngularGradient.body | @MainActor var body: some View { get }
-AngularGradient.center | var center: UnitPoint
-AngularGradient.endAngle | var endAngle: Angle
-AngularGradient.gradient | var gradient: Gradient
 AngularGradient.init(colors:center:angle:) | init(colors: [Color], center: UnitPoint, angle: Angle = .zero)
 AngularGradient.init(colors:center:startAngle:endAngle:) | init(colors: [Color], center: UnitPoint, startAngle: Angle = .zero, endAngle: Angle = .zero)
 AngularGradient.init(gradient:center:angle:) | init(gradient: Gradient, center: UnitPoint, angle: Angle = .zero)
 AngularGradient.init(gradient:center:startAngle:endAngle:) | init(gradient: Gradient, center: UnitPoint, startAngle: Angle = .zero, endAngle: Angle = .zero)
 AngularGradient.init(stops:center:angle:) | init(stops: [Gradient.Stop], center: UnitPoint, angle: Angle = .zero)
 AngularGradient.init(stops:center:startAngle:endAngle:) | init(stops: [Gradient.Stop], center: UnitPoint, startAngle: Angle = .zero, endAngle: Angle = .zero)
-AngularGradient.startAngle | var startAngle: Angle
 AnimatedColor | conforms to Swift.Equatable
 AnimatedColor | conforms to Swift.Sendable
 AnimatedColor | struct AnimatedColor
 AnimatedColor.clock | let clock: AnimationClock
 AnimatedColor.color(atStep:) | func color(atStep step: Int) -> Color
 AnimatedColor.current | var current: Color { get }
-AnimatedColor.drawnIndex | var drawnIndex: Int { get }
 AnimatedColor.frameTicks | let frameTicks: Int
 AnimatedColor.frames | var frames: [Color] { get }
 AnimatedColor.init(_:) | init(_ color: Color)
@@ -133,7 +124,6 @@ AnyGradient | struct AnyGradient
 AnyGradient.Resolved | typealias Resolved = Never
 AnyGradient._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 AnyGradient.colorSpace(_:) | func colorSpace(_ space: Gradient.ColorSpace) -> AnyGradient
-AnyGradient.gradient(in:) | func gradient(in environment: EnvironmentValues) -> Gradient
 AnyGradient.init(_:) | init(_ gradient: Gradient)
 AnyLayout | conforms to Animatable
 AnyLayout | conforms to Layout
@@ -304,13 +294,6 @@ BadgeProminence | struct BadgeProminence
 BadgeProminence.decreased | static let decreased: BadgeProminence
 BadgeProminence.increased | static let increased: BadgeProminence
 BadgeProminence.standard | static let standard: BadgeProminence
-BadgeValue | conforms to Swift.Equatable
-BadgeValue | conforms to Swift.Sendable
-BadgeValue | enum BadgeValue
-BadgeValue.displayText | var displayText: String { get }
-BadgeValue.int(_:) | case int(Int)
-BadgeValue.isHidden | var isHidden: Bool { get }
-BadgeValue.string(_:) | case string(String?)
 BorderedButtonStyle | conforms to PrimitiveButtonStyle
 BorderedButtonStyle | conforms to Swift.Equatable
 BorderedButtonStyle | conforms to Swift.Sendable
@@ -396,10 +379,6 @@ ButtonRole.cancel | static let cancel: ButtonRole
 ButtonRole.close | static let close: ButtonRole
 ButtonRole.confirm | static let confirm: ButtonRole
 ButtonRole.destructive | static let destructive: ButtonRole
-ButtonRow | conforms to View
-ButtonRow | nonisolated struct ButtonRow<Content> where Content : View
-ButtonRow.body | @MainActor var body: some View { get }
-ButtonRow.init(spacing:_:) | init(spacing: Int = 2, @ViewBuilder _ content: () -> Content)
 ButtonSizing | conforms to Swift.Equatable
 ButtonSizing | conforms to Swift.Hashable
 ButtonSizing | conforms to Swift.Sendable
@@ -429,9 +408,7 @@ ButtonStyleConfiguration.isHovered | let isHovered: Bool
 ButtonStyleConfiguration.isPressed | let isPressed: Bool
 ButtonStyleConfiguration.keyboardShortcut | let keyboardShortcut: KeyboardShortcut?
 ButtonStyleConfiguration.label | var label: ButtonStyleConfiguration.Label { get }
-ButtonStyleConfiguration.labelView | let labelView: AnyView?
 ButtonStyleConfiguration.role | let role: ButtonRole?
-ButtonStyleConfiguration.title | let title: String
 ButtonToggleStyle | conforms to Swift.Equatable
 ButtonToggleStyle | conforms to Swift.Sendable
 ButtonToggleStyle | conforms to ToggleStyle
@@ -553,7 +530,6 @@ ChromeRole | conforms to Swift.Equatable
 ChromeRole | conforms to Swift.Hashable
 ChromeRole | conforms to Swift.Sendable
 ChromeRole | enum ChromeRole
-ChromeRole.defaultTextAttributes | var defaultTextAttributes: StyleAttributes { get }
 ChromeRole.listRow | case listRow
 ChromeRole.sectionFooter | case sectionFooter
 ChromeRole.sectionHeader | case sectionHeader
@@ -869,7 +845,6 @@ DismissAction | conforms to Swift.Sendable
 DismissAction | struct DismissAction
 DismissAction._isEqual(_:_:) | static func _isEqual(_ lhs: DismissAction, _ rhs: DismissAction) -> Bool
 DismissAction.callAsFunction() | @MainActor func callAsFunction()
-DismissAction.init() | init()
 DismissAction.init(_:) | init(_ action: @escaping @MainActor () -> Void)
 DismissBehavior | conforms to Swift.Equatable
 DismissBehavior | conforms to Swift.Sendable
@@ -1094,13 +1069,9 @@ EllipticalGradient | struct EllipticalGradient
 EllipticalGradient.Resolved | typealias Resolved = Never
 EllipticalGradient._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 EllipticalGradient.body | @MainActor var body: some View { get }
-EllipticalGradient.center | var center: UnitPoint
-EllipticalGradient.endRadiusFraction | var endRadiusFraction: Double
-EllipticalGradient.gradient | var gradient: Gradient
 EllipticalGradient.init(colors:center:startRadiusFraction:endRadiusFraction:) | init(colors: [Color], center: UnitPoint = .center, startRadiusFraction: Double = 0, endRadiusFraction: Double = 0.5)
 EllipticalGradient.init(gradient:center:startRadiusFraction:endRadiusFraction:) | init(gradient: Gradient, center: UnitPoint = .center, startRadiusFraction: Double = 0, endRadiusFraction: Double = 0.5)
 EllipticalGradient.init(stops:center:startRadiusFraction:endRadiusFraction:) | init(stops: [Gradient.Stop], center: UnitPoint = .center, startRadiusFraction: Double = 0, endRadiusFraction: Double = 0.5)
-EllipticalGradient.startRadiusFraction | var startRadiusFraction: Double
 EnabledTextSelectability | conforms to TextSelectability
 EnabledTextSelectability | struct EnabledTextSelectability
 EnabledTextSelectability.allowsSelection | static let allowsSelection: Bool
@@ -1125,10 +1096,8 @@ EnvironmentValues.canvasGrain | var canvasGrain: CanvasGrain { get set }
 EnvironmentValues.chooseAppearance | var chooseAppearance: ChooseAppearanceAction { get }
 EnvironmentValues.chooseControlStyle | var chooseControlStyle: ChooseControlStyleAction { get }
 EnvironmentValues.choosePalette | var choosePalette: ChoosePaletteAction { get }
-EnvironmentValues.chromeRole | var chromeRole: ChromeRole? { get set }
 EnvironmentValues.colorSchemeContrast | var colorSchemeContrast: ColorSchemeContrast { get set }
 EnvironmentValues.commandKey | var commandKey: CommandKeyBinding { get set }
-EnvironmentValues.controlKind | var controlKind: ControlKind? { get set }
 EnvironmentValues.controlSize | var controlSize: ControlSize { get set }
 EnvironmentValues.controlStyle | var controlStyle: ControlStyle { get set }
 EnvironmentValues.copyToClipboard | var copyToClipboard: CopyToClipboardAction { get }
@@ -1202,7 +1171,6 @@ EnvironmentValues.refreshIndicator | var refreshIndicator: RefreshIndicator { ge
 EnvironmentValues.rename | var rename: RenameAction? { get }
 EnvironmentValues.requestAttention | var requestAttention: RequestAttentionAction { get }
 EnvironmentValues.resetFocus | var resetFocus: ResetFocusAction { get }
-EnvironmentValues.resolvedAutomaticToggleCharacterSet | var resolvedAutomaticToggleCharacterSet: ToggleCharacterSet { get set }
 EnvironmentValues.ringBell | var ringBell: RingBellAction { get }
 EnvironmentValues.scenePhase | var scenePhase: ScenePhase { get set }
 EnvironmentValues.scrollExtentPrecision | var scrollExtentPrecision: ScrollExtentPrecision { get set }
@@ -1224,7 +1192,6 @@ EnvironmentValues.selectionIndicatorStyle | var selectionIndicatorStyle: TextCur
 EnvironmentValues.shiftStepMultiplier | var shiftStepMultiplier: Int { get set }
 EnvironmentValues.springLoadingBehavior | var springLoadingBehavior: SpringLoadingBehavior { get set }
 EnvironmentValues.springLoadingDelay | var springLoadingDelay: Duration { get set }
-EnvironmentValues.styleCascade | var styleCascade: StyleCascade { get set }
 EnvironmentValues.supportsMultipleWindows | var supportsMultipleWindows: Bool { get }
 EnvironmentValues.supportsRemoteScenes | var supportsRemoteScenes: Bool { get }
 EnvironmentValues.symbolVariants | var symbolVariants: SymbolVariants { get set }
@@ -1378,7 +1345,6 @@ FocusState | conforms to DynamicProperty [where Value : Hashable]
 FocusState.Binding | @propertyWrapper struct Binding
 FocusState.Binding.projectedValue | var projectedValue: FocusState<Value>.Binding { get }
 FocusState.Binding.wrappedValue | var wrappedValue: Value { get nonmutating set }
-FocusState.bindRenderIdentity(path:propertyIndex:) | func bindRenderIdentity(path: String, propertyIndex: Int)
 FocusState.init() | init() where Value == Bool
 FocusState.init() | init<T>() where Value == T?, T : Hashable
 FocusState.projectedValue | var projectedValue: FocusState<Value>.Binding { get }
@@ -1546,7 +1512,6 @@ FrameDimension | enum FrameDimension
 FrameDimension.fixed(_:) | case fixed(Int)
 FrameDimension.infinity | case infinity
 FrameDimension.init(integerLiteral:) | init(integerLiteral value: Int)
-FrameDimension.max | static let max: FrameDimension
 FrameResizeDirection | conforms to Swift.CaseIterable
 FrameResizeDirection | conforms to Swift.Equatable
 FrameResizeDirection | conforms to Swift.Hashable
@@ -1846,11 +1811,8 @@ HStack | conforms to View
 HStack | nonisolated struct HStack<Content> where Content : View
 HStack._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View]
 HStack._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where Content : View]
-HStack.alignment | let alignment: VerticalAlignment
 HStack.body | @MainActor var body: some View { get }
-HStack.content | let content: Content
 HStack.init(alignment:spacing:content:) | init(alignment: VerticalAlignment = .center, spacing: Int? = nil, @ViewBuilder content: () -> Content)
-HStack.spacing | let spacing: Int
 HStackLayout | conforms to Animatable
 HStackLayout | conforms to Layout
 HStackLayout | conforms to Swift.Equatable
@@ -1917,7 +1879,6 @@ HorizontalAlignment._isEqual(_:_:) | static func _isEqual(_ lhs: HorizontalAlign
 HorizontalAlignment.center | static let center: HorizontalAlignment
 HorizontalAlignment.combineExplicit(_:) | func combineExplicit<S>(_ values: S) -> Double? where S : Sequence, S.Element == Double?
 HorizontalAlignment.init(_:) | init(_ id: any AlignmentID.Type)
-HorizontalAlignment.key | let key: AlignmentKey
 HorizontalAlignment.leading | static let leading: HorizontalAlignment
 HorizontalAlignment.listRowSeparatorLeading | static let listRowSeparatorLeading: HorizontalAlignment
 HorizontalAlignment.listRowSeparatorTrailing | static let listRowSeparatorTrailing: HorizontalAlignment
@@ -2301,20 +2262,14 @@ LazyHStack | conforms to Swift.Equatable [where Content : Equatable, Content : V
 LazyHStack | conforms to View
 LazyHStack | nonisolated struct LazyHStack<Content> where Content : View
 LazyHStack._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where Content : View]
-LazyHStack.alignment | let alignment: VerticalAlignment
 LazyHStack.body | @MainActor var body: some View { get }
-LazyHStack.content | let content: Content
 LazyHStack.init(alignment:spacing:pinnedViews:content:) | init(alignment: VerticalAlignment = .center, spacing: Int? = nil, pinnedViews: PinnedScrollableViews = .init(), @ViewBuilder content: () -> Content)
-LazyHStack.spacing | let spacing: Int
 LazyVStack | conforms to Swift.Equatable [where Content : Equatable, Content : View]
 LazyVStack | conforms to View
 LazyVStack | nonisolated struct LazyVStack<Content> where Content : View
 LazyVStack._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where Content : View]
-LazyVStack.alignment | let alignment: HorizontalAlignment
 LazyVStack.body | @MainActor var body: some View { get }
-LazyVStack.content | let content: Content
 LazyVStack.init(alignment:spacing:pinnedViews:content:) | init(alignment: HorizontalAlignment = .center, spacing: Int? = nil, pinnedViews: PinnedScrollableViews = .init(), @ViewBuilder content: () -> Content)
-LazyVStack.spacing | let spacing: Int
 LegibilityWeight | conforms to Swift.Equatable
 LegibilityWeight | conforms to Swift.Hashable
 LegibilityWeight | conforms to Swift.Sendable
@@ -2329,12 +2284,9 @@ LinearGradient | struct LinearGradient
 LinearGradient.Resolved | typealias Resolved = Never
 LinearGradient._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 LinearGradient.body | @MainActor var body: some View { get }
-LinearGradient.endPoint | var endPoint: UnitPoint
-LinearGradient.gradient | var gradient: Gradient
 LinearGradient.init(colors:startPoint:endPoint:) | init(colors: [Color], startPoint: UnitPoint, endPoint: UnitPoint)
 LinearGradient.init(gradient:startPoint:endPoint:) | init(gradient: Gradient, startPoint: UnitPoint, endPoint: UnitPoint)
 LinearGradient.init(stops:startPoint:endPoint:) | init(stops: [Gradient.Stop], startPoint: UnitPoint, endPoint: UnitPoint)
-LinearGradient.startPoint | var startPoint: UnitPoint
 Link | conforms to View
 Link | nonisolated struct Link<Label> where Label : View
 Link.body | @MainActor var body: some View { get }
@@ -2530,15 +2482,6 @@ MeshGradient.init(width:height:points:resolvedColors:background:smoothsColors:co
 MeshGradient.locations | var locations: MeshGradient.Locations { get set }
 MeshGradient.smoothsColors | var smoothsColors: Bool
 MeshGradient.width | var width: Int
-MouseFeature | conforms to Swift.Equatable
-MouseFeature | conforms to Swift.Hashable
-MouseFeature | conforms to Swift.Sendable
-MouseFeature | enum MouseFeature
-MouseFeature.clicks | case clicks
-MouseFeature.drag | case drag
-MouseFeature.motion | case motion
-MouseFeature.scrolling | case scrolling
-MouseFeature.subCellLocations | case subCellLocations
 MouseSupport | conforms to Swift.Equatable
 MouseSupport | conforms to Swift.Sendable
 MouseSupport | struct MouseSupport
@@ -2572,12 +2515,8 @@ Namespace.ID | conforms to Swift.Equatable
 Namespace.ID | conforms to Swift.Hashable
 Namespace.ID | conforms to Swift.Sendable
 Namespace.ID | struct ID
-Namespace.bindRenderIdentity(path:propertyIndex:) | func bindRenderIdentity(path: String, propertyIndex: Int)
 Namespace.init() | init()
 Namespace.wrappedValue | var wrappedValue: Namespace.ID { get }
-NavigationBackButtonHiddenKey | conforms to PreferenceKey
-NavigationBackButtonHiddenKey | struct NavigationBackButtonHiddenKey
-NavigationBackButtonHiddenKey.defaultValue | static let defaultValue: Bool
 NavigationSplitViewStyle | @MainActor @preconcurrency protocol NavigationSplitViewStyle
 NavigationSplitViewStyle.Body | associatedtype Body : View
 NavigationSplitViewStyle.Configuration | typealias Configuration = NavigationSplitViewStyleConfiguration
@@ -2590,9 +2529,6 @@ NavigationSplitViewStyle.sizesToFit | @MainActor var sizesToFit: Bool { get }
 NavigationSplitViewStyle.threeColumnProportions | @MainActor var threeColumnProportions: (sidebar: Double, content: Double, detail: Double) { get }
 NavigationSplitViewStyle.threeColumnProportions | @MainActor var threeColumnProportions: (sidebar: Double, content: Double, detail: Double) { get }
 NavigationSplitViewStyleConfiguration | struct NavigationSplitViewStyleConfiguration
-NavigationTitleKey | conforms to PreferenceKey
-NavigationTitleKey | struct NavigationTitleKey
-NavigationTitleKey.defaultValue | static let defaultValue: String
 Never | conforms to ShapeStyle
 Never.Resolved | typealias Resolved = Never
 Never._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
@@ -2840,13 +2776,9 @@ RadialGradient | struct RadialGradient
 RadialGradient.Resolved | typealias Resolved = Never
 RadialGradient._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 RadialGradient.body | @MainActor var body: some View { get }
-RadialGradient.center | var center: UnitPoint
-RadialGradient.endRadius | var endRadius: Int
-RadialGradient.gradient | var gradient: Gradient
 RadialGradient.init(colors:center:startRadius:endRadius:) | init(colors: [Color], center: UnitPoint, startRadius: Int, endRadius: Int)
 RadialGradient.init(gradient:center:startRadius:endRadius:) | init(gradient: Gradient, center: UnitPoint, startRadius: Int, endRadius: Int)
 RadialGradient.init(stops:center:startRadius:endRadius:) | init(stops: [Gradient.Stop], center: UnitPoint, startRadius: Int, endRadius: Int)
-RadialGradient.startRadius | var startRadius: Int
 RangeReplaceableCollection.remove(atOffsets:) | mutating func remove(atOffsets offsets: IndexSet) [extension where Self : MutableCollection, Self.Index == Int]
 Rectangle | conforms to Animatable
 Rectangle | conforms to InsettableShape
@@ -2900,7 +2832,6 @@ RefreshAction | conforms to Swift.Sendable
 RefreshAction | struct RefreshAction
 RefreshAction._isEqual(_:_:) | static func _isEqual(_ lhs: RefreshAction, _ rhs: RefreshAction) -> Bool
 RefreshAction.callAsFunction() | func callAsFunction() async
-RefreshAction.isRunning | var isRunning: Bool { get }
 RefreshIndicator | conforms to Swift.Equatable
 RefreshIndicator | conforms to Swift.Sendable
 RefreshIndicator | struct RefreshIndicator
@@ -2932,15 +2863,6 @@ ResizableAxes.horizontal | static let horizontal: ResizableAxes
 ResizableAxes.init(rawValue:) | init(rawValue: Int)
 ResizableAxes.rawValue | let rawValue: Int
 ResizableAxes.vertical | static let vertical: ResizableAxes
-ResizeBounds | conforms to Swift.Equatable
-ResizeBounds | conforms to Swift.Sendable
-ResizeBounds | struct ResizeBounds
-ResizeBounds.clamping(_:) | func clamping(_ value: Int) -> Int
-ResizeBounds.init(_:) | init<R>(_ range: R) where R : RangeExpression, R.Bound == Int
-ResizeBounds.isFixed | var isFixed: Bool { get }
-ResizeBounds.maximum | let maximum: Int?
-ResizeBounds.minimum | let minimum: Int
-ResizeBounds.unbounded | static let unbounded: ResizeBounds
 RingBellAction | struct RingBellAction
 RingBellAction.callAsFunction() | @MainActor func callAsFunction()
 RotatedShape | conforms to Animatable
@@ -3108,8 +3030,6 @@ ScrollExtentPrecision | conforms to Swift.Sendable
 ScrollExtentPrecision | enum ScrollExtentPrecision
 ScrollExtentPrecision.approximate | case approximate
 ScrollExtentPrecision.exact | case exact
-ScrollExtentPrecision.exactRowLimit | static let exactRowLimit: Int
-ScrollExtentPrecision.sampleCount | static let sampleCount: Int
 ScrollFollowMargin | conforms to Swift.Equatable
 ScrollFollowMargin | conforms to Swift.Hashable
 ScrollFollowMargin | conforms to Swift.Sendable
@@ -3285,19 +3205,6 @@ ScrollbarClickBehavior | conforms to Swift.Sendable
 ScrollbarClickBehavior | enum ScrollbarClickBehavior
 ScrollbarClickBehavior.jump | case jump
 ScrollbarClickBehavior.page | case page
-ScrollbarEdges | conforms to Swift.Equatable
-ScrollbarEdges | conforms to Swift.ExpressibleByArrayLiteral
-ScrollbarEdges | conforms to Swift.OptionSet
-ScrollbarEdges | conforms to Swift.RawRepresentable
-ScrollbarEdges | conforms to Swift.Sendable
-ScrollbarEdges | conforms to Swift.SetAlgebra
-ScrollbarEdges | struct ScrollbarEdges
-ScrollbarEdges.bottom | static let bottom: ScrollbarEdges
-ScrollbarEdges.init(rawValue:) | init(rawValue: Int)
-ScrollbarEdges.leading | static let leading: ScrollbarEdges
-ScrollbarEdges.rawValue | let rawValue: Int
-ScrollbarEdges.top | static let top: ScrollbarEdges
-ScrollbarEdges.trailing | static let trailing: ScrollbarEdges
 SearchUnavailableContent | conforms to Swift.Sendable
 SearchUnavailableContent | struct SearchUnavailableContent
 SearchUnavailableContent.Actions | conforms to View
@@ -3355,11 +3262,9 @@ SelectionEmphasis | conforms to Swift.Equatable
 SelectionEmphasis | conforms to Swift.Sendable
 SelectionEmphasis | struct SelectionEmphasis
 SelectionEmphasis.animation | let animation: TextCursorStyle.Animation
-SelectionEmphasis.blinkOn | let blinkOn: Bool
 SelectionEmphasis.color(dim:bright:) | func color(dim: Color, bright: Color) -> Color
 SelectionEmphasis.isFocused | let isFocused: Bool
 SelectionEmphasis.isHeld | let isHeld: Bool
-SelectionEmphasis.phase | let phase: Double
 SelectionEmphasis.steady(isFocused:) | static func steady(isFocused: Bool) -> SelectionEmphasis
 SelectionEmphasisClock | struct SelectionEmphasisClock
 SelectionEmphasisClock.animatedColor(_:dim:bright:) | @MainActor func animatedColor(_ isFocused: Bool, dim: Color, bright: Color) -> AnimatedColor
@@ -3547,15 +3452,9 @@ Shortcut.arrowLeft | static let arrowLeft: String
 Shortcut.arrowRight | static let arrowRight: String
 Shortcut.arrowUp | static let arrowUp: String
 Shortcut.arrowsAll | static let arrowsAll: String
-Shortcut.arrowsHorizontal | static let arrowsHorizontal: String
 Shortcut.arrowsLeftRight | static let arrowsLeftRight: String
 Shortcut.arrowsUpDown | static let arrowsUpDown: String
-Shortcut.arrowsVertical | static let arrowsVertical: String
 Shortcut.backspace | static let backspace: String
-Shortcut.bullet | static let bullet: String
-Shortcut.cancel | static let cancel: String
-Shortcut.capsLock | static let capsLock: String
-Shortcut.checkmark | static let checkmark: String
 Shortcut.combine(_:separator:) | static func combine(_ shortcuts: String..., separator: String = "") -> String
 Shortcut.command | static let command: String
 Shortcut.control | static let control: String
@@ -3577,28 +3476,16 @@ Shortcut.f6 | static let f6: String
 Shortcut.f7 | static let f7: String
 Shortcut.f8 | static let f8: String
 Shortcut.f9 | static let f9: String
-Shortcut.fn | static let fn: String
-Shortcut.help | static let help: String
 Shortcut.home | static let home: String
-Shortcut.minus | static let minus: String
-Shortcut.no | static let no: String
-Shortcut.ok | static let ok: String
 Shortcut.option | static let option: String
 Shortcut.pageDown | static let pageDown: String
 Shortcut.pageUp | static let pageUp: String
-Shortcut.plus | static let plus: String
 Shortcut.quit | static let quit: String
 Shortcut.range(_:_:) | static func range(_ start: String, _ end: String) -> String
-Shortcut.save | static let save: String
-Shortcut.search | static let search: String
-Shortcut.selectionLeft | static let selectionLeft: String
-Shortcut.selectionRight | static let selectionRight: String
 Shortcut.shift | static let shift: String
 Shortcut.shiftTab | static let shiftTab: String
 Shortcut.space | static var space: String { get }
-Shortcut.squareBullet | static let squareBullet: String
 Shortcut.tab | static let tab: String
-Shortcut.yes | static let yes: String
 ShortcutSet | conforms to Swift.Equatable
 ShortcutSet | conforms to Swift.ExpressibleByArrayLiteral
 ShortcutSet | conforms to Swift.Hashable
@@ -3606,8 +3493,6 @@ ShortcutSet | conforms to Swift.Sendable
 ShortcutSet | struct ShortcutSet
 ShortcutSet.and(_:) | func and(_ shortcuts: KeyboardShortcut...) -> ShortcutSet
 ShortcutSet.default | static let `default`: ShortcutSet
-ShortcutSet.explicit | let explicit: Set<KeyboardShortcut>
-ShortcutSet.includesDefaults | let includesDefaults: Bool
 ShortcutSet.init(arrayLiteral:) | init(arrayLiteral elements: KeyboardShortcut...)
 ShortcutSet.only(_:) | static func only(_ shortcuts: KeyboardShortcut...) -> ShortcutSet
 ShortcutSet.unbound | static let unbound: ShortcutSet
@@ -3647,7 +3532,6 @@ SpinnerStyle.custom(_:) | case custom(String)
 SpinnerStyle.dancingLine | case dancingLine
 SpinnerStyle.dots | case dots
 SpinnerStyle.earth | case earth
-SpinnerStyle.interval | var interval: TimeInterval { get }
 SpinnerStyle.line | case line
 SpinnerStyle.moon | case moon
 SpinnerStyle.pie | case pie
@@ -3796,7 +3680,6 @@ StyleAttributes | struct StyleAttributes
 StyleAttributes.background | var background: Color?
 StyleAttributes.bold | var bold: Bool?
 StyleAttributes.dim | var dim: Bool?
-StyleAttributes.effectiveTextCase | var effectiveTextCase: TextCase? { get }
 StyleAttributes.foreground | var foreground: Color?
 StyleAttributes.init(foreground:background:bold:italic:underline:strikethrough:dim:textCase:textScale:underlineStyle:strikethroughStyle:) | init(foreground: Color? = nil, background: Color? = nil, bold: Bool? = nil, italic: Bool? = nil, underline: Bool? = nil, strikethrough: Bool? = nil, dim: Bool? = nil, textCase: TextCase?? = nil, textScale: Text.Scale? = nil, underlineStyle: Text.LineStyle? = nil, strikethroughStyle: Text.LineStyle? = nil)
 StyleAttributes.isEmpty | var isEmpty: Bool { get }
@@ -3833,7 +3716,6 @@ StyleScope.chrome(_:) | case chrome(ChromeRole)
 StyleScope.control(_:) | case control(ControlKind)
 StyleScope.font(_:) | case font(Font.TextStyle)
 StyleScope.semanticColor(_:) | case semanticColor(SemanticColor)
-StyleScope.specificity | var specificity: Int { get }
 StyleScope.text | case text
 SubmitTriggers | conforms to Swift.Equatable
 SubmitTriggers | conforms to Swift.ExpressibleByArrayLiteral
@@ -3932,16 +3814,6 @@ SymbolVariants.slash | static let slash: SymbolVariants
 SymbolVariants.slash | var slash: SymbolVariants { get }
 SymbolVariants.square | static let square: SymbolVariants
 SymbolVariants.square | var square: SymbolVariants { get }
-SystemStatusBarItem | enum SystemStatusBarItem
-SystemStatusBarItem.all | static var all: [StatusBarItem] { get }
-SystemStatusBarItem.appearance | static var appearance: StatusBarItem { get }
-SystemStatusBarItem.escape(label:) | static func escape(label labelKey: LocalizedStringKey) -> StatusBarItem
-SystemStatusBarItem.escape(label:) | static func escape<S>(label: S) -> StatusBarItem where S : StringProtocol
-SystemStatusBarItem.items(onQuit:onAppearance:onTheme:) | static func items(onQuit: (() -> Void)? = nil, onAppearance: (() -> Void)? = nil, onTheme: (() -> Void)? = nil) -> [StatusBarItem]
-SystemStatusBarItem.quit | static var quit: StatusBarItem { get }
-SystemStatusBarItem.returnKey(label:) | static func returnKey(label labelKey: LocalizedStringKey) -> StatusBarItem
-SystemStatusBarItem.returnKey(label:) | static func returnKey<S>(label: S) -> StatusBarItem where S : StringProtocol
-SystemStatusBarItem.theme | static var theme: StatusBarItem { get }
 TerminalCapabilities.colorDepth | var colorDepth: ColorDepth { get }
 TerminalCellPixels | conforms to Swift.Equatable
 TerminalCellPixels | conforms to Swift.Sendable
@@ -3955,7 +3827,6 @@ TerminalCellPoints | struct TerminalCellPoints
 TerminalCellPoints.height | var height: Double
 TerminalCellPoints.init(width:height:) | init(width: Double, height: Double)
 TerminalCellPoints.width | var width: Double
-TerminalClient.keyNotationRequested | static let keyNotationRequested: KeyNotation?
 TerminalProgress | conforms to Swift.Equatable
 TerminalProgress | conforms to Swift.Hashable
 TerminalProgress | conforms to Swift.Sendable
@@ -4140,7 +4011,6 @@ Text.strikethrough(_:color:) | func strikethrough(_ isActive: Bool = true, color
 Text.strikethrough(_:pattern:color:) | func strikethrough(_ isActive: Bool = true, pattern: Text.LineStyle.Pattern, color: Color? = nil) -> Text
 Text.textScale(_:isEnabled:) | func textScale(_ scale: Text.Scale, isEnabled: Bool = true) -> Text
 Text.textVariant(_:) | func textVariant<V>(_ preference: V) -> some View where V : TextVariantPreference
-Text.truncatesAtWordBoundary(_:) | func truncatesAtWordBoundary(_ enabled: Bool = true) -> Text
 Text.truncationMode(_:) | func truncationMode(_ mode: Text.TruncationMode) -> Text
 Text.underline(_:color:) | func underline(_ isActive: Bool = true, color: Color? = nil) -> Text
 Text.underline(_:pattern:color:) | func underline(_ isActive: Bool = true, pattern: Text.LineStyle.Pattern, color: Color? = nil) -> Text
@@ -4229,7 +4099,6 @@ Theme.init(palette:appearance:tint:styles:buttonStyle:listStyle:pickerStyle:indi
 Theme.listStyle | var listStyle: (any ListStyle)?
 Theme.palette | var palette: any Palette
 Theme.pickerStyle | var pickerStyle: (any PickerStyle)?
-Theme.resolvedPalette | var resolvedPalette: any Palette { get }
 Theme.styles | var styles: [StyleCascade.Entry]
 Theme.tint | var tint: Color?
 TimeDataSource | conforms to Swift.Sendable
@@ -4433,10 +4302,8 @@ UndoShortcuts | conforms to Swift.Hashable
 UndoShortcuts | conforms to Swift.Sendable
 UndoShortcuts | struct UndoShortcuts
 UndoShortcuts.default | static let `default`: UndoShortcuts
-UndoShortcuts.hint(for:on:commandKey:) | func hint(for command: UndoCommand, on terminal: TerminalCapabilities, commandKey: CommandKeyBinding = .control) -> String?
 UndoShortcuts.init(_:) | init(_ overrides: [UndoCommand : ShortcutSet] = [:])
 UndoShortcuts.overrides | let overrides: [UndoCommand : ShortcutSet]
-UndoShortcuts.shortcuts(for:commandKey:) | func shortcuts(for command: UndoCommand, commandKey: CommandKeyBinding = .control) -> [KeyboardShortcut]
 UnevenRoundedRectangle | conforms to Animatable
 UnevenRoundedRectangle | conforms to InsettableShape
 UnevenRoundedRectangle | conforms to RoundedRectangularShape
@@ -4501,11 +4368,8 @@ VStack | conforms to View
 VStack | nonisolated struct VStack<Content> where Content : View
 VStack._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View]
 VStack._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where Content : View]
-VStack.alignment | let alignment: HorizontalAlignment
 VStack.body | @MainActor var body: some View { get }
-VStack.content | let content: Content
 VStack.init(alignment:spacing:content:) | init(alignment: HorizontalAlignment = .center, spacing: Int? = nil, @ViewBuilder content: () -> Content)
-VStack.spacing | let spacing: Int
 VStackLayout | conforms to Animatable
 VStackLayout | conforms to Layout
 VStackLayout | conforms to Swift.Equatable
@@ -4529,7 +4393,6 @@ VerticalAlignment.center | static let center: VerticalAlignment
 VerticalAlignment.combineExplicit(_:) | func combineExplicit<S>(_ values: S) -> Double? where S : Sequence, S.Element == Double?
 VerticalAlignment.firstTextBaseline | static let firstTextBaseline: VerticalAlignment
 VerticalAlignment.init(_:) | init(_ id: any AlignmentID.Type)
-VerticalAlignment.key | let key: AlignmentKey
 VerticalAlignment.lastTextBaseline | static let lastTextBaseline: VerticalAlignment
 VerticalAlignment.top | static let top: VerticalAlignment
 VerticalDirection | conforms to Swift.CaseIterable
@@ -4591,7 +4454,6 @@ View.animation(_:) | nonisolated func animation(_ animation: Animation?) -> some
 View.animation(_:body:) | nonisolated func animation<V>(_ animation: Animation?, @ViewBuilder body: (PlaceholderContentView<Self>) -> V) -> some View where V : View
 View.animation(_:value:) | nonisolated func animation<V>(_ animation: Animation?, value: V) -> some View where V : Equatable
 View.appearance(_:) | nonisolated func appearance(_ appearance: Appearance) -> some View
-View.asAnyView() | nonisolated func asAnyView() -> AnyView
 View.aspectRatio(_:contentMode:) | nonisolated func aspectRatio(_ aspectRatio: Double? = nil, contentMode: ContentMode) -> some View
 View.autocorrectionDisabled(_:) | nonisolated func autocorrectionDisabled(_ disable: Bool = true) -> some View
 View.background() | nonisolated func background() -> some View
@@ -4919,7 +4781,6 @@ ViewAlignedScrollTargetBehavior.init(limitBehavior:) | init(limitBehavior: ViewA
 ViewAlignedScrollTargetBehavior.init(limitBehavior:anchor:) | init(limitBehavior: ViewAlignedScrollTargetBehavior.LimitBehavior, anchor: UnitPoint?)
 ViewAlignedScrollTargetBehavior.properties(context:) | func properties(context: ViewAlignedScrollTargetBehavior.PropertiesContext) -> ViewAlignedScrollTargetBehavior.Properties
 ViewAlignedScrollTargetBehavior.updateTarget(_:context:) | func updateTarget(_ target: inout ScrollTarget, context: ViewAlignedScrollTargetBehavior.TargetContext)
-ViewConstants.localizedEmptyListPlaceholder | static var localizedEmptyListPlaceholder: String { get }
 ViewDimensions | conforms to Swift.Equatable
 ViewDimensions | conforms to Swift.Sendable
 ViewDimensions | struct ViewDimensions
@@ -4970,9 +4831,7 @@ ZStack | conforms to View
 ZStack | nonisolated struct ZStack<Content> where Content : View
 ZStack._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View]
 ZStack._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where Content : View]
-ZStack.alignment | let alignment: Alignment
 ZStack.body | @MainActor var body: some View { get }
-ZStack.content | let content: Content
 ZStack.init(alignment:content:) | init(alignment: Alignment = .center, @ViewBuilder content: () -> Content)
 ZStackLayout | conforms to Animatable
 ZStackLayout | conforms to Layout

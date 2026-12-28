@@ -195,6 +195,7 @@ public enum SpinnerStyle: Sendable {
         }
     }
 
+    // Not public. Could be public if an app drawing its own spinner needs a style's frames and timing.
     /// How long each frame of this style is shown at the standard speed, in
     /// seconds: a whole number of 1/60 s ticks, from 4 (66.7 ms) to 18 (300 ms).
     ///
@@ -222,7 +223,7 @@ public enum SpinnerStyle: Sendable {
     ///     SpinnerStyle.dots.interval / AnimationClock.seconds(forTicks: 6))
     /// Spinner(style: .dots).indicatorAnimationSpeed(speed, for: .spinners)
     /// ```
-    public var interval: TimeInterval {
+    package var interval: TimeInterval {
         switch self {
         case .dots: return AnimationClock.seconds(forTicks: 7)
         case .line: return AnimationClock.seconds(forTicks: 8)

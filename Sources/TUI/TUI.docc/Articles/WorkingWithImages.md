@@ -264,7 +264,6 @@ Image(.file("photo.png"))
 - ``View/imageFitTarget(_:)`` chooses the box a picture scales to: its natural size, the size it's offered, or the visible part of a scroll view.
 - ``View/imageZoom(_:)`` scales a picture beyond its fitted size.
 - ``View/imageCellPixels(_:)`` and ``View/imageCellPoints(_:)`` say how big a cell is, for a terminal that doesn't report it or reports it wrongly.
-- ``View/imageSynchronousDecodeLimit(_:)`` sets how large a file still loads on the frame that first draws it. A picture of more than about a megapixel loads in a task whatever its file's size.
 
 ### Changing the picture itself
 

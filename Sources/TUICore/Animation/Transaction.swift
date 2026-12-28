@@ -177,9 +177,11 @@ public struct Transaction: Sendable, Equatable {
         self.animation = animation
     }
 
+    // Not public. Could be public, as a read-only property, if a view that draws its own cells needs to know
+    // which transaction is in force.
     /// The animation this transaction actually applies — `nil` when it names
     /// none, or when the subtree has opted out.
-    public var effectiveAnimation: Animation? {
+    @usableFromInline package var effectiveAnimation: Animation? {
         disablesAnimations ? nil : animation
     }
 
@@ -378,7 +380,7 @@ extension Transaction {
     /// cannot express that safely under concurrency. It also means a change
     /// made from a different task — a `.task` firing mid-animation — is
     /// correctly *not* part of the transaction, which is what SwiftUI does too.
-    @TaskLocal public static var ambient: Transaction?
+    @usableFromInline @TaskLocal package static var ambient: Transaction?
 }
 
 /// Runs `body` with `transaction` in force, so any state change it makes is

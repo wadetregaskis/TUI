@@ -46,6 +46,8 @@
 /// A gradient carries no geometry — see the file note. `t` is supplied by
 /// whatever is painting.
 public struct Gradient: Sendable, Hashable {
+    // Not public. Could be public if custom drawing needs it; `resolvingStops(with:)` first, as the gradient's
+    // counterpart of `Color.resolve(with:)`.
     /// Whether nothing in this ramp carries alpha.
     ///
     /// Asked of the STOPS rather than of a sampled ramp, because it gates whether a
@@ -57,7 +59,7 @@ public struct Gradient: Sendable, Hashable {
     /// Here rather than in `Paint`, which used to spell it out, because a track's
     /// fill and empty gradients are bare `Gradient`s and were about to spell it a
     /// third and fourth time.
-    public var isOpaqueThroughout: Bool {
+    @usableFromInline package var isOpaqueThroughout: Bool {
         stops.allSatisfy(\.color.isOpaque)
     }
 
@@ -161,6 +163,7 @@ public struct Gradient: Sendable, Hashable {
 // MARK: - Editing
 
 extension Gradient {
+    // Not public. Could be public if replacing a gradient's stops in one expression proves common.
     /// This gradient with different stops, and everything else about it kept.
     ///
     /// The alternative — `Gradient(stops: newStops)` — silently drops whatever
@@ -175,7 +178,8 @@ extension Gradient {
     ///
     /// - Parameter stops: The new stops.
     /// - Returns: The same gradient, with those stops.
-    public func withStops(_ stops: [Stop]) -> Self {
+    @usableFromInline
+    package func withStops(_ stops: [Stop]) -> Self {
         var moved = self
         moved.stops = stops
         return moved
@@ -203,7 +207,8 @@ extension Gradient {
     ///
     /// - Parameter palette: The palette to look roles up in.
     /// - Returns: The same ramp, with concrete colours.
-    public func resolvingStops(with palette: any Palette) -> Self {
+    @usableFromInline
+    package func resolvingStops(with palette: any Palette) -> Self {
         guard stops.contains(where: \.color.needsPaletteResolution) else { return self }
         return withStops(
             stops.map { Stop(color: $0.color.resolve(with: palette), location: $0.location) })
@@ -299,8 +304,7 @@ extension Gradient {
 
     /// `count` colours evenly sampled across `0…1`.
     ///
-    /// The sampling every painter does, in one place — and the input
-    /// ``Color/quantisedRamp(_:count:depth:)`` repairs.
+    /// The sampling every painter does, in one place.
     public func sampled(count: Int) -> [Color] {
         let list = ordered
         return (0..<max(0, count)).map { index in
@@ -327,7 +331,7 @@ extension Gradient {
     ///
     /// The midpoint rather than the first stop: a two-stop ramp's first colour
     /// is an end of the range, not a summary of it.
-    public var representative: Color { color(at: 0.5) }
+    @usableFromInline package var representative: Color { color(at: 0.5) }
 
     /// The stop this gradient is least readable in, against `background`.
     ///
@@ -337,7 +341,8 @@ extension Gradient {
     /// means, and the design note for why flooring the STOPS is still not
     /// sufficient on its own when a ramp's ends straddle the background's
     /// luminance.
-    public func leastContrasting(against background: Color) -> Color {
+    @usableFromInline
+    package func leastContrasting(against background: Color) -> Color {
         var worst: (color: Color, ratio: Double)?
         for stop in stops {
             let ratio = stop.color.contrastRatio(against: background)

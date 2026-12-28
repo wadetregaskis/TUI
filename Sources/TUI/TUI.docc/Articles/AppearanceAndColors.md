@@ -147,7 +147,6 @@ Color.hex(0xFF8000)          // orange via hex integer
 Color.hex("#FF8000")!        // orange via hex string (nil if not a colour)
 Color.hsl(30, 100, 50)       // orange via HSL
 Color.hsb(30, 100, 100)      // orange via HSB
-Color.cmyk(0, 50, 100, 0)    // orange via CMYK
 Color.oklch(0.73, 0.18, 52)  // orange via OKLCh
 ```
 
@@ -161,8 +160,6 @@ hue at one lightness and chroma. The numbers are CSS's: lightness 0 to 1, chroma
 
 ```swift
 let shades = stride(from: 0.3, through: 0.9, by: 0.15).map { Color.oklch($0, 0.12, 250) }
-let lab = Color.rgbToOKLab(red: 255, green: 128, blue: 0)   // (lightness, a, b)
-let lch = Color.rgbToOKLCh(red: 255, green: 128, blue: 0)   // (lightness, chroma, hue)
 ```
 
 ``Color/deltaE(_:method:)`` says how different two colours look: 0 for the same, 1

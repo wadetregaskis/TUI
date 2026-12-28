@@ -421,7 +421,6 @@ SwiftUI.
 - ``Transaction``
 - ``withTransaction(_:_:isolation:)``
 - ``View/transaction(_:)``
-- ``EnvironmentValues/transaction``
 
 ### Doing it by hand
 

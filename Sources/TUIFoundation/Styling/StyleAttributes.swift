@@ -192,7 +192,7 @@ public struct StyleAttributes: Sendable, Hashable {
     ///
     /// Flattens ``textCase``'s third state: both "cleared here" and "nobody
     /// said" mean no transform, and only the merge needs to tell them apart.
-    public var effectiveTextCase: TextCase? { textCase.flatMap { $0 } }
+    @usableFromInline package var effectiveTextCase: TextCase? { textCase.flatMap { $0 } }
 
     /// Whether no attribute is set (every field is `nil`).
     public var isEmpty: Bool {

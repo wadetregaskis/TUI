@@ -64,7 +64,6 @@ View.imagePlaceholderSpinner(_:) | nonisolated func imagePlaceholderSpinner(_ sh
 View.imagePlaceholderSpinner(style:color:) | nonisolated func imagePlaceholderSpinner(style: SpinnerStyle = .dots, color: Color? = nil) -> some View
 View.imagePosterization(levels:) | nonisolated func imagePosterization(levels: Int?) -> some View
 View.imageShapeAware(_:) | nonisolated func imageShapeAware(_ shapeAware: Bool = true) -> some View
-View.imageSynchronousDecodeLimit(_:) | nonisolated func imageSynchronousDecodeLimit(_ bytes: Int) -> some View
 View.imageToneCurve(_:) | nonisolated func imageToneCurve(_ toneCurve: ASCIIToneCurve?) -> some View
 View.imageURLTimeout(_:) | nonisolated func imageURLTimeout(_ seconds: TimeInterval) -> some View
 View.imageZoom(_:) | nonisolated func imageZoom(_ factor: Double) -> some View

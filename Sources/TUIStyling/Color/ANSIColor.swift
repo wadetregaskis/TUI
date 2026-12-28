@@ -32,28 +32,30 @@ public enum ANSIColor: UInt8, Sendable, CaseIterable {
     case brightCyan = 14
     case brightWhite = 15
 
+    // Not public. Could be public if an app needs to pair or classify the sixteen slots.
     /// Whether this is one of the eight bright slots, 8 through 15.
-    public var isBright: Bool { rawValue >= 8 }
+    @usableFromInline package var isBright: Bool { rawValue >= 8 }
 
     /// The bright slot of this slot's pair: `.brightRed` for `.red`. A bright
     /// slot is its own bright twin.
-    public var brightTwin: Self {
+    @usableFromInline package var brightTwin: Self {
         // `rawValue | 8` is always 8...15, a slot; the fallback is never taken.
         Self(rawValue: rawValue | 8) ?? self
     }
 
+    // Not public. Could be public if an app that writes its own SGR sequences needs the slot's code.
     /// The SGR code that sets this slot as the foreground: 30–37, or 90–97 for a
     /// bright slot.
     ///
     /// Not `30 + rawValue`, which would spell slot 9 as 39, the default
     /// foreground.
-    public var foregroundCode: UInt8 {
+    @usableFromInline package var foregroundCode: UInt8 {
         isBright ? 90 + (rawValue - 8) : 30 + rawValue
     }
 
     /// The SGR code that sets this slot as the background: 40–47, or 100–107 for
     /// a bright slot.
-    public var backgroundCode: UInt8 {
+    @usableFromInline package var backgroundCode: UInt8 {
         isBright ? 100 + (rawValue - 8) : 40 + rawValue
     }
 

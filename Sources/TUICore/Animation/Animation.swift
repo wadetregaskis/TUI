@@ -129,7 +129,7 @@ extension Animation {
     /// The default duration, in seconds, of every curve that does not name one.
     ///
     /// Matches SwiftUI's, so `.easeInOut` means the same length of time in both.
-    public static let defaultDuration: TimeInterval = 0.35
+    @usableFromInline package static let defaultDuration: TimeInterval = 0.35
 
     // Probe: the 2026-10-14 `animation-default` one (SwiftUI's default
     // drawn frame by frame on macOS 15.8).
@@ -148,7 +148,7 @@ extension Animation {
         Animation(curve: .bezier(p1x: 0, p1y: 0, p2x: 1, p2y: 1), passDuration: duration)
     }
 
-    /// A constant rate over ``defaultDuration``.
+    /// A constant rate over 0.35 s, SwiftUI's default.
     public static var linear: Animation { linear(duration: defaultDuration) }
 
     /// Starts slowly and accelerates.
@@ -156,7 +156,7 @@ extension Animation {
         Animation(curve: .bezier(p1x: 0.42, p1y: 0, p2x: 1, p2y: 1), passDuration: duration)
     }
 
-    /// Starts slowly and accelerates, over ``defaultDuration``.
+    /// Starts slowly and accelerates, over 0.35 s, SwiftUI's default.
     public static var easeIn: Animation { easeIn(duration: defaultDuration) }
 
     /// Starts quickly and decelerates.
@@ -164,7 +164,7 @@ extension Animation {
         Animation(curve: .bezier(p1x: 0, p1y: 0, p2x: 0.58, p2y: 1), passDuration: duration)
     }
 
-    /// Starts quickly and decelerates, over ``defaultDuration``.
+    /// Starts quickly and decelerates, over 0.35 s, SwiftUI's default.
     public static var easeOut: Animation { easeOut(duration: defaultDuration) }
 
     /// Eases in and out of the change.
@@ -172,7 +172,7 @@ extension Animation {
         Animation(curve: .bezier(p1x: 0.42, p1y: 0, p2x: 0.58, p2y: 1), passDuration: duration)
     }
 
-    /// Eases in and out of the change, over ``defaultDuration``.
+    /// Eases in and out of the change, over 0.35 s, SwiftUI's default.
     public static var easeInOut: Animation { easeInOut(duration: defaultDuration) }
 
     /// A cubic Bézier through `(0, 0)`, `(p1x, p1y)`, `(p2x, p2y)` and `(1, 1)`
@@ -495,7 +495,7 @@ extension Animation {
 extension Animation {
     /// One pass, after ``speed(_:)``: unbounded for a custom animation not yet
     /// integrated as far as its end.
-    public var effectivePassDuration: TimeInterval { (resolvedPassDuration ?? .infinity) / speedFactor }
+    @usableFromInline package var effectivePassDuration: TimeInterval { (resolvedPassDuration ?? .infinity) / speedFactor }
 
     /// How long one pass takes, before ``speed(_:)``: ``passDuration`` — or, for
     /// a custom animation, its length once it has been integrated as far as its
@@ -506,14 +506,15 @@ extension Animation {
     }
 
     /// The wait before the first pass, after ``speed(_:)``.
-    public var effectiveDelay: TimeInterval { delayInterval / speedFactor }
+    @usableFromInline package var effectiveDelay: TimeInterval { delayInterval / speedFactor }
 
+    // Not public. Could be public if an app needs to sample an animation's curve or length itself.
     /// How long from the animation's start until it stops moving, or `nil` if it
     /// never does.
     ///
     /// A custom animation's is `nil` until it has been integrated as far as
     /// its end; ``isFinished(at:)`` integrates as far as it is asked.
-    public var totalDuration: TimeInterval? {
+    @usableFromInline package var totalDuration: TimeInterval? {
         switch repeatMode {
         case .count(let n, _, _):
             resolvedPassDuration.map { effectiveDelay + ($0 + repeatMode.passDelay) / speedFactor * Double(n) }
@@ -530,7 +531,7 @@ extension Animation {
     /// all but arrived and what remains is its settling, the "long tail"
     /// SwiftUI's criterion describes. ``logicallyComplete(after:)`` can bring
     /// it forward, never past the end.
-    public var logicalCompletionDuration: TimeInterval? {
+    @usableFromInline package var logicalCompletionDuration: TimeInterval? {
         guard let total = totalDuration, case .count(let count, _, _) = repeatMode else { return nil }
         let passes = Double(count)
         let wait = repeatMode.passDelay
@@ -549,7 +550,7 @@ extension Animation {
     }
 
     /// Whether this animation runs without end.
-    public var repeatsForever: Bool {
+    @usableFromInline package var repeatsForever: Bool {
         if case .forever = repeatMode { return true }
         return false
     }
@@ -560,7 +561,7 @@ extension Animation {
     /// `nil` for an animation that ends. This is what makes a repeating
     /// animation pre-renderable: a finite cycle can be sampled once and
     /// replayed.
-    public var cyclePeriod: TimeInterval? {
+    @usableFromInline package var cyclePeriod: TimeInterval? {
         switch repeatMode {
         case .count: nil
         case .forever(let wait, let autoreverses):
@@ -574,7 +575,8 @@ extension Animation {
     /// `0` is entirely the old value and `1` entirely the new one. A spring
     /// **overshoots**: values above 1 are correct and mean the value has gone
     /// past its target and is on the way back.
-    public func fraction(at elapsed: TimeInterval) -> Double {
+    @usableFromInline
+    package func fraction(at elapsed: TimeInterval) -> Double {
         let time = (elapsed - effectiveDelay)
         guard time > 0 else { return 0 }
         let scaled = time * speedFactor
@@ -617,7 +619,8 @@ extension Animation {
     }
 
     /// Whether the animation has stopped moving by `elapsed`.
-    public func isFinished(at elapsed: TimeInterval) -> Bool {
+    @usableFromInline
+    package func isFinished(at elapsed: TimeInterval) -> Bool {
         // A custom animation is integrated as far as `elapsed` to learn
         // whether its first pass has ended by then.
         if case .custom(let id) = curve {

@@ -30,14 +30,14 @@ extension TerminalClient {
     ///
     /// A terminal measured but not modelled (WezTerm, Rio, Contour and
     /// Tabby) is named the same way: its identification is
-    /// ``TerminalCapabilities/Provenance/measured(_:)``, its ``program`` is
+    /// marked as measured, its ``program`` is
     /// ``Program/unidentified``, and its probes' answers are recorded for
     /// diagnostics. A cursor report says how far a terminal advanced, not
     /// what it painted, so no width repair follows from them either.
     ///
     /// What a second-hand profile adds is what its sources say the terminal
     /// draws, used only where TUI judged a source's method sound for that
-    /// feature, and always marked ``TerminalCapabilities/Provenance/secondHand(_:)``:
+    /// feature, and always marked second hand:
     /// **unverified by TUI**.
     ///
     /// ```swift

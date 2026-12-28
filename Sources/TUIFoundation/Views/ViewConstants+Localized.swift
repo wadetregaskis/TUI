@@ -13,7 +13,7 @@ extension ViewConstants {
     /// Here rather than beside ``emptyListPlaceholder`` because the
     /// localisation service is TUIStrings', which this module sees and
     /// `TUIStyling` does not; that constant is the English fallback.
-    public static var localizedEmptyListPlaceholder: String {
+    @usableFromInline package static var localizedEmptyListPlaceholder: String {
         localizedEmptyListPlaceholder(in: nil)
     }
 

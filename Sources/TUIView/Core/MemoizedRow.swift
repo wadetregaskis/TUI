@@ -443,7 +443,8 @@ extension AnyEquatableBox {
 /// (`n..<m` with `n` rising, a tailing log with a cap) has dropped rows, and a
 /// maximum over a set that lost members may have come from one of them.
 extension Range: PrefixExtending where Bound: Strideable, Bound.Stride: SignedInteger {
-    public func extends(_ previous: Any) -> Bool {
+    @usableFromInline
+    package func extends(_ previous: Any) -> Bool {
         guard let previous = previous as? Self else { return false }
         return previous.lowerBound == lowerBound && previous.upperBound <= upperBound
     }
@@ -474,7 +475,8 @@ extension Range: PrefixExtending where Bound: Strideable, Bound.Stride: SignedIn
 /// view per element, and the two are not close. The count test alone rejects
 /// every collection that shrank, before an element is touched.
 extension Array: PrefixExtending where Element: Equatable {
-    public func extends(_ previous: Any) -> Bool {
+    @usableFromInline
+    package func extends(_ previous: Any) -> Bool {
         guard let previous = previous as? Self, previous.count <= count else { return false }
         return prefix(previous.count).elementsEqual(previous)
     }
@@ -497,7 +499,8 @@ extension Array: PrefixExtending where Element: Equatable {
 }
 
 extension ContiguousArray: PrefixExtending where Element: Equatable {
-    public func extends(_ previous: Any) -> Bool {
+    @usableFromInline
+    package func extends(_ previous: Any) -> Bool {
         guard let previous = previous as? Self, previous.count <= count else { return false }
         return prefix(previous.count).elementsEqual(previous)
     }

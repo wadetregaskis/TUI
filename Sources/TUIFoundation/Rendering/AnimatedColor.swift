@@ -115,12 +115,13 @@ public struct AnimatedColor: Sendable, Equatable {
         }
     }
 
+    // Not public. Could be public if a custom view builds animated runs with their own alpha.
     /// Which frame of the cycle the render is drawing.
     ///
     /// ``AnimatedRunAlpha/drawnIndex`` must be exactly this for a payload built beside
     /// `run(...)`'s frames, so it comes from here rather than being spelled again at the
     /// call site — `step` is unbounded and wrapping it is where two spellings drift.
-    public var drawnIndex: Int {
+    @usableFromInline package var drawnIndex: Int {
         guard case .cycle(let frames) = storage else { return 0 }
         return step.modulo(frames.count)
     }

@@ -6,6 +6,7 @@
 
 // MARK: - Button Row Helper
 
+// Not public. Could be public if apps want a named footer row; today it is an `HStack`.
 /// A horizontal row of buttons — the shape a ``Dialog``'s footer usually wants.
 ///
 /// Each button receives its own focus identity, so `Tab` cycles between them and
@@ -43,7 +44,7 @@
 /// `some View`, not `Button`. A dialog's footer is exactly where a
 /// "More options…" button belongs, so the restriction bit precisely where the
 /// type is most used.
-nonisolated public struct ButtonRow<Content: View>: View {
+nonisolated package struct ButtonRow<Content: View>: View {
     private let content: Content
     private let spacing: Int
 
@@ -52,7 +53,7 @@ nonisolated public struct ButtonRow<Content: View>: View {
     /// - Parameters:
     ///   - spacing: The horizontal spacing between buttons (default: 2).
     ///   - content: The buttons to display.
-    public init(spacing: Int = 2, @ViewBuilder _ content: () -> Content) {
+    package init(spacing: Int = 2, @ViewBuilder _ content: () -> Content) {
         self.spacing = spacing
         self.content = content()
     }
@@ -67,7 +68,7 @@ nonisolated public struct ButtonRow<Content: View>: View {
     /// in a footer would have been swallowed even once it could be written.
     /// `.top` because that is where the concatenation put a short button beside
     /// a tall one.
-    @MainActor public var body: some View {
+    @MainActor package var body: some View {
         HStack(alignment: .top, spacing: spacing) {
             content
         }

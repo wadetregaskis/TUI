@@ -430,6 +430,8 @@ extension View {
         environment(\.imageMaxDownloadByteCount, bytes.map { max(0, $0) })
     }
 
+    // Not public. When a picture is decoded is TUI's to decide and tune. Could be public if an app needs every
+    // picture decoded before its first frame, or none.
     /// Sets the largest image file, in bytes, that is decoded on the frame that
     /// first draws it, so that the picture is there on that frame rather than
     /// a placeholder. A larger file loads in a task, off the frame, and draws
@@ -459,7 +461,7 @@ extension View {
     /// - Parameter bytes: The largest file decoded on the frame; 0 or less
     ///   for none.
     /// - Returns: A modified view.
-    nonisolated public func imageSynchronousDecodeLimit(_ bytes: Int) -> some View {
+    nonisolated package func imageSynchronousDecodeLimit(_ bytes: Int) -> some View {
         environment(\.imageSynchronousDecodeLimit, max(0, bytes))
     }
 

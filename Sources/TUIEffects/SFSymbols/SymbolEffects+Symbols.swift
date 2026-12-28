@@ -126,7 +126,7 @@ import TUIFoundation
         ///
         /// macOS only, as the Symbols framework is. An `Image(systemName:)`
         /// draws only where the terminal has the SF Symbols font (see
-        /// ``SFSymbol``), and so does its effect.
+        /// ``EnvironmentValues/drawsSFSymbols``), and so does its effect.
         ///
         /// - Parameters:
         ///   - effect: The effect to run on every `Image` inside this view.

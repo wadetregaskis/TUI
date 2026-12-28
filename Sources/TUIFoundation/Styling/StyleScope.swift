@@ -62,7 +62,7 @@ public enum ChromeRole: Sendable, Hashable {
     /// The text attributes this role renders with by default — the baseline the
     /// style cascade overrides. Preserves TUI's established look: section
     /// headers are bold + dim, footers dim.
-    public var defaultTextAttributes: StyleAttributes {
+    @usableFromInline package var defaultTextAttributes: StyleAttributes {
         switch self {
         case .sectionHeader: return StyleAttributes(bold: true, dim: true)
         case .sectionFooter: return StyleAttributes(dim: true)
@@ -110,10 +110,11 @@ public enum StyleScope: Sendable, Hashable {
     /// ``Font`` is only a default.
     case font(Font.TextStyle)
 
+    // Not public. Could be public if an app needs to order its own scoped styles as a theme does.
     /// How narrow this scope is. Used only to order entries within a single
     /// application point (a `Theme` bundle); across the view tree, proximity
     /// decides (see ``StyleCascade``).
-    public var specificity: Int {
+    @usableFromInline package var specificity: Int {
         switch self {
         case .all: return 0
         case .text, .control: return 1

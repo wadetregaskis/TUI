@@ -1666,7 +1666,7 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   tier, a stated `.foregroundStyle` included, as a disabled `TextField` does;
   and every run with colours of its own — an attributed editor's runs and a
   line styler's — keeps its hue faded toward the page by
-  `ViewConstants.disabledForeground`, the fade a disabled slider gives its
+  the fade a disabled slider gives its
   accent track: its ink, its field and its underline's or strikethrough's
   colour. Its bold, italic and lines stay. Where a 16- or 256-colour terminal
   rounds a run's faded colour to the entry it draws the colour in enabled, the
@@ -2471,7 +2471,7 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   the content animates (p9's opacity), each step takes its animation's 0.5 s.
   A one-phase animator rests once it appears, and never asks for its
   animation.
-- **TUI:** each step lasts its animation's `logicalCompletionDuration` on the
+- **TUI:** each step lasts as long as its animation takes to complete, on the
   frame clock whether or not anything in the content animated, so the same
   `Text` animator steps every 0.5 s, round and round; content that animates
   keeps its pace (`PhaseStepPacing` in `PhaseAnimator.swift`;

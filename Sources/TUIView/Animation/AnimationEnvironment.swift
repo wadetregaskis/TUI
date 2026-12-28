@@ -92,21 +92,23 @@ extension EnvironmentValues {
         set { self[AnimationFrameKey.self] = newValue }
     }
 
+    // Not public. Could be public, read-only, if a drawn view needs the frame's transaction or clock and
+    // `Animatable` or `TimelineView` cannot serve.
     /// The current frame's monotonic-clock timestamp (ns).
     /// See `AnimationFrame/nowNanos`.
-    public var frameNowNanos: Int64 {
+    @usableFromInline package var frameNowNanos: Int64 {
         get { animationFrame.nowNanos }
         set { animationFrame.nowNanos = newValue }
     }
 
     /// The replay clock's step count for this frame. See `AnimationFrame/step`.
-    public var animationStep: Int {
+    @usableFromInline package var animationStep: Int {
         get { animationFrame.step }
         set { animationFrame.step = newValue }
     }
 
     /// Whether a change may animate at all. See `AnimationFrame/canAnimate`.
-    public var canAnimate: Bool {
+    @usableFromInline package var canAnimate: Bool {
         get { animationFrame.canAnimate }
         set { animationFrame.canAnimate = newValue }
     }

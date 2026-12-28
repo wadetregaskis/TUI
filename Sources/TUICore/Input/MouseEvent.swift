@@ -167,14 +167,14 @@ public struct MouseEvent: Sendable, Equatable {
 
     /// Returns a copy at another cell and place within it: what localising to a
     /// region, or working out the cell from a pixel report, makes of an event.
-    public func movedTo(x: Int, y: Int, subcellX: Double, subcellY: Double) -> Self {
+    package func movedTo(x: Int, y: Int, subcellX: Double, subcellY: Double) -> Self {
         Self(
             button: button, phase: phase, x: x, y: y, shift: shift, ctrl: ctrl, meta: meta,
             clickCount: clickCount, subcellX: subcellX, subcellY: subcellY)
     }
 
     /// Returns a copy of this event with its ``clickCount`` replaced.
-    public func withClickCount(_ count: Int) -> Self {
+    package func withClickCount(_ count: Int) -> Self {
         Self(
             button: button, phase: phase, x: x, y: y,
             shift: shift, ctrl: ctrl, meta: meta, clickCount: count, subcellX: subcellX, subcellY: subcellY)
@@ -189,7 +189,7 @@ public struct MouseEvent: Sendable, Equatable {
     /// them on the release (`m`), so a handler acting on release (the tap
     /// convention) would otherwise see a bare click. Carrying the press's
     /// modifiers keeps the gesture whole regardless of the terminal.
-    public func withClick(count: Int, shift: Bool, ctrl: Bool, meta: Bool) -> Self {
+    package func withClick(count: Int, shift: Bool, ctrl: Bool, meta: Bool) -> Self {
         Self(
             button: button, phase: phase, x: x, y: y,
             shift: shift, ctrl: ctrl, meta: meta, clickCount: count, subcellX: subcellX, subcellY: subcellY)
@@ -221,7 +221,7 @@ extension MouseEvent {
     ///   leading `ESC [`.
     /// - Returns: A parsed event, or `nil` if the bytes are malformed
     ///   or not an SGR mouse report.
-    public static func parseSGR(_ bytes: [UInt8]) -> MouseEvent? {
+    package static func parseSGR(_ bytes: [UInt8]) -> MouseEvent? {
         // Minimum well-formed sequence: ESC [ < N ; N ; N M
         guard bytes.count >= 9 else { return nil }
         guard bytes[0] == 0x1B, bytes[1] == 0x5B, bytes[2] == 0x3C else { return nil }
@@ -384,7 +384,7 @@ extension MouseEvent {
     /// - Parameter bytes: The full six-byte sequence, *including* the
     ///   leading `ESC [ M`.
     /// - Returns: A parsed event, or `nil` if the bytes are malformed.
-    public static func parseLegacy(_ bytes: [UInt8]) -> MouseEvent? {
+    package static func parseLegacy(_ bytes: [UInt8]) -> MouseEvent? {
         guard bytes.count == 6 else { return nil }
         guard bytes[0] == 0x1B, bytes[1] == 0x5B, bytes[2] == 0x4D /* M */ else { return nil }
 
