@@ -20,10 +20,9 @@ extension Binding {
     /// A read wraps `base`'s value in `AnyHashable`; a write unwraps it and
     /// writes it to `base`, under `base`'s transaction when it has one.
     ///
-    /// - Note: **Differs from SwiftUI.** Writing a value whose concrete type
-    ///   is not `V` traps in SwiftUI. TUI traps in debug builds, and in release
-    ///   builds logs a diagnostic and drops the write, leaving `base`
-    ///   unchanged. See <doc:DifferencesFromSwiftUI>.
+    /// - Note: Writing a value whose concrete type is not `V` traps in
+    ///   SwiftUI. TUI traps in debug builds, and in release builds logs a
+    ///   diagnostic and drops the write, leaving `base` unchanged.
     ///
     /// - Parameter base: The binding to a `Hashable` value to wrap.
     public init<V: Hashable>(_ base: Binding<V>) where Value == AnyHashable {

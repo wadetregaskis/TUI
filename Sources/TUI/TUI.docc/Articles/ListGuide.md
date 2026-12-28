@@ -66,7 +66,7 @@ List("Tasks", selection: $selectedTask) {
 }
 ```
 
-> Note: **Differs from SwiftUI** — The footer is TUI's own; SwiftUI's `List` has none (see <doc:DifferencesFromSwiftUI>). A list with a footer has the same type as one without, `List<SelectionValue, Content>`, so a property or function that names the type holds either.
+> Note: The footer is TUI's own; SwiftUI's `List` has none. A list with a footer has the same type as one without, `List<SelectionValue, Content>`, so a property or function that names the type holds either.
 
 ## List Styles
 
@@ -201,7 +201,7 @@ List(selection: $selection) {
 
 Handed an `expansion:` binding, the list opens exactly the identifiers in the set, and keyboard or pointer toggles write back to it so your app can open a root at launch or reveal a search match's ancestors. This is the windowed way to build a tree that starts open: the list keeps its outline between frames while the rows and expansion set stay unchanged, and builds only the rows on screen.
 
-> Note: **Differs from SwiftUI** — SwiftUI's `List(_:children:)` and `OutlineGroup` do not take an `expansion:` binding (see <doc:DifferencesFromSwiftUI>). To share code with SwiftUI, drop the argument or use nested ``DisclosureGroup`` views bound to your expansion set.
+> Note: The `expansion:` binding is TUI's own; SwiftUI's `List(_:children:)` and `OutlineGroup` don't take one. To share code with SwiftUI, drop the argument or use nested ``DisclosureGroup`` views bound to your expansion set.
 
 ## Editing, Swipe Actions, and Reordering
 

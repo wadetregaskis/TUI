@@ -1355,6 +1355,22 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   questions of 2026-12-07; the Tab stop for a page with nothing to focus is
   the lane's. **Owner** (2026-12-08).
 
+### I15. A focusable view shows its focus as a tint behind it, not a ring round it
+
+- **SwiftUI:** on macOS a view made focusable with `focusable(_:interactions:)`
+  is drawn with a focus ring round it while it has the focus (Apple's
+  documentation of `focusEffectDisabled(_:)`; not measured).
+- **TUI:** the focus wash a list's cursor row breathes
+  (`Palette.focusWashPulse()`) is drawn behind the view's cells, on the shared
+  clock. Only where the view leaves a cell's background unset: a cell that
+  paints its own keeps it, so a view that fills every cell shows no tint.
+  The view's size does not change. Described in the catalogue's Focus System
+  article, "A focusable view's tint".
+- **Why:** a ring needs a cell on every side of the view, which a terminal
+  layout has no spare cells for.
+- **Decided:** written down in the Focus System article and on the public
+  list; no owner ruling is on record. **Recorded.**
+
 ---
 
 ## Text
@@ -3590,6 +3606,20 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   format, on a plain Save. An app avoids the question by listing in
   `writableContentTypes` what it writes back as it was read.
 - **Decided:** SAVE-LOOSE, the owner's ruling of 2026-12-22. **Owner.**
+
+### W20. A sheet with no sizing fits its content on both axes
+
+- **SwiftUI:** on macOS `.automatic` presentation sizing is a form sheet: a
+  fixed width, fitted to its content vertically (as
+  `AutomaticPresentationSizing`'s doc comment states it; not measured).
+- **TUI:** `AutomaticPresentationSizing` proposes nothing on either axis, so
+  the sheet is its content's size both ways
+  ([PresentationSizing.swift](../../Sources/TUIPresentation/Views/PresentationSizing.swift)).
+  `.form` and `.page` give fixed proportions ([W3](#w3-sheets-are-their-contents-size)).
+- **Why:** a terminal has few columns, and a sheet should not claim width it
+  does not use.
+- **Decided:** written down on the declaration; no owner ruling is on record.
+  **Recorded.**
 
 ## Lifecycle
 

@@ -32,10 +32,10 @@ import TUIView
 ///
 /// ## What this deliberately does not have
 ///
-/// Differs from SwiftUI: `GeometryProxy` omits `safeAreaInsets`. A terminal
+/// `GeometryProxy` has no `safeAreaInsets`, which SwiftUI's has. A terminal
 /// has no safe area — the whole grid is addressable, and TUI's chrome (app
 /// header, status bar) has already been subtracted from what a view is offered.
-/// See <doc:DifferencesFromSwiftUI> and <doc:LayoutSystem>.
+/// See <doc:ComingFromSwiftUI> and <doc:LayoutSystem>.
 ///
 /// Nor is it `Equatable` or `Sendable`, as SwiftUI's is not (its `Sendable`
 /// conformance is explicitly unavailable). A proxy answers from the walk that

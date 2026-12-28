@@ -25,7 +25,8 @@ import TUIStyling
 /// ## The one deviation: radii are cells
 ///
 /// - Note: **Differs from SwiftUI** — `startRadius` and `endRadius` are `Int`
-///   **cells** rather than `CGFloat` points (see <doc:DifferencesFromSwiftUI>),
+///   **cells** rather than `CGFloat` points, as every size is (see "Sizes are
+///   whole cells" in <doc:DifferencesFromSwiftUI>),
 ///   matching ``View/frame(width:height:alignment:)`` because fractional radii
 ///   have nothing to round to on a character grid.
 ///

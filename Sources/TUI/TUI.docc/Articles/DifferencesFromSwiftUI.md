@@ -51,6 +51,20 @@ What isn't here:
 - **Why:** spreading a short two-column row across an 80- or 140-column terminal separates the label from what belongs to it.
 - **When porting:** pass `.formStyle(.grouped(fillsWidth: true))` where you want SwiftUI's full-width grouped boxes.
 
+### An alignment guide can't carry a view out of its stack
+
+- **In SwiftUI:** an `alignmentGuide` large enough moves a view past the edge of the stack it's in, over whatever is beside the stack.
+- **In TUI:** the view stops at the stack's edge.
+- **Why:** a stack draws inside its own cells, and a view drawn over its neighbour's would erase them.
+- **When porting:** to lay one view over another, say so with `.overlay`, a `ZStack` or `.offset`.
+
+### An unframed table or list in a scroll view takes the height of its rows
+
+- **In SwiftUI:** a `Table` or `List` with no frame inside a vertical `ScrollView` is 0 points tall, so nothing shows.
+- **In TUI:** it is as tall as its rows, and scrolls with the rest of the content.
+- **Why:** a list that draws nothing is a mistake nobody means to make.
+- **When porting:** nothing to change. To share the code with SwiftUI, give each table or list a `.frame(height:)`, which works the same in both.
+
 ## How Long State Lasts
 
 ### Rows that scroll away keep their state
@@ -66,6 +80,13 @@ What isn't here:
 - **In TUI:** each item gets its own: switching the sheet to another item and back finds the first one's fields, scroll position and focus as they were left. Dismissing the sheet forgets them all.
 - **Why:** an editor shown for the selected row is about that row. Sharing one state carried a half-typed draft from one row's editor into the next.
 - **When porting:** for one state shared by every item, keep it in the view that presents the sheet, and pass it in.
+
+### A lazy stack under a pushed screen waits for the pop
+
+- **In SwiftUI:** a screen pushed on a `NavigationStack` replaces the root on screen, but a lazy stack or grid in the root goes on working: a row whose inputs change is evaluated again, and its `onChange` runs.
+- **In TUI:** a `LazyVStack`, `LazyHStack`, `LazyVGrid` or `LazyHGrid` in the root draws none of its rows while a screen is pushed over it. The rows keep their state, the scroll position and the focus, and a row's `onAppear`, `onChange` and `.task` wait for the pop.
+- **Why:** the rows can't be seen, and building them on every frame would cost as much as showing them.
+- **When porting:** work that must go on while another screen is up belongs on the root itself or in your model, not on a row.
 
 ### Split views remember their sizes from one launch to the next
 
@@ -96,6 +117,13 @@ What isn't here:
 - **In TUI:** a screen or a newly presented sheet gives the focus to its first control, so a key always has somewhere to go. `.defaultFocus` or a `@FocusState` you set takes over from that choice.
 - **Why:** an app driven from the keyboard needs somewhere to start.
 - **When porting:** if the first control is the wrong place, say which is right with `.defaultFocus`.
+
+### A focusable view shows its focus behind it
+
+- **In SwiftUI:** on macOS, a view made focusable with `.focusable()` gets a focus ring drawn round it.
+- **In TUI:** the focus shows as a tint behind the view's cells, breathing with every other focus on screen. A cell the view paints itself keeps its colour, so a view that fills every cell shows no tint.
+- **Why:** a ring needs a cell on every side of the view, which a terminal layout doesn't have to spare.
+- **When porting:** nothing to change, unless the view fills its own background. Then give it a look of its own, as <doc:FocusSystem> shows.
 
 ### `.focusable(false)` reaches everything inside
 
@@ -148,6 +176,13 @@ What isn't here:
 - **Why:** a table of one-line rows is easiest to scan in a terminal, where every line counts.
 - **When porting:** add `.lineLimit` to a column whose cells should wrap.
 
+### A table in a narrow terminal keeps its header
+
+- **In SwiftUI:** in a compact width, on iPhone, a table shows its first column alone and no header.
+- **In TUI:** in a compact width, a terminal narrower than 80 columns, a table keeps its header and as many columns as fit.
+- **Why:** a narrow terminal is still wider than a phone, and usually has room for two or three columns.
+- **When porting:** nothing to change. A first column that puts more in itself when the width is compact, as SwiftUI's documentation suggests, does so here too.
+
 ## Controls
 
 ### A button toggle shows a mark for its state
@@ -196,6 +231,13 @@ What isn't here:
 - **Why:** noticing a change made in place would mean comparing every pixel on every frame.
 - **When porting:** make a new `Image` when the picture changes.
 
+### A stroke stays inside the shape's frame
+
+- **In SwiftUI:** `.stroke(lineWidth:)` centres its line on the shape's edge, so half of it is drawn outside the frame.
+- **In TUI:** a shape draws only within its frame, so the outer half of that line is lost.
+- **Why:** a view draws in its own cells, and the cells outside belong to its neighbours.
+- **When porting:** use `strokeBorder`, which draws the whole line inside the edge.
+
 ## Animation
 
 ### Text changes at once unless you ask for a transition
@@ -241,6 +283,13 @@ What isn't here:
 - **In TUI:** a window opens over the whole terminal, and only the one in front is drawn or gets input. The ones behind keep running, and come back when it closes. Closing the last window quits the app.
 - **Why:** a terminal has one surface, and an app with no window open would show nothing and have no way to open one.
 - **When porting:** nothing to change, but think of a second window as a screen in front of the first.
+
+### A sheet is the size of its content
+
+- **In SwiftUI:** on macOS, a sheet with no `presentationSizing` is a form sheet: a fixed width, and as tall as its content.
+- **In TUI:** it fits its content both ways.
+- **Why:** a terminal has few columns, and a sheet shouldn't cover more of the page than it uses.
+- **When porting:** nothing to change. For fixed proportions, write `.presentationSizing(.form)` or `.page`.
 
 ### Settings is a sheet
 
