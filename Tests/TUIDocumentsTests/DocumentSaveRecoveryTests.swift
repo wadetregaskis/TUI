@@ -249,7 +249,7 @@ struct DocumentSaveRecoveryTests {
             }
             recovery.chosen.append(recoveryOptionIndex)
             nonisolated(unsafe) let handler = handler
-            recovery.handler = { handler($0) }
+            recovery.handler = { unsafe handler($0) }
         }
     }
 
