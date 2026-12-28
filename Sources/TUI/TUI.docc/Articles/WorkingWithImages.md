@@ -263,7 +263,6 @@ Image(.file("photo.png"))
 
 - ``View/imageFitTarget(_:)`` chooses the box a picture scales to: its natural size, the size it's offered, or the visible part of a scroll view.
 - ``View/imageZoom(_:)`` scales a picture beyond its fitted size.
-- ``View/imageSupersampling(_:)``, ``View/imageEdgeThreshold(_:)`` and ``View/imageInkThreshold(_:)`` tune how the text version samples pixels and finds edges and ink.
 - ``View/imageCellPixels(_:)`` and ``View/imageCellPoints(_:)`` say how big a cell is, for a terminal that doesn't report it or reports it wrongly.
 - ``View/imageSynchronousDecodeLimit(_:)`` sets how large a file still loads on the frame that first draws it. A picture of more than about a megapixel loads in a task whatever its file's size.
 
@@ -274,7 +273,6 @@ These change the picture before anything is drawn, in both real pixels and text:
 - ``View/imageToneCurve(_:)`` remaps tones. `.imageToneCurve(.inverted)` makes a negative.
 - ``View/imageAdjustments(_:)`` sets exposure, black point, highlights and contrast.
 - ``View/imagePosterization(levels:)`` limits each colour channel to a few levels.
-- ``View/imageEdgeContrast(_:)`` sharpens local detail. Around `0.6` is a visible lift.
 
 ## Copying a picture
 

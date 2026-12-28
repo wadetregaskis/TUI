@@ -123,8 +123,7 @@ public struct PresentationContentInteraction: Equatable, Sendable {
     /// further that way — or has nothing to scroll.
     ///
     /// Content that scrolls passes the wheel on as any nested scroller does:
-    /// it holds the ticks that reach its end for
-    /// ``View/scrollChainingDelay(_:)`` — two seconds by default — so the
+    /// it holds the ticks that reach its end for two seconds, so the
     /// sheet moves once the wheel has pushed at the content's end for that
     /// long, and a flick that finishes scrolling the content does not go on
     /// to resize the sheet. `.scrollChainingDelay(.zero)` on the content
@@ -136,8 +135,7 @@ public struct PresentationContentInteraction: Equatable, Sendable {
     /// is at its largest. Pushed up, the wheel
     /// scrolls the content back first, and shrinks the sheet once the content
     /// is at its top, as a swipe down does on a phone — once the content's
-    /// scroller passes the wheel on, after its ``View/scrollChainingDelay(_:)``,
-    /// as under ``scrolls``.
+    /// scroller passes the wheel on, after two seconds at its end, as under ``scrolls``.
     public static var resizes: Self { Self(kind: .resizes) }
 }
 

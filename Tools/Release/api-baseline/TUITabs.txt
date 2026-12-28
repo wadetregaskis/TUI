@@ -35,9 +35,7 @@ EnvironmentValues.isTabBarShowingSections | var isTabBarShowingSections: Bool { 
 EnvironmentValues.tabBarPlacement | var tabBarPlacement: TabBarPlacement? { get }
 EnvironmentValues.tabViewBottomAccessoryPlacement | var tabViewBottomAccessoryPlacement: TabViewBottomAccessoryPlacement? { get }
 EnvironmentValues.tabViewContentPadding | var tabViewContentPadding: EdgeInsets? { get set }
-EnvironmentValues.tabViewContentSizing | var tabViewContentSizing: TabViewContentSizing { get set }
 EnvironmentValues.tabViewHeaderAlignment | var tabViewHeaderAlignment: HorizontalAlignment { get set }
-EnvironmentValues.tabViewHeaderWrap | var tabViewHeaderWrap: TabViewHeaderWrap { get set }
 EnvironmentValues.tabViewStyle | var tabViewStyle: any TabViewStyle { get set }
 ForEach.TabValue | typealias TabValue = Content.TabValue [extension where Data : RandomAccessCollection, ID : Hashable, Content : TabContent]
 ForEach.body | @MainActor var body: ForEach<Data, ID, Content> { get } [extension where Data : RandomAccessCollection, ID : Hashable, Content : TabContent]
@@ -219,12 +217,6 @@ TabViewBottomAccessoryPlacement | conforms to Swift.Sendable
 TabViewBottomAccessoryPlacement | enum TabViewBottomAccessoryPlacement
 TabViewBottomAccessoryPlacement.expanded | case expanded
 TabViewBottomAccessoryPlacement.inline | case inline
-TabViewContentSizing | conforms to Swift.Equatable
-TabViewContentSizing | conforms to Swift.Hashable
-TabViewContentSizing | conforms to Swift.Sendable
-TabViewContentSizing | enum TabViewContentSizing
-TabViewContentSizing.activeTab | case activeTab
-TabViewContentSizing.largestTab | case largestTab
 TabViewCustomization | conforms to Swift.Decodable
 TabViewCustomization | conforms to Swift.Encodable
 TabViewCustomization | conforms to Swift.Equatable
@@ -246,12 +238,6 @@ TabViewCustomization.resetSectionOrder() | mutating func resetSectionOrder()
 TabViewCustomization.resetVisibility() | mutating func resetVisibility()
 TabViewCustomization.subscript(section:) | subscript(section id: String) -> TabViewCustomization.SectionCustomization { get set }
 TabViewCustomization.subscript(tab:) | subscript(tab id: String) -> TabViewCustomization.TabCustomization { get set }
-TabViewHeaderWrap | conforms to Swift.Equatable
-TabViewHeaderWrap | conforms to Swift.Hashable
-TabViewHeaderWrap | conforms to Swift.Sendable
-TabViewHeaderWrap | enum TabViewHeaderWrap
-TabViewHeaderWrap.minimal | case minimal
-TabViewHeaderWrap.toContentWidth | case toContentWidth
 TabViewStyle | @MainActor @preconcurrency protocol TabViewStyle
 TabViewStyle.automatic | @MainActor static var automatic: DefaultTabViewStyle { get } [extension where Self == DefaultTabViewStyle]
 TabViewStyle.bordered | @MainActor static var bordered: BorderedTabViewStyle { get } [extension where Self == BorderedTabViewStyle]
@@ -265,10 +251,8 @@ View.indexViewStyle(_:) | nonisolated func indexViewStyle<S>(_ style: S) -> some
 View.tabBarMinimizeBehavior(_:) | nonisolated func tabBarMinimizeBehavior(_ behavior: TabBarMinimizeBehavior) -> some View
 View.tabViewContentPadding(_:) | nonisolated func tabViewContentPadding(_ insets: EdgeInsets) -> some View
 View.tabViewContentPadding(_:) | nonisolated func tabViewContentPadding(_ length: Int) -> some View
-View.tabViewContentSizing(_:) | nonisolated func tabViewContentSizing(_ sizing: TabViewContentSizing) -> some View
 View.tabViewCustomization(_:) | nonisolated func tabViewCustomization(_ customization: Binding<TabViewCustomization>?) -> some View
 View.tabViewHeaderAlignment(_:) | nonisolated func tabViewHeaderAlignment(_ alignment: HorizontalAlignment) -> some View
-View.tabViewHeaderWrap(_:) | nonisolated func tabViewHeaderWrap(_ wrap: TabViewHeaderWrap) -> some View
 View.tabViewSearchActivation(_:) | nonisolated func tabViewSearchActivation(_ activation: TabSearchActivation) -> some View
 View.tabViewSidebarBottomBar(content:) | nonisolated func tabViewSidebarBottomBar<Content>(@ViewBuilder content: () -> Content) -> some View where Content : View
 View.tabViewSidebarFooter(content:) | nonisolated func tabViewSidebarFooter<Content>(@ViewBuilder content: () -> Content) -> some View where Content : View

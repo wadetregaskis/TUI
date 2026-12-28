@@ -15,9 +15,8 @@
     ///
     /// A raster image here is resampled into cells. `.none` reads each of a
     /// cell's sub-pixels from the one pixel it falls on, as SwiftUI's does;
-    /// the others average, a shrink every pixel each sub-pixel covers, and
-    /// are ``View/imageSupersampling(_:)``'s factors two, three and four,
-    /// which tell apart only where the picture is enlarged.
+    /// the others average, a shrink every pixel each sub-pixel covers, over
+    /// two, three and four samples a side, which tell apart only where the picture is enlarged.
     public enum Interpolation: Sendable, Hashable {
         /// No interpolation: each sample is the nearest pixel.
         case none
@@ -52,8 +51,7 @@
     /// Specifies the current level of quality for rendering an image that
     /// requires interpolation — mirrors SwiftUI's `interpolation(_:)`.
     ///
-    /// It applies to this image, and wins over an
-    /// ``View/imageSupersampling(_:)`` around it. A symbol image is one glyph
+    /// It applies to this image. A symbol image is one glyph
     /// and has nothing to interpolate.
     ///
     /// - Parameter interpolation: The quality.

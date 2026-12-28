@@ -402,12 +402,11 @@ before its content scrolls; ask for `.resizes` for that order.)
 Where the content scrolls, the sheet hears the wheel at the content's end only
 once the content passes it on, as any nested scroller passes the wheel to the
 one around it: the ticks that reach its end are held for
-``View/scrollChainingDelay(_:)`` — two seconds by default — so a flick that
+two seconds, so a flick that
 finishes scrolling the content does not go on to move the sheet. Under
 `.scrolls` the sheet grows once the wheel has pushed at the content's end for
 that long, and under either it shrinks once the wheel has pushed at the
-content's top. `.scrollChainingDelay(.zero)` on the content moves the sheet at
-once; content with nothing to scroll never holds the wheel.
+content's top. Content with nothing to scroll never holds the wheel.
 
 ### A live page beside the sheet
 

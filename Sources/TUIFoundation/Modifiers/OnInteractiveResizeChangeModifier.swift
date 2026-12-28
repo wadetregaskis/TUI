@@ -30,8 +30,7 @@ extension View {
     /// and dragging a window's edge sends a burst of them. So TUI infers the
     /// drag from the burst. The action runs with `true` at the first frame
     /// drawn at a new size after a quiet period, and with `false` once no
-    /// further size has arrived for ``EnvironmentValues/interactiveResizeTimeout``
-    /// (200 ms unless set). Anything that changes the terminal's grid makes a
+    /// further size has arrived for 200 ms. Anything that changes the terminal's grid makes a
     /// burst, so a font-size change, a tmux pane resize or a window snapped to
     /// a new size counts as one too, usually a short one; a report that leaves
     /// the grid as it was does not.
@@ -48,6 +47,7 @@ extension View {
         OnInteractiveResizeChangeModifier(content: self, action: action)
     }
 
+    // Not public. Could be public if an app needs to change this delay.
     /// Sets how long the terminal's size must have stayed the same before
     /// ``View/onInteractiveResizeChange(_:)`` reports the resize over.
     ///
@@ -59,7 +59,7 @@ extension View {
     ///
     /// A TUI addition: SwiftUI is told when a drag begins and ends, and has
     /// no timeout to set.
-    nonisolated public func interactiveResizeTimeout(_ timeout: Duration) -> some View {
+    nonisolated package func interactiveResizeTimeout(_ timeout: Duration) -> some View {
         environment(\.interactiveResizeTimeout, timeout)
     }
 }
@@ -71,10 +71,11 @@ private struct InteractiveResizeTimeoutKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // Not public. The value behind the modifier of the same name, and public when that is.
     /// How long the terminal's size must have stayed the same before
     /// ``View/onInteractiveResizeChange(_:)`` reports the resize over: 200 ms
     /// unless set. See ``View/interactiveResizeTimeout(_:)``.
-    public var interactiveResizeTimeout: Duration {
+    @usableFromInline package var interactiveResizeTimeout: Duration {
         get { self[InteractiveResizeTimeoutKey.self] }
         set { self[InteractiveResizeTimeoutKey.self] = newValue }
     }

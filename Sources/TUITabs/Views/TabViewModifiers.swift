@@ -38,8 +38,9 @@ extension View {
 
 // MARK: - Header wrapping (TUI-specific)
 
+// Not public. Made for TUI's own colour picker. Could be public if an app needs its tab view laid out this way.
 /// How eagerly a `TabView` wraps its header strip onto multiple rows.
-public enum TabViewHeaderWrap: Sendable {
+@usableFromInline package enum TabViewHeaderWrap: Sendable {
     /// Keep the headers on as few rows as fit the available width — wrap only
     /// when a single row would overflow. The panel may be as wide as the
     /// one-row strip. The default.
@@ -56,19 +57,22 @@ private struct TabViewHeaderWrapKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // Not public. The value behind the modifier of the same name, and public when that is.
     /// How `TabView`s in this view wrap their header strip.
-    public var tabViewHeaderWrap: TabViewHeaderWrap {
+    @usableFromInline package var tabViewHeaderWrap: TabViewHeaderWrap {
         get { self[TabViewHeaderWrapKey.self] }
         set { self[TabViewHeaderWrapKey.self] = newValue }
     }
 }
 
 extension View {
+    // Not public. Made for TUI's own colour picker. Could be public if an app needs its tab view laid out this
+    // way.
     /// Controls how eagerly `TabView`s in this view wrap their header strip.
     /// Defaults to ``TabViewHeaderWrap/minimal`` (wrap only on overflow).
     ///
     /// TUI-specific: SwiftUI has no equivalent.
-    nonisolated public func tabViewHeaderWrap(_ wrap: TabViewHeaderWrap) -> some View {
+    nonisolated package func tabViewHeaderWrap(_ wrap: TabViewHeaderWrap) -> some View {
         environment(\.tabViewHeaderWrap, wrap)
     }
 }
@@ -76,7 +80,7 @@ extension View {
 // MARK: - Content sizing (TUI-specific)
 
 /// How a ``TabView`` sizes its content panel's height across tabs.
-public enum TabViewContentSizing: Sendable {
+@usableFromInline package enum TabViewContentSizing: Sendable {
     /// Size the panel to the *tallest* tab, so the panel height is stable and
     /// switching tabs doesn't resize it vertically. The default — it mirrors how
     /// the panel width already sizes to the widest tab.
@@ -92,7 +96,7 @@ private struct TabViewContentSizingKey: EnvironmentKey {
 
 extension EnvironmentValues {
     /// How `TabView`s in this view size their content panel's height.
-    public var tabViewContentSizing: TabViewContentSizing {
+    @usableFromInline package var tabViewContentSizing: TabViewContentSizing {
         get { self[TabViewContentSizingKey.self] }
         set { self[TabViewContentSizingKey.self] = newValue }
     }
@@ -104,7 +108,7 @@ extension View {
     /// so switching tabs doesn't resize the panel vertically).
     ///
     /// TUI-specific: SwiftUI has no equivalent.
-    nonisolated public func tabViewContentSizing(_ sizing: TabViewContentSizing) -> some View {
+    nonisolated package func tabViewContentSizing(_ sizing: TabViewContentSizing) -> some View {
         environment(\.tabViewContentSizing, sizing)
     }
 }

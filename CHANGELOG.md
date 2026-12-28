@@ -77,6 +77,12 @@ has no status bar.
 **An app can no longer write a `ListStyle` of its own.** As in SwiftUI, you choose one of the styles; the eight there are look as they did.
 `showsBorder`, `rowPadding` and `alternatingRowColors` are no longer public. Start from `.plain`, `.inset` or `.bordered`, and change the
 rows with `.listRowInsets(_:)`, `.listRowBackground(_:)` and `.alternatingRowBackgrounds(.enabled)`.
+**Some tuning options are held back for now.** Nothing used them, and a public one can't be taken back after 1.0:
+`imageSupersampling(_:)`, `imageEdgeThreshold(_:)`, `imageEdgeContrast(_:)` and `imageInkThreshold(_:)`, for a picture
+drawn as text; `dragAutoScrollDelay(_:)`, `scrollChainingDelay(_:)` and `interactiveResizeTimeout(_:)`; and
+`tabViewHeaderWrap(_:)` and `tabViewContentSizing(_:)`; with their environment values and types. Everything works as
+each one's default did. If your app needs one, please say so. The three-segment progress track stays.
+
 **`String` and `Data` no longer conform to `FileExportContents`.** `fileExporter(isPresented:contents:…)` still takes
 either, or an optional of either, directly, so no call changes. A generic function of your own that asked for a
 `FileExportContents` and was given a `String` or a `Data` needs a small type that conforms, or an overload.

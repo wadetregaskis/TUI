@@ -54,10 +54,7 @@ View.imageCellPoints(_:) | nonisolated func imageCellPoints(_ points: TerminalCe
 View.imageCharacterSet(_:) | nonisolated func imageCharacterSet(_ characterSet: ASCIICharacterSet) -> some View
 View.imageColorMode(_:) | nonisolated func imageColorMode(_ colorMode: ASCIIColorMode) -> some View
 View.imageDithering(_:) | nonisolated func imageDithering(_ dithering: DitheringMode) -> some View
-View.imageEdgeContrast(_:) | nonisolated func imageEdgeContrast(_ amount: Double) -> some View
-View.imageEdgeThreshold(_:) | nonisolated func imageEdgeThreshold(_ threshold: Double?) -> some View
 View.imageFitTarget(_:) | nonisolated func imageFitTarget(_ target: ImageFitTarget) -> some View
-View.imageInkThreshold(_:) | nonisolated func imageInkThreshold(_ threshold: Double?) -> some View
 View.imageMaxDownloadByteCount(_:) | nonisolated func imageMaxDownloadByteCount(_ bytes: Int?) -> some View
 View.imageMaxPixelCount(_:) | nonisolated func imageMaxPixelCount(_ maxPixels: Int?) -> some View
 View.imagePlaceholder(_:) | nonisolated func imagePlaceholder(_ text: String?) -> some View
@@ -67,7 +64,6 @@ View.imagePlaceholderSpinner(_:) | nonisolated func imagePlaceholderSpinner(_ sh
 View.imagePlaceholderSpinner(style:color:) | nonisolated func imagePlaceholderSpinner(style: SpinnerStyle = .dots, color: Color? = nil) -> some View
 View.imagePosterization(levels:) | nonisolated func imagePosterization(levels: Int?) -> some View
 View.imageShapeAware(_:) | nonisolated func imageShapeAware(_ shapeAware: Bool = true) -> some View
-View.imageSupersampling(_:) | nonisolated func imageSupersampling(_ factor: Int?) -> some View
 View.imageSynchronousDecodeLimit(_:) | nonisolated func imageSynchronousDecodeLimit(_ bytes: Int) -> some View
 View.imageToneCurve(_:) | nonisolated func imageToneCurve(_ toneCurve: ASCIIToneCurve?) -> some View
 View.imageURLTimeout(_:) | nonisolated func imageURLTimeout(_ seconds: TimeInterval) -> some View

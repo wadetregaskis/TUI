@@ -32,9 +32,6 @@ extension View {
     /// Applies to the `.ascii`, `.unicode`, and `.blocks` charsets (blocks
     /// shape-match over quadrants / halves / shades / corner triangles
     /// `◢◣◤◥`); a `.customRamp` is always luminance-mapped.
-    ///
-    /// One of three independent questions an image conversion answers — see
-    /// ``imageEdgeContrast(_:)``, which lists all three.
     nonisolated public func imageShapeAware(_ shapeAware: Bool = true) -> some View {
         environment(\.imageShapeAware, shapeAware)
     }
@@ -99,6 +96,8 @@ extension View {
         environment(\.imageToneCurve, toneCurve)
     }
 
+    // Not public. A setting of today's text-picture matcher. Could be public if an app needs to tune how
+    // pictures are drawn as text.
     /// Sets the area-sampling factor for every non-shape renderer: each
     /// sample — a ramp cell's tone, a solid or half-block pixel, a braille
     /// dot — is averaged from a factor×factor block of sub-samples. A picture
@@ -109,7 +108,7 @@ extension View {
     /// restore the default (2 for luminance ramps longer than 12 levels,
     /// else 1). Ignored when ``imageShapeAware(_:)`` is on — the shape
     /// matcher already reads 96 staggered samples per cell.
-    nonisolated public func imageSupersampling(_ factor: Int?) -> some View {
+    nonisolated package func imageSupersampling(_ factor: Int?) -> some View {
         // Clamped here, not only by the converter: a factor below 1 is how an
         // image's own `.interpolation(.none)` asks for a nearest-pixel read
         // (`ASCIIConverter.nearestSamplingFactor`), and an app's 0 means 1.
@@ -125,9 +124,10 @@ extension View {
     /// a cell. Pass `nil` to disable line glyphs entirely (pure coverage
     /// matching). The shape-aware block repertoire carries its own
     /// directional glyphs, so it does not trace edges.
+    ///
     /// One of three independent questions an image conversion answers — see
     /// ``imageEdgeContrast(_:)``, which lists all three.
-    nonisolated public func imageEdgeThreshold(_ threshold: Double?) -> some View {
+    nonisolated package func imageEdgeThreshold(_ threshold: Double?) -> some View {
         environment(\.imageEdgeThreshold, threshold)
     }
 
@@ -152,7 +152,7 @@ extension View {
     /// - Parameter amount: `0` (the default) leaves the picture alone; around
     ///   `0.6` is a visible lift, `2` heavy-handed. Negative values are treated
     ///   as zero.
-    nonisolated public func imageEdgeContrast(_ amount: Double) -> some View {
+    nonisolated package func imageEdgeContrast(_ amount: Double) -> some View {
         environment(\.imageEdgeContrast, amount)
     }
 
@@ -178,7 +178,7 @@ extension View {
     ///
     /// - Parameter threshold: `0...1`, from black to white, or `nil` to
     ///   measure it.
-    nonisolated public func imageInkThreshold(_ threshold: Double?) -> some View {
+    nonisolated package func imageInkThreshold(_ threshold: Double?) -> some View {
         environment(\.imageInkThreshold, threshold)
     }
 
@@ -201,7 +201,7 @@ extension View {
     /// values, black to white — a posterisation. TUI-specific.
     ///
     /// The last change to the picture, after ``imageToneCurve(_:)`` and
-    /// ``imageEdgeContrast(_:)``, and before the colour mode draws it, so it
+    /// ``imageAdjustments(_:)``, and before the colour mode draws it, so it
     /// reaches the characters and the pixels a terminal draws alike. A colour
     /// mode that reduces the colours again (a palette, greyscale, mono) draws
     /// the posterised picture in its own.

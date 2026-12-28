@@ -50,8 +50,6 @@ Move between screens with stacks, split views and tabs, and present sheets, dial
 - ``TabBarPlacement``
 - ``TabSearchActivation``
 - ``TabViewBottomAccessoryPlacement``
-- ``TabViewContentSizing``
-- ``TabViewHeaderWrap``
 
 ### Sheets and Dialogs
 

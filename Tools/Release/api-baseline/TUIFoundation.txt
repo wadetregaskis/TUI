@@ -1137,7 +1137,6 @@ EnvironmentValues.dialogPreferredWidth | var dialogPreferredWidth: Int { get set
 EnvironmentValues.dismiss | var dismiss: DismissAction { get set }
 EnvironmentValues.dismissWindow | var dismissWindow: DismissWindowAction { get set }
 EnvironmentValues.displayScale | var displayScale: CGFloat { get set }
-EnvironmentValues.dragAutoScrollDelay | var dragAutoScrollDelay: Duration { get set }
 EnvironmentValues.drawsSFSymbols | var drawsSFSymbols: Bool { get set }
 EnvironmentValues.dynamicTypeSize | var dynamicTypeSize: DynamicTypeSize { get set }
 EnvironmentValues.editMode | var editMode: Binding<EditMode>? { get set }
@@ -1159,7 +1158,6 @@ EnvironmentValues.imageCellAspect | var imageCellAspect: Double { get set }
 EnvironmentValues.imageCellPixels | var imageCellPixels: TerminalCellPixels { get set }
 EnvironmentValues.imageCellPoints | var imageCellPoints: TerminalCellPoints? { get set }
 EnvironmentValues.indicatorAnimationSpeeds | var indicatorAnimationSpeeds: IndicatorAnimationSpeeds { get set }
-EnvironmentValues.interactiveResizeTimeout | var interactiveResizeTimeout: Duration { get set }
 EnvironmentValues.isEnabled | var isEnabled: Bool { get set }
 EnvironmentValues.isFocusEffectEnabled | var isFocusEffectEnabled: Bool { get set }
 EnvironmentValues.isFocused | var isFocused: Bool { get set }
@@ -1207,7 +1205,6 @@ EnvironmentValues.resetFocus | var resetFocus: ResetFocusAction { get }
 EnvironmentValues.resolvedAutomaticToggleCharacterSet | var resolvedAutomaticToggleCharacterSet: ToggleCharacterSet { get set }
 EnvironmentValues.ringBell | var ringBell: RingBellAction { get }
 EnvironmentValues.scenePhase | var scenePhase: ScenePhase { get set }
-EnvironmentValues.scrollChainingDelay | var scrollChainingDelay: Duration { get set }
 EnvironmentValues.scrollExtentPrecision | var scrollExtentPrecision: ScrollExtentPrecision { get set }
 EnvironmentValues.scrollFollowMargin | var scrollFollowMargin: ScrollFollowMargin { get set }
 EnvironmentValues.scrollIndicatorPlacement | var scrollIndicatorPlacement: ScrollIndicatorPlacement { get set }
@@ -4674,7 +4671,6 @@ View.defaultScrollAnchor(_:for:) | nonisolated func defaultScrollAnchor(_ anchor
 View.dimmed() | nonisolated func dimmed() -> some View
 View.disabled(_:) | nonisolated func disabled(_ disabled: Bool = true) -> some View
 View.disclosureGroupStyle(_:) | nonisolated func disclosureGroupStyle<S>(_ style: S) -> some View where S : DisclosureGroupStyle
-View.dragAutoScrollDelay(_:) | nonisolated func dragAutoScrollDelay(_ delay: Duration) -> some View
 View.drawingGroup(opaque:colorMode:) | nonisolated func drawingGroup(opaque: Bool = false, colorMode: ColorRenderingMode = .nonLinear) -> some View
 View.dynamicTypeSize(_:) | nonisolated func dynamicTypeSize(_ size: DynamicTypeSize) -> some View
 View.dynamicTypeSize(_:) | nonisolated func dynamicTypeSize<T>(_ range: T) -> some View where T : RangeExpression, T.Bound == DynamicTypeSize
@@ -4717,7 +4713,6 @@ View.hidden() | nonisolated func hidden() -> some View
 View.id(_:) | nonisolated func id<ID>(_ id: ID) -> some View where ID : Hashable
 View.imageCellAspect(_:) | nonisolated func imageCellAspect(_ ratio: Double) -> some View
 View.indicatorAnimationSpeed(_:for:) | nonisolated func indicatorAnimationSpeed(_ speed: IndicatorAnimationSpeed, for indicators: IndicatorAnimations = .all) -> some View
-View.interactiveResizeTimeout(_:) | nonisolated func interactiveResizeTimeout(_ timeout: Duration) -> some View
 View.italic(_:) | nonisolated func italic(_ enabled: Bool = true) -> some View
 View.keepsStateWhileHidden(_:) | nonisolated func keepsStateWhileHidden(_ keeps: Bool = true) -> some View
 View.keyLetterCase(_:) | nonisolated func keyLetterCase(_ letterCase: KeyLetterCase) -> some View
@@ -4843,7 +4838,6 @@ View.scaledToFit() | nonisolated func scaledToFit() -> some View
 View.scenePadding(_:) | nonisolated func scenePadding(_ edges: Edge.Set = .all) -> some View
 View.scenePadding(_:edges:) | nonisolated func scenePadding(_ padding: ScenePadding, edges: Edge.Set = .all) -> some View
 View.scrollBounceBehavior(_:axes:) | nonisolated func scrollBounceBehavior(_ behavior: ScrollBounceBehavior, axes: Axis.Set = [.vertical]) -> some View
-View.scrollChainingDelay(_:) | nonisolated func scrollChainingDelay(_ delay: Duration) -> some View
 View.scrollClipDisabled(_:) | nonisolated func scrollClipDisabled(_ disabled: Bool = true) -> some View
 View.scrollContentBackground(_:) | nonisolated func scrollContentBackground(_ visibility: Visibility) -> some View
 View.scrollDisabled(_:) | nonisolated func scrollDisabled(_ disabled: Bool) -> some View

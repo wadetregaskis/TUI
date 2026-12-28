@@ -244,7 +244,7 @@ public enum ASCIIColorMode: Sendable, Equatable {
     case grayscale
 
     /// Black and white only, splitting ink from paper automatically using
-    /// Otsu's method (unless ``View/imageInkThreshold(_:)`` overrides it).
+    /// Otsu's method.
     public static var mono: Self { .mono(threshold: nil) }
 
     /// Black and white only. Universal compatibility.

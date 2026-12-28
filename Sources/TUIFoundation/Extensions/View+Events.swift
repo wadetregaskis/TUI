@@ -184,7 +184,7 @@ extension View {
     /// tick goes on at once to whatever is under the pointer behind this view,
     /// usually the nearest enclosing ``ScrollView`` or `List`, which scrolls as
     /// though this view weren't there. That scroller keeps its own pause at its
-    /// edges before it passes ticks further out (``View/scrollChainingDelay(_:)``).
+    /// edges before it passes ticks further out.
     ///
     /// The use is a pane of your own that scrolls something itself and gives
     /// way at its ends, so the page around it carries on:

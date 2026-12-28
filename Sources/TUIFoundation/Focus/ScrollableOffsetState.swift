@@ -954,10 +954,11 @@ struct DragAutoScrollDelayKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    // Not public. The value behind the modifier of the same name, and public when that is.
     /// How long a nested scroller holds blocked wheel ticks at its edge
     /// before they chain to the enclosing scroller.
     @inlinable
-    public var scrollChainingDelay: Duration {
+    package var scrollChainingDelay: Duration {
         get { self[ScrollChainingDelayKey.self] }
         set { self[ScrollChainingDelayKey.self] = newValue }
     }
@@ -965,19 +966,20 @@ extension EnvironmentValues {
     /// How long the drag cursor must dwell near a scrollable's edge before it
     /// starts auto-scrolling toward an off-screen drop target.
     @inlinable
-    public var dragAutoScrollDelay: Duration {
+    package var dragAutoScrollDelay: Duration {
         get { self[DragAutoScrollDelayKey.self] }
         set { self[DragAutoScrollDelayKey.self] = newValue }
     }
 }
 
 extension View {
+    // Not public. Could be public if an app needs to change this delay.
     /// Sets the grace period a nested scroller (List, Table, ScrollView, both
     /// axes) holds blocked wheel ticks at its edge before they chain to the
     /// enclosing scroller — so momentum finishing a scroll inside a child
     /// doesn't immediately fling the parent. `.zero` chains immediately.
     /// The default is 2 seconds.
-    nonisolated public func scrollChainingDelay(_ delay: Duration) -> some View {
+    nonisolated package func scrollChainingDelay(_ delay: Duration) -> some View {
         environment(\.scrollChainingDelay, delay)
     }
 
@@ -992,7 +994,7 @@ extension View {
     /// began in (a row reorder can only land in its own list). A page that
     /// scrolled away under a payload it would refuse is just the view running
     /// off — there is nothing there to reveal.
-    nonisolated public func dragAutoScrollDelay(_ delay: Duration) -> some View {
+    nonisolated package func dragAutoScrollDelay(_ delay: Duration) -> some View {
         environment(\.dragAutoScrollDelay, delay)
     }
 }
