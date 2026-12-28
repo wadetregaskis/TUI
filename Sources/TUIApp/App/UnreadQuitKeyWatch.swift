@@ -245,14 +245,8 @@ final class UnreadQuitKeyWatch {
     /// Quits: `SIGQUIT` to the process group, unless a test hands in another.
     private let quit: @Sendable () -> Void
 
-    /// The pipe that wakes the thread from `poll` to stop: read end, write
-    /// end; -1 before ``start()``.
-    private var wakeRead: Int32 = -1
-    private var wakeWrite: Int32 = -1
-
-    /// Signalled when the thread has ended.
-    private let ended = DispatchSemaphore(value: 0)
-    private var started = false
+    /// The thread, and the pipe that wakes it from `poll` to stop.
+    private let thread = WakeableThread(name: "TUI quit key watch")
 
     /// Makes the thread's loop, a ``QuitKeyWatchLoop`` on the clock this was
     /// made with, which is a generic parameter of the init alone, so the type
@@ -305,36 +299,17 @@ final class UnreadQuitKeyWatch {
     /// - Parameter inputHeld: Told when input has been held for the loop, which
     ///   may be waiting on a descriptor that has nothing more to say.
     func start(inputHeld: @escaping @Sendable () -> Void = {}) {
-        guard !started else { return }
-        var ends: [Int32] = [-1, -1]
-        guard unsafe pipe(&ends) == 0 else { return }
-        wakeRead = ends[0]
-        wakeWrite = ends[1]
-        started = true
-        let run = makeLoop(ends[0], inputHeld)
-        let ended = ended
-        let thread = Thread {
-            run()
-            ended.signal()
-        }
-        thread.name = "TUI quit key watch"
-        thread.start()
+        thread.start { wake in makeLoop(wake, inputHeld) }
     }
 
     /// Ends the thread, waiting up to a second for it, and closes its pipe once
     /// it has ended.
     func stop() {
-        guard started else { return }
-        started = false
-        gate.condition.lock()
-        gate.stopped = true
-        gate.condition.broadcast()
-        gate.condition.unlock()
-        var byte: UInt8 = 0
-        _ = unsafe write(wakeWrite, &byte, 1)
-        if ended.wait(timeout: .now() + 1) == .success {
-            close(wakeRead)
-            close(wakeWrite)
+        thread.stop {
+            gate.condition.lock()
+            gate.stopped = true
+            gate.condition.broadcast()
+            gate.condition.unlock()
         }
     }
 }
