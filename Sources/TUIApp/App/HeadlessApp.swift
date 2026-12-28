@@ -341,6 +341,11 @@ package final class HeadlessApp {
     /// (``FocusManager/focusWalkRows``).
     package var focusWalkRows: Int { focusManager.focusWalkRows }
 
+    /// Whether a value set to a `@FocusState` still waits for its control to
+    /// be drawn (`FocusManager.awaitsBoundControl`): a test's way to see that
+    /// a lazy stack's search for it is under way, or over.
+    package var awaitsBoundControl: Bool { focusManager.awaitsBoundControl }
+
     /// The app's render state: what its work is told apart by
     /// (`AmbientApp`), as a language it chose is
     /// (`LocalizationService.languageChoices(madeIn:)`).

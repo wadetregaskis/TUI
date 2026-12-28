@@ -1327,7 +1327,14 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   and better to take a while than to fail only sometimes. The search was
   first bounded to the 256 rows nearest the window, on one frame, so a row
   bound by some other value past them was not found; on the owner's word the
-  same day it goes on, a slice a frame, to the end.
+  same day it goes on, a slice a frame, to the end. The end over rows that
+  change while it looks (owner, 2026-12-27, TUI-LAZY-SEARCH b): a search that
+  has looked at every row and seen them change goes round once more, from the
+  window, and a value that lap finds no row for is dropped, whatever the rows
+  did during it. Before, each lap that saw a change took another, so over a
+  log that never stops growing a value no row binds was looked for for good.
+  The bound is the data's, each row twice at most; a row that comes to bind
+  the value afterwards is not focused until the app writes the value again.
 
 ### I14. A paging tab view turns its page with ← and →, from its dots or from inside the page
 

@@ -26,6 +26,11 @@ the rest are set again as they were handed over, when `handOffTerminal { … }` 
 program ended. Before, only a program started by `handOffTerminal(running:)` and killed by a signal was covered, so a closure whose editor
 crashed in raw mode still left the shell without echo once the app quit. A change made on purpose meanwhile, an `stty` in a shell your
 closure ran say, now lasts only until the hand-off ends.
+**A `@FocusState` value no row of a lazy stack binds stops being looked for, even while the rows keep changing.** The search for the
+row goes round the rows once more if they changed while it looked, and then drops the value. Before, it went round again for as long
+as the rows changed, so over a list that grows on every frame (a log) it never ended, drawing a slice of rows and asking for a frame on
+each pass. A row that comes to bind the value after it was dropped isn't focused; write the value again.
+
 **A table whose customization hides every column can be given one back.** The column menu won't hide the last column showing, but an
 app can stop declaring it, and a saved customization can then hide all that are left: the table drew nothing, had no title to
 right-click, and ⌃K did nothing, at every launch. Its header line is now kept, and a right-click on it, or ⌃K from the keyboard, opens

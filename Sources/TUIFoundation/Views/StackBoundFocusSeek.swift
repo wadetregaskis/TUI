@@ -147,7 +147,8 @@ struct BoundFocusSeek {
     /// rows out from the window, ``FocusManager/lazySearchSlice`` of it a pass, the
     /// value kept waiting and the column drawn again on the next pass until
     /// the search finds the row, has looked at every row (remembered,
-    /// ``StackWindowState/boundFocusMisses``), or the focus moves; and a
+    /// ``StackWindowState/boundFocusMisses``; over rows that changed while it
+    /// looked, a second time round at most), or the focus moves; and a
     /// default waits a pass where no control of its store has registered
     /// (``holdingUnplacedDefaults(_:context:)``). The rows looked at and not
     /// kept keep no state.
@@ -249,12 +250,22 @@ struct BoundFocusSeek {
         context: RenderContext
     ) {
         var search = search
-        if !found, search.ordinals.isExhausted, search.rowsChanged {
+        if !found, search.ordinals.isExhausted, search.rowsChanged, !search.isSecondLap {
             // Every row looked at, but not all of them as they are now: a
             // change above a row moves it, perhaps to where the search had
             // been. Once more round, then, from the window. The focus's moves
             // are still counted from the search's beginning.
+            //
+            // Once, and no more: that lap is a whole one of the rows as they
+            // were when it set out and of every row added since, and a value
+            // it finds no row for is dropped, whatever the rows did meanwhile.
+            // Taken again for as long as the rows changed, a value no row
+            // binds was looked for lap after lap over a log that never stops
+            // growing, a slice and a frame on every pass, for good. The bound
+            // is the data's: each row at most twice. A row that comes to bind
+            // the value after that is not focused; the app writes it again.
             search.rowsChanged = false
+            search.isSecondLap = true
             search.ordinals = lazy.ordinals(count: count)
         }
         if found {
@@ -262,9 +273,11 @@ struct BoundFocusSeek {
         } else if search.ordinals.isExhausted {
             // Every row looked at: no row binds it while the rows stay the
             // same. Rows with no data signature, which may change unseen,
-            // remember nothing.
+            // remember nothing; nor does a lap the rows changed under, which
+            // did not look at every row as it now is.
             lazy.state.boundFocusSearches[seek.store] = nil
-            lazy.state.boundFocusMisses[seek.store] = lazy.version == nil ? nil : lazy.miss(seek, count: count)
+            lazy.state.boundFocusMisses[seek.store] =
+                lazy.version == nil || search.rowsChanged ? nil : lazy.miss(seek, count: count)
         } else {
             lazy.state.boundFocusSearches[seek.store] = search
             if let write = seek.write {
@@ -431,6 +444,9 @@ struct LazyFocusSearch {
     /// Whether the rows changed since ``ordinals`` set out: rows it has given
     /// may not be the rows now at those places.
     var rowsChanged = false
+    /// Whether ``ordinals`` is the second time round, taken because the rows
+    /// changed under the first: the last, whatever the rows do during it.
+    var isSecondLap = false
 
     init(seek: BoundFocusSeek, count: Int, version: DataVersion.Token?, choice: UInt64, ordinals: OutwardOrdinals) {
         value = seek.value

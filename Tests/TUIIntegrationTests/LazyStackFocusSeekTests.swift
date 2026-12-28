@@ -567,6 +567,32 @@ struct LazyStackFocusSeekTests {
         #expect(shrinking.isExhausted)
     }
 
+    /// Over rows that change on every frame each lap ended having seen them
+    /// change, and took another: a value no row binds was looked for for as
+    /// long as the log grew.
+    @Test("A value no row binds is dropped after a second lap of rows that never stop changing")
+    func absentValueOverChangingRowsIsDropped() {
+        let rows = Growing(count: 2_000)
+        let app = Self.growingApp(rows)
+        // No row yet: the log is 2,000 rows long, and grows by one at every
+        // read, each of which looks at a hundred or so rows at most (eight a
+        // frame), so every lap sees the rows change.
+        rows.row = 2_300
+        var reads = 0
+        repeat {
+            rows.count += 1
+            app.advance(by: .milliseconds(17))
+            reads += 1
+        } while app.headless.awaitsBoundControl && reads < 400
+        #expect(!app.headless.awaitsBoundControl, "still sought after \(reads) reads, at \(rows.count) rows")
+        #expect(rows.count < 2_300, "precondition: dropped before the row came, at \(rows.count) rows")
+        // The row that binds the value arrives later: it is not focused.
+        rows.count = 2_320
+        for _ in 0..<60 { app.advance(by: .milliseconds(17)) }
+        #expect(app.focusedID == "b0", "\(app.focusedID ?? "nil")")
+        #expect(!app.headless.awaitsBoundControl)
+    }
+
     /// Each new beginning took the focus's moves as they then were, so a move
     /// made while the rows were changing no longer ended the search.
     @Test("A move of the focus ends a search whose rows are changing")
