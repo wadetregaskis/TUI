@@ -45,13 +45,20 @@ extension AppRunner {
     /// mode asserted, the diff cache invalidated, and a frame asked for, which
     /// reads the size again and repaints every line. Raw mode is made from the
     /// line settings handed over, put back first whatever the program left
-    /// and however it ended (``Terminal/putBackLineSettingsHandedOver()``).
+    /// and however it ended (``Terminal/putBackLineSettingsHandedOver()``),
+    /// which also drops the input the program left unread.
     func handOffTerminal(renderer: RenderLoop<A>, cursorTimer: CursorTimer, running body: () -> Void) {
         tuiContext.scenePhase = .background
         if !renderer.isRendering {
             renderOutsidePacer(renderer: renderer, cursorTimer: cursorTimer)
         }
         handBackTerminal(renderer: renderer)
+        #if os(Windows)
+            // What a POSIX terminal drops as raw mode goes off: input typed
+            // at the app and not yet read, which the other program would
+            // take for its own.
+            terminal.discardUnreadConsoleInput()
+        #endif
         signals.beginHandOff()
 
         body()
@@ -64,7 +71,8 @@ extension AppRunner {
         // TUI-HANDOFF-SETTINGS (owner, 2026-12-27): always, for the closure
         // form and the program form alike. A closure is opaque, so how its
         // program ended is not known, and one that died in raw mode left the
-        // shell with no echo at the quit.
+        // shell with no echo at the quit. And with them goes the input the
+        // other program left unread (TUI-HANDOFF-FLUSH (a), same day).
         #if !canImport(WASILibc)
             terminal.putBackLineSettingsHandedOver()
         #endif

@@ -996,14 +996,29 @@ extension Terminal {
     #if os(Windows)
         /// Sets the console's modes and code pages as ``giveBackConsole()``
         /// last gave them back, again: after a hand-off to another program,
-        /// whatever it left. As the POSIX arm does with the line settings.
-        /// Does nothing while this terminal has the console, or before it
-        /// ever had.
+        /// whatever it left. As the POSIX arm does with the line settings,
+        /// and as there, the input the other program left unread is dropped
+        /// (``discardUnreadConsoleInput()``). Does nothing while this
+        /// terminal has the console, or before it ever had.
         func putBackLineSettingsHandedOver() {
             guard originalConsoleModes == nil, let handedOver = consoleModesHandedOver else { return }
             handedOver.apply()
+            discardUnreadConsoleInput()
+        }
+
+        /// Drops the records the console holds that nothing has read: at
+        /// each end of a hand-off. On the way out they were typed at the
+        /// app, which has stopped reading, and the other program would read
+        /// them as its own; a POSIX terminal drops them as raw mode goes off
+        /// (`TCSAFLUSH`). On the way back they are what the other program
+        /// left. What the reader had already read stays the app's
+        /// (``ConsoleInput``). Leaves a scripted terminal's console alone.
+        func discardUnreadConsoleInput() {
+            guard exchangeTransport == nil else { return }
+            _ = unsafe FlushConsoleInputBuffer(StandardHandle.input)
         }
     #elseif !canImport(WASILibc)
+        // The flush: TUI-HANDOFF-FLUSH (a) (owner, 2026-12-27).
         /// Sets the line settings ``disableRawMode()`` last gave back, again:
         /// after a hand-off to another program, whatever it left and however
         /// it ended.
@@ -1015,11 +1030,17 @@ extension Terminal {
         /// editing until `stty sane`. A closure cannot say how its program
         /// ended, so the settings handed over are put back after every
         /// hand-off, and a change the other program made on purpose goes with
-        /// them. At once, flushing nothing. Does nothing in raw mode, or
-        /// before raw mode was ever on.
+        /// them. Does nothing in raw mode, or before raw mode was ever on.
+        ///
+        /// Set with `TCSAFLUSH`, which drops the input the other program
+        /// left unread: a second Return after an editor's `:wq` was otherwise
+        /// the app's first key, and pressed the focused button, which may be
+        /// the one that opened the editor. Only here: ``enableRawMode()``
+        /// still sets at once, so a key pressed as the app starts or comes
+        /// back from a suspend is kept.
         func putBackLineSettingsHandedOver() {
             guard !isRawMode, let original = originalTermios else { return }
-            lineDiscipline?.set(original, TCSANOW)
+            lineDiscipline?.set(original, TCSAFLUSH)
         }
     #endif
 

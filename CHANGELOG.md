@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Keys the other program left unread after a terminal hand-off are dropped.** A second Return after an editor's `:wq` used to be your
+app's first key once `handOffTerminal` returned, and pressed whatever had the focus, often the button that opened the editor. The app
+now discards unread input as it takes the terminal back, so a key typed ahead during the hand-off is lost too. Keys pressed while the
+app starts, or comes back from a suspend, are kept as before. On Windows, input your app hadn't read is now dropped on the way out as
+well, as it already was on macOS and Linux.
+
 **After your app hands the terminal to another program, it always puts the terminal's settings back as they were.** Echo, line editing and
 the rest are set again as they were handed over, when `handOffTerminal { … }` or `handOffTerminal(running:)` returns, however the other
 program ended. Before, only a program started by `handOffTerminal(running:)` and killed by a signal was covered, so a closure whose editor

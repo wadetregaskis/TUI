@@ -111,6 +111,28 @@ struct HandOffLineSettingsTests {
         runner.terminal.disableRawMode()
         #expect(line.flags == shells)
     }
+
+    /// A second Return after an editor's `:wq` was the app's first key, and
+    /// pressed the focused button. `TCSAFLUSH` is what drops the driver's
+    /// unread input; `TCSANOW` keeps it.
+    @Test("A hand-off's return drops the input the other program left unread; launch and resume keep early keys")
+    func onlyAHandOffsReturnFlushes() {
+        let line = HandOffTestLine()
+        let (runner, loop) = Self.launched(line)
+        #expect(line.sets == [TCSANOW], "launch: a key pressed as the app starts is kept")
+
+        line.forgetSets()
+        runner.handOffTerminal(renderer: loop, cursorTimer: CursorTimer(renderNotifier: AppState())) {}
+        #expect(
+            line.sets == [TCSAFLUSH, TCSAFLUSH, TCSANOW],
+            "out: the app's unread input goes; back: the program's goes with the settings; then raw mode")
+
+        // A suspend and its resume, by the runner's own seams.
+        line.forgetSets()
+        runner.handBackTerminal(renderer: loop)
+        runner.retakeTerminal(renderer: loop)
+        #expect(line.sets == [TCSAFLUSH, TCSANOW], "resume: nothing dropped on the way back")
+    }
 }
 
 #endif

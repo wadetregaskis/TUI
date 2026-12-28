@@ -61,15 +61,17 @@ import TUICore
 /// and the app has not read is dropped as the terminal's settings change, as
 /// it is for a suspend: it may hold the terminal's reports in the app's
 /// encodings, mouse motion among them, which the other program would read as
-/// typing. (Not on Windows, where the console keeps what it has queued and
-/// the other program reads it.) Input the app had read already, and not yet
-/// handled, stays the app's: it was typed at the app, and is handled after
-/// the closure, in order.
+/// typing. Input the app had read already, and not yet handled, stays the
+/// app's: it was typed at the app, and is handled after the closure, in
+/// order.
 ///
-/// What the other program leaves unread is not dropped: the app reads it once
-/// it has the terminal back, as it reads a key pressed while it starts. So a
-/// key pressed as the other program ends, a second Return after an editor's
-/// `:wq` say, is typed at the app, at whatever has the focus there.
+/// What the other program leaves unread is dropped too, as the app takes the
+/// terminal back. So a key pressed as the other program ends, a second Return
+/// after an editor's `:wq` say, doesn't press whatever has the focus in the
+/// app, which may be the button that opened the editor. A key typed ahead for
+/// the app while the other program still has the terminal is lost with it.
+/// (A key pressed while the app starts, or comes back from a suspend, is
+/// kept.)
 ///
 /// ## While it runs
 ///
