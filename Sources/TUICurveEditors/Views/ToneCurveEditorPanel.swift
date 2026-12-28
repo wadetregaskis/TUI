@@ -116,7 +116,7 @@ public struct ToneCurveEditorPanel {
     /// The gutter the `in` / `out` captions sit in, left of the strips.
     private static let gutter = 4
 
-    /// Creates a tone-curve editor with a localized title.
+    /// Creates a tone-curve editor with a localised title.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``. The title is not defaulted in this overload, or
@@ -200,7 +200,7 @@ public struct ToneCurveEditorPanel {
         LocalizationService.shared.frameworkReading(LocalizationKey.CurveEditor.toneCurve.rawValue, in: language).text
     }
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor @ViewBuilder public var body: some View {
         let panelTitle = titleSource?.relocalizedWords(language: language, locale: locale) ?? title
         _EditorPanelChrome(

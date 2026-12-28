@@ -159,7 +159,7 @@ extension NavigationLink where Destination == Never {
         self.label = label()
     }
 
-    /// Creates a link with a localized label that pushes `value` onto the path.
+    /// Creates a link with a localised label that pushes `value` onto the path.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.
@@ -201,7 +201,7 @@ extension NavigationLink {
         self.label = label()
     }
 
-    /// Creates a link with a localized label that pushes `destination`.
+    /// Creates a link with a localised label that pushes `destination`.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.

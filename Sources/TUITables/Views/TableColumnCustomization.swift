@@ -13,8 +13,8 @@ import TUIFoundation
 /// What the user has done to a table's columns: hidden, shown, moved or
 /// resized them.
 ///
-/// Bind a table to one with a `columnCustomization:` initializer, and give the
-/// columns that may be customized a ``TableColumnContent/customizationID(_:)``.
+/// Bind a table to one with a `columnCustomization:` initialiser, and give the
+/// columns that may be customised a ``TableColumnContent/customizationID(_:)``.
 /// The value records what has been changed and nothing else: a column's
 /// visibility reads `.automatic` until something sets it, and then the
 /// column follows what was set rather than its
@@ -53,11 +53,11 @@ import TUIFoundation
 /// to none — is kept by the table itself, for as long as it is shown, by the
 /// column's identifier, or by its place in the table's column closure.
 public struct TableColumnCustomization<RowValue: Identifiable>: Equatable, Sendable, Codable {
-    /// Each customizable column's stated visibility, by identifier. A column
+    /// Each customisable column's stated visibility, by identifier. A column
     /// with no entry is `.automatic`.
     private var visibilities: [String: Visibility] = [:]
 
-    /// The order of the customizable columns, by identifier, once something
+    /// The order of the customisable columns, by identifier, once something
     /// has reordered them; `nil` while they keep their declared order.
     private var order: [String]?
 
@@ -67,7 +67,7 @@ public struct TableColumnCustomization<RowValue: Identifiable>: Equatable, Senda
 
     /// Makes a customisation that records no changes.
     ///
-    /// An empty customization changes no column: each is visible or hidden as
+    /// An empty customisation changes no column: each is visible or hidden as
     /// its `defaultVisibility(_:)` says, in the order it was declared.
     public init() {}
 
@@ -94,7 +94,7 @@ public struct TableColumnCustomization<RowValue: Identifiable>: Equatable, Senda
     /// The width the column identified by `id` was resized to, in cells, or
     /// `nil` when it keeps its declared width. Setting `nil` forgets it.
     ///
-    /// Not public: SwiftUI's customization keeps a resized width too, and says
+    /// Not public: SwiftUI's customisation keeps a resized width too, and says
     /// nothing about it in its API — it travels in the encoding.
     subscript(width id: String) -> Int? {
         get { widths[id] }
@@ -105,7 +105,7 @@ public struct TableColumnCustomization<RowValue: Identifiable>: Equatable, Senda
     /// columns between them shifting one place toward where it came from —
     /// what dropping a dragged header on another does.
     ///
-    /// - Parameter declared: The identifiers of the table's customizable
+    /// - Parameter declared: The identifiers of the table's customisable
     ///   columns, in declaration order: what an order is laid over.
     mutating func move(_ id: String, toPlaceOf target: String, declared: [String]) {
         var current = currentOrder(declared: declared)
@@ -117,7 +117,7 @@ public struct TableColumnCustomization<RowValue: Identifiable>: Equatable, Senda
         order = current
     }
 
-    /// The customizable columns' order as it stands: the columns the stated
+    /// The customisable columns' order as it stands: the columns the stated
     /// order names take the places such columns were declared in, in the
     /// stated order, and a declared column it does not name keeps the place
     /// it was declared in. Any it names that is no longer declared is left
@@ -146,7 +146,7 @@ public struct TableColumnCustomization<RowValue: Identifiable>: Equatable, Senda
 
     // MARK: Applying it
 
-    /// The columns of a table bound to this customization that are shown, in
+    /// The columns of a table bound to this customisation that are shown, in
     /// the order they are shown.
     ///
     /// A column is shown when its stated visibility is `.visible`, or when
@@ -207,7 +207,7 @@ public struct TableColumnCustomization<RowValue: Identifiable>: Equatable, Senda
         case visibility, order, width
     }
 
-    /// Creates a customization by decoding one this type encoded.
+    /// Creates a customisation by decoding one this type encoded.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let stated = try container.decodeIfPresent([String: String].self, forKey: .visibility) ?? [:]
@@ -231,7 +231,7 @@ public struct TableColumnCustomization<RowValue: Identifiable>: Equatable, Senda
     }
 }
 
-/// How a column's stated visibility is spelled in a customization's encoding.
+/// How a column's stated visibility is spelled in a customisation's encoding.
 private enum VisibilityCoding {
     static func name(of visibility: Visibility) -> String {
         switch visibility {
@@ -255,13 +255,13 @@ private enum VisibilityCoding {
 /// The ways a user can customise a column, as a set.
 ///
 /// ``TableColumnContent/disabledCustomizationBehavior(_:)`` takes one: the
-/// behaviors a user may not perform on that column. It never stops the app
+/// behaviours a user may not perform on that column. It never stops the app
 /// changing a ``TableColumnCustomization`` itself.
 public struct TableColumnCustomizationBehavior: SetAlgebra, Sendable {
     public typealias Element = Self
     public typealias ArrayLiteralElement = Self
 
-    /// The behaviors, one bit each: reorder, resize, visibility.
+    /// The behaviours, one bit each: reorder, resize, visibility.
     private var bits: UInt8
 
     private init(bits: UInt8) {

@@ -17,10 +17,10 @@
 import Foundation
 import TUICore
 
-/// The switch, and which types are memoized. Main-actor only, as the cache's
+/// The switch, and which types are memoised. Main-actor only, as the cache's
 /// tables are.
 package final class PlainMemo {
-    /// Whether composites are memoized under this cache. Read once a process
+    /// Whether composites are memoised under this cache. Read once a process
     /// from `TUI_RUN_BODY_ON_EVERY_FRAME`; a test sets it per cache.
     package var isOn = PlainMemo.isOnByDefault
 
@@ -43,11 +43,11 @@ package final class PlainMemo {
     }
 
     /// Each type asked about: how its values compare, or `nil` for one that is
-    /// not memoized.
+    /// not memoised.
     private var roots: [ObjectIdentifier: Root] = [:]
 
     /// What ``roots`` holds for a type: its comparison, and whether it is
-    /// memoized only while a timeline is live (``_PlainMemoizedBesideTimelines``).
+    /// memoised only while a timeline is live (``_PlainMemoizedBesideTimelines``).
     private struct Root {
         let comparison: ValueComparison?
         let onlyBesideTimelines: Bool
@@ -239,7 +239,7 @@ package final class PlainMemo {
     /// ``_PlainMemoizedFrameworkView``, or holding something that cannot be
     /// compared.
     ///
-    /// A ``_PlainMemoizedBesideTimelines`` control is memoized only while a
+    /// A ``_PlainMemoizedBesideTimelines`` control is memoised only while a
     /// timeline is live (``FrameBodyKeep/timelinesLive``), and only while
     /// ``FrameBodyKeep/isOn``.
     @inline(__always)
@@ -352,7 +352,7 @@ extension PlainRow: Equatable {
 extension RenderContext {
     /// The comparison a plain composite of `V`'s memo would use here, or `nil`
     /// when there is no memo: it is off, standalone rendering, or `V` is not
-    /// memoized.
+    /// memoised.
     @inline(__always)
     @MainActor
     func plainMemoComparison<V: View>(of _: V.Type) -> ValueComparison? {

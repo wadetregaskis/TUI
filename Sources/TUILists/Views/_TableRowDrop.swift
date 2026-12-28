@@ -21,7 +21,7 @@ package struct _TableRowDrop {
     package let perform: ([Any]) -> Void
 
     // Written out since module split steps C2 (TUITables) and C3 (TUITabs).
-    /// The memberwise initializer, written out: a synthesized one is internal,
+    /// The memberwise initialiser, written out: a synthesized one is internal,
     /// and a table in TUITables makes these, and a tab's drop destination in
     /// TUITabs.
     package init(accepts: @escaping (Any) -> Bool, perform: @escaping ([Any]) -> Void) {

@@ -82,7 +82,7 @@ nonisolated public struct _EndedGesture<Content: Gesture>: Gesture {
     @usableFromInline let content: Content
     @usableFromInline let action: (Content.Value) -> Void
 
-    /// The memberwise initializer, spelled out to be `@inlinable` for
+    /// The memberwise initialiser, spelled out to be `@inlinable` for
     /// ``Gesture/onEnded(_:)``: the synthesized one cannot carry the
     /// attribute, and a call to it would bring the metadata lookup back.
     @inlinable
@@ -154,10 +154,10 @@ nonisolated public struct _ModifiersGesture<Content: Gesture>: Gesture {
 
 // MARK: - Recognizers
 
-/// A recognizer that wraps another and reports what it does — the shared half
+/// A recogniser that wraps another and reports what it does — the shared half
 /// of every adaptor: the phase, value and timer are the child's.
 class WrappingGestureNode<ChildValue, Value>: GestureNode<Value> {
-    /// The recognizer wrapped: a placeholder until the gesture is built.
+    /// The recogniser wrapped: a placeholder until the gesture is built.
     var child = GestureNode<ChildValue>()
 
     /// The child's report this node last took. Its own `version` is not that

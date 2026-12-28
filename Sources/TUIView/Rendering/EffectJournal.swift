@@ -9,7 +9,7 @@ import TUICore
 // MARK: - Effect Journal
 
 // `@usableFromInline` since module split step A3.
-/// The per-frame registrations a memoized subtree made while it rendered, kept
+/// The per-frame registrations a memoised subtree made while it rendered, kept
 /// so that serving its cached buffer can make them again.
 ///
 /// Several services a view registers into are emptied before every walk and

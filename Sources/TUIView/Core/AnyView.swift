@@ -79,7 +79,7 @@ nonisolated public struct AnyView: View {
     /// or `false` when it has none.
     ///
     /// Not a conformance to ``_ValueComparing``, which would make every view
-    /// holding an `AnyView` comparable, and so memoized, at once: a type that
+    /// holding an `AnyView` comparable, and so memoised, at once: a type that
     /// holds one asks here for its own field (a `Button`'s label).
     package nonisolated static func valuesEqual(
         _ lhs: Self, _ rhs: Self, strict: Bool, plans: ValueHashPlans

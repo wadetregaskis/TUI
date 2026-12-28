@@ -42,7 +42,7 @@ extension RenderCache {
     ///   - identity: The identity whose ancestors, descendants and self are
     ///     affected.
     ///   - keepingSizes: `true` when the change cannot have moved a cell — a
-    ///     paint, a tint — so the memoized SIZES stay and only the buffers go.
+    ///     paint, a tint — so the memoised SIZES stay and only the buffers go.
     ///     A ramp that rotates every frame re-inks four hundred rows, which is
     ///     the render walk's business; it used to cost the four measure walks
     ///     as well, re-measuring rows a colour cannot resize. `false` for

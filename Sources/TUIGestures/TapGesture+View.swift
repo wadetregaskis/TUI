@@ -16,7 +16,7 @@ extension View {
     /// The ``TapGesture`` it attaches with ``gesture(_:including:)``, and so
     /// ranked as that is: a gesture inside the view, or the view's own press if
     /// it is a control, comes first — a `Button`'s click runs the button, not
-    /// this (measured on macOS 15.8). A tap is recognized on the release, which
+    /// this (measured on macOS 15.8). A tap is recognised on the release, which
     /// has to land on the view; see ``TapGesture`` for how far the pointer may
     /// stray, how long a press may last, and how quickly a multi-tap's clicks
     /// must follow one another.

@@ -123,13 +123,13 @@ extension View {
     /// * a measure pass, which draws an incomplete picture on purpose.
     ///
     /// The practical consequence is that a row containing a `Button` is not
-    /// memoized today. That is a real limit, not an oversight, and it is why
+    /// memoised today. That is a real limit, not an oversight, and it is why
     /// this is worth reaching for around expensive *presentation* rather than
     /// around controls.
     ///
     /// # Memory
     ///
-    /// One rendered buffer per memoized identity, released when the view leaves
+    /// One rendered buffer per memoised identity, released when the view leaves
     /// the tree. A subtree scrolled out of view is dropped like any other, so
     /// this speeds up a view that stays put and changes rarely — it does not
     /// make scrolling back to an off-screen row free.

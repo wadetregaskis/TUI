@@ -36,9 +36,9 @@ extension RenderCache {
     /// framework's. A row memo's whole purpose is to drive it to zero for rows
     /// that did not change.
     package struct RowWork: Equatable, Sendable {
-        /// Rows (or memoized subtrees) composed from scratch.
+        /// Rows (or memoised subtrees) composed from scratch.
         package var rendered = 0
-        /// Rows (or memoized subtrees) served from a memo instead.
+        /// Rows (or memoised subtrees) served from a memo instead.
         package var served = 0
         /// Of ``served``, those served while drawing rather than measuring:
         /// only these replay a subtree's registrations, so a test of what a

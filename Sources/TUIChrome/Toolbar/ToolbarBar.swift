@@ -145,7 +145,7 @@ struct _ToolbarItemRun: View, Renderable, ChildViewProvider {
 ///   kept rather than swapped for the bar's live ones — swapped, a `.toolbar`
 ///   inside `.dimmed()` was the one live part of a subtree drawn as inert.
 ///
-/// While its customizable toolbar is customized, an item is no control
+/// While its customisable toolbar is customised, an item is no control
 /// either, but a thing to drag (``_ToolbarItemDrag``).
 ///
 /// The one region an inert item keeps is the app's line of key hints

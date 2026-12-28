@@ -40,7 +40,7 @@ extension View {
     /// ```
     ///
     /// - Parameters:
-    ///   - titleKey: The alert title, looked up as a localization key.
+    ///   - titleKey: The alert title, looked up as a localisation key.
     ///   - isPresented: Whether to present the alert.
     ///   - data: The value to present. `nil` withholds the alert.
     ///   - actions: The alert's buttons, built from `data`.
@@ -89,7 +89,7 @@ extension View {
     /// Presents an alert built from `data`, with buttons and no message.
     ///
     /// - Parameters:
-    ///   - titleKey: The alert title, looked up as a localization key.
+    ///   - titleKey: The alert title, looked up as a localisation key.
     ///   - isPresented: Whether to present the alert.
     ///   - data: The value to present. `nil` withholds the alert.
     ///   - actions: The alert's buttons, built from `data`.
@@ -197,7 +197,7 @@ extension View {
     /// is a parameter rather than something the builders close over.
     ///
     /// - Parameters:
-    ///   - titleKey: The dialog title, looked up as a localization key.
+    ///   - titleKey: The dialog title, looked up as a localisation key.
     ///   - isPresented: Whether to present the dialog.
     ///   - titleVisibility: Whether the title is shown.
     ///   - data: The value to present. `nil` withholds the dialog.
@@ -250,7 +250,7 @@ extension View {
     /// Presents a confirmation dialog built from `data`, with no message.
     ///
     /// - Parameters:
-    ///   - titleKey: The dialog title, looked up as a localization key.
+    ///   - titleKey: The dialog title, looked up as a localisation key.
     ///   - isPresented: Whether to present the dialog.
     ///   - titleVisibility: Whether the title is shown.
     ///   - data: The value to present. `nil` withholds the dialog.

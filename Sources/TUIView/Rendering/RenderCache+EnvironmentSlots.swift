@@ -73,7 +73,7 @@ extension RenderCache {
     /// and returns the buffer rendered under the old style. Detecting the change
     /// where it is applied — rather than fingerprinting the environment at every
     /// lookup — costs one comparison per environment modifier per pass instead
-    /// of a dictionary walk per memoized view per pass.
+    /// of a dictionary walk per memoised view per pass.
     ///
     /// Called from both the measure and render walks. That is deliberate, and it
     /// is *not* the measure-side-effect bug: this table is the cache's own

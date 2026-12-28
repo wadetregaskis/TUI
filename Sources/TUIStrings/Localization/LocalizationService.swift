@@ -10,9 +10,9 @@ import TUICore
 
 // MARK: - Localization Service
 
-/// Manages language selection and string localization.
+/// Manages language selection and string localisation.
 ///
-/// Loads translations from JSON files, resolves localized strings using
+/// Loads translations from JSON files, resolves localised strings using
 /// dot-notation keys, and persists language preference to disk.
 ///
 /// ## Where a key is looked up
@@ -43,7 +43,7 @@ import TUICore
 /// strings are read first, and TUI's words fall back to English only for
 /// what the app does not spell in Portuguese.
 public final class LocalizationService: Sendable {
-    /// The shared localization service instance.
+    /// The shared localisation service instance.
     public static let shared = LocalizationService()
 
     /// Currently active language: the one TUI's own words are in, where it
@@ -55,7 +55,7 @@ public final class LocalizationService: Sendable {
     ///
     /// The persistence and the re-render belong to ``setLanguage(_:)``,
     /// OUTSIDE the lock that moves this. Inside it, a storage failure would
-    /// report synchronously to the app's handler, and a handler that localizes
+    /// report synchronously to the app's handler, and a handler that localises
     /// its own message re-enters `string(for:)`, which the lock does not allow.
     public var currentLanguage: Language {
         state.withLock { $0.currentLanguage }
@@ -139,7 +139,7 @@ public final class LocalizationService: Sendable {
         let bundleTables: BundleStringTables
 
         /// Where this service persists its preference, when that is not the app's
-        /// own config directory: the constructor override the localization tests
+        /// own config directory: the constructor override the localisation tests
         /// use, and the scoped redirect in ``withPersistence(redirectedTo:_:)``.
         ///
         /// Behind the lock, so that redirect is safe against a concurrent
@@ -191,7 +191,7 @@ public final class LocalizationService: Sendable {
     /// apps that chose one are here.
     let choicesByApp = Lock<[ObjectIdentifier: Int]>(initialState: [:])
 
-    /// Creates and initializes the localization service.
+    /// Creates and initialises the localisation service.
     ///
     /// Loads the stored language preference, falling back to the language the
     /// environment asks for — see `systemPreferredLanguage(environment:preferredLanguages:)`
@@ -212,7 +212,7 @@ public final class LocalizationService: Sendable {
         state.withLock { _ = _translations(for: initial.language.rawValue, state: &$0) }
     }
 
-    /// Creates a localization service with a custom config directory.
+    /// Creates a localisation service with a custom config directory.
     ///
     /// Used for testing to isolate file system access, to read string tables
     /// from a bundle of the test's own in place of the main bundle, and to
@@ -397,7 +397,7 @@ public final class LocalizationService: Sendable {
         return false
     }
 
-    /// Resolves a localized string using a dot-notation key, as the app's
+    /// Resolves a localised string using a dot-notation key, as the app's
     /// own text is resolved.
     ///
     /// Looked up language by language — the languages the user asked for,
@@ -413,7 +413,7 @@ public final class LocalizationService: Sendable {
     /// `Localizable` table does not change.
     ///
     /// - Parameter key: Dot-notation path (e.g., "button.ok", "error.invalid_input")
-    /// - Returns: The localized string, or the key if not found.
+    /// - Returns: The localised string, or the key if not found.
     public func string(for key: String) -> String {
         string(for: key, tableName: nil, bundle: nil)
     }
@@ -611,7 +611,7 @@ public final class LocalizationService: Sendable {
     /// the key itself.
     ///
     /// - Parameter key: One of TUI's keys (`LocalizationKey`'s raw values).
-    /// - Returns: The localized string, or the key if not found.
+    /// - Returns: The localised string, or the key if not found.
     package func frameworkString(for key: String) -> String {
         frameworkReading(key, in: nil).text
     }

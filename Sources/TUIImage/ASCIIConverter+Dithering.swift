@@ -10,16 +10,16 @@ import TUIStyling
 
 extension ASCIIConverter {
 
-    /// Returns the ANSI foreground color escape code for a pixel.
+    /// Returns the ANSI foreground colour escape code for a pixel.
     ///
-    /// Callers must pass the *effective* color mode (the requested mode
+    /// Callers must pass the *effective* colour mode (the requested mode
     /// downsampled to one the terminal can actually render). See
     /// ``ASCIIColorMode/effective(for:)``.
     func foregroundColorCode(for pixel: RGBA, mode: ASCIIColorMode) -> String {
         Self.escape(for: cellColor(for: pixel, mode: mode), background: false)
     }
 
-    /// Returns the ANSI background color escape code for a pixel.
+    /// Returns the ANSI background colour escape code for a pixel.
     func backgroundColorCode(for pixel: RGBA, mode: ASCIIColorMode) -> String {
         Self.escape(for: cellColor(for: pixel, mode: mode), background: true)
     }
@@ -43,13 +43,13 @@ extension ASCIIConverter {
 
     /// Applies Floyd-Steinberg error diffusion dithering.
     ///
-    /// Distributes quantization error to neighboring pixels:
+    /// Distributes quantisation error to neighbouring pixels:
     /// - Right:       7/16
     /// - Bottom-left: 3/16
     /// - Bottom:      5/16
     /// - Bottom-right: 1/16
     ///
-    /// Quantizes against the *effective* color mode so dithering matches
+    /// Quantizes against the *effective* colour mode so dithering matches
     /// what will actually be emitted. See ``ASCIIColorMode/effective(for:)``.
     func applyFloydSteinbergDithering(
         _ image: RGBAImage, mode: ASCIIColorMode, monoThreshold: Double,
@@ -63,7 +63,7 @@ extension ASCIIConverter {
     }
 
     /// Quantizes a pixel to its nearest representative value for the given
-    /// color mode, keeping its alpha.
+    /// colour mode, keeping its alpha.
     ///
     /// Alpha is carried rather than defaulted. A glyph has no transparency to
     /// be wrong about, so this was invisible while the only consumer was the

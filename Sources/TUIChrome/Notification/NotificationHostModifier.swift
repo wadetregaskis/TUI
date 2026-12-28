@@ -24,7 +24,7 @@ nonisolated package struct NotificationHostModifier<Content: View>: View {
     /// The base content to render.
     let content: Content
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and `View.notificationHost()` (TUIPresentation) makes these.
     package init(content: Content) {
         self.content = content

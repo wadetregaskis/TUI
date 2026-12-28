@@ -16,12 +16,12 @@ import TUIFoundation
 // swiftlint:disable function_parameter_count
 
 extension ToolbarContentBuilder {
-    /// Passes customizable content through as it is.
+    /// Passes customisable content through as it is.
     public static func buildExpression<Content: CustomizableToolbarContent>(_ content: Content) -> Content {
         content
     }
 
-    /// One piece of customizable content, as it is.
+    /// One piece of customisable content, as it is.
     public static func buildBlock<Content: CustomizableToolbarContent>(_ content: Content) -> some CustomizableToolbarContent {
         content
     }
@@ -31,14 +31,14 @@ extension ToolbarContentBuilder {
         content
     }
 
-    /// The first branch of an `if`/`else` of customizable content.
+    /// The first branch of an `if`/`else` of customisable content.
     public static func buildEither<TrueContent: CustomizableToolbarContent, FalseContent: CustomizableToolbarContent>(
         first: TrueContent
     ) -> _ConditionalContent<TrueContent, FalseContent> {
         .trueContent(first)
     }
 
-    /// The second branch of an `if`/`else` of customizable content.
+    /// The second branch of an `if`/`else` of customisable content.
     public static func buildEither<TrueContent: CustomizableToolbarContent, FalseContent: CustomizableToolbarContent>(
         second: FalseContent
     ) -> _ConditionalContent<TrueContent, FalseContent> {
@@ -54,14 +54,14 @@ extension ToolbarContentBuilder {
 // MARK: - Blocks of two to ten
 
 extension ToolbarContentBuilder {
-    /// 2 pieces of customizable content written one after another.
+    /// 2 pieces of customisable content written one after another.
     public static func buildBlock<C0: CustomizableToolbarContent, C1: CustomizableToolbarContent>(
         _ c0: C0, _ c1: C1
     ) -> some CustomizableToolbarContent {
         _TupleToolbarContent(c0, c1)
     }
 
-    /// 3 pieces of customizable content written one after another.
+    /// 3 pieces of customisable content written one after another.
     public static func buildBlock<
         C0: CustomizableToolbarContent, C1: CustomizableToolbarContent, C2: CustomizableToolbarContent
     >(
@@ -70,7 +70,7 @@ extension ToolbarContentBuilder {
         _TupleToolbarContent(c0, c1, c2)
     }
 
-    /// 4 pieces of customizable content written one after another.
+    /// 4 pieces of customisable content written one after another.
     public static func buildBlock<
         C0: CustomizableToolbarContent, C1: CustomizableToolbarContent, C2: CustomizableToolbarContent,
         C3: CustomizableToolbarContent
@@ -80,7 +80,7 @@ extension ToolbarContentBuilder {
         _TupleToolbarContent(c0, c1, c2, c3)
     }
 
-    /// 5 pieces of customizable content written one after another.
+    /// 5 pieces of customisable content written one after another.
     public static func buildBlock<
         C0: CustomizableToolbarContent, C1: CustomizableToolbarContent, C2: CustomizableToolbarContent,
         C3: CustomizableToolbarContent, C4: CustomizableToolbarContent
@@ -90,7 +90,7 @@ extension ToolbarContentBuilder {
         _TupleToolbarContent(c0, c1, c2, c3, c4)
     }
 
-    /// 6 pieces of customizable content written one after another.
+    /// 6 pieces of customisable content written one after another.
     public static func buildBlock<
         C0: CustomizableToolbarContent, C1: CustomizableToolbarContent, C2: CustomizableToolbarContent,
         C3: CustomizableToolbarContent, C4: CustomizableToolbarContent, C5: CustomizableToolbarContent
@@ -100,7 +100,7 @@ extension ToolbarContentBuilder {
         _TupleToolbarContent(c0, c1, c2, c3, c4, c5)
     }
 
-    /// 7 pieces of customizable content written one after another.
+    /// 7 pieces of customisable content written one after another.
     public static func buildBlock<
         C0: CustomizableToolbarContent, C1: CustomizableToolbarContent, C2: CustomizableToolbarContent,
         C3: CustomizableToolbarContent, C4: CustomizableToolbarContent, C5: CustomizableToolbarContent,
@@ -111,7 +111,7 @@ extension ToolbarContentBuilder {
         _TupleToolbarContent(c0, c1, c2, c3, c4, c5, c6)
     }
 
-    /// 8 pieces of customizable content written one after another.
+    /// 8 pieces of customisable content written one after another.
     public static func buildBlock<
         C0: CustomizableToolbarContent, C1: CustomizableToolbarContent, C2: CustomizableToolbarContent,
         C3: CustomizableToolbarContent, C4: CustomizableToolbarContent, C5: CustomizableToolbarContent,
@@ -122,7 +122,7 @@ extension ToolbarContentBuilder {
         _TupleToolbarContent(c0, c1, c2, c3, c4, c5, c6, c7)
     }
 
-    /// 9 pieces of customizable content written one after another.
+    /// 9 pieces of customisable content written one after another.
     public static func buildBlock<
         C0: CustomizableToolbarContent, C1: CustomizableToolbarContent, C2: CustomizableToolbarContent,
         C3: CustomizableToolbarContent, C4: CustomizableToolbarContent, C5: CustomizableToolbarContent,
@@ -133,7 +133,7 @@ extension ToolbarContentBuilder {
         _TupleToolbarContent(c0, c1, c2, c3, c4, c5, c6, c7, c8)
     }
 
-    /// 10 pieces of customizable content written one after another.
+    /// 10 pieces of customisable content written one after another.
     public static func buildBlock<
         C0: CustomizableToolbarContent, C1: CustomizableToolbarContent, C2: CustomizableToolbarContent,
         C3: CustomizableToolbarContent, C4: CustomizableToolbarContent, C5: CustomizableToolbarContent,

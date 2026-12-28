@@ -43,7 +43,7 @@ import TUIFoundation
 ///
 /// `Sort` is the comparator a click on the column's header puts at the head of
 /// the table's `sortOrder` — `Never` for a column that cannot sort. As in
-/// SwiftUI, which initializer you call decides it: `value:` with a
+/// SwiftUI, which initialiser you call decides it: `value:` with a
 /// `Comparable` key path (and an optional `comparator:`) sorts by that
 /// property, `sortUsing:` sorts with the comparator you give, and a column
 /// with only a content closure cannot sort.
@@ -167,7 +167,7 @@ public struct TableColumn<RowValue: Identifiable, Sort: SortComparator, Content:
     /// `Sort` is `Never`.
     let sortComparator: Sort?
 
-    /// The one initializer that stores anything.
+    /// The one initialiser that stores anything.
     init(
         title: String, cell: _TableCellSource<RowValue>, namesAProperty: Bool,
         valueKeyPath: AnyKeyPath? = nil, cellFormat: AnyHashable? = nil, sortComparator: Sort?
@@ -261,10 +261,10 @@ extension _TableCellSource {
 // MARK: - Columns that cannot sort
 
 extension TableColumn where Sort == Never, Label == Text {
-    /// Creates an unsortable column with a localized title.
+    /// Creates an unsortable column with a localised title.
     ///
     /// - Parameters:
-    ///   - titleKey: The column's localized title key.
+    ///   - titleKey: The column's localised title key.
     ///   - content: Builds a cell's view from the cell's row.
     public init(_ titleKey: LocalizedStringKey, @ViewBuilder content: @escaping (RowValue) -> Content) {
         let resolved = titleKey.resolvedLocalizedTitle
@@ -309,7 +309,7 @@ extension TableColumn where Sort == Never, Label == Text {
     /// ``LocalizedStringKey``. Only the header: the cells come from the data.
     ///
     /// - Parameters:
-    ///   - titleKey: The column's localized title key.
+    ///   - titleKey: The column's localised title key.
     ///   - value: The key path to the string each cell shows.
     public init(_ titleKey: LocalizedStringKey, value: KeyPath<RowValue, String>) where Content == Text {
         let resolved = titleKey.resolvedLocalizedTitle
@@ -351,7 +351,7 @@ extension TableColumn where RowValue == Sort.Compared, Label == Text {
     /// Creates a sortable column that sorts with `comparator`.
     ///
     /// - Parameters:
-    ///   - titleKey: The column's localized title key.
+    ///   - titleKey: The column's localised title key.
     ///   - comparator: The prototype sort comparator a click on the header
     ///     puts at the head of the table's sort order.
     ///   - content: Builds a cell's view from the cell's row.
@@ -406,7 +406,7 @@ extension TableColumn {
     /// `keyPath`, as the `Sendable` key path Foundation's `KeyPathComparator`
     /// asks for.
     ///
-    /// SwiftUI's initializers take a plain `KeyPath` and so do these, so that
+    /// SwiftUI's initialisers take a plain `KeyPath` and so do these, so that
     /// SwiftUI source compiles as written. A key path is an immutable value; it
     /// is unsafe to share only when a subscript component captured an argument
     /// that is not itself `Sendable` — a key path SwiftUI accepts here too.
@@ -427,7 +427,7 @@ extension String.StandardComparator {
     /// TUI's own that has no `comparator:` parameter
     /// (`TableColumn+StandardOrder.swift`), which sorts as `.localizedStandard`
     /// does on every platform. Only a SwiftUI call that names a comparator
-    /// reaches the initializers that carry this default.
+    /// reaches the initialisers that carry this default.
     @usableFromInline
     static var tableColumnDefault: Self {
         #if canImport(Darwin)
@@ -446,7 +446,7 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
     /// it instead, exactly as SwiftUI resolves the two.
     ///
     /// - Parameters:
-    ///   - titleKey: The column's localized title key.
+    ///   - titleKey: The column's localised title key.
     ///   - value: The key path to the string each cell shows and the column
     ///     sorts by.
     ///   - comparator: The comparator the property's values are ordered by.
@@ -500,7 +500,7 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
     /// comparator, and displays the view `content` builds.
     ///
     /// - Parameters:
-    ///   - titleKey: The column's localized title key.
+    ///   - titleKey: The column's localised title key.
     ///   - value: The path to the property the column sorts by.
     ///   - comparator: The comparator the property's values are ordered by.
     ///   - content: Builds a cell's view from the cell's row.
@@ -562,7 +562,7 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
     /// ```
     ///
     /// - Parameters:
-    ///   - titleKey: The column's localized title key.
+    ///   - titleKey: The column's localised title key.
     ///   - value: The path to the property the column sorts by.
     ///   - content: Builds a cell's view from the cell's row.
     public init<V: Comparable>(

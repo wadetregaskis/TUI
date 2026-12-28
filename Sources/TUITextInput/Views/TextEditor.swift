@@ -263,7 +263,7 @@ public struct TextEditor {
     /// Where the editor's context menu finds its handler — see ``TextField``.
     @State private var menuTarget = TextEditingMenuTarget()
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @ViewBuilder @MainActor public var body: some View {
         // The two built-in styles are drawn by the core, which reads which one
         // is in force; a custom style draws its body in the editor's place.

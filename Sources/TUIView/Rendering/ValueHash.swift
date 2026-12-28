@@ -40,7 +40,7 @@
 /// and two widths. What it is, is hot — a whole-struct hash on every measured
 /// child, **3.4% of a `menus` frame between this and the `withUnsafeBytes`
 /// around it**. So: FNV-style mixing over whole words with a splitmix64
-/// finalizer, which avalanches the low bits a `Dictionary` probes on. A side
+/// finaliser, which avalanches the low bits a `Dictionary` probes on. A side
 /// effect worth having is that it is deterministic — `Hasher`'s seed is
 /// randomised per process, so the memo's key stream (and any bug that depends
 /// on it) differed run to run.

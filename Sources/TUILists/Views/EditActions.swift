@@ -136,7 +136,7 @@ extension EditActions where Data: MutableCollection, Data: RangeReplaceableColle
     /// Fills in the move / delete closures for whichever actions were named.
     ///
     /// Written against the raw values rather than `contains(.move)` so it needs
-    /// neither of the constraints those statics carry — the two initializers
+    /// neither of the constraints those statics carry — the two initialisers
     /// above already require both, and duplicating the requirement here to ask
     /// a question about a bit pattern would be the constraint spreading for no
     /// reason.

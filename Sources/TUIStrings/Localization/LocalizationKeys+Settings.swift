@@ -97,7 +97,7 @@ extension LocalizationKey {
 extension LocalizationKey.Settings: FrameworkLocalizationKey {}
 
 extension LocalizationService {
-    /// Returns a localized string for one of the words of TUI's own settings.
+    /// Returns a localised string for one of the words of TUI's own settings.
     package func string(for key: LocalizationKey.Settings) -> String {
         frameworkString(for: key.rawValue)
     }

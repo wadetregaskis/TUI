@@ -56,7 +56,7 @@ import TUICore
 ///   - context: The render context.
 ///   - slot: Where the entry is filed beside another memo's at the same identity:
 ///     0, or ``plainMemoSlot``.
-///   - build: Builds the memoized content's view. Called at most once per call,
+///   - build: Builds the memoised content's view. Called at most once per call,
 ///     and only where it is drawn — on a miss, or for the verifier's fresh
 ///     render — which is what lets `_MemoizedRow` defer building the row view
 ///     at all.
@@ -510,7 +510,7 @@ package func verifyServedSize(
 ///
 /// Deliberately marks NOTHING active. Marking every measured identity is
 /// O(tree) per frame on a giant eager tree (`fanout` at scale 100 measures
-/// ~200k memoized rows — the Set inserts and identity hashing alone regressed it
+/// ~200k memoised rows — the Set inserts and identity hashing alone regressed it
 /// 13%). A measure-only entry that must survive the pass is the WINDOWED band's
 /// concern, and the band paths mark the specific rows they measure, bounded by
 /// the window rather than the tree.
@@ -614,7 +614,7 @@ func measureValueMemoized<Key: Equatable, Row>(
 /// misses and this wrapper is re-entered — and without the generation here
 /// this probe answered the post-change ask with the pre-change size and never
 /// measured the subtree at all. From the CROSS-frame table, so it stood until
-/// the memoized value itself changed.
+/// the memoised value itself changed.
 @inline(__always)
 @MainActor
 private func valueMemoSizeKey(proposal: ProposedViewSize, context: RenderContext, slot: Int) -> RenderCache.SizeKey {
@@ -659,7 +659,7 @@ func keptValueMemoizedSize<Key: Equatable, Row>(
         kept, label: "\(Key.self)", proposal: proposal, context: context, measure: { measure(build(), $0) })
 }
 
-/// The identity a memoized row's builder reports its reads to, softly — the
+/// The identity a memoised row's builder reports its reads to, softly — the
 /// row's parent — when the row can be re-checked and re-checked rows are
 /// served; `nil` keeps the builder under the row's kept scope, as before.
 @inline(__always)

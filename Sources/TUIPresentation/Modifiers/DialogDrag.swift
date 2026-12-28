@@ -234,9 +234,9 @@ enum DialogDrag {
 /// plus the press anchor while a drag is in progress. Mirrors the shape of
 /// ``_SplitDividerHandler``.
 ///
-/// During a drag the dispatcher delivers coordinates localized to the press
+/// During a drag the dispatcher delivers coordinates localised to the press
 /// region's origin, so the delta to apply is the difference between the current
-/// localized coordinate and the one recorded at press time.
+/// localised coordinate and the one recorded at press time.
 package final class _DialogDragHandler {
     package enum DragMode: Sendable {
         case move

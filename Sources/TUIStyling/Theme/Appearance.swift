@@ -17,7 +17,7 @@
 /// draws filled faces, `.braille` dotted outlines (as thick as
 /// `.braille(thickness:)` says), and `.blank` a button's label alone
 /// (`ButtonBorderShape` says which member of the family each button is),
-/// while `Theme` controls the colors. Together they create a complete visual design.
+/// while `Theme` controls the colours. Together they create a complete visual design.
 ///
 /// # Usage
 ///

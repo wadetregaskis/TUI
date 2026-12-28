@@ -27,15 +27,15 @@ import TUIFoundation
 /// )
 /// ```
 package enum TrackRenderer {
-    /// Renders a track with the specified style and colors.
+    /// Renders a track with the specified style and colours.
     ///
     /// - Parameters:
     ///   - fraction: The completed fraction (0.0 to 1.0).
     ///   - width: The width in characters.
     ///   - style: The visual style to use.
-    ///   - fillColor: The color for the fill.
-    ///   - backgroundColor: The color for the background.
-    ///   - accentColor: The color for accent elements (e.g., dot head).
+    ///   - fillColor: The colour for the fill.
+    ///   - backgroundColor: The colour for the background.
+    ///   - accentColor: The colour for accent elements (e.g., dot head).
     ///   - fillScaling: What the fill's gradient is measured across — the whole
     ///     bar (the default) or only the lit part. See ``TrackGradientScaling``.
     ///   - backgroundScaling: The same question for the background's

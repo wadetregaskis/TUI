@@ -200,7 +200,7 @@ public struct Picker<Label: View, SelectionValue: Hashable, Content: View> {
         self.isPresented = isPresented
     }
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor @ViewBuilder public var body: some View {
         // The options are read where the picker is drawn, from its content's
         // members (`_PickerOptionsReader`): a body has no context to resolve
@@ -363,7 +363,7 @@ extension Picker: View {}
 // MARK: - Convenience Initializer
 
 extension Picker where Label == Text {
-    /// Creates a picker with a localized label.
+    /// Creates a picker with a localised label.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.

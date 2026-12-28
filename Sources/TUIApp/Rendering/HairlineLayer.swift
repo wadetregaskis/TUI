@@ -159,7 +159,7 @@ final class HairlineLayer {
 
     /// Takes the runs this frame is to show, `rows`, one entry per screen row
     /// in screen order, and returns what must go BEFORE the frame's
-    /// synchronized hold: the deletes an invalidation owes and the strips to
+    /// synchronised hold: the deletes an invalidation owes and the strips to
     /// send. Both draw nothing, and a strip can be large enough to outlast a
     /// hold, as the run loop's own image transmissions are.
     ///

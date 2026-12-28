@@ -99,7 +99,7 @@ package struct ClientCapabilities: Equatable, Sendable {
     package var tmuxWidensVariationSelectors: Bool
 
     // The run loop moved to TUIApp in module split step B3.
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and the run loop (TUIApp) makes these values.
     /// `fontHasQuadrants` is `true`, and `glyphStandIns` empty, but where the
     /// classic Windows console says otherwise: no tmux client is one.

@@ -59,8 +59,8 @@ extension ToolbarItem where ID == String {
     /// remove or move it in a customisable toolbar.
     ///
     /// The identifier is the item's identity in the bar, so its `@State`
-    /// follows it rather than its position, and in a customizable toolbar
-    /// (`toolbar(id:content:)`) it is what the person customizes the item by.
+    /// follows it rather than its position, and in a customisable toolbar
+    /// (`toolbar(id:content:)`) it is what the person customises the item by.
     ///
     /// - Parameters:
     ///   - id: The item's name, unique within its toolbar.

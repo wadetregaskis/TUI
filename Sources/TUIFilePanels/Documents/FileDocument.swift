@@ -96,7 +96,7 @@ public struct FileDocumentReadConfiguration {
     /// The file, with the document's contents in it.
     public let file: FileWrapper
 
-    /// Package-made, as SwiftUI's has no public initializer.
+    /// Package-made, as SwiftUI's has no public initialiser.
     package init(contentType: UTType, file: FileWrapper) {
         self.contentType = contentType
         self.file = file
@@ -114,7 +114,7 @@ public struct FileDocumentWriteConfiguration {
     /// or is being written somewhere new, as a Save As and an export are.
     public let existingFile: FileWrapper?
 
-    /// Package-made, as SwiftUI's has no public initializer.
+    /// Package-made, as SwiftUI's has no public initialiser.
     package init(contentType: UTType, existingFile: FileWrapper?) {
         self.contentType = contentType
         self.existingFile = existingFile
@@ -194,7 +194,7 @@ package enum FileDocumentRead {
 /// Writing a document where a panel chose a place for it, or over the file it
 /// was read from.
 package enum FileDocumentWrite {
-    /// `document` serialized as `type` and written to `url`, off the main
+    /// `document` serialised as `type` and written to `url`, off the main
     /// actor (as SwiftUI calls ``FileDocument/fileWrapper(configuration:)``
     /// on a background thread), atomically, replacing what is there: the
     /// panel asked before handing over a URL that exists.

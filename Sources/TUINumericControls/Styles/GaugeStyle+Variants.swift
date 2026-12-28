@@ -253,8 +253,8 @@ extension EnvironmentValues {
     /// Default: ``DefaultGaugeStyle``.
     ///
     /// The render cache compares this value between frames to decide whether
-    /// what it memoized below is still good, so a style that is not `Equatable`
-    /// turns memoization off in its subtree — see ``GaugeStyle``.
+    /// what it memoised below is still good, so a style that is not `Equatable`
+    /// turns memoisation off in its subtree — see ``GaugeStyle``.
     public var gaugeStyle: any GaugeStyle {
         get { self[GaugeStyleKey.self] }
         set { self[GaugeStyleKey.self] = newValue }

@@ -105,7 +105,7 @@ final class AxisDragGestureNode: GestureNode<DragGesture.Value> {
 /// their clicks and drags. With `pointerShape`, the region shows it wherever
 /// the content under it shows none of its own.
 ///
-/// Its recognizers are kept at `key` in the context's state storage. Nothing
+/// Its recognisers are kept at `key` in the context's state storage. Nothing
 /// is filed while measuring, and a disabled view files the gesture as disabled,
 /// as an attached one does.
 @MainActor

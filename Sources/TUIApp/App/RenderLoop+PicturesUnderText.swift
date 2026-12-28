@@ -90,7 +90,7 @@ extension RenderLoop {
         return result.moved
     }
 
-    /// Begins the frame's synchronized update, and writes in it what changed of the
+    /// Begins the frame's synchronised update, and writes in it what changed of the
     /// pictures the terminal holds (`TerminalImageStore.takeEdits()`), which keeps the
     /// hold though no row of the frame may change. The cursor stays where it is.
     func beginHoldWithPictureEdits() {

@@ -16,7 +16,7 @@ import TUIFoundation
 ///
 /// The cursor→slot mapping is pure geometry
 /// (``GradientEditorPanel/dragSlot(forX:y:count:)``): the drag's events stay
-/// localized to THIS chip's original region for the whole drag (the
+/// localised to THIS chip's original region for the whole drag (the
 /// dispatcher's press capture), so adding the chip's strip origin — fixed at
 /// render time — yields strip-relative coordinates however much the strip
 /// reorders underneath.

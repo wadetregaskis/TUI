@@ -11,7 +11,7 @@
 /// `removeAll(keepingCapacity: true)` is the right instinct for a scratch space
 /// — a dictionary refilled every frame should not reallocate every frame — but
 /// it means the capacity is the largest frame the process has EVER had, and the
-/// largest frame is almost always the first. Nothing is memoized on frame one,
+/// largest frame is almost always the first. Nothing is memoised on frame one,
 /// so every row is measured and every measurement stored; from frame two the
 /// buffer memo answers most of the tree and the measure memo holds a fraction of
 /// what it did. Entries at the end of frame 1 against the steady state, over the

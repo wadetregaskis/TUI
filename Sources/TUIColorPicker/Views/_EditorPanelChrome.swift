@@ -15,7 +15,7 @@ import TUIPresentation
 /// Four panels — ``ColorPickerPanel``, ``GradientEditorPanel``,
 /// ``ToneCurveEditorPanel``, ``ChannelCurveEditorPanel`` — wrote all of this out
 /// themselves, and they had to agree on every part of it: the same dialog
-/// arguments, the same two localized buttons in the same order at the same
+/// arguments, the same two localised buttons in the same order at the same
 /// spacing, the same `Session` reference box, and the same pair of lifecycle
 /// hooks. Four copies of a rule is four places for it to drift, and the rule
 /// here is a *semantic* one — "Cancel means the edit never happened" — which a

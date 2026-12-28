@@ -132,7 +132,7 @@ nonisolated struct _ListRowSeparatorPreferenceView<Content: View>: View {
 /// The report is `_RowEditRestrictionView`'s mechanism — the list stamps which
 /// row is rendering on its per-frame collector — and declares a render side
 /// effect where losing it could change what the row draws
-/// (``ListSeparatorChange/changesRow(over:automaticShows:)``), so a memoized
+/// (``ListSeparatorChange/changesRow(over:automaticShows:)``), so a memoised
 /// row cannot skip it and lose its preference. A row carrying no separator
 /// modifier pays nothing, and neither does one whose modifiers change nothing
 /// — the ported `.listRowSeparator(.hidden)` under a list that draws none by
@@ -143,7 +143,7 @@ nonisolated struct _ListRowSeparatorPreferenceView<Content: View>: View {
 /// statements DO change something, it is rendered every frame, and the order
 /// of its statements is what decides. The default is written through
 /// `transformEnvironment`, which notes the write for the render memo: a
-/// memoized list below a default that changed must not serve rows it drew
+/// memoised list below a default that changed must not serve rows it drew
 /// under the old one.
 @MainActor
 func renderReportingSeparator<Content: View>(

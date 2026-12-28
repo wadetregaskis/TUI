@@ -501,7 +501,7 @@ extension Character {
     /// text-presentation base). A redundant VS-16 on the base (☝️🏽) does not
     /// widen the detached claim: the walks strip it before emission
     /// (`Character.withoutRedundantToneVS16` — the modifier alone
-    /// forces emoji presentation, and the normalized pair is the measured-
+    /// forces emoji presentation, and the normalised pair is the measured-
     /// aligned one on iTerm2 and Warp at exactly this bare-base + 2), so the
     /// claim prices what actually goes out. Only the SEPARATED claim keeps
     /// the selector, because the Apple walk re-promotes the base itself.

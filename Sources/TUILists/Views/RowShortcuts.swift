@@ -87,12 +87,12 @@ public enum RowAction: Hashable, CaseIterable, Sendable {
     /// to clicking the header it is already sorted by.
     case reverseSortOrder
 
-    /// Pick a ``Table``'s column to customize, or put it down: the keyboard
+    /// Pick a ``Table``'s column to customise, or put it down: the keyboard
     /// route to the header's gestures, on a table bound to a
     /// ``TableColumnCustomization``. While a column is picked, ←/→ choose
     /// another, `<`/`>` move it, `-`/`+` resize it, Return opens the column
     /// menu on it, and Escape lets it go. Inert in a ``List``, and in a table
-    /// with no customization binding.
+    /// with no customisation binding.
     case customizeColumns
 
     /// Reveal the cursor row's leading swipe actions

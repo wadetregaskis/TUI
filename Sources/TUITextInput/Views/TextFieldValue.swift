@@ -131,7 +131,7 @@ struct _FormattedFieldBody<Label: View>: View {
 
 extension TextField where Label == Text {
     /// Creates a text field that edits a value through a format style, with a
-    /// localized label.
+    /// localised label.
     ///
     /// ```swift
     /// @State private var quantity = 1

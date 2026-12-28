@@ -18,7 +18,7 @@ import TUITabs
 // MARK: - Selected by a value
 
 extension Tab where Label == DefaultTabLabel {
-    /// Creates a tab with a localized title and an image resource, selected
+    /// Creates a tab with a localised title and an image resource, selected
     /// by `value` — mirrors SwiftUI's `init(_:image:value:role:content:)`.
     ///
     /// The image is found as ``Image/init(_:bundle:)`` finds it, a plain image
@@ -65,7 +65,7 @@ extension Tab where Label == DefaultTabLabel {
             content: content())
     }
 
-    /// Creates a tab with a localized title and an image resource, selected
+    /// Creates a tab with a localised title and an image resource, selected
     /// by `value` in a tab view whose selection is optional.
     public init<T: Hashable>(
         _ titleKey: LocalizedStringKey, image: String, value: T, role: TabRole? = nil,
@@ -93,7 +93,7 @@ extension Tab where Label == DefaultTabLabel {
 // MARK: - Selected by place
 
 extension Tab where Value == Never, Label == DefaultTabLabel {
-    /// Creates a tab with a localized title and an image resource, in a tab
+    /// Creates a tab with a localised title and an image resource, in a tab
     /// view without a selection — mirrors SwiftUI's
     /// `init(_:image:role:content:)`.
     ///

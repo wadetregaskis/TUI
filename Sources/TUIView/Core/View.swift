@@ -38,7 +38,7 @@ public protocol View {
     /// Swift infers this type automatically from your ``body`` implementation.
     associatedtype Body: View
 
-    /// The content and behaviour of this view.
+    /// The views that make up this one.
     ///
     /// Implement this property to declare the structure of your view by
     /// composing other `View` types.

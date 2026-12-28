@@ -61,7 +61,7 @@ public struct SliderTick<V: BinaryFloatingPoint>: Identifiable {
         self.label = AnyView(label())
     }
 
-    /// Creates a slider tick with a label from a localized string key.
+    /// Creates a slider tick with a label from a localised string key.
     ///
     /// - Parameters:
     ///   - titleKey: The key of the label's text.

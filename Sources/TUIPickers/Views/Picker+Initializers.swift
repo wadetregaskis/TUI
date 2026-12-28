@@ -41,7 +41,7 @@ extension Picker {
 }
 
 extension Picker where Label == Text {
-    /// Creates a picker with a localized label, and a view the collapsed
+    /// Creates a picker with a localised label, and a view the collapsed
     /// control shows as its current value.
     ///
     /// - Parameters:
@@ -97,7 +97,7 @@ extension Picker where Label == Text {
 // of `PickerSymbolInitializers.swift`, beside the other controls' in
 // `ControlSymbolInitializers.swift`.
 extension Picker where Label == TUIFoundation.Label<Text, _SymbolIcon> {
-    /// Creates a picker whose label is a localized title and an SF Symbol, and
+    /// Creates a picker whose label is a localised title and an SF Symbol, and
     /// a view the collapsed control shows as its current value.
     ///
     /// - Parameters:
@@ -239,7 +239,7 @@ extension Picker {
 
 extension Picker where Label == Text {
     /// Creates a picker that selects for a collection of values, with a
-    /// localized label.
+    /// localised label.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the picker's label.
@@ -261,7 +261,7 @@ extension Picker where Label == Text {
     }
 
     /// Creates a picker that selects for a collection of values, with a
-    /// localized label and a view the collapsed control shows as its current
+    /// localised label and a view the collapsed control shows as its current
     /// value.
     ///
     /// - Parameters:
@@ -335,7 +335,7 @@ extension Picker where Label == Text {
 
 extension Picker where Label == TUIFoundation.Label<Text, _SymbolIcon> {
     /// Creates a picker that selects for a collection of values, labelled with
-    /// a localized title and an SF Symbol.
+    /// a localised title and an SF Symbol.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the picker's title.
@@ -358,7 +358,7 @@ extension Picker where Label == TUIFoundation.Label<Text, _SymbolIcon> {
     }
 
     /// Creates a picker that selects for a collection of values, labelled with
-    /// a localized title and an SF Symbol, with a view the collapsed control
+    /// a localised title and an SF Symbol, with a view the collapsed control
     /// shows as its current value.
     ///
     /// - Parameters:

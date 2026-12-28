@@ -410,7 +410,7 @@ public struct ASCIIConverter: Sendable {
     /// corner triangles); a `.customRamp` is always luminance-mapped.
     let shapeAware: Bool
 
-    /// The color mode for output.
+    /// The colour mode for output.
     let colorMode: ASCIIColorMode
 
     /// The dithering algorithm (nil or .none means no dithering).

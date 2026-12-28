@@ -76,7 +76,7 @@ nonisolated public struct Dialog<Content: View, Footer: View>: View {
     /// displayed as written.
     var titleSource: LocalizedTextSource?
 
-    /// Creates a dialog with a localized title, content and footer.
+    /// Creates a dialog with a localised title, content and footer.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.
@@ -84,8 +84,8 @@ nonisolated public struct Dialog<Content: View, Footer: View>: View {
     /// - Parameters:
     ///   - titleKey: The key for the dialog title.
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - borderColor: The border color (default: theme border).
-    ///   - titleColor: The title color (default: theme accent).
+    ///   - borderColor: The border colour (default: theme border).
+    ///   - titleColor: The title colour (default: theme accent).
     ///   - padding: The inner padding (default: horizontal 2, vertical 1).
     ///   - showFooterSeparator: Whether to show separator before footer (default: true).
     ///   - footerAlignment: How the footer content is aligned within the
@@ -126,8 +126,8 @@ nonisolated public struct Dialog<Content: View, Footer: View>: View {
     /// - Parameters:
     ///   - title: The dialog title.
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - borderColor: The border color (default: theme border).
-    ///   - titleColor: The title color (default: theme accent).
+    ///   - borderColor: The border colour (default: theme border).
+    ///   - titleColor: The title colour (default: theme accent).
     ///   - padding: The inner padding (default: horizontal 2, vertical 1).
     ///   - showFooterSeparator: Whether to show separator before footer (default: true).
     ///   - footerAlignment: How the footer content is aligned within the
@@ -235,7 +235,7 @@ struct _DialogCore<Content: View, Footer: View>: View, Renderable, Layoutable {
 // MARK: - Convenience Initializer (no footer)
 
 extension Dialog where Footer == EmptyView {
-    /// Creates a footerless dialog with a localized title.
+    /// Creates a footerless dialog with a localised title.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.
@@ -243,8 +243,8 @@ extension Dialog where Footer == EmptyView {
     /// - Parameters:
     ///   - titleKey: The key for the dialog title.
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - borderColor: The border color (default: theme border).
-    ///   - titleColor: The title color (default: theme accent).
+    ///   - borderColor: The border colour (default: theme border).
+    ///   - titleColor: The title colour (default: theme accent).
     ///   - padding: The inner padding (default: horizontal 2, vertical 1).
     ///   - content: The dialog content.
     public init(
@@ -274,8 +274,8 @@ extension Dialog where Footer == EmptyView {
     /// - Parameters:
     ///   - title: The dialog title.
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - borderColor: The border color (default: theme border).
-    ///   - titleColor: The title color (default: theme accent).
+    ///   - borderColor: The border colour (default: theme border).
+    ///   - titleColor: The title colour (default: theme accent).
     ///   - padding: The inner padding (default: horizontal 2, vertical 1).
     ///   - content: The dialog content.
     @_disfavoredOverload

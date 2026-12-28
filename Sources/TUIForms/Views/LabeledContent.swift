@@ -76,7 +76,7 @@ where Label == LabeledContentStyleConfiguration.Label, Content == LabeledContent
 // MARK: - String-titled convenience
 
 extension LabeledContent where Label == Text {
-    /// Creates labelled content with a localized title and custom content.
+    /// Creates labelled content with a localised title and custom content.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.
@@ -102,7 +102,7 @@ extension LabeledContent where Label == Text {
 }
 
 extension LabeledContent where Label == Text, Content == Text {
-    /// Creates labelled content with a localized title and a string value.
+    /// Creates labelled content with a localised title and a string value.
     ///
     /// Only the title is a key. `value` is the thing being labelled — a
     /// setting's current state, a file's size, someone's name — so it is shown

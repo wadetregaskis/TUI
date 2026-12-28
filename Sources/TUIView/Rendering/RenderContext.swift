@@ -62,7 +62,7 @@ public struct RenderContext {
     /// ``environment``.
     ///
     /// This is the same value as `environment.renderCache`, hoisted out of the
-    /// environment dictionary so the hot memoization paths (`EquatableView`,
+    /// environment dictionary so the hot memoisation paths (`EquatableView`,
     /// `_MemoizedRow`) can read it as a stored field — a plain pointer load —
     /// instead of routing every consult through
     /// `EnvironmentValues.subscript<K: EnvironmentKey>` (an `ObjectIdentifier`
@@ -118,7 +118,7 @@ public struct RenderContext {
     ///
     /// The invariant ``withEnvironment(_:)`` maintains, in the form an `assert`
     /// can take. It is worth asserting rather than trusting: a mirror pointing
-    /// at the previous pass's cache is a stale memoized buffer, which is a bug
+    /// at the previous pass's cache is a stale memoised buffer, which is a bug
     /// that never looks like one.
     ///
     /// Only ever called from an `assert`, so a release build pays nothing. A
@@ -281,7 +281,7 @@ public struct RenderContext {
     /// cannot afford an eighth field; `RenderCache/SizeKey` stores it as a
     /// field, because it must — a hash-only fold leaves the synthesised `==`
     /// calling two keys equal, and that table is cross-frame, so the value memo
-    /// would answer a post-change ask with a pre-change size until the memoized
+    /// would answer a post-change ask with a pre-change size until the memoised
     /// value itself changed. A third key would have to choose one of the two on
     /// the same grounds.
     ///
@@ -460,7 +460,7 @@ public struct RenderContext {
     /// injecting the SAME key path can share one identity (a `Renderable`
     /// adds no child identity), and a slot keyed only on (identity, keyPath)
     /// let the outer one answer for both — the inner one's changes were never
-    /// compared, so memoized subtrees below it served stale buffers. The
+    /// compared, so memoised subtrees below it served stale buffers. The
     /// depth is structural, so it is stable across frames, and the same on
     /// the measure and render walks only where every walk applies what the
     /// drawing applies: a view that publishes to its content as it draws it

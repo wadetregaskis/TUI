@@ -239,7 +239,7 @@ extension Menu {
 }
 
 extension Menu where Label == Text {
-    /// Creates a menu with a localized title and a primary action — see
+    /// Creates a menu with a localised title and a primary action — see
     /// ``init(isPresented:content:label:primaryAction:)``.
     ///
     /// - Parameters:
@@ -280,7 +280,7 @@ extension Menu where Label == Text {
 // MARK: - A title and an SF Symbol
 
 extension Menu where Label == TUIFoundation.Label<Text, _SymbolIcon> {
-    /// Creates a menu whose label is a localized title and an SF Symbol.
+    /// Creates a menu whose label is a localised title and an SF Symbol.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the menu's title.
@@ -316,7 +316,7 @@ extension Menu where Label == TUIFoundation.Label<Text, _SymbolIcon> {
         self.init(isPresented: isPresented, content: content) { TUIFoundation.Label(title, systemImage: systemImage) }
     }
 
-    /// Creates a menu whose label is a localized title and an SF Symbol, with a
+    /// Creates a menu whose label is a localised title and an SF Symbol, with a
     /// primary action — see ``init(isPresented:content:label:primaryAction:)``.
     ///
     /// - Parameters:

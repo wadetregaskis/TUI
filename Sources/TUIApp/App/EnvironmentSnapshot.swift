@@ -25,7 +25,7 @@ import TUIFoundation
 internal struct EnvironmentSnapshot: Equatable {
     /// The active palette, compared by value where it can be (`isSamePalette(as:)`).
     /// Its id was not enough: the Example's Theme page edits its palette in place
-    /// under the preset's id, so an edit changed no field here and memoized
+    /// under the preset's id, so an edit changed no field here and memoised
     /// subtrees kept drawing the colours from before it.
     let palette: ComparablePalette
 
@@ -34,7 +34,7 @@ internal struct EnvironmentSnapshot: Equatable {
 
     /// How controls draw their faces at the root: the control style manager
     /// (View ▸ Control Style ▸) changes it between frames with no view value
-    /// changing, and a memoized subtree's buttons went on drawing the faces
+    /// changing, and a memoised subtree's buttons went on drawing the faces
     /// from before the change.
     let controlStyle: ControlStyle
 
@@ -48,8 +48,8 @@ internal struct EnvironmentSnapshot: Equatable {
     let resolvedAutomaticToggleCharacterSet: ToggleCharacterSet
 
     /// The frame's locale, republished from the app language each frame. A
-    /// language switch re-renders — but the memoized subtrees compare by
-    /// VALUE, and the view values (localization keys) don't change with the
+    /// language switch re-renders — but the memoised subtrees compare by
+    /// VALUE, and the view values (localisation keys) don't change with the
     /// language, so without this every `EquatableView`/`ForEach`-memoized row
     /// kept serving buffers in the OLD language: the same mixed-screen class
     /// as the toggle-glyph field above, in a different coat.
@@ -57,7 +57,7 @@ internal struct EnvironmentSnapshot: Equatable {
 
     /// The frame's scene phase, republished from the run loop each frame the way
     /// the locale is, and for the same reason: it changes between frames with no
-    /// view value and no `@State` changing, so without it a memoized subtree that
+    /// view value and no `@State` changing, so without it a memoised subtree that
     /// read `\.scenePhase` went on drawing the phase from before a suspend.
     let scenePhase: ScenePhase
 
@@ -65,7 +65,7 @@ internal struct EnvironmentSnapshot: Equatable {
     /// from `TIOCGWINSZ` every frame and publishes at the root — before this
     /// snapshot is taken, which it was not. A change of cell moves it (a 7x16
     /// cell is 2.29, an 8x17 one 2.13), and nothing a memo keys on moves with
-    /// it, so without it here a memoized row kept an ASCII picture sized, and a
+    /// it, so without it here a memoised row kept an ASCII picture sized, and a
     /// radial or angular ramp shaped, for the cell before the change, beside
     /// fresh rows drawn for the new one.
     let imageCellAspect: Double
@@ -89,7 +89,7 @@ internal struct EnvironmentSnapshot: Equatable {
     /// and publishes at the root, as `\.terminalWidth` and `\.terminalHeight`.
     /// A view in a frame of its own size — a card, a status line — is offered
     /// the same cells at every terminal size, so nothing a memo keys on moves
-    /// on a resize; without these a memoized row that read the size went on
+    /// on a resize; without these a memoised row that read the size went on
     /// drawing for the one before, beside fresh rows drawn for the new one.
     let terminalWidth: Int
     let terminalHeight: Int
@@ -97,7 +97,7 @@ internal struct EnvironmentSnapshot: Equatable {
     /// What the terminal does with what the app asks of it beyond the screen
     /// (`\.terminalFeatures`). Under tmux whether the progress bar shows
     /// CHANGES mid-run, as a client that draws one attaches or the last one
-    /// detaches, with no view value changing; without it here a memoized view
+    /// detaches, with no view value changing; without it here a memoised view
     /// that drew its own progress where the terminal showed none went on
     /// drawing it, or not, as before the change.
     let terminalFeatures: TerminalFeatures
@@ -105,13 +105,13 @@ internal struct EnvironmentSnapshot: Equatable {
     /// What the terminal can do, feature by feature (`\.terminalCapabilities`).
     /// It changes mid-run with no view value changing — a key that shows
     /// Option is sent as Meta, a tmux client that draws the progress bar
-    /// attaching — and without it here a memoized view that said the terminal
+    /// attaching — and without it here a memoised view that said the terminal
     /// lacked a feature went on saying so.
     let terminalCapabilities: TerminalCapabilities
 
     /// When tooltips appear, as the root publishes it: the Help menu's Show
     /// Tooltips and Show All Tooltips change it between frames with no view
-    /// value changing, and a memoized subtree that drew its `help(_:)` views'
+    /// value changing, and a memoised subtree that drew its `help(_:)` views'
     /// panels, or did not, went on doing so as before the change.
     let tooltipTrigger: TooltipTrigger
 
@@ -119,7 +119,7 @@ internal struct EnvironmentSnapshot: Equatable {
     /// (``ViewPreferenceOverrides/generation``): a person's choice in the
     /// settings panel or the View menu — the text cursor's shape, wider scroll
     /// bars — changes values at the root with no view value changing, and a
-    /// memoized subtree went on drawing the ones from before. The count rather
+    /// memoised subtree went on drawing the ones from before. The count rather
     /// than each value, so a setting added later is covered.
     let settingsGeneration: Int
 

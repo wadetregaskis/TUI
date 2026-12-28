@@ -153,7 +153,7 @@ extension FileBrowser {
     /// been read, so a link that leads back up ends where the reading did.
     ///
     /// `read` is the names of the folders read or being read, and a folder of
-    /// another name is not looked for. Its path would have to be standardized
+    /// another name is not looked for. Its path would have to be standardised
     /// to be, as theirs are, and every folder listed was, twice, each time
     /// one was opened. Standardizing never changes a listed folder's name: it
     /// takes `.` and `..` out, and `/private` off the front.

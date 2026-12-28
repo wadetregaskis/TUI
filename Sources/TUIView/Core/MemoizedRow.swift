@@ -117,7 +117,7 @@ extension Array: _EquatableElementCollection where Element: Equatable {
 /// `_EditableValueField`, siblings of the block. Measured on the live app:
 /// four slider drags, six `clearAffected` calls, `0 of 5` entries dropped
 /// every time, and the swatch held the colour the dialog opened with while the
-/// read-out beside it — the same value, not memoized — followed every drag.
+/// read-out beside it — the same value, not memoised — followed every drag.
 ///
 /// Undetectable here (closures are opaque). Framework views must not build
 /// display-only rows from captured mutable data under an `Equatable`-element
@@ -340,7 +340,7 @@ package protocol _ValueMemoWrapping {
     /// memo's to state (`StackSpacingPreference.swift` answers it).
     package static var _statesSpacingPreference: Bool { Content._statesSpacingPreference }
 
-    /// Its row's answer: layout values and priorities set on a memoized row
+    /// Its row's answer: layout values and priorities set on a memoised row
     /// belong to the row's container.
     package static var _providesLayoutValues: Bool { Content._providesLayoutValues }
 }

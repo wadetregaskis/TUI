@@ -178,7 +178,7 @@ let stringCodeUnitsHashed = 1024
 /// word filled out with zeros: the count says where the units end, so `"a"`
 /// and `"a\0"` mix different words. Sixteen bytes at a time go to two chains
 /// that run side by side, the second from a constant seed and through the
-/// finalizer before it joins the first: joined by a plain mix, `(even ^ odd)`
+/// finaliser before it joins the first: joined by a plain mix, `(even ^ odd)`
 /// times a prime, chains that start alike cancel, and every short string, with
 /// whatever was mixed before it, would hash the same.
 private func mixCodeUnits(_ units: UnsafeRawBufferPointer, into hash: UInt64) -> UInt64 {

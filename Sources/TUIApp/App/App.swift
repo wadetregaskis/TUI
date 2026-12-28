@@ -178,7 +178,7 @@ extension App {
 /// Runs an App.
 ///
 /// `AppRunner` is the main coordinator that owns the run loop and
-/// delegates to specialized managers:
+/// delegates to specialised managers:
 /// - `SignalManager` - POSIX signal handling (SIGINT, SIGWINCH); on Windows
 ///   the console's control handler (`SignalManager+Windows.swift`)
 /// - `InputHandler` - Key event dispatch (status bar, views, defaults)
@@ -584,7 +584,7 @@ extension AppRunner {
     /// it: every event it handles, every frame it draws, and every task they
     /// start, so a change made there with no view in hand — an `@AppStorage`
     /// write, a top-level `dismiss()` — asks this app for its frame. And it is
-    /// noted as running from the localization service, the process's, so a
+    /// noted as running from the localisation service, the process's, so a
     /// change of language or of the strings registered asks this app for its
     /// frame wherever it was made: on a queue of the app's own too, where no
     /// app's work is under way.

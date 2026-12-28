@@ -30,7 +30,7 @@ extension Terminal: CellGeometryReporting {}
 // MARK: - Synchronized Output
 
 /// A terminal that can hold its display while a frame is drawn: DEC mode
-/// 2026, synchronized output.
+/// 2026, synchronised output.
 ///
 /// A capability of its own, as ``CellGeometryReporting`` is, rather than a
 /// requirement of the public ``TerminalProtocol``: it is how the real terminal
@@ -38,7 +38,7 @@ extension Terminal: CellGeometryReporting {}
 /// looks for it once, when it is made.
 @MainActor
 protocol SynchronizedUpdating: AnyObject {
-    /// Begins the frame being buffered's synchronized update here: after
+    /// Begins the frame being buffered's synchronised update here: after
     /// whatever draws nothing (image transmissions), before the first cell.
     /// See `Terminal.beginSynchronizedUpdate()`.
     func beginSynchronizedUpdate()

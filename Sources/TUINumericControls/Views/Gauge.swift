@@ -59,7 +59,7 @@ import TUIFoundation
 /// }
 /// ```
 nonisolated public struct Gauge<Label: View, CurrentValueLabel: View, BoundsLabel: View, MarkedValueLabels: View>: View {
-    /// The normalized position of the value within its bounds (0.0–1.0).
+    /// The normalised position of the value within its bounds (0.0–1.0).
     let fraction: Double
 
     /// Whether the bounds reach below zero, so a value may come with a minus:
@@ -233,7 +233,7 @@ extension Gauge where CurrentValueLabel == EmptyView, BoundsLabel == EmptyView, 
 
 extension Gauge
 where Label == Text, CurrentValueLabel == EmptyView, BoundsLabel == EmptyView, MarkedValueLabels == EmptyView {
-    /// Creates a gauge with a localized title.
+    /// Creates a gauge with a localised title.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.

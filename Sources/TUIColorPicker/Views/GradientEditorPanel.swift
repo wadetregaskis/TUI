@@ -117,7 +117,7 @@ public struct GradientEditorPanel {
     /// ramp — which has to know how long the ramp is to look for it.
     @MainActor static var previewWidthForTesting: Int { previewWidth }
 
-    /// Creates a gradient-editor panel with a localized title.
+    /// Creates a gradient-editor panel with a localised title.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``. The title is not defaulted in this overload, or
@@ -195,7 +195,7 @@ public struct GradientEditorPanel {
         self.init(resolvedTitle: nil, gradient: gradient, isPresented: isPresented)
     }
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor @ViewBuilder public var body: some View {
         let recents = Self.decodeRecents(recentsRaw)
         let panelTitle = titleSource?.relocalizedWords(language: language, locale: locale) ?? title

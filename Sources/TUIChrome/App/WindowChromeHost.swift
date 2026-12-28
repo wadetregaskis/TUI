@@ -66,7 +66,7 @@ nonisolated package struct _WindowChromeHost<Content: View>: View, Renderable {
     /// The window's content.
     let content: Content
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and `WindowGroup` (TUIApp) makes these.
     package init(content: Content) {
         self.content = content

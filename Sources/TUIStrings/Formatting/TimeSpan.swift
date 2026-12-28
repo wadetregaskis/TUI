@@ -116,7 +116,7 @@ package struct TimeSpanSpelling: Equatable, Sendable {
     let maxFieldCount: Int
 
     /// `units` is an array, not `some Collection`: TUIFoundation calls this
-    /// from another module, where a generic initializer runs unspecialised
+    /// from another module, where a generic initialiser runs unspecialised
     /// (CONTRIBUTING.md, "Crossing a module boundary"), and every caller has an
     /// array already.
     package init(units: [TimeSpanUnit], maxFieldCount: Int) {

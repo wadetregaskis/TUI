@@ -39,7 +39,7 @@ import TUIFoundation
 /// | `help` | Keyboard Shortcuts; Show Tooltips; Show All Tooltips | the list of the keys in force, unless the scene turned it off (`Scene.keyboardShortcutOverlayDisabled`); whether tooltips show at all; every tooltip on the screen at once (`TooltipState`); the last two only once the app has shown a view with help, and each disabled where no view on the screen has any | F1, unless an app shortcut has it; —; ⌥ and the help key (⌥?), and Shift-F1, the chain's last resort, where Option does not arrive |
 /// | `accessibility` | Palette ▸, Border Style ▸, Control Style ▸; Tooltips ▸, Terminal ▸, Text Cursor ▸, Focus and Keys ▸, Pointer ▸, Scrolling ▸; Differentiate Without Color; Reduce Motion; Reduce Transparency; Increase Contrast; Terminal Cursor Follows Focus ▸ | the first three submenus choose as the settings panel's View tab does (`DisplayChoices`), left out where the commands offer them (`DisplayCommands`); each other item turns its setting on or off, or chooses its value, for the rest of the run, over the system's setting, the `TUI_*` variable and the scene's modifiers (`ViewPreferenceOverrides`), checked while it is on; saved for the program's next runs. The settings panel's own, less what the app excludes (`Scene.builtInSettings(excluding:)`) | — |
 /// | (its own, after `accessibility`) | Redraw | the whole screen written again by the frame after the menu closes, for a screen something else wrote over (`ScreenRedraw`) | F5, unless an app shortcut has it |
-/// | `toolbar` | Customize Toolbar… | opens the customization panel of the page's customizable toolbar (`toolbar(id:content:)`), as its right-click does; only while the page shows one, and not where the commands offer it themselves (`ToolbarCommands`) | — |
+/// | `toolbar` | Customize Toolbar… | opens the customisation panel of the page's customisable toolbar (`toolbar(id:content:)`), as its right-click does; only while the page shows one, and not where the commands offer it themselves (`ToolbarCommands`) | — |
 /// | `saveItem` | Close; Close All | closes the window in front; every window that may close but the one at the back; each disabled where it would close nothing (the Window menu's rule) | ⌘W; ⌥⌘W — a focused text field keeps Ctrl-W, its word rubout |
 /// | `windowArrangement` | Close Window | closes the window in front; disabled where the person may not: the last, one whose content disabled its dismissal, one showing a sheet | Escape |
 /// | `windowList` | each open window, the one in front checked | brings it to the front | — |
@@ -50,7 +50,7 @@ import TUIFoundation
 /// toolbar's context menu as the way there. Here the keyboard reaches that
 /// menu only while one of the bar's items has the focus (Shift+F10), so the
 /// menu bar is the keyboard's way to the panel wherever a page shows a
-/// customizable toolbar. The panel has no key of its own.
+/// customisable toolbar. The panel has no key of its own.
 ///
 /// The Window menu's three groups are filled only for an app that can have
 /// more than one window open — more than one window scene, or a window group
@@ -145,7 +145,7 @@ struct SceneOwnCommands {
         }
     }
 
-    /// View ▸ Customize Toolbar…, while the page shows a customizable toolbar
+    /// View ▸ Customize Toolbar…, while the page shows a customisable toolbar
     /// and the commands do not offer it themselves: ``ToolbarCommands``' item.
     private func customizeToolbarItems(_ environment: EnvironmentValues) -> CommandItems? {
         guard !commandsOfferCustomizeToolbar, let chrome = environment.windowChrome,

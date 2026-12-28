@@ -118,7 +118,7 @@ import TUIFoundation
         /// > Bounce, wiggle and rotate need the symbol's geometry: they compile,
         /// > being Apple's own types, and change nothing. Variable colour changes
         /// > the opacity of a symbol's variable layers and "has no effect for
-        /// > non-variable color symbol images" (Symbols' own documentation),
+        /// > non-variable colour symbol images" (Symbols' own documentation),
         /// > which a font's glyph is, so it changes nothing here either. Told
         /// > apart by type, so `.pulse.byLayer` pulses as `.pulse` does. The
         /// > options' speed is honoured; a repeat count is not, here — the

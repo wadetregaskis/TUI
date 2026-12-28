@@ -44,7 +44,7 @@ package struct TerminalIdentity: Equatable, Sendable {
     /// parser, and dropping them would silently eat a keypress.
     package var unconsumed: [UInt8] = []
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and the identity exchange (TUIFoundation) starts from an
     /// empty identity: every parameter defaults as its property does.
     package init(

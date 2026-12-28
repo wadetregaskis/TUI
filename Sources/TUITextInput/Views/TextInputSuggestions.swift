@@ -52,7 +52,7 @@ package struct SearchTokenCompletion {
     /// The token itself.
     package let token: Any
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUISearch makes these (`searchCompletion(_:)` given a
     /// token).
     package init(token: Any) {
@@ -117,15 +117,15 @@ extension View {
 /// Compared by presence and emptiness alone — see `==`.
 ///
 /// `@usableFromInline`, with its stored properties and the types they hold,
-/// and `none`, `offering(_:tokenSink:)` and the initializer they call
+/// and `none`, `offering(_:tokenSink:)` and the initialiser they call
 /// `@inlinable`: TUISearch makes these on every evaluation of a
 /// searchable, and called each out of line until they were. `tokenSink` is
-/// a `let` with no default for the same reason: an inlined initializer would
+/// a `let` with no default for the same reason: an inlined initialiser would
 /// call a stored property's default out of line (CONTRIBUTING.md, "Crossing a
 /// module boundary").
 @usableFromInline
 package struct TextSuggestions: Equatable {
-    /// The normalized entries, in menu order.
+    /// The normalised entries, in menu order.
     @usableFromInline package let entries: [_TextSuggestionEntry]
 
     /// Whether a suggestions modifier put these here, as opposed to the key's
@@ -137,7 +137,7 @@ package struct TextSuggestions: Equatable {
     /// searchable with tokens, where such an entry is left out of the menu.
     @usableFromInline let tokenSink: SearchTokenSink?
 
-    /// The memberwise initializer, spelled out to be `@inlinable`.
+    /// The memberwise initialiser, spelled out to be `@inlinable`.
     @inlinable
     package init(entries: [_TextSuggestionEntry], isPresent: Bool, tokenSink: SearchTokenSink?) {
         self.entries = entries
@@ -233,7 +233,7 @@ package struct SearchTokenSink {
     /// type, which this searchable cannot take.
     let choice: (Any) -> (isChosen: Bool, choose: () -> Void)?
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUISearch makes these, for a searchable with tokens.
     package init(choice: @escaping (Any) -> (isChosen: Bool, choose: () -> Void)?) {
         self.choice = choice
@@ -411,7 +411,7 @@ nonisolated package struct _TextSuggestionsReader<Content: View, Suggestions: Vi
     let suggestions: Suggestions
     let keyPath: WritableKeyPath<EnvironmentValues, TextSuggestions>
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUISearch makes these (`searchSuggestions(_:)`).
     package init(
         content: Content, suggestions: Suggestions, keyPath: WritableKeyPath<EnvironmentValues, TextSuggestions>

@@ -54,7 +54,7 @@ extension RenderCache {
         }
     }
 
-    /// Key for a memoized *measurement* (one identity can be measured at several
+    /// Key for a memoised *measurement* (one identity can be measured at several
     /// proposals per frame, so — unlike the buffer cache — this is keyed by the
     /// proposal and available extent as well as the identity).
     package struct SizeKey: Hashable {
@@ -111,7 +111,7 @@ extension RenderCache {
         /// the pre-change size and short-circuited before the subtree was
         /// measured at all. This table is the cross-frame one (only
         /// `clearAffected`/`clearAll` drop an entry), so the stale size stood
-        /// until the memoized value itself changed.
+        /// until the memoised value itself changed.
         package let measureGeneration: UInt8
 
         package init(

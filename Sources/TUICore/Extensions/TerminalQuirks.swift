@@ -79,7 +79,7 @@ public struct TerminalQuirks: Sendable, Equatable, Codable {
         /// Whether a walk driven by this case strips a redundant VS-16 from a
         /// tone cluster (☝️🏽 → ☝🏽) before pricing it, as the shared
         /// forward-compensation walk does — the modifier alone already forces
-        /// emoji presentation, and the normalized pair is the one every host
+        /// emoji presentation, and the normalised pair is the one every host
         /// was measured against. The Apple-family cases keep the author's
         /// scalar instead: ``separate`` re-promotes the base itself (both
         /// spellings emit identical bytes) and ``pullBack`` measured

@@ -14,10 +14,10 @@ import TUIFoundation
 // MARK: - TabBarMinimizeBehavior
 
 // Decisions B3, B96: compact size classes.
-/// The behavior for minimizing a tab view's bar — mirrors SwiftUI's type of
+/// The behaviour for minimising a tab view's bar — mirrors SwiftUI's type of
 /// the same name.
 ///
-/// macOS has one behavior, ``automatic``, which minimizes the bar when the
+/// macOS has one behaviour, ``automatic``, which minimises the bar when the
 /// window is short of room. SwiftUI's `.onScrollDown`, `.onScrollUp` and
 /// `.never` are iOS's alone, and are not offered.
 ///
@@ -27,26 +27,26 @@ import TUIFoundation
 /// tab view draws the one-row compact strip instead of its folder tabs over a
 /// box, as a `.sidebarAdaptable` one draws the strip instead of its sidebar.
 public struct TabBarMinimizeBehavior: Hashable, Sendable {
-    /// Which behavior this is: a name, so a second one would compare apart.
+    /// Which behaviour this is: a name, so a second one would compare apart.
     private let name: String
 
     /// Minimizes the bar where the tab view is short of room: in TUI, in
     /// a horizontally compact size class. The default.
     public static let automatic = Self(name: "automatic")
 
-    /// Whether a bar under this behavior minimizes in a compact size class.
+    /// Whether a bar under this behaviour minimises in a compact size class.
     var minimizesWhenCompact: Bool { self == .automatic }
 }
 
 // MARK: - Environment
 
-/// Environment key for the tab bar minimize behavior.
+/// Environment key for the tab bar minimise behaviour.
 private struct TabBarMinimizeBehaviorKey: EnvironmentKey {
     static let defaultValue = TabBarMinimizeBehavior.automatic
 }
 
 extension EnvironmentValues {
-    /// How the tab views here minimize their bar, set with
+    /// How the tab views here minimise their bar, set with
     /// ``View/tabBarMinimizeBehavior(_:)``. Internal, as SwiftUI publishes no
     /// such value.
     var tabBarMinimizeBehavior: TabBarMinimizeBehavior {
@@ -56,16 +56,16 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Sets the behavior for tab bar minimization — mirrors SwiftUI's
+    /// Sets the behaviour for tab bar minimisation — mirrors SwiftUI's
     /// `tabBarMinimizeBehavior(_:)`.
     ///
     /// Under ``TabBarMinimizeBehavior/automatic``, the default and macOS's one
-    /// behavior, a `.bordered` or `.grouped` tab view in a horizontally
+    /// behaviour, a `.bordered` or `.grouped` tab view in a horizontally
     /// compact size class draws the compact strip, as a `.sidebarAdaptable`
     /// one does.
     ///
-    /// - Parameter behavior: The behavior for tab bar minimization.
-    /// - Returns: A view whose tab views minimize their bar by `behavior`.
+    /// - Parameter behavior: The behaviour for tab bar minimisation.
+    /// - Returns: A view whose tab views minimise their bar by `behavior`.
     nonisolated public func tabBarMinimizeBehavior(_ behavior: TabBarMinimizeBehavior) -> some View {
         environment(\.tabBarMinimizeBehavior, behavior)
     }

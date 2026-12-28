@@ -56,7 +56,7 @@ package final class ListRowBackgroundReport {
     /// across the row, the first column's that asks.
     package private(set) var color: Color?
 
-    /// No arguments, spelled out because the implicit initializer is internal
+    /// No arguments, spelled out because the implicit initialiser is internal
     /// and TUITables makes these, for its rows.
     package init() {}
 

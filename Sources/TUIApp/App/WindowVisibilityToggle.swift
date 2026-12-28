@@ -40,7 +40,7 @@ public struct WindowVisibilityToggle<Label: View> {
 
     @Environment(\.scenePresenter) private var presenter
 
-    /// The content and behaviour of this view.
+    /// The views that make up this one.
     @MainActor @ViewBuilder public var body: some View {
         let presenter = presenter
         let windowID = windowID
@@ -84,7 +84,7 @@ public struct DefaultWindowVisibilityToggleLabel {
         self.windowID = windowID
     }
 
-    /// The content and behaviour of this view.
+    /// The views that make up this one.
     @MainActor @ViewBuilder public var body: some View {
         let isShown = presenter?.isShowingWindow(windowID) == true
         let title = presenter?.listedScenes.first { $0.id == windowID }?.title ?? windowID

@@ -15,7 +15,7 @@ import TUIFoundation
 
 /// Compares rendered frames and writes only changed lines to the terminal.
 ///
-/// `FrameDiffWriter` is the core of TUI's render optimization. Instead
+/// `FrameDiffWriter` is the core of TUI's render optimisation. Instead
 /// of rewriting every terminal line on every frame, it stores the previous
 /// frame's output and only writes lines that actually differ.
 ///
@@ -337,7 +337,7 @@ extension FrameDiffWriter {
     // The rendering model became switchable at runtime in 0745a47b (2026-08-26).
     /// Converts a ``FrameBuffer`` into terminal-ready output lines.
     ///
-    /// Each output line begins with the background color followed by `ESC[2K`
+    /// Each output line begins with the background colour followed by `ESC[2K`
     /// (Erase Entire Line). This fills the terminal line with the app background
     /// before any content is drawn, preventing stale content from previous pages
     /// from showing through when `strippedLength` miscalculates padding.
@@ -359,7 +359,7 @@ extension FrameDiffWriter {
     ///     caller passing the wrong number sees a sheared or an unfilled
     ///     column rather than an error.
     ///   - terminalHeight: The number of rows to fill.
-    ///   - bgCode: The ANSI background color code.
+    ///   - bgCode: The ANSI background colour code.
     ///   - reset: The ANSI reset code.
     /// - Returns: An array of terminal-ready strings, one per row.
     func buildOutputLines(

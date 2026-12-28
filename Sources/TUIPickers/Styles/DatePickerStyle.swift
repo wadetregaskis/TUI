@@ -168,7 +168,7 @@ nonisolated public struct CompactDatePickerStyle: BuiltInDatePickerStyle, Equata
 
 /// Non-observable box holding whether a compact date picker's calendar popover
 /// is open, so disabling the picker can close it in `body` without triggering
-/// state-mutation diagnostics or breaking row memoization.
+/// state-mutation diagnostics or breaking row memoisation.
 @MainActor
 private final class CalendarOpenBox {
     var isOpen = false

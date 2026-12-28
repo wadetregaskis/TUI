@@ -67,7 +67,7 @@ public struct DatePicker<Label: View> {
     /// The set of date/time components a picker can show.
     public typealias Components = DatePickerComponents
 
-    /// Designated initializer working in the normalized `ClosedRange<Date>?`.
+    /// Designated initialiser working in the normalised `ClosedRange<Date>?`.
     init(
         selection: Binding<Date>,
         range: ClosedRange<Date>?,
@@ -84,7 +84,7 @@ public struct DatePicker<Label: View> {
 
     @Environment(\.datePickerStyle) private var style
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @ViewBuilder @MainActor public var body: some View {
         let configuration = DatePickerStyleConfiguration(
             label: DatePickerStyleConfiguration.Label(content: AnyView(label)),
@@ -165,7 +165,7 @@ extension DatePicker {
 // MARK: - String-titled initializers
 
 extension DatePicker where Label == Text {
-    /// Creates a date picker with a localized title.
+    /// Creates a date picker with a localised title.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``. The three range-constrained siblings below take
@@ -178,7 +178,7 @@ extension DatePicker where Label == Text {
         self.init(selection: selection, displayedComponents: displayedComponents) { Text(titleKey) }
     }
 
-    /// Creates a date picker with a localized title, constrained to a range.
+    /// Creates a date picker with a localised title, constrained to a range.
     public init(
         _ titleKey: LocalizedStringKey,
         selection: Binding<Date>,
@@ -188,7 +188,7 @@ extension DatePicker where Label == Text {
         self.init(selection: selection, in: range, displayedComponents: displayedComponents) { Text(titleKey) }
     }
 
-    /// Creates a date picker with a localized title and a lower bound.
+    /// Creates a date picker with a localised title and a lower bound.
     public init(
         _ titleKey: LocalizedStringKey,
         selection: Binding<Date>,
@@ -198,7 +198,7 @@ extension DatePicker where Label == Text {
         self.init(selection: selection, in: range, displayedComponents: displayedComponents) { Text(titleKey) }
     }
 
-    /// Creates a date picker with a localized title and an upper bound.
+    /// Creates a date picker with a localised title and an upper bound.
     public init(
         _ titleKey: LocalizedStringKey,
         selection: Binding<Date>,

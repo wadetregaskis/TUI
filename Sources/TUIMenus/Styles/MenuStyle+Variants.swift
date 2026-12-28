@@ -127,8 +127,8 @@ extension EnvironmentValues {
     /// style's ``Menu/init(_:)`` then draws with.
     ///
     /// The render cache compares this value between frames to decide whether
-    /// what it memoized below is still good, so a style that is not `Equatable`
-    /// turns memoization off in its subtree — see ``MenuStyle``.
+    /// what it memoised below is still good, so a style that is not `Equatable`
+    /// turns memoisation off in its subtree — see ``MenuStyle``.
     public var menuStyle: any MenuStyle {
         get { self[MenuStyleKey.self].style }
         set { self[MenuStyleKey.self] = self[MenuStyleKey.self].pushing(newValue) }

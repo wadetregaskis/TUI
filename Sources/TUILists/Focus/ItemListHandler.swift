@@ -722,12 +722,12 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     private var _columnEditing: TableColumnEditing?
 
     /// Where a `Table`'s header drew each column on the last frame, by its
-    /// customization identifier and its place among the declared columns —
+    /// customisation identifier and its place among the declared columns —
     /// what a header drag that began on an earlier frame lays the columns out
     /// from, and what the column keys measure a width from. The last frame's
     /// only: a move or a resize earlier in the same batch of input has changed
-    /// the customization and not this, so a reader lays the columns out again
-    /// from the customization (the table's `liveHeaderColumns`).
+    /// the customisation and not this, so a reader lays the columns out again
+    /// from the customisation (the table's `liveHeaderColumns`).
     package var headerColumns: [(id: String?, declaration: Int, x: Range<Int>)] { get { _headerColumns } set { _headerColumns = newValue } }
 
     /// ``headerColumns``'s storage: private, under the `package` accessor
@@ -743,8 +743,8 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     private var _headerColumnsWidest = 1
 
     // Decisions B-D4T-7.
-    /// The widths a user gave a `Table`'s columns where no customization
-    /// records them — a table with no customization binding, or a column with
+    /// The widths a user gave a `Table`'s columns where no customisation
+    /// records them — a table with no customisation binding, or a column with
     /// no identifier — by the table's column key (its identifier, else its
     /// place among the declared columns). The table's own state, as SwiftUI
     /// keeps them in its outline view: for as long as the
@@ -758,7 +758,7 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
     /// accessor (CONTRIBUTING.md, "Crossing a module boundary").
     private var _transientColumnWidths: [String: Int] = [:]
 
-    /// The column picked for the keyboard's customization (``RowAction/customizeColumns``),
+    /// The column picked for the keyboard's customisation (``RowAction/customizeColumns``),
     /// by identifier, or `nil` when none is. Persisted with the handler, and
     /// let go with the focus.
     package var columnFocus: String? { get { _columnFocus } set { _columnFocus = newValue } }

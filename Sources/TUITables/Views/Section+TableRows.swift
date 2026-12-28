@@ -160,7 +160,7 @@ extension TableHeaderRowContent: _TableSectionHeaderView {
 // MARK: - Initializers
 
 @MainActor extension Section where Content: TableRowContent {
-    /// Creates a section of table rows with a localized title as its header.
+    /// Creates a section of table rows with a localised title as its header.
     ///
     /// The header is a row of its own across the table, above the section's
     /// rows, drawn as a `List` draws a section's header; the cursor steps over
@@ -200,7 +200,7 @@ extension TableHeaderRowContent: _TableSectionHeaderView {
             footer: EmptyTableRowContent(), isExpanded: nil)
     }
 
-    /// Creates a collapsible section of table rows with a localized title as
+    /// Creates a collapsible section of table rows with a localised title as
     /// its header.
     ///
     /// The header carries a disclosure triangle — `▼` while the rows show, `▶`

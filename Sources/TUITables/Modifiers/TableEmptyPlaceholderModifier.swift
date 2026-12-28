@@ -19,7 +19,7 @@ private struct TableEmptyPlaceholderKey: EnvironmentKey {
 
 extension EnvironmentValues {
     /// What the tables in this subtree draw when they have no rows, or `nil`
-    /// for the localized "No items".
+    /// for the localised "No items".
     var tableEmptyPlaceholder: _LocalizedPlainText? {
         get { self[TableEmptyPlaceholderKey.self] }
         set { self[TableEmptyPlaceholderKey.self] = newValue }
@@ -29,12 +29,12 @@ extension EnvironmentValues {
 // MARK: - Modifier
 
 extension View {
-    /// Sets the localized text the tables in this view draw when they have no
+    /// Sets the localised text the tables in this view draw when they have no
     /// rows.
     ///
     /// TUI-specific. A modifier, so it can come anywhere in a chain and reach
     /// every ``Table`` below it; the nearest one wins. The default is the
-    /// localized "No items", drawn in the secondary ink where a row's first
+    /// localised "No items", drawn in the secondary ink where a row's first
     /// cell would start.
     ///
     /// A string **literal** binds here, so it is a lookup key — see

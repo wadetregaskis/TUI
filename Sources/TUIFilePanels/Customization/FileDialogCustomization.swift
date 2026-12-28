@@ -90,7 +90,7 @@ package struct FileDialogCustomization: Equatable {
     }
 }
 
-/// Captures `fileDialog*` customizations written on a `DocumentGroup`'s editor
+/// Captures `fileDialog*` customisations written on a `DocumentGroup`'s editor
 /// view so the enclosing `DocumentWindow` can forward them to its Open and
 /// Save panels.
 @MainActor

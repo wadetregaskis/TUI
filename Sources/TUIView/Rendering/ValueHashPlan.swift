@@ -621,12 +621,12 @@ package struct ValueHashPlan {
 /// A value, not the closure it was. `describe` recurses through four sites — a
 /// struct's fields, an optional's payload, and a fixed-size array's first
 /// element and each element — and each passed a closure literal capturing the
-/// path above it. The optimizer specializes a function for a closure literal it
-/// is handed, and each specialized copy of this recursion held the same four
-/// literals to specialize again: once the fixed-size array added its two, a
+/// path above it. The optimiser specialises a function for a closure literal it
+/// is handed, and each specialised copy of this recursion held the same four
+/// literals to specialise again: once the fixed-size array added its two, a
 /// release build of TUIView ran the compiler past 6 GB in forty seconds and
-/// on into tens of GB (Swift 6.2.4; a debug build does not specialize, and
-/// never showed it). A value gives it nothing to specialize.
+/// on into tens of GB (Swift 6.2.4; a debug build does not specialise, and
+/// never showed it). A value gives it nothing to specialise.
 private indirect enum PlanPath: CustomStringConvertible {
     /// The planned type itself.
     case root(Any.Type)

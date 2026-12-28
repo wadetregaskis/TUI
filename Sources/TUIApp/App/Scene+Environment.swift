@@ -120,7 +120,7 @@ internal struct _EnvironmentScene<Content: Scene>: Scene {
     let content: Content
     /// The value `write` replaces, where it replaces one value
     /// (`.environment(_:_:)`); `nil` for any other write. A `var` with a
-    /// default, so the memberwise initializer leaves it out for those.
+    /// default, so the memberwise initialiser leaves it out for those.
     var keyPath: AnyKeyPath?
     /// Whether the value is the app's rather than this scene's windows'
     /// (``Scene/appWideEnvironment(_:_:)``).

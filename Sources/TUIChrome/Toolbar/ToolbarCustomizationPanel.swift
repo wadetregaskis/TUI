@@ -12,11 +12,11 @@ import TUIFoundation
 
 // MARK: - The Bar's Customization
 
-/// A bar row of a window with a customizable toolbar: its context menu — a
+/// A bar row of a window with a customisable toolbar: its context menu — a
 /// right-click on the row, or Shift+F10 while one of its items has the focus —
 /// offers Customize Toolbar… (and the label styles, where the scene bound its
-/// label style), and the customization panel hangs from it while the person
-/// customizes.
+/// label style), and the customisation panel hangs from it while the person
+/// customises.
 ///
 /// Pure composition: the shared context-menu and popover presentations of
 /// TUIFoundation, round the row.
@@ -24,7 +24,7 @@ struct _ToolbarCustomizationHost<Content: View>: View {
     /// The bar's row.
     let content: Content
 
-    /// The window's chrome, which holds the customizable toolbars this walk
+    /// The window's chrome, which holds the customisable toolbars this walk
     /// declared and which one the panel is open on.
     let chrome: WindowChromeState
 
@@ -67,7 +67,7 @@ struct _ToolbarCustomizationHost<Content: View>: View {
 
 // MARK: - The Panel
 
-/// The customization panel: each of the toolbar's customizable items, in the
+/// The customisation panel: each of the toolbar's customisable items, in the
 /// order the bars draw them — a checkbox that puts it in the bar or takes it
 /// out, and ▲ and ▼ to move it among the others in its place, its region of
 /// its bar's row — then the label styles where the scene bound its label
@@ -78,10 +78,10 @@ struct _ToolbarCustomizationHost<Content: View>: View {
 /// not take out (`.reorderable`, `.disabled`) has its checkbox disabled, and
 /// one they may not move (`.disabled`) its arrows, as has an arrow with no
 /// movable item beyond it in the item's place. An item the app hid
-/// (`hidden(_:)`) is listed, as SwiftUI lists it during customization, and
+/// (`hidden(_:)`) is listed, as SwiftUI lists it during customisation, and
 /// stays out of the bar whatever its checkbox says, until the app shows it.
 struct _ToolbarCustomizationPanel: View {
-    /// The toolbar being customized.
+    /// The toolbar being customised.
     let toolbar: CustomizableToolbarDeclaration
 
     /// The window's label style, if the scene states one.
@@ -148,7 +148,7 @@ struct _ToolbarCustomizationPanel: View {
     }
 }
 
-/// Renders a customizable toolbar item's preview inside the toolbar's own
+/// Renders a customisable toolbar item's preview inside the toolbar's own
 /// subtree environment while keeping it disabled and out of the focus ring.
 private struct _ToolbarCustomizationItemPreview: View, Renderable, Layoutable {
     let content: AnyView
@@ -189,7 +189,7 @@ private struct _ToolbarCustomizationItemPreview: View, Renderable, Layoutable {
 /// pointer takes nothing off the drag.
 ///
 /// An `onMouseEvent` rather than a `DragGesture`: gestures are a module of
-/// their own (TUIGestures), which an app that only customizes a toolbar does
+/// their own (TUIGestures), which an app that only customises a toolbar does
 /// not link.
 private struct _ToolbarCustomizationGrip: View {
     let item: CustomizableToolbarDeclaration.Item

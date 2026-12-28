@@ -14,7 +14,7 @@ import Foundation  // `String(format:)` / `trimmingCharacters` — stated, not b
 // changes nothing; with it, TUI would see this struct resiliently and
 // build a `StatedColor` with no colour through the runtime's inject witness,
 // which leaves the colour's bytes as they were.
-/// A color for use in TUI views.
+/// A colour for use in TUI views.
 ///
 /// `Color` states a colour as RGB, as one of the terminal's own sixteen slots,
 /// as a 256-colour index, as the terminal's default, or as a palette role.
@@ -45,7 +45,7 @@ import Foundation  // `String(format:)` / `trimmingCharacters` — stated, not b
 /// ```
 @frozen
 public struct Color: Sendable, Hashable {
-    /// The internal color value.
+    /// The internal colour value.
     public let value: ColorValue
 
     // See `Documentation/Colour and styling/Opacity as composition.md`.
@@ -142,7 +142,7 @@ public struct Color: Sendable, Hashable {
         return copy
     }
 
-    /// Internal enum for different color types.
+    /// Internal enum for different colour types.
     ///
     /// `@frozen` so that every module building one knows its layout and
     /// writes every byte of it, which is what lets the per-pass memos' value
@@ -384,20 +384,20 @@ public struct Color: Sendable, Hashable {
     /// the un-themed one.
     public static let accentColor = Self.palette.accent
 
-    /// Warning color — the palette's ``SemanticColor/warning``.
+    /// Warning colour — the palette's ``SemanticColor/warning``.
     public static let warning = Self.palette.warning
 
-    /// Error color — the palette's ``SemanticColor/error``.
+    /// Error colour — the palette's ``SemanticColor/error``.
     public static let error = Self.palette.error
 
-    /// Success color — the palette's ``SemanticColor/success``.
+    /// Success colour — the palette's ``SemanticColor/success``.
     public static let success = Self.palette.success
 
     // MARK: - Palette-Aware Semantic Colors
 
-    /// Namespace for palette-aware semantic colors.
+    /// Namespace for palette-aware semantic colours.
     ///
-    /// These colors are resolved at render time against the current ``Palette``
+    /// These colours are resolved at render time against the current ``Palette``
     /// via ``resolve(with:)``. Use them in view `body` properties where no
     /// ``RenderContext`` is available:
     ///
@@ -430,7 +430,7 @@ public struct Color: Sendable, Hashable {
         public static let border = Color(value: .semantic(.border))
     }
 
-    /// Access palette-aware semantic colors.
+    /// Access palette-aware semantic colours.
     ///
     /// Colors returned by this namespace are not resolved until render time,
     /// when the current ``Palette`` is available via ``RenderContext``.
@@ -440,9 +440,9 @@ public struct Color: Sendable, Hashable {
     /// ```
     public static var palette: Semantic.Type { Semantic.self }
 
-    /// The RGB components of this color.
+    /// The RGB components of this colour.
     ///
-    /// Converts any color type to its RGB representation:
+    /// Converts any colour type to its RGB representation:
     /// - `.rgb` — returned directly
     /// - `.ansi` — the RGB the terminal reported for the slot (OSC 4), or nil
     ///   until it has reported all sixteen
@@ -534,7 +534,7 @@ public struct Color: Sendable, Hashable {
 // MARK: - Public API
 
 extension Color {
-    /// Resolves this color against a palette.
+    /// Resolves this colour against a palette.
     ///
     /// A named colour that follows the scheme (``SystemColor``: `Color.red`,
     /// `.blue` and the others) becomes its value for `palette`'s
@@ -545,7 +545,7 @@ extension Color {
     /// catalogue's colour set, ``ColorValue/lightDark(_:)``) is chosen the same
     /// way.
     ///
-    /// Other non-semantic colors are returned unchanged. Semantic colors are mapped to
+    /// Other non-semantic colours are returned unchanged. Semantic colours are mapped to
     /// the corresponding palette property — *transitively*, because a palette
     /// slot may itself hold a semantic reference (a palette editor can set
     /// `accent` to `.semantic(.success)`, so resolving `.accent` yields another
@@ -559,7 +559,7 @@ extension Color {
     /// picker's semantic tab while editing that same role crashed the app.)
     ///
     /// - Parameter palette: The palette to resolve against.
-    /// - Returns: A concrete (non-semantic) color.
+    /// - Returns: A concrete (non-semantic) colour.
     public func resolve(with palette: any Palette) -> Color {
         resolve(with: palette, systemColorsIn: nil)
     }
@@ -662,21 +662,21 @@ extension Color {
         Self(value: .palette256(index))
     }
 
-    /// Creates a True Color RGB color.
+    /// Creates a True Color RGB colour.
     ///
     /// - Parameters:
     ///   - red: The red component (0-255).
     ///   - green: The green component (0-255).
     ///   - blue: The blue component (0-255).
-    /// - Returns: The RGB color.
+    /// - Returns: The RGB colour.
     public static func rgb(_ red: UInt8, _ green: UInt8, _ blue: UInt8) -> Self {
         Self(value: .rgb(red: red, green: green, blue: blue))
     }
 
-    /// Creates a color from a hex value.
+    /// Creates a colour from a hex value.
     ///
     /// - Parameter hex: The hex value (e.g., 0xFF5500).
-    /// - Returns: The corresponding RGB color.
+    /// - Returns: The corresponding RGB colour.
     public static func hex(_ hex: UInt32) -> Self {
         let red = UInt8(truncatingIfNeeded: hex >> 16)
         let green = UInt8(truncatingIfNeeded: hex >> 8)
@@ -684,12 +684,12 @@ extension Color {
         return .rgb(red, green, blue)
     }
 
-    /// Creates a color from a hex string.
+    /// Creates a colour from a hex string.
     ///
     /// Supports formats: "#RGB", "#RRGGBB", "RGB", "RRGGBB"
     ///
     /// - Parameter hex: The hex string (e.g., "#FF5500", "F50", "#abc").
-    /// - Returns: The corresponding RGB color, or nil if invalid.
+    /// - Returns: The corresponding RGB colour, or nil if invalid.
     public static func hex(_ hex: String) -> Self? {
         var hexString = hex.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -715,26 +715,26 @@ extension Color {
         return .hex(hexValue)
     }
 
-    /// Returns a lighter version of this color.
+    /// Returns a lighter version of this colour.
     ///
     /// The percentage is relative to the remaining lightness headroom.
-    /// For example, a color with HSL lightness 60 lightened by 0.5 (50%)
+    /// For example, a colour with HSL lightness 60 lightened by 0.5 (50%)
     /// moves halfway toward 100: `60 + (100 − 60) × 0.5 = 80`.
     ///
     /// - Parameter percentage: The fraction to lighten (0–1, default 0.2 = 20%).
-    /// - Returns: A lighter color with preserved hue and saturation.
+    /// - Returns: A lighter colour with preserved hue and saturation.
     public func lighter(by percentage: Double = 0.2) -> Self {
         adjusted(by: percentage)
     }
 
-    /// Returns a darker version of this color.
+    /// Returns a darker version of this colour.
     ///
     /// The percentage is relative to the current lightness.
-    /// For example, a color with HSL lightness 60 darkened by 0.5 (50%)
+    /// For example, a colour with HSL lightness 60 darkened by 0.5 (50%)
     /// moves halfway toward 0: `60 × (1 − 0.5) = 30`.
     ///
     /// - Parameter percentage: The fraction to darken (0–1, default 0.2 = 20%).
-    /// - Returns: A darker color with preserved hue and saturation.
+    /// - Returns: A darker colour with preserved hue and saturation.
     public func darker(by percentage: Double = 0.2) -> Self {
         adjusted(by: -percentage)
     }
@@ -781,7 +781,7 @@ extension Color {
         return copy
     }
 
-    /// Returns the color composited at `opacity` over `surface`, a surface the
+    /// Returns the colour composited at `opacity` over `surface`, a surface the
     /// caller names, as a concrete colour — where ``opacity(_:)`` carries the
     /// alpha to the composite, which mixes it over whatever the cell turns out
     /// to sit on.
@@ -999,7 +999,7 @@ extension Color {
         return result
     }
 
-    /// Linearly interpolates between two colors.
+    /// Linearly interpolates between two colours.
     ///
     /// Between the ends the result is RGB, mixed in encoded sRGB. The ends
     /// themselves come back as they are spelled: at phase 0 this is `from` and
@@ -1016,7 +1016,7 @@ extension Color {
     /// phase.
     ///
     /// Used by the breathing focus indicator to smoothly fade between
-    /// a dimmed and a full-brightness accent color.
+    /// a dimmed and a full-brightness accent colour.
     ///
     /// ## Rounding
     ///
@@ -1029,8 +1029,8 @@ extension Color {
     /// answers to the same question was the only reason for the difference.
     ///
     /// - Parameters:
-    ///   - from: The start color (returned when `phase` is 0).
-    ///   - to: The end color (returned when `phase` is 1).
+    ///   - from: The start colour (returned when `phase` is 0).
+    ///   - to: The end colour (returned when `phase` is 1).
     ///   - phase: The interpolation factor (0–1, clamped; a `phase` of NaN
     ///     reads as 0).
     /// - Returns: The interpolated color: RGB between the ends, an end as it is
@@ -1137,8 +1137,8 @@ extension Color {
     /// - Indices 0–15: the sixteen ANSI slots, at xterm's values. This is xterm's
     ///   table, not what a slot measures as: `rgbComponents` reads the terminal's
     ///   report for those, or has none
-    /// - Indices 16–231: 6×6×6 color cube
-    /// - Indices 232–255: grayscale ramp
+    /// - Indices 16–231: 6×6×6 colour cube
+    /// - Indices 232–255: greyscale ramp
     package static func palette256ToRGB(_ index: UInt8) -> (red: UInt8, green: UInt8, blue: UInt8) {
         switch index {
         case 0...15:
@@ -1164,7 +1164,7 @@ extension Color {
 // MARK: - Private Helpers
 
 extension Color {
-    /// Adjusts a color's lightness by a relative percentage in HSL space.
+    /// Adjusts a colour's lightness by a relative percentage in HSL space.
     ///
     /// Positive values lighten (move toward 100), negative values darken
     /// (move toward 0). The adjustment is **relative** to the current position:
@@ -1176,7 +1176,7 @@ extension Color {
     /// of the starting lightness. Hue and saturation are preserved.
     ///
     /// - Parameter percentage: The relative adjustment (−1 to 1).
-    /// - Returns: The adjusted color as HSL at this colour's alpha, or self if
+    /// - Returns: The adjusted colour as HSL at this colour's alpha, or self if
     ///   semantic (unresolved).
     fileprivate func adjusted(by percentage: Double) -> Self {
         guard let (red, green, blue) = rgbComponents else {

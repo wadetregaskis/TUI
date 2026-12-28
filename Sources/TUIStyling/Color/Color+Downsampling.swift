@@ -10,16 +10,16 @@ import Synchronization
 // MARK: - Public API
 
 extension Color {
-    /// Converts this color to the nearest 256-color palette entry.
+    /// Converts this colour to the nearest 256-color palette entry.
     ///
     /// - `.ansi` is already one of palette indices 0–15, and `.terminalDefault`
     ///   is SGR 39 or 49 at every depth; both are returned unchanged.
     /// - `.palette256` already in range; returned unchanged.
-    /// - `.rgb` is quantized to the nearest 6×6×6 cube color (16–231) in
-    ///   OKLab, hue weighted so it stays in the original's color family. A
-    ///   grayscale ramp entry (232–255) is reachable only by a near-neutral
+    /// - `.rgb` is quantised to the nearest 6×6×6 cube colour (16–231) in
+    ///   OKLab, hue weighted so it stays in the original's colour family. A
+    ///   greyscale ramp entry (232–255) is reachable only by a near-neutral
     ///   color: one with a hue of its own may land only on an entry that has a
-    ///   hue too, or on black, so a fading accent never steps through gray.
+    ///   hue too, or on black, so a fading accent never steps through grey.
     /// - `.terminalForeground` and `.terminalBackground` are returned unchanged.
     ///   Each is SGR 39 or 49 in its own slot, and in the other the RGB the
     ///   terminal reported for it, and this does not know the slot; the emitter
@@ -45,13 +45,13 @@ extension Color {
         }
     }
 
-    /// Converts this color to the nearest basic ANSI color (16-color).
+    /// Converts this colour to the nearest basic ANSI colour (16-color).
     ///
     /// - `.ansi` and `.terminalDefault` already in range; returned unchanged.
     /// - `.palette256` indices 0–15 map directly to their `.ansi` slots;
     ///   indices 16–255 are converted via their RGB representation.
     /// - `.rgb` is matched to the closest of the 16 standard/bright
-    ///   ANSI colors using Euclidean distance in RGB space: closest to the
+    ///   ANSI colours using Euclidean distance in RGB space: closest to the
     ///   colours the terminal reported for its sixteen slots, once it has
     ///   reported all of them, and to xterm's table until then. The lower slot
     ///   wins a tie.
@@ -373,10 +373,10 @@ extension Color {
 // MARK: - Private Helpers
 
 extension Color {
-    /// Finds the nearest 256-color palette index for an RGB color.
+    /// Finds the nearest 256-color palette index for an RGB colour.
     ///
     /// "Nearest" is perceptual, not per-channel: candidates (the 6×6×6 cube and
-    /// the grayscale ramp, less the neutral entries a colour that HAS a hue may
+    /// the greyscale ramp, less the neutral entries a colour that HAS a hue may
     /// not take — see `keepsItsHue`) are compared in OKLab with the HUE
     /// difference weighted ×4. The 216-colour cube is coarse in the pale
     /// range, where per-channel rounding shifts hue — Solid Colors' warm
@@ -643,7 +643,7 @@ extension Color {
         return deltaL * deltaL + chromaWeight * deltaC * deltaC + 4 * deltaH2
     }
 
-    /// Squared Euclidean distance between two RGB colors.
+    /// Squared Euclidean distance between two RGB colours.
 
     fileprivate static func rgbDistanceSquared(
         _ colourA: (UInt8, UInt8, UInt8),
@@ -669,7 +669,7 @@ extension Color {
         }
     }
 
-    /// All 16 ANSI colors with xterm's RGB values, in slot order, so an exact tie
+    /// All 16 ANSI colours with xterm's RGB values, in slot order, so an exact tie
     /// goes to the lower slot. The RGB is what ``rgbToNearestANSI16(red:green:blue:)``
     /// matches against while the terminal has not reported its own sixteen.
     fileprivate static let ansi16Table: [(color: Color, red: UInt8, green: UInt8, blue: UInt8)] =

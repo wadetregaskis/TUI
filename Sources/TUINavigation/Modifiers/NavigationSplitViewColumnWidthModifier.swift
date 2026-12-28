@@ -81,7 +81,7 @@ nonisolated struct NavigationSplitViewColumnWidthView<Content: View>: View {
     /// scope, having first declared it as a per-pass side effect.
     ///
     /// The declaration is not bookkeeping: the preference stack is rebuilt every
-    /// pass and the measure memo is per-pass scratch, so a memoizing ancestor
+    /// pass and the measure memo is per-pass scratch, so a memoising ancestor
     /// that served a cached buffer — or a cached measurement — would silently
     /// drop this write from the frame's collection, and the column would snap
     /// back to the style default. ``PreferenceModifier`` declares its write the

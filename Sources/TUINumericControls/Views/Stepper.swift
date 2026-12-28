@@ -101,7 +101,7 @@ nonisolated public struct Stepper<Label: View>: View {
     /// Callback when editing begins or ends.
     let onEditingChanged: ((Bool) -> Void)?
 
-    /// Designated initializer over the value-type-erased representation. The
+    /// Designated initialiser over the value-type-erased representation. The
     /// public inits below capture a `Binding<V>` into these closures via
     /// ``eraseStepperValue(value:bounds:step:)``.
     fileprivate init(
@@ -238,7 +238,7 @@ extension Stepper where Label == Text {
             onIncrement: nil, onDecrement: nil, onEditingChanged: onEditingChanged)
     }
 
-    /// Creates a stepper with a localized title, value binding, and range.
+    /// Creates a stepper with a localised title, value binding, and range.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the stepper's title.
@@ -289,7 +289,7 @@ extension Stepper where Label == Text {
 // MARK: - Stepper Initializers (Custom Callbacks)
 
 extension Stepper where Label == Text {
-    /// Creates a stepper with a localized title and increment/decrement callbacks.
+    /// Creates a stepper with a localised title and increment/decrement callbacks.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the stepper's title.
@@ -895,7 +895,7 @@ private struct _StepperCore: View, Renderable, Layoutable {
 // MARK: - Stepper Initializers (Format Style)
 
 extension Stepper where Label == Text {
-    /// Creates a stepper with a localized title, whose value is shown through
+    /// Creates a stepper with a localised title, whose value is shown through
     /// a format style.
     ///
     /// - Parameters:
@@ -936,7 +936,7 @@ extension Stepper where Label == Text {
                   label: { Text(String(title)) }, onEditingChanged: onEditingChanged)
     }
 
-    /// Creates an unbounded stepper with a localized title, whose value is
+    /// Creates an unbounded stepper with a localised title, whose value is
     /// shown through a format style.
     ///
     /// - Parameters:

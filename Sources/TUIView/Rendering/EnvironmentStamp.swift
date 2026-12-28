@@ -15,7 +15,7 @@ import TUICore
 /// An environment, recorded so a later one can be compared with it: whether a
 /// render below either would read anything different.
 ///
-/// A memoized row kept below a parent's write is served only if the
+/// A memoised row kept below a parent's write is served only if the
 /// environment it would be drawn under now equals the one its buffer was
 /// drawn under (Option C). Comparing the environments, not a digest of them,
 /// is exact — a collision would serve another environment's pixels — and

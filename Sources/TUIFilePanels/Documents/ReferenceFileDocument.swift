@@ -129,7 +129,7 @@ extension FileDocumentRead {
 }
 
 extension FileDocumentWrite {
-    /// `document`'s snapshot, taken on the main actor, serialized as `type` and
+    /// `document`'s snapshot, taken on the main actor, serialised as `type` and
     /// written to `url` off it, atomically, replacing what is there.
     ///
     /// - Parameter existing: Where the document's current file is, for its
@@ -147,7 +147,7 @@ extension FileDocumentWrite {
         }
     }
 
-    /// `snapshot` serialized by `document` as `type` and written to `url`, off
+    /// `snapshot` serialised by `document` as `type` and written to `url`, off
     /// the main actor.
     @concurrent
     package static func write<D: ReferenceFileDocument>(

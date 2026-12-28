@@ -6,10 +6,10 @@
 
 // MARK: - Localization Keys
 
-/// Type-safe localization keys for all framework strings.
+/// Type-safe localisation keys for all framework strings.
 ///
-/// Provides compile-time safety and IDE autocomplete for all localized strings
-/// in the framework. Keys are organized by category matching the JSON structure.
+/// Provides compile-time safety and IDE autocomplete for all localised strings
+/// in the framework. Keys are organised by category matching the JSON structure.
 ///
 /// # Example
 ///
@@ -149,16 +149,16 @@ public enum LocalizationKey {
         /// help, the name as `%@`.
         case hideNamedPanel = "label.hideNamedPanel"
         /// A toolbar's context menu, and the menu bar's View menu: the item
-        /// that opens the customization panel.
+        /// that opens the customisation panel.
         case customizeToolbar = "label.customizeToolbar"
-        /// The toolbar customization panel: the title of the label style
+        /// The toolbar customisation panel: the title of the label style
         /// choice, as macOS's "Show:".
         case toolbarShow = "label.toolbarShow"
-        /// The toolbar customization panel: `ToolbarLabelStyle.titleAndIcon`.
+        /// The toolbar customisation panel: `ToolbarLabelStyle.titleAndIcon`.
         case iconAndText = "label.iconAndText"
-        /// The toolbar customization panel: `ToolbarLabelStyle.iconOnly`.
+        /// The toolbar customisation panel: `ToolbarLabelStyle.iconOnly`.
         case iconOnly = "label.iconOnly"
-        /// The toolbar customization panel: `ToolbarLabelStyle.titleOnly`.
+        /// The toolbar customisation panel: `ToolbarLabelStyle.titleOnly`.
         case textOnly = "label.textOnly"
     }
 
@@ -736,7 +736,7 @@ public enum LocalizationKey {
 }
 
 extension LocalizationService {
-    /// Retrieves a localized string for a typed key.
+    /// Retrieves a localised string for a typed key.
     ///
     /// # Example
     ///
@@ -748,57 +748,57 @@ extension LocalizationService {
         frameworkString(for: key.rawValue)
     }
 
-    /// Retrieves a localized string for a label key.
+    /// Retrieves a localised string for a label key.
     public func string(for key: LocalizationKey.Label) -> String {
         frameworkString(for: key.rawValue)
     }
 
-    /// Retrieves a localized string for an error key.
+    /// Retrieves a localised string for an error key.
     public func string(for key: LocalizationKey.Error) -> String {
         frameworkString(for: key.rawValue)
     }
 
-    /// Retrieves a localized string for a placeholder key.
+    /// Retrieves a localised string for a placeholder key.
     public func string(for key: LocalizationKey.Placeholder) -> String {
         frameworkString(for: key.rawValue)
     }
 
-    /// Retrieves a localized string for a file panel key.
+    /// Retrieves a localised string for a file panel key.
     package func string(for key: LocalizationKey.FilePanel) -> String {
         frameworkString(for: key.rawValue)
     }
 
-    /// Retrieves a localized string for a document scene's key.
+    /// Retrieves a localised string for a document scene's key.
     package func string(for key: LocalizationKey.Document) -> String {
         frameworkString(for: key.rawValue)
     }
 
-    /// Retrieves a localized string for a menu key.
+    /// Retrieves a localised string for a menu key.
     public func string(for key: LocalizationKey.Menu) -> String {
         frameworkString(for: key.rawValue)
     }
 
-    /// Retrieves a localized string for a dialog key.
+    /// Retrieves a localised string for a dialog key.
     public func string(for key: LocalizationKey.Dialog) -> String {
         frameworkString(for: key.rawValue)
     }
 
-    /// Retrieves a localized string for a missing-terminal message key.
+    /// Retrieves a localised string for a missing-terminal message key.
     package func string(for key: LocalizationKey.NoTerminal) -> String {
         frameworkString(for: key.rawValue)
     }
 
-    /// Retrieves a localized string for a key cap's word.
+    /// Retrieves a localised string for a key cap's word.
     package func string(for key: LocalizationKey.KeyName) -> String {
         frameworkString(for: key.rawValue)
     }
 
-    /// Retrieves a localized string for a validation key.
+    /// Retrieves a localised string for a validation key.
     public func string(for key: LocalizationKey.Validation) -> String {
         frameworkString(for: key.rawValue)
     }
 
-    /// Retrieves a localized string for a status bar key.
+    /// Retrieves a localised string for a status bar key.
     public func string(for key: LocalizationKey.StatusBar) -> String {
         frameworkString(for: key.rawValue)
     }

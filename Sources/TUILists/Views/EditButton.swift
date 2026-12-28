@@ -45,7 +45,7 @@ public struct EditButton {
     /// Creates an edit button.
     public init() {}
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor public var body: some View {
         let isEditing = editMode?.wrappedValue.isEditing ?? false
         return Button(localized: isEditing ? LocalizationKey.Button.done : .edit) {

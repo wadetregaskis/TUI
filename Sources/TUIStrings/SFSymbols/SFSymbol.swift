@@ -83,7 +83,7 @@ public enum SFSymbol {
     /// share a glyph.
     ///
     /// A walk of the packed codepoints, a few microseconds, for a lookup that
-    /// the spelling memoizes with the words around it.
+    /// the spelling memoises with the words around it.
     package static func name(ofGlyph scalar: Unicode.Scalar) -> String? {
         #if canImport(AppKit)
         guard scalar.value >= puaBase, scalar.value - puaBase <= UInt32(UInt16.max) else { return nil }

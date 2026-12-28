@@ -16,7 +16,7 @@ extension Palette {
     /// one. The id alone used to be the whole question, and it is the wrong one for a
     /// palette edited in place: the Example's Theme page keeps its preset's id while
     /// the colours change under it, so "has the palette changed?" answered no after
-    /// every edit, and memoized views went on drawing the colours from before it.
+    /// every edit, and memoised views went on drawing the colours from before it.
     ///
     /// The id is still asked first. It is the cheap rejection, and for a palette that
     /// is not `Equatable` it is all there is — which is why `Palette`'s documentation

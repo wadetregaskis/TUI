@@ -230,7 +230,7 @@ extension TerminalWidthTraits {
 
     /// Bumped every time the process-wide traits change.
     ///
-    /// Measurements are memoized by content, and the claim is part of what a
+    /// Measurements are memoised by content, and the claim is part of what a
     /// measurement means — so a cache populated under one host's traits is
     /// wrong under another's. Rather than reach for a shared cache the
     /// architecture deliberately does not have, the caches compare this counter

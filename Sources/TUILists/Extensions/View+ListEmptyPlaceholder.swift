@@ -18,7 +18,7 @@ private struct ListEmptyPlaceholderKey: EnvironmentKey {
 
 extension EnvironmentValues {
     /// What the lists in this subtree draw when they have no rows, or `nil`
-    /// for the localized "No items".
+    /// for the localised "No items".
     var listEmptyPlaceholder: _LocalizedPlainText? {
         get { self[ListEmptyPlaceholderKey.self] }
         set { self[ListEmptyPlaceholderKey.self] = newValue }
@@ -28,12 +28,12 @@ extension EnvironmentValues {
 // MARK: - Modifier
 
 extension View {
-    /// Sets the localized text the lists in this view draw when they have no
+    /// Sets the localised text the lists in this view draw when they have no
     /// rows.
     ///
     /// TUI-specific. A modifier, so it can come anywhere in a chain and reach
     /// every ``List`` below it; the nearest one wins. The default is the
-    /// localized "No items", drawn in the secondary ink where a row's text
+    /// localised "No items", drawn in the secondary ink where a row's text
     /// would start.
     ///
     /// A string **literal** binds here, so it is a lookup key — see

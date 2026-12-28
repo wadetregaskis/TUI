@@ -26,7 +26,7 @@ enum FilePanelViewMode: String, CaseIterable, Sendable {
 
     /// The key the view mode is kept under: `TUIFilePanels.viewMode` for
     /// every panel of the app, or `TUIFilePanels.<id>.viewMode` for one
-    /// with the customization identifier `id`.
+    /// with the customisation identifier `id`.
     static func storageKey(for id: String?) -> String {
         id.map { "TUIFilePanels.\($0).viewMode" } ?? "TUIFilePanels.viewMode"
     }

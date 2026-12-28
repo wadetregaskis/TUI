@@ -17,8 +17,8 @@
 import TUIFoundation
 
 extension Table {
-    /// The columns the table shows: those its customization shows — an empty
-    /// customization still hides the columns whose default visibility is
+    /// The columns the table shows: those its customisation shows — an empty
+    /// customisation still hides the columns whose default visibility is
     /// `.hidden`, as SwiftUI's table does with no binding at all.
     ///
     /// A compact table that has no room for all of them keeps fewer when it is

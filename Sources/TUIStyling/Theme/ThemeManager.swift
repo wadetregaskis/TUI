@@ -15,7 +15,7 @@
 /// Conforming types provide a unique identifier and a display name,
 /// enabling the `ThemeManager` to cycle, look up, and display items.
 ///
-/// Both ``Palette`` (color palettes) and ``Appearance`` (border styles)
+/// Both ``Palette`` (colour palettes) and ``Appearance`` (border styles)
 /// conform to this protocol.
 ///
 /// # Example
@@ -42,7 +42,7 @@ public protocol Cyclable: Sendable {
 /// set a specific item by reference, and apply the current selection.
 ///
 /// TUI uses two instances:
-/// - A `PaletteManager` for color palettes
+/// - A `PaletteManager` for colour palettes
 /// - An `AppearanceManager` for border-style appearances
 ///
 /// # Usage

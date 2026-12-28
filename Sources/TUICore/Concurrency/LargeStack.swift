@@ -26,7 +26,7 @@
 /// on a fiber: a stack of ``bytes`` reserved once for the thread and committed
 /// only as it is used, switched to and back on the same thread. The thread is
 /// the same, so its thread-locals, the running task and the main actor's
-/// checks see nothing different; Windows reports the fiber's stack to
+/// checks see nothing different; Windows reports the fibre's stack to
 /// `GetCurrentThreadStackLimits` while it runs, which is what ``StackGuard``
 /// measures by. Everywhere else, and on a thread whose stack is already as
 /// large, `body` just runs.
@@ -48,23 +48,23 @@ package enum LargeStack {
 }
 
 #if os(Windows)
-    /// One thread's fiber and what it is to run: kept in a fiber-local slot of
-    /// the thread's own fiber, made the first time the thread asks, and let go
-    /// of, the large fiber deleted, when the thread ends.
+    /// One thread's fibre and what it is to run: kept in a fibre-local slot of
+    /// the thread's own fibre, made the first time the thread asks, and let go
+    /// of, the large fibre deleted, when the thread ends.
     ///
-    /// The fibers are kept as their addresses' bits: a fiber is a raw pointer
+    /// The fibres are kept as their addresses' bits: a fibre is a raw pointer
     /// in Swift, and this class's storage then has nothing unsafe in it.
     private final class FiberStack {
-        /// The thread's own fiber, which the walk switches back to.
+        /// The thread's own fibre, which the walk switches back to.
         private var threadFiber: UInt = 0
 
-        /// The fiber with the large stack.
+        /// The fibre with the large stack.
         private var largeFiber: UInt = 0
 
-        /// What the large fiber runs next.
+        /// What the large fibre runs next.
         private var work: (() -> Void)?
 
-        /// Whether the large fiber is running: a nested ask runs where it is.
+        /// Whether the large fibre is running: a nested ask runs where it is.
         private var running = false
 
         /// The slot each thread's instance is kept in. A process-wide index of
@@ -72,17 +72,17 @@ package enum LargeStack {
         /// file can see one thread's instance from another.
         ///
         /// Fiber-local, not thread-local, for its callback: when the thread
-        /// ends, Windows hands ``release`` what the slot holds on the fiber the
-        /// thread ends on, its own, and the large fiber's stack — 8 MiB
+        /// ends, Windows hands ``release`` what the slot holds on the fibre the
+        /// thread ends on, its own, and the large fibre's stack — 8 MiB
         /// reserved, and as much committed as the deepest walk used — goes
         /// with the thread. A thread-local slot has no such callback, and a
         /// libdispatch worker that drew a frame and later ended left its stack
-        /// behind. Read from the large fiber, the slot is that fiber's and
+        /// behind. Read from the large fibre, the slot is that fibre's and
         /// empty, so a nested ask finds no instance and runs where it is.
         private static let slot: DWORD = unsafe FlsAlloc(release)
 
         /// What the slot's callback does with a thread's instance as the
-        /// thread ends: deletes the large fiber, which is not running, as the
+        /// thread ends: deletes the large fibre, which is not running, as the
         /// thread ends on its own, and lets go of the instance.
         private static let release: PFLS_CALLBACK_FUNCTION = { value in
             guard let value = unsafe value else { return }
@@ -116,9 +116,9 @@ package enum LargeStack {
             return result!
         }
 
-        /// This thread's instance, made — and the thread made a fiber, and the
-        /// large fiber created — the first time it asks; `nil` where the
-        /// thread is a fiber already, of someone else's, or a fiber cannot be
+        /// This thread's instance, made — and the thread made a fibre, and the
+        /// large fibre created — the first time it asks; `nil` where the
+        /// thread is a fibre already, of someone else's, or a fibre cannot be
         /// made, and the walk then runs where it is.
         private static func current() -> FiberStack? {
             if let existing = unsafe FlsGetValue(slot) {
@@ -145,7 +145,7 @@ package enum LargeStack {
         }
 
         /// Runs ``work`` and lets go of it, in a frame of its own, so nothing
-        /// of it is still held on the large stack when the fiber switches back:
+        /// of it is still held on the large stack when the fibre switches back:
         /// `withoutActuallyEscaping` traps if the body outlives its call.
         @inline(never)
         private func runWork() {

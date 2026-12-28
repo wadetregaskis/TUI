@@ -84,7 +84,7 @@ nonisolated public struct ProgressView<Label: View, CurrentValueLabel: View>: Vi
     // flag, and the flag placed after the style's odd 79 bytes, a bar with no
     // labels has none (97 → 90 bytes; `ControlLayoutPaddingTests`).
 
-    /// The normalized fraction completed (0.0–1.0) when ``flags`` say it is
+    /// The normalised fraction completed (0.0–1.0) when ``flags`` say it is
     /// determinate; ``fractionCompleted`` is the API.
     private let fraction: Double
 
@@ -117,7 +117,7 @@ nonisolated public struct ProgressView<Label: View, CurrentValueLabel: View>: Vi
         self.currentValueLabel = currentValueLabel
     }
 
-    /// The normalized fraction completed (0.0–1.0), or nil for indeterminate.
+    /// The normalised fraction completed (0.0–1.0), or nil for indeterminate.
     @MainActor var fractionCompleted: Double? { flags.contains(.determinate) ? fraction : nil }
 
     /// The two stored halves of a fraction that may be absent.
@@ -170,7 +170,7 @@ extension ProgressView where Label == EmptyView, CurrentValueLabel == EmptyView 
 }
 
 extension ProgressView where Label == Text, CurrentValueLabel == EmptyView {
-    /// Creates an indeterminate progress view with a localized title.
+    /// Creates an indeterminate progress view with a localised title.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.
@@ -266,7 +266,7 @@ extension ProgressView {
 // MARK: - String Title Initializer
 
 extension ProgressView where Label == Text, CurrentValueLabel == EmptyView {
-    /// Creates a progress view with a localized title.
+    /// Creates a progress view with a localised title.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.

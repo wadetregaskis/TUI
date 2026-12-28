@@ -137,7 +137,7 @@ extension Terminal {
     /// - Parameters:
     ///   - frame: The frame's bytes.
     ///   - omitted: An unused begin marker's bytes, or `nil`.
-    ///   - holdsDisplay: Whether the frame began a synchronized update it
+    ///   - holdsDisplay: Whether the frame began a synchronised update it
     ///     kept.
     ///   - write: `write(2)` on standard output, unless a test hands in
     ///     another.

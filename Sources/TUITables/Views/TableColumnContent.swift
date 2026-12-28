@@ -41,7 +41,7 @@ import TUIFoundation
 ///
 /// - Note: SwiftUI declares ``tableColumnBody`` `nonisolated`. Here it is
 ///   main-actor isolated, like the rest of the protocol: every column
-///   initializer in this framework is, so a nonisolated body could not build
+///   initialiser in this framework is, so a nonisolated body could not build
 ///   the columns it returns.
 @preconcurrency @MainActor
 public protocol TableColumnContent<TableRowValue, TableColumnSortComparator>: _TableRowValued {

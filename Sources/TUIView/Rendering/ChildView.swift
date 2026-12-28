@@ -39,7 +39,7 @@ package struct ChildView {
     /// The identity namespace for sibling providers: two `ForEach` loops in
     /// one container whose rows share a content type and overlapping id
     /// strings would otherwise carry byte-identical identities — colliding in
-    /// `StateStorage` and cross-serving each other's memoized row buffers.
+    /// `StateStorage` and cross-serving each other's memoised row buffers.
     /// The slot is the provider's position in the enclosing `@ViewBuilder`
     /// tuple, which is stable however many children its siblings flatten to
     /// (an `if` occupies its slot whether or not it renders) — so reorders

@@ -415,7 +415,7 @@ struct TextFieldContentRenderer: FieldTextLayout {
     // MARK: - Prompt
 
     /// A clean context for measuring and drawing a placeholder `Text`, keeping
-    /// the field's locale, calendar, time zone, localization service and text
+    /// the field's locale, calendar, time zone, localisation service and text
     /// case while stripping container layout limits and interactive services.
     static func promptContext(
         from environment: EnvironmentValues?, spelling: TextSpelling, availableHeight: Int

@@ -23,7 +23,7 @@ struct InlineMarkdownParser {
     var nodes: [Node] = []
     var delimiters: [Delimiter] = []
     var brackets: [Bracket] = []
-    /// The link reference definitions the source opens with, by normalized
+    /// The link reference definitions the source opens with, by normalised
     /// label (``parseReferenceDefinitions()``): empty for nearly every key.
     var definitions: [String: [Atom]] = [:]
 

@@ -139,7 +139,7 @@ public struct TabView<SelectionValue: Hashable, Content: View>: View {
     }
 
     /// The tabs a sidebar lists: every one not hidden, as a bound
-    /// customization arranges them.
+    /// customisation arranges them.
     private var sidebarTabs: [_RawTab] {
         let shown = tabs.filter { !$0.isHidden }.map {
             $0.relocalized(language: stringLanguage, locale: locale).drawingSymbol(drawsSFSymbols)

@@ -20,7 +20,7 @@ private struct ImageShapeAwareKey: EnvironmentKey {
     static let defaultValue: Bool = false
 }
 
-/// Environment key for the color mode used by Image.
+/// Environment key for the colour mode used by Image.
 private struct ImageColorModeKey: EnvironmentKey {
     static let defaultValue: ASCIIColorMode = .trueColor
 }

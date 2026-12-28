@@ -150,7 +150,7 @@ public struct ChannelCurveEditorPanel {
     /// the eight rows resolve 64.
     static let fillGlyphs = [" ", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"]
 
-    /// Creates a channel-curve editor with a localized title.
+    /// Creates a channel-curve editor with a localised title.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``. The title is not defaulted in this overload, or
@@ -234,7 +234,7 @@ public struct ChannelCurveEditorPanel {
         LocalizationService.shared.frameworkReading(LocalizationKey.CurveEditor.channelCurves.rawValue, in: language).text
     }
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor @ViewBuilder public var body: some View {
         let panelTitle = titleSource?.relocalizedWords(language: language, locale: locale) ?? title
         _EditorPanelChrome(

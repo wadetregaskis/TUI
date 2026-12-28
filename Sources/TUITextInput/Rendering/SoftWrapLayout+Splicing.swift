@@ -177,7 +177,7 @@ extension SoftWrapLayout {
     }
 
     /// General incremental splice over `text` with `measure`. Returns `nil` if
-    /// an internal newline is encountered in the walked span, signaling the
+    /// an internal newline is encountered in the walked span, signalling the
     /// caller to fall back to a full layout.
     private func spliceGeneral<Text: RandomAccessCollection, Measure: SoftWrapMeasure>(
         _ text: Text, measure: Measure, startRowIndex: Int, startOffset: Int,

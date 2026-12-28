@@ -650,7 +650,7 @@ extension String {
     /// terminal that advances VS-16, ZWJ, keycaps and flags exactly as
     /// claimed, and the one skin-tone spelling that over-advances here (a tone
     /// with a redundant VS-16, which detaches to 4 cells against a claim of 2)
-    /// is normalized away before Ghostty sees it: the walk strips the selector
+    /// is normalised away before Ghostty sees it: the walk strips the selector
     /// (`Character.withoutRedundantToneVS16`), and the plain pair then merges
     /// to 1 and takes the same ECH+CUF repair as the glyphs above. Apart from
     /// that strip, nothing is rewritten on this path.
@@ -803,7 +803,7 @@ extension String {
     /// nothing visible is added and every width measured afterwards still
     /// counts the row correctly.
     ///
-    /// It compensates and does NOT normalize (`normalizing: false`), which is
+    /// It compensates and does NOT normalise (`normalizing: false`), which is
     /// the difference from every other caller of the shared walk. The walk's
     /// redundant-VS-16 strip and its ZWJ decomposition are repairs calibrated
     /// against four measured hosts; running them here would silently rewrite an
@@ -835,7 +835,7 @@ extension String {
     /// than the character's painted ``Character/terminalWidth``.
     ///
     /// One walk serves every host whose treatments are rewrite-free apart
-    /// from the shared normalization (iTerm2, Ghostty, Warp, tmux); only the
+    /// from the shared normalisation (iTerm2, Ghostty, Warp, tmux); only the
     /// per-host advance model differs, so it is the parameter. Terminal.app
     /// keeps its own walk — its treatments rewrite content (tone separation
     /// with VS-16 promotion) and repair the row STORE (`CUB`/`DCH` surgery),
@@ -867,7 +867,7 @@ extension String {
     ///     draw flags (``Character/regionalIndicatorCountryCode``).
     ///   - respelling: A spelling of a character that the host advances
     ///     exactly as far as its claim, where the character itself goes
-    ///     further: what is sent in its place, after the normalization above.
+    ///     further: what is sent in its place, after the normalisation above.
     ///     It must claim what the character claims, so the layout and the rest
     ///     of the walk see the same cells. A host given one has more to rewrite
     ///     than the narrower gate admits (an accent composed into its letter),

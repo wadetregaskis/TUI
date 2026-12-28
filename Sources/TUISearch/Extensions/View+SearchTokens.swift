@@ -84,7 +84,7 @@ extension View {
             tokens: .plain(tokens, suggested: nil, token: token))
     }
 
-    /// The tokens-and-presentation form, with a localized prompt.
+    /// The tokens-and-presentation form, with a localised prompt.
     nonisolated public func searchable<C, T>(
         text: Binding<String>, tokens: Binding<C>, isPresented: Binding<Bool>,
         placement: SearchFieldPlacement = .automatic, prompt: LocalizedStringKey,
@@ -147,7 +147,7 @@ extension View {
             tokens: .plain(tokens, suggested: suggestedTokens, token: token))
     }
 
-    /// The suggested-tokens form, with a localized prompt.
+    /// The suggested-tokens form, with a localised prompt.
     nonisolated public func searchable<C, T>(
         text: Binding<String>, tokens: Binding<C>, suggestedTokens: Binding<C>,
         placement: SearchFieldPlacement = .automatic, prompt: LocalizedStringKey,
@@ -193,7 +193,7 @@ extension View {
             tokens: .plain(tokens, suggested: suggestedTokens, token: token))
     }
 
-    /// The suggested-tokens-and-presentation form, with a localized prompt.
+    /// The suggested-tokens-and-presentation form, with a localised prompt.
     nonisolated public func searchable<C, T>(
         text: Binding<String>, tokens: Binding<C>, suggestedTokens: Binding<C>,
         isPresented: Binding<Bool>, placement: SearchFieldPlacement = .automatic,
@@ -249,7 +249,7 @@ extension View {
             content: self, text: text, prompt: prompt, tokens: .editable(editableTokens, token: token))
     }
 
-    /// The editable-tokens form, with a localized prompt.
+    /// The editable-tokens form, with a localised prompt.
     nonisolated public func searchable<C>(
         text: Binding<String>, editableTokens: Binding<C>,
         placement: SearchFieldPlacement = .automatic, prompt: LocalizedStringKey,
@@ -289,7 +289,7 @@ extension View {
             tokens: .editable(editableTokens, token: token))
     }
 
-    /// The editable-tokens-and-presentation form, with a localized prompt.
+    /// The editable-tokens-and-presentation form, with a localised prompt.
     nonisolated public func searchable<C>(
         text: Binding<String>, editableTokens: Binding<C>, isPresented: Binding<Bool>,
         placement: SearchFieldPlacement = .automatic, prompt: LocalizedStringKey,

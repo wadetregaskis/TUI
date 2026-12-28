@@ -39,7 +39,7 @@ package struct _SidebarSection: Identifiable {
     /// section order can be written.
     package let isMovable: Bool
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUITabs makes these.
     package init(
         id: Int, header: AnyView?, headerLook: AnyEquatableBox? = nil, actions: AnyView?, rows: [_SidebarRow],
@@ -77,7 +77,7 @@ package struct _SidebarRow: Equatable {
     /// the last, so the memo misses it on every frame, and only it.
     package let look: AnyHashable
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUITabs makes these.
     package init(place: Int, look: AnyHashable) {
         self.place = place
@@ -126,7 +126,7 @@ struct _SidebarPlace: Hashable {
 /// `some View` names `_SectionActionsView`, internal to this module, so in
 /// another module that type stays opaque, and the list's content asked the
 /// runtime for it on every evaluation (CONTRIBUTING.md, "Crossing a module
-/// boundary"). Here it is concrete, and the list's initializer and style are
+/// boundary"). Here it is concrete, and the list's initialiser and style are
 /// this module's own calls.
 package struct _SidebarSectionList<Row: View> {
     /// The sections, in order.
@@ -248,7 +248,7 @@ package struct _SidebarSectionList<Row: View> {
     }
 
     /// `sections` as a move in hand shows them: the movable ones in its order,
-    /// each taking a place a movable one had, as a customization's section
+    /// each taking a place a movable one had, as a customisation's section
     /// order arranges them; as they are with nothing in hand.
     @MainActor private func arranged(_ sections: [_SidebarSection], movable: [Int]) -> [_SidebarSection] {
         guard let order = held?.order, Set(order) == Set(movable) else { return sections }

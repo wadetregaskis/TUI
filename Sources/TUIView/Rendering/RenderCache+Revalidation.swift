@@ -205,7 +205,7 @@ package final class RevalidationState {
     }
 
     /// Ends a pass: this pass's stamps, and the environments they were
-    /// memoized by, are let go (``EnvironmentStamps/endPass()``), and the
+    /// memoised by, are let go (``EnvironmentStamps/endPass()``), and the
     /// environments its stacks derived (``DerivedEnvironments/endPass()``).
     package func endPass() {
         forgetVerifiedRoots()
@@ -249,7 +249,7 @@ package final class RevalidationState {
     package init() {}
 
     // The render-cache design (Option C), §5.2.
-    /// Whether a memoized row whose built view is of `type` can be re-checked
+    /// Whether a memoised row whose built view is of `type` can be re-checked
     /// by its value, rather than drawn again, when a parent writes: its view
     /// must be `Equatable` — the re-check is its `==` — and
     /// hold nothing the type walk refuses: a `Binding`, whose value its own
@@ -477,7 +477,7 @@ package enum RowEligibility: Equatable, Sendable {
 
 extension RenderCache {
     // The render-cache design (Option C), §2.4.
-    /// What a memoized subtree was drawn from and under, kept with its entry
+    /// What a memoised subtree was drawn from and under, kept with its entry
     /// so a parent's write can re-check it rather than drop it.
     ///
     /// A class: an entry holds it by one reference, which the drain and the

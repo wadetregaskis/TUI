@@ -592,7 +592,7 @@ extension PlatformImageLoader {
         /// Runs `body` with stderr (fd 2) temporarily redirected to `/dev/null`.
         ///
         /// Used to swallow the benign one-time IOKit probe line CoreGraphics
-        /// writes to stderr during the first image rasterization in a VM, which
+        /// writes to stderr during the first image rasterisation in a VM, which
         /// would otherwise corrupt the alternate-screen TUI. The window is the
         /// single synchronous draw call; a stray stderr write from outside the
         /// framework meanwhile (none is expected mid-render — the renderer writes

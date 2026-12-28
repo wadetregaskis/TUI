@@ -83,7 +83,7 @@ extension LocalizedStringKey {
 }
 
 extension AlertPanel {
-    /// Creates a warning-style alert with palette warning colors.
+    /// Creates a warning-style alert with palette warning colours.
     ///
     /// String **literals** bind here, so they are lookup keys — see
     /// ``LocalizedStringKey``. The default title is the framework's own
@@ -131,7 +131,7 @@ extension AlertPanel {
         return alert
     }
 
-    /// Creates a warning-style alert titled with the localized `label.warning`,
+    /// Creates a warning-style alert titled with the localised `label.warning`,
     /// its message displayed as written.
     ///
     /// This is where the generic overload's title default went — see the note
@@ -154,7 +154,7 @@ extension AlertPanel {
         .withSources(title: .framework(LocalizationKey.Label.warning.rawValue), message: nil)
     }
 
-    /// Creates an error-style alert with palette error title color.
+    /// Creates an error-style alert with palette error title colour.
     ///
     /// String **literals** bind here, so they are lookup keys — see
     /// ``LocalizedStringKey``.
@@ -200,7 +200,7 @@ extension AlertPanel {
         return alert
     }
 
-    /// Creates an error-style alert titled with the localized `label.error`,
+    /// Creates an error-style alert titled with the localised `label.error`,
     /// its message displayed as written.
     ///
     /// - Parameters:
@@ -220,7 +220,7 @@ extension AlertPanel {
         .withSources(title: .framework(LocalizationKey.Label.error.rawValue), message: nil)
     }
 
-    /// Creates an info-style alert with palette info title color.
+    /// Creates an info-style alert with palette info title colour.
     ///
     /// String **literals** bind here, so they are lookup keys — see
     /// ``LocalizedStringKey``.
@@ -266,7 +266,7 @@ extension AlertPanel {
         return alert
     }
 
-    /// Creates an info-style alert titled with the localized `label.info`, its
+    /// Creates an info-style alert titled with the localised `label.info`, its
     /// message displayed as written.
     ///
     /// - Parameters:
@@ -286,7 +286,7 @@ extension AlertPanel {
         .withSources(title: .framework(LocalizationKey.Label.info.rawValue), message: nil)
     }
 
-    /// Creates a success-style alert with palette success title color.
+    /// Creates a success-style alert with palette success title colour.
     ///
     /// String **literals** bind here, so they are lookup keys — see
     /// ``LocalizedStringKey``.
@@ -332,7 +332,7 @@ extension AlertPanel {
         return alert
     }
 
-    /// Creates a success-style alert titled with the localized `label.success`,
+    /// Creates a success-style alert titled with the localised `label.success`,
     /// its message displayed as written.
     ///
     /// - Parameters:
@@ -380,7 +380,7 @@ extension AlertPanel where Actions == EmptyView {
         }()
     }
 
-    /// Creates a warning-style alert without actions, titled with the localized
+    /// Creates a warning-style alert without actions, titled with the localised
     /// `label.warning` and its message shown as written.
     @_disfavoredOverload
     public static func warning<S: StringProtocol>(message: S) -> AlertPanel<EmptyView> {
@@ -412,7 +412,7 @@ extension AlertPanel where Actions == EmptyView {
         }()
     }
 
-    /// Creates an error-style alert without actions, titled with the localized
+    /// Creates an error-style alert without actions, titled with the localised
     /// `label.error` and its message shown as written.
     @_disfavoredOverload
     public static func error<S: StringProtocol>(message: S) -> AlertPanel<EmptyView> {
@@ -444,7 +444,7 @@ extension AlertPanel where Actions == EmptyView {
         }()
     }
 
-    /// Creates an info-style alert without actions, titled with the localized
+    /// Creates an info-style alert without actions, titled with the localised
     /// `label.info` and its message shown as written.
     @_disfavoredOverload
     public static func info<S: StringProtocol>(message: S) -> AlertPanel<EmptyView> {
@@ -476,7 +476,7 @@ extension AlertPanel where Actions == EmptyView {
         }()
     }
 
-    /// Creates a success-style alert without actions, titled with the localized
+    /// Creates a success-style alert without actions, titled with the localised
     /// `label.success` and its message shown as written.
     @_disfavoredOverload
     public static func success<S: StringProtocol>(message: S) -> AlertPanel<EmptyView> {

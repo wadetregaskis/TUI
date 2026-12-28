@@ -20,13 +20,13 @@ extension Color {
 
     // MARK: - HSL
 
-    /// Creates a color from HSL values.
+    /// Creates a colour from HSL values.
     ///
     /// - Parameters:
     ///   - hue: The hue component (0-360).
     ///   - saturation: The saturation component (0-100).
     ///   - lightness: The lightness component (0-100).
-    /// - Returns: The corresponding RGB color.
+    /// - Returns: The corresponding RGB colour.
     public static func hsl(_ hue: Double, _ saturation: Double, _ lightness: Double) -> Self {
         // Put the hue on the circle HERE, once, as `hsb` does, rather than
         // trusting the two single-shot `if`s in `hueToRGB` below. Those are
@@ -142,7 +142,7 @@ extension Color {
 
     // MARK: - HSB / HSV
 
-    /// Creates a color from HSB (a.k.a. HSV) values.
+    /// Creates a colour from HSB (a.k.a. HSV) values.
     ///
     /// HSB shares HSL's hue but differs in the second axis: HSB's *brightness*
     /// runs a fully-saturated hue (at brightness 100) to black (at 0), whereas
@@ -153,7 +153,7 @@ extension Color {
     ///   - hue: The hue component (0-360).
     ///   - saturation: The saturation component (0-100).
     ///   - brightness: The brightness/value component (0-100).
-    /// - Returns: The corresponding RGB color.
+    /// - Returns: The corresponding RGB colour.
     public static func hsb(_ hue: Double, _ saturation: Double, _ brightness: Double) -> Self {
         let s = saturation / 100.0
         let v = brightness / 100.0
@@ -225,7 +225,7 @@ extension Color {
 
     // MARK: - CMYK
 
-    /// Creates a color from CMYK values via the naive device conversion.
+    /// Creates a colour from CMYK values via the naive device conversion.
     ///
     /// CMYK is a subtractive (print) model; this is the standard reversible
     /// device transform, not a colour-managed one — included so a picker can
@@ -237,7 +237,7 @@ extension Color {
     ///   - magenta: The magenta component (0-100).
     ///   - yellow: The yellow component (0-100).
     ///   - black: The key/black component (0-100).
-    /// - Returns: The corresponding RGB color.
+    /// - Returns: The corresponding RGB colour.
     public static func cmyk(_ cyan: Double, _ magenta: Double, _ yellow: Double, _ black: Double) -> Self {
         let c = cyan / 100.0
         let m = magenta / 100.0

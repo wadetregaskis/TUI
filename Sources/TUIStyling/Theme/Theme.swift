@@ -9,9 +9,9 @@
 
 // MARK: - Palette Protocol
 
-/// A palette defines the color scheme for a TUI application.
+/// A palette defines the colour scheme for a TUI application.
 ///
-/// Palettes provide semantic colors that views use for consistent styling.
+/// Palettes provide semantic colours that views use for consistent styling.
 /// TUI includes several predefined palettes inspired by classic terminals.
 ///
 /// Conforms to ``Cyclable`` so it can be managed by a `ThemeManager`.
@@ -38,7 +38,7 @@
 public protocol Palette: Cyclable {
     // MARK: - Background Colors
 
-    /// The app background color (darkest).
+    /// The app background colour (darkest).
     var background: Color { get }
 
     /// Status bar background.
@@ -61,21 +61,21 @@ public protocol Palette: Cyclable {
 
     // MARK: - Foreground Colors
 
-    /// Primary text/foreground color.
+    /// Primary text/foreground colour.
     var foreground: Color { get }
 
-    /// Secondary text color (less prominent).
+    /// Secondary text colour (less prominent).
     var foregroundSecondary: Color { get }
 
-    /// Tertiary text color (even less prominent).
+    /// Tertiary text colour (even less prominent).
     var foregroundTertiary: Color { get }
 
-    /// Quaternary text color (dimmest foreground, used for subtle UI elements like spinner tracks).
+    /// Quaternary text colour (dimmest foreground, used for subtle UI elements like spinner tracks).
     var foregroundQuaternary: Color { get }
 
     // MARK: - Accent Colors
 
-    /// Primary accent color for interactive elements.
+    /// Primary accent colour for interactive elements.
     var accent: Color { get }
 
     // MARK: - Semantic Colors
@@ -94,10 +94,10 @@ public protocol Palette: Cyclable {
 
     // MARK: - UI Element Colors
 
-    /// Border color for boxes, cards, etc.
+    /// Border colour for boxes, cards, etc.
     var border: Color { get }
 
-    /// Background color for the cursor row of a focused list or table, on a row
+    /// Background colour for the cursor row of a focused list or table, on a row
     /// the selection does not include.
     ///
     /// A palette that states this has its cursor rows drawn in it as stated, at
@@ -112,10 +112,10 @@ public protocol Palette: Cyclable {
     /// terminal's focus — the row holds still in it.
     var focusBackground: Color { get }
 
-    /// Text cursor color for TextField and SecureField.
+    /// Text cursor colour for TextField and SecureField.
     ///
     /// Defaults to `accent` if not explicitly set. Custom palettes can override
-    /// this to provide a distinct cursor color independent of the accent.
+    /// this to provide a distinct cursor colour independent of the accent.
     var cursorColor: Color { get }
 
     /// The field surface behind editable text (TextField, SecureField,

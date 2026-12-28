@@ -13,7 +13,7 @@ import Foundation
 // MARK: - OKLab
 
 extension Color {
-    /// Creates a color from OKLab coordinates.
+    /// Creates a colour from OKLab coordinates.
     ///
     /// OKLab (Björn Ottosson, 2020) is a perceptual colour space: equal steps in
     /// it look like equal steps of colour, which is what makes it the space to
@@ -31,7 +31,7 @@ extension Color {
     ///     colours lie between about −0.24 and 0.28.
     ///   - b: The blue–yellow axis: negative is blue, positive is yellow. sRGB
     ///     colours lie between about −0.32 and 0.2.
-    /// - Returns: The corresponding RGB color.
+    /// - Returns: The corresponding RGB colour.
     public static func oklab(_ lightness: Double, _ a: Double, _ b: Double) -> Self {
         let rgb = fromOKLab(l: lightness, a: a, b: b)
         return .rgb(rgb.red, rgb.green, rgb.blue)
@@ -52,7 +52,7 @@ extension Color {
 
     // MARK: - OKLCh
 
-    /// Creates a color from OKLCh coordinates: OKLab in polar form.
+    /// Creates a colour from OKLCh coordinates: OKLab in polar form.
     ///
     /// The same space as ``oklab(_:_:_:)``, described by how colourful a colour
     /// is (chroma) and which colour it is (hue) rather than by two axes. Turning
@@ -71,7 +71,7 @@ extension Color {
     ///     magenta, is about 0.32.
     ///   - hue: The hue angle in degrees (0–360); any other value is taken on
     ///     the circle. Red is about 29, yellow 110, green 142, blue 264.
-    /// - Returns: The corresponding RGB color.
+    /// - Returns: The corresponding RGB colour.
     public static func oklch(_ lightness: Double, _ chroma: Double, _ hue: Double) -> Self {
         let radians = hue * Double.pi / 180
         return oklab(lightness, chroma * cos(radians), chroma * sin(radians))

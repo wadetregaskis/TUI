@@ -160,7 +160,7 @@ private struct LabeledContentStyleKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// The style labeled content in this environment draws with, and the ones
+    /// The style labelled content in this environment draws with, and the ones
     /// outside it. See ``StyleChain``.
     var labeledContentStyleChain: StyleChain<any LabeledContentStyle> {
         get { self[LabeledContentStyleKey.self] }
@@ -169,10 +169,10 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Sets a style for labeled content.
+    /// Sets a style for labelled content.
     ///
     /// - Parameter style: The style to use.
-    /// - Returns: A view whose labeled content uses `style`.
+    /// - Returns: A view whose labelled content uses `style`.
     nonisolated public func labeledContentStyle<S: LabeledContentStyle>(_ style: S) -> some View {
         transformEnvironment(\.labeledContentStyleChain) { $0 = $0.pushing(style) }
     }

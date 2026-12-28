@@ -130,7 +130,7 @@ package struct TableRowFrameKey: Equatable {
     }
 
     /// Per-column layout and value identity captured once across all columns
-    /// instead of five parallel per-frame arrays: moved in customization, swapped,
+    /// instead of five parallel per-frame arrays: moved in customisation, swapped,
     /// or reformatted, any change here invalidates kept rows.
     package let columns: [Column]
     /// How many colour channels a cell's SGR will be spelled in. Not covered by
@@ -156,7 +156,7 @@ package struct TableRowFrameKey: Equatable {
     package let insideListRow: Bool
 
     // Written out since module split step C2.
-    /// The memberwise initializer, written out: a synthesized one is internal,
+    /// The memberwise initialiser, written out: a synthesized one is internal,
     /// and a table in TUITables makes these.
     package init(
         columnWidths: [Int], columnSpacing: Int, gutter: Int, rowWidth: Int, ink: Color,
@@ -305,7 +305,7 @@ package struct TableRowDrawnLine {
     @usableFromInline package let visibleWidth: Int
     @usableFromInline package let claims: [OpacityRegion]
 
-    /// The memberwise initializer, written out: a synthesized one is internal,
+    /// The memberwise initialiser, written out: a synthesized one is internal,
     /// and a table's row code in TUITables builds one per row it keeps.
     @inlinable
     package init(line: String, visibleWidth: Int, claims: [OpacityRegion]) {

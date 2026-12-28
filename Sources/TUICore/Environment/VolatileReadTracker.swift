@@ -13,13 +13,13 @@ import Foundation
 /// subtree whose output depends on them.
 ///
 /// The render cache deliberately does **not** invalidate on the pulse tick —
-/// doing so would defeat memoization, since the pulse phase changes every
-/// frame. A memoized subtree that *reads* the pulse phase would therefore
+/// doing so would defeat memoisation, since the pulse phase changes every
+/// frame. A memoised subtree that *reads* the pulse phase would therefore
 /// freeze its animation. ``VolatileReadTracker`` lets `_MemoizedRow` detect
 /// that case: it installs a tracker, snapshots ``reads`` around a row's render,
 /// and skips caching a row whose render touched a volatile value.
 ///
-/// A single tracker is shared down a subtree (an inner memoizing view reuses
+/// A single tracker is shared down a subtree (an inner memoising view reuses
 /// the one its ancestor installed), so a volatile read anywhere bubbles up to
 /// every enclosing row's snapshot and nesting stays correct.
 ///
@@ -182,7 +182,7 @@ package final class VolatileReadTracker {
     ///   to it sizes itself by. The keys see the extent a view is offered, and
     ///   under a two-axis view whose content is wider than its viewport that
     ///   extent does not move when the terminal is resized, so a size or a
-    ///   picture memoized against one viewport was served at another;
+    ///   picture memoised against one viewport was served at another;
     /// - a `TimelineView`'s MEASURE, while its schedule has an entry ahead —
     ///   asked for its size, or rendered under `isMeasuring` as a plain
     ///   button's label is: the clock moves the entry its content is sized for.
@@ -445,7 +445,7 @@ extension EnvironmentValues {
     ///
     /// Getters of per-frame-volatile values (notably `pulsePhase`) call
     /// ``VolatileReadTracker/recordVolatileRead()`` on this when it is present.
-    /// It is `nil` everywhere outside a memoized row's render, so the read path
+    /// It is `nil` everywhere outside a memoised row's render, so the read path
     /// pays only a single optional check.
     package var volatileReadTracker: VolatileReadTracker? {
         get { self[VolatileReadTrackerKey.self] }

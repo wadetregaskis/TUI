@@ -70,7 +70,7 @@ extension InlineMarkdownParser {
 
     // MARK: - Definitions
 
-    /// The definition starting at `start`: its normalized label, its
+    /// The definition starting at `start`: its normalised label, its
     /// destination, and where the text after it starts.
     private func scanDefinition(at start: Int) -> (String, [Atom], Int)? {
         guard atom(at: start)?.is("[") == true, let close = labelEnd(from: start + 1),

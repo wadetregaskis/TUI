@@ -192,7 +192,7 @@ public enum ViewConstants {
     /// Default placeholder text for empty List and Table views.
     /// English, and the fallback only: the views resolve their default through
     /// `ViewConstants.localizedEmptyListPlaceholder` (in TUIFoundation,
-    /// which sees both this type and the localization service in
+    /// which sees both this type and the localisation service in
     /// TUIStrings) so the one framework-owned string an empty list shows
     /// is translated like every other.
     public static let emptyListPlaceholder = "No items"

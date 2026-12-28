@@ -32,7 +32,7 @@ import Musl
 /// negotiation turned on: the kitty keyboard protocol's pushed flags, mouse
 /// tracking, focus and palette reports, bracketed paste, modifyCursorKeys and
 /// a pinned grapheme-clustering mode; the output modes TUI changes
-/// (`Terminal.outputModesOff`): the end of a synchronized update, should the
+/// (`Terminal.outputModesOff`): the end of a synchronised update, should the
 /// signal land in the middle of a frame that holds the display, and autowrap
 /// back on; and the cursor, shown again (`Terminal.signalDebt` spells it). The kitty
 /// flags are the urgent part. Their "report all keys as escape codes"
@@ -195,7 +195,7 @@ enum FatalSignalTerminalRestore {
     /// frame apart, and a handler is done in microseconds unless the terminal
     /// stops reading, so that is left.)
     ///
-    /// A static of this type is initialized lazily on its first read, so
+    /// A static of this type is initialised lazily on its first read, so
     /// ``installIfNeeded()`` reads each one before any handler is installed:
     /// from then on a read is a load.
     @unsafe private struct Debt: ~Copyable, Sendable {
@@ -248,7 +248,7 @@ enum FatalSignalTerminalRestore {
         }
 
         /// Reads the debt, to no effect but this: a static's first read runs its
-        /// initializer, which a handler must not be the one to do.
+        /// initialiser, which a handler must not be the one to do.
         func touch() {
             _ = unsafe owed.load(ordering: .relaxed)
         }
@@ -309,7 +309,7 @@ enum FatalSignalTerminalRestore {
     /// on a terminal whose screens share one stack, the shell's. Written by
     /// the watchdog's thread and the main thread under the terminal's write
     /// lock, read by the handler: atomic, which no exclusivity check watches
-    /// and no lazy initializer guards once ``installIfNeeded()`` has read it.
+    /// and no lazy initialiser guards once ``installIfNeeded()`` has read it.
     private static let poppedByWatchdog = Atomic(false)
 
     /// The stall watchdog popped the kitty flags (`true`), or the run loop
@@ -701,7 +701,7 @@ enum FatalSignalTerminalRestore {
     /// nothing included, so nothing here can spin.
     ///
     /// The limits are literals here, not static properties: a static is
-    /// initialized lazily on first read, and a handler must not be the
+    /// initialised lazily on first read, and a handler must not be the
     /// first to read one.
     ///
     /// Internal, with `descriptor`, so a test can fill a pipe.

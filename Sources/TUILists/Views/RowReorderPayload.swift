@@ -28,7 +28,7 @@ package final class RowReorderGrabPoint {
     private var _yCell = 0
 
     // Written out since module split step C2.
-    /// Written out: a class's implicit initializer is internal, and a table in
+    /// Written out: a class's implicit initialiser is internal, and a table in
     /// TUITables makes one per reorder press.
     package init() {}
 }

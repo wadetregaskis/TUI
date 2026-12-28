@@ -51,7 +51,7 @@ package protocol _RenderNeutralEnvironmentKey {}
 
 /// An environment key that holds only ink: a value a render below it draws
 /// in a different colour, and never in a different cell — the paint slots
-/// and the tint. A change to one keeps the memoized sizes below it (each
+/// and the tint. A change to one keeps the memoised sizes below it (each
 /// slot's own clear says `keepingSizes: true`), and so does a re-check of a
 /// kept size (`EnvironmentStamps.isEquivalentApartFromInk(_:toKept:)`): a
 /// row whose ramp rotated every frame was measured again on every frame for

@@ -275,7 +275,7 @@ enum DirectoryListing {
     }
 
     /// An item's kind, in words: the system's description where it has one
-    /// (localized, on Apple platforms and Windows), the type's own (English) where it
+    /// (localised, on Apple platforms and Windows), the type's own (English) where it
     /// does not, else the extension in capitals ("TOML") or "Document".
     private static func kind(
         of type: UTType, facts: ItemFacts, isFolder: Bool, language: String?

@@ -40,7 +40,7 @@ extension TableColumn {
 
 // MARK: - Columns of strings given no comparator
 
-/// TUI's own initializers, beside SwiftUI's
+/// TUI's own initialisers, beside SwiftUI's
 /// `init(_:value:comparator:)`, for the call that gives no comparator.
 ///
 /// SwiftUI's parameter is a `String.StandardComparator` defaulting to
@@ -49,7 +49,7 @@ extension TableColumn {
 /// default cannot be a value of SwiftUI's type that sorts as SwiftUI's does.
 /// Instead a call that names no comparator lands here, and a call that names
 /// one lands on SwiftUI's, exactly as written: these take no `comparator:`,
-/// so they win over the initializer that would default it.
+/// so they win over the initialiser that would default it.
 ///
 /// They constrain no `Sort`, which is what keeps every SwiftUI call shape
 /// where it was. In a table that cannot sort, and for a column made outside
@@ -57,14 +57,14 @@ extension TableColumn {
 /// specialised and wins, as it always did. In a table sorted by
 /// `KeyPathComparator`s these do, sorting by `standardOrder(_:)`;
 /// in one sorted by any other comparator, the column cannot sort, as the
-/// unsortable initializer it was before left it (measured on Swift 6.2.4,
+/// unsortable initialiser it was before left it (measured on Swift 6.2.4,
 /// 6.3.3 and 6.4.2, `TableColumnStandardOrderTests`).
 extension TableColumn where Label == Text {
     /// Creates a column that displays a string property, sorting by it where
     /// the table sorts by key paths, in the order Finder lists names.
     ///
     /// - Parameters:
-    ///   - titleKey: The column's localized title key.
+    ///   - titleKey: The column's localised title key.
     ///   - value: The key path to the string each cell shows.
     public init(_ titleKey: LocalizedStringKey, value: KeyPath<RowValue, String>) where Content == Text {
         let resolved = titleKey.resolvedLocalizedTitle

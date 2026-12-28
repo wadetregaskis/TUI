@@ -119,7 +119,7 @@ import TUIView
 /// ## The app's own expansion (TUI only)
 ///
 /// SwiftUI's `OutlineGroup` takes no expansion: its branches start closed and
-/// only the user opens them. TUI's every view initializer also takes an
+/// only the user opens them. TUI's every view initialiser also takes an
 /// `expansion:` binding, defaulted to `nil`, so a SwiftUI call site compiles
 /// and behaves as it does in SwiftUI. Handed one, the outline opens exactly the
 /// branches whose IDs are in the set, and the user's opening and closing —
@@ -148,9 +148,9 @@ import TUIView
 ///
 /// - Note: SwiftUI's `OutlineGroup` carries five generic parameters; two of
 ///   them (`Parent` and `Subgroup`) are phantom — `Parent` is always `Leaf`,
-///   and `Subgroup` can only ever be the one `DisclosureGroup` specialization
+///   and `Subgroup` can only ever be the one `DisclosureGroup` specialisation
 ///   — so TUI declares the three that carry information and drops SwiftUI's
-///   `OutlineSubgroupChildren` marker with them. Every initializer is
+///   `OutlineSubgroupChildren` marker with them. Every initialiser is
 ///   unchanged; only spelling the type out by hand differs. (Same call as
 ///   ``Gauge``, which likewise drops a generic parameter with no terminal
 ///   meaning.)
@@ -159,7 +159,7 @@ import TUIView
 /// rows, and it is a view exactly when what it builds is one. It is
 /// main-actor isolated as a whole, as its `View` conformance made it.
 nonisolated public struct OutlineGroup<Data: RandomAccessCollection, ID: Hashable, Leaf> {
-    /// The top-level elements, flattened out of whichever initializer was used
+    /// The top-level elements, flattened out of whichever initialiser was used
     /// so one implementation serves both the `root` and the collection forms.
     package let roots: [Data.Element]
 
@@ -206,7 +206,7 @@ nonisolated public struct OutlineGroup<Data: RandomAccessCollection, ID: Hashabl
 /// How a hierarchical ``List`` reaches the disclosure of the row its cursor is
 /// on.
 ///
-/// The two halves are built in one initializer but only meet at render: an
+/// The two halves are built in one initialiser but only meet at render: an
 /// outline does not learn where its expansion lives until it is handed a
 /// context, while the list's key handling has to reach it from a handler
 /// configured before any key arrives. This reference type is what both hold —
@@ -472,7 +472,7 @@ struct _OutlineRow<Element, ID: Hashable, Leaf: View> {
     /// click on the triangle itself.
     @FocusState private var triangleFocused: Bool
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor @ViewBuilder var body: some View {
         if isBranch {
             branchRow
@@ -672,7 +672,7 @@ extension OutlineGroup where Leaf: View {
 // MARK: - Storing it
 
 extension OutlineGroup {
-    /// The one designated initializer every public one funnels through, for
+    /// The one designated initialiser every public one funnels through, for
     /// views and for table rows alike.
     package init(
         roots: [Data.Element],

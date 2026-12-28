@@ -11,7 +11,7 @@ import TUIFoundation
 
 // MARK: - Selection
 
-/// A normalized selection span: `start` is at or before `end`.
+/// A normalised selection span: `start` is at or before `end`.
 typealias SelectionSpan = (start: TextEditorPosition, end: TextEditorPosition)
 
 extension TextEditorHandler {
@@ -24,7 +24,7 @@ extension TextEditorHandler {
         }
     }
 
-    /// The normalized selection span (start ≤ end), or nil when empty.
+    /// The normalised selection span (start ≤ end), or nil when empty.
     var selectionRange: SelectionSpan? {
         guard let anchor = selectionAnchor, anchor != cursor else { return nil }
         return anchor < cursor ? (anchor, cursor) : (cursor, anchor)

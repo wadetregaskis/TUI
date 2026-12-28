@@ -209,7 +209,7 @@ private func isSettled(_ phase: GesturePhase) -> Bool {
     phase.isTerminal || phase == .idle
 }
 
-/// What the parts of a combined recognizer had reported when it last reported
+/// What the parts of a combined recogniser had reported when it last reported
 /// itself. A clock tick that changes neither part is no report: taken for one,
 /// a held button ran an `updating` closure at every frame, and each run asked
 /// for the next.

@@ -27,7 +27,7 @@ import TUIFoundation
 /// an "above" indicator if one will be drawn, fill, and — if rows remain past
 /// that window — take another for the "below" indicator and fill again.
 ///
-/// `@usableFromInline`, with its fields and an explicit initializer, so that
+/// `@usableFromInline`, with its fields and an explicit initialiser, so that
 /// ``resolve(scrollOffset:count:contentHeight:topClip:drawsTextIndicators:alwaysDrawsIndicators:height:)``
 /// can be `@inlinable`: a `Table` in TUITables calls it, and an `@inlinable`
 /// member of a type that is only `package` gets no body another module can
@@ -66,7 +66,7 @@ package struct ScrollRowWindow: Sendable {
     /// The same for the "N more below" line.
     @usableFromInline package let reservesBelow: Bool
 
-    /// The memberwise initializer, written out: a synthesized one is internal,
+    /// The memberwise initialiser, written out: a synthesized one is internal,
     /// and ``resolve(scrollOffset:count:contentHeight:topClip:drawsTextIndicators:alwaysDrawsIndicators:height:)``,
     /// inlined into a `Table` in TUITables, makes the value there.
     @inlinable
@@ -127,7 +127,7 @@ package struct ScrollRowWindow: Sendable {
     /// cross a module boundary, so each table frame called this out of line and
     /// its `height` closure indirectly for every row entering the window (a
     /// release `Stress` showed both call sites in `_TableCore`). Everything the
-    /// body names is `@usableFromInline` for it: this type, its initializer
+    /// body names is `@usableFromInline` for it: this type, its initialiser
     /// and ``ScrollWindowOrigin``.
     @inlinable
     @inline(__always)

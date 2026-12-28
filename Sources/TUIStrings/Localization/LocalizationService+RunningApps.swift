@@ -23,7 +23,7 @@ extension LocalizationService {
     /// download's callback — where there is no app whose work it is
     /// (`AmbientApp`) to ask. Asked of that app alone, such a change asked no
     /// app: the screen kept the old strings until something else drew, and a
-    /// memoized row kept them past that, the registration's cache clear never
+    /// memoised row kept them past that, the registration's cache clear never
     /// asked. So an app's run loop notes its app here for the length of its
     /// run (`AppRunner`), as a notification host notes the app it draws for.
     ///

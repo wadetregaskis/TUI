@@ -63,7 +63,7 @@ nonisolated public struct DragGesture: Gesture {
         ///
         /// Estimated from the times the terminal's motion reports arrived, as a
         /// Mac mouse's is from its events' timestamps: a least-squares fit of
-        /// the moves of the last 100 ms, as UIKit's pan recognizer fits them.
+        /// the moves of the last 100 ms, as UIKit's pan recogniser fits them.
         /// A pointer held still sends no reports, so the velocity is the last
         /// motion's — as macOS 15.8's is, measured.
         public internal(set) var velocity: CGSize
@@ -243,7 +243,7 @@ struct DragSample {
     var time: Int64
     var location: CGPoint
 
-    /// How far back a fit reads: 100 ms, UIKit's pan recognizer's window.
+    /// How far back a fit reads: 100 ms, UIKit's pan recogniser's window.
     static let window: Int64 = 100_000_000
 
     /// The shortest span of report times a fit is made over: reports closer

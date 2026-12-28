@@ -32,10 +32,10 @@ struct _TableColumnSpec<Value> {
     var alignmentIsStated = false
 
     /// The identifier a ``TableColumnCustomization`` knows this column by, or
-    /// `nil` when it has none and cannot be customized.
+    /// `nil` when it has none and cannot be customised.
     var customizationID: String?
 
-    /// Whether the column is shown when no customization says otherwise;
+    /// Whether the column is shown when no customisation says otherwise;
     /// `nil` when nothing stated it, which is `.automatic`.
     var defaultVisibility: Visibility?
 
@@ -75,14 +75,14 @@ struct _TableColumnSpec<Value> {
     var effectiveWidth: _TableColumnWidth { resizedWidth.map(_TableColumnWidth.fixed) ?? width }
 
     /// The key a table keeps this column's transient width and its keyboard
-    /// pick by: its customization identifier, else its ``place`` in the column
+    /// pick by: its customisation identifier, else its ``place`` in the column
     /// closure — not its index among the columns built, which a condition
     /// before it moves: a width the user gave `Kind` went to `Size` when an
     /// `if showSize { TableColumn("Size") }` before it was turned on.
     var columnKey: String { customizationID ?? "#\(place)" }
 
     /// Whether a user may `behavior` this column through the table's
-    /// customization — move it, or hide or show it: only a column with an
+    /// customisation — move it, or hide or show it: only a column with an
     /// identifier is recorded there, and its
     /// ``TableColumnContent/disabledCustomizationBehavior(_:)`` takes away
     /// what it names. Resizing asks ``resizeBounds(upTo:)`` instead, which
@@ -97,7 +97,7 @@ struct _TableColumnSpec<Value> {
     /// `width(_:)` is (measured: its minimum and maximum are that width), or
     /// one whose `disabledCustomizationBehavior` names resizing. An identifier
     /// is not needed: macOS resizes every column of every table (measured),
-    /// and a width no customization can record is kept by the table
+    /// and a width no customisation can record is kept by the table
     /// (``ItemListHandler/transientColumnWidths``).
     func resizeBounds(upTo widest: Int) -> ClosedRange<Int>? {
         guard !(disabledCustomizationBehavior?.contains(.resize) ?? false) else { return nil }

@@ -16,7 +16,7 @@ import TUIFoundation
 /// Its `buildBlock` methods join the statements' ``TableColumnContent`` into
 /// one, with an overload for each number of statements up to ten. You don't
 /// call it yourself; the `columns` parameter of every ``Table``
-/// initializer is annotated with it, and so are properties that factor columns
+/// initialiser is annotated with it, and so are properties that factor columns
 /// out of a table:
 ///
 /// ```swift

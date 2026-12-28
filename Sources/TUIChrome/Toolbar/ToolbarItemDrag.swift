@@ -11,7 +11,7 @@
 import TUIFoundation
 
 // The owner, 2026-10-28, afternoon list #41.
-/// A customizable toolbar's item in the bar while its customization panel is
+/// A customisable toolbar's item in the bar while its customisation panel is
 /// open: no control — its own
 /// regions go, as an inert item's do, so a click does nothing — but a thing
 /// to drag, under the open hand.
@@ -146,7 +146,7 @@ enum _ToolbarItemDrag {
     /// onto a navigation stack put in the stack's bar
     /// (`ToolbarCustomizationGestures.noteBar(rows:of:)`); else the window's
     /// `topRows` or `bottomRows`, whichever it is in. Nothing while no toolbar
-    /// is customized.
+    /// is customised.
     func frontingToolbarItemDrags(
         _ frame: inout FrameBuffer, chrome: WindowChromeState, topRows: Range<Int>, bottomRows: Range<Int>
     ) {

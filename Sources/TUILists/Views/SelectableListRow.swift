@@ -9,7 +9,7 @@ import TUIFoundation
 
 // MARK: - List Row Type
 
-/// Defines the type of a row in a List, controlling selectability and focus behavior.
+/// Defines the type of a row in a List, controlling selectability and focus behaviour.
 ///
 /// Section headers and footers are non-selectable visual separators, while content rows
 /// are individually selectable and focusable. This enum provides type-safe classification.
@@ -131,7 +131,7 @@ public struct SelectableListRow<SelectionValue: Hashable> {
     ///
     /// The buffer is already rendered; use this for chrome (section
     /// headers/footers) and fallback single-row cases. The hot ForEach path
-    /// uses the lazy initializer instead.
+    /// uses the lazy initialiser instead.
     ///
     /// - Parameters:
     ///   - type: The row type (header, content, or footer).

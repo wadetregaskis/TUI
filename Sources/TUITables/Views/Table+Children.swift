@@ -43,7 +43,7 @@ extension Table {
     ///
     /// SwiftUI's `Table(_:children:)` takes no expansion: its branches start
     /// closed and only the user opens them. TUI's every hierarchical table
-    /// initializer also takes an `expansion:` binding, defaulted to `nil`, so a
+    /// initialiser also takes an `expansion:` binding, defaulted to `nil`, so a
     /// SwiftUI call site compiles and behaves as it does in SwiftUI. Handed
     /// one, the table opens exactly the branches whose IDs are in the set, and
     /// the user's opening and closing — Right, Left, ⌥Right, ⌥Left, a click

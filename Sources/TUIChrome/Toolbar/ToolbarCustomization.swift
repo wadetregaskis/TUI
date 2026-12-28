@@ -66,11 +66,11 @@ extension View {
 
 // MARK: - What the Person Chose
 
-/// What the person chose about one customizable toolbar, as it is kept in the
+/// What the person chose about one customisable toolbar, as it is kept in the
 /// app's storage. Only what they changed: an item they never put in or took
 /// out keeps its default, and an order they never changed is the declared one.
 struct _ToolbarCustomizationRecord: Codable, Equatable {
-    /// The customizable items' identifiers in the person's order, once they
+    /// The customisable items' identifiers in the person's order, once they
     /// have moved one; `nil` before.
     var order: [String]?
 
@@ -116,8 +116,8 @@ struct _ToolbarCustomizationRecord: Codable, Equatable {
         }
     }
 
-    /// `items` in the person's order: each movable customizable item takes a
-    /// slot a movable customizable item had, in the order the record gives —
+    /// `items` in the person's order: each movable customisable item takes a
+    /// slot a movable customisable item had, in the order the record gives —
     /// one it does not name after those it does, in the declared order — and
     /// every other item keeps its own.
     func arranged(_ items: [_ToolbarItemSpec]) -> [_ToolbarItemSpec] {
@@ -149,12 +149,12 @@ struct _ToolbarCustomizationRecord: Codable, Equatable {
 }
 
 extension _ToolbarItemSpec {
-    /// Whether the person may take the item out of a customizable toolbar.
+    /// Whether the person may take the item out of a customisable toolbar.
     var isRemovableCustomization: Bool {
         id != nil && customization.behavior == .default
     }
 
-    /// Whether the person may move the item in a customizable toolbar.
+    /// Whether the person may move the item in a customisable toolbar.
     var isMovableCustomization: Bool {
         id != nil && customization.behavior != .disabled
     }
@@ -170,7 +170,7 @@ extension _ToolbarItemSpec {
     }
 }
 
-/// A place in the bars a customizable toolbar's items are moved within: a
+/// A place in the bars a customisable toolbar's items are moved within: a
 /// region of one bar's row (``_ToolbarItemSpec/customizationPlace``).
 struct _ToolbarCustomizationPlace: Hashable {
     let bar: WindowChromeState.Edge
@@ -212,7 +212,7 @@ struct _ToolbarCustomizationPlace: Hashable {
 // MARK: - Applying It
 
 @MainActor extension _ToolbarModifier {
-    /// The items this declaration puts in the bars: in a customizable toolbar,
+    /// The items this declaration puts in the bars: in a customisable toolbar,
     /// those in the bar as the person arranged them, and the overflow menu of
     /// the always-available ones they removed; elsewhere every item the app
     /// does not hide.
@@ -243,7 +243,7 @@ struct _ToolbarCustomizationPlace: Hashable {
             id: "tui.overflow", path: [])
     }
 
-    /// The customizable items as `record` arranges them: their identifiers
+    /// The customisable items as `record` arranges them: their identifiers
     /// in the record's order, the items in the order the bars draw them, and
     /// each movable item's neighbours, the movable items before and after it
     /// in its own place.
@@ -265,8 +265,8 @@ struct _ToolbarCustomizationPlace: Hashable {
         return (arranged.compactMap(\.id), listed, neighbours)
     }
 
-    /// Records this customizable toolbar in the window's chrome, for its panel
-    /// and the menu bar's Customize Toolbar…: its customizable items in the
+    /// Records this customisable toolbar in the window's chrome, for its panel
+    /// and the menu bar's Customize Toolbar…: its customisable items in the
     /// order the bars draw them, whether each is in the bar, and the ways to
     /// change it.
     func declareCustomizable(into chrome: WindowChromeState, context: RenderContext) {

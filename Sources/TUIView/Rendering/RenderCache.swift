@@ -14,10 +14,10 @@ import TUIStyling
 // (2026-09-05); the measure memo since ec91cabe (2026-08-12); the child-views
 // memo since 90a608df (2026-09-05); the size memo's `List` caller since
 // 32b87838 (2026-09-05).
-/// Caches rendered ``FrameBuffer`` results for views that opt into subtree memoization.
+/// Caches rendered ``FrameBuffer`` results for views that opt into subtree memoisation.
 ///
 /// `RenderCache` stores
-/// the output of the two wrappers that memoize a subtree by the value of
+/// the output of the two wrappers that memoise a subtree by the value of
 /// something — ``EquatableView`` by the whole view value, `_MemoizedRow` by a
 /// `ForEach` row's data element — keyed by their `ViewIdentity`'s structural hash, allowing
 /// unchanged subtrees to skip rendering entirely.
@@ -50,7 +50,7 @@ import TUIStyling
 /// served while it did.
 ///
 /// The whole cache is dropped only by: a palette / appearance / locale /
-/// toggle-glyph change, a change to the width claim the memoized sizes were
+/// toggle-glyph change, a change to the width claim the memoised sizes were
 /// measured under (checked once per ``beginRenderPass()``), an explicit `nil`
 /// invalidation, the `setNeedsRenderWithCacheClear` fallback that a render
 /// with no `RenderCache` in its context still takes, or — once per view type —
@@ -60,8 +60,8 @@ import TUIStyling
 ///
 /// Two consequences worth knowing before relying on this:
 ///
-/// - Because the **ancestors** go too, a state change deep inside a memoized
-///   subtree evicts every memoized entry on the spine above it. Nesting
+/// - Because the **ancestors** go too, a state change deep inside a memoised
+///   subtree evicts every memoised entry on the spine above it. Nesting
 ///   `.equatable()` buys less than it looks under churn.
 /// - Only ``EquatableView`` and `_MemoizedRow` consult the **buffer** memo —
 ///   `renderChild` does not, so a tree with neither is re-rendered in full
@@ -85,7 +85,7 @@ import TUIStyling
 ///
 /// Set the environment variable `TUI_DEBUG_RENDER=1` to enable per-frame
 /// cache statistics logging to stderr. This logs hit/miss counts, cache size,
-/// and individual identity lookups to help diagnose memoization effectiveness.
+/// and individual identity lookups to help diagnose memoisation effectiveness.
 ///
 /// ## Thread Safety
 ///
@@ -128,7 +128,7 @@ import TUIStyling
     /// fast-rejects on depth. Take the bargain or don't.
     var entries: [Int: CacheEntry] = [:]
 
-    /// A memoized measurement: the view value at cache time, its size, and the
+    /// A memoised measurement: the view value at cache time, its size, and the
     /// identity ``SizeKey`` stopped carrying.
     ///
     /// - Note: A `final class`, not a struct, for the reason ``CacheEntry`` is one
@@ -194,7 +194,7 @@ import TUIStyling
     /// carries this number and compares it.
     package private(set) var clearGeneration = 0
 
-    /// How many subtree clears have dropped memoized SIZES — every
+    /// How many subtree clears have dropped memoised SIZES — every
     /// ``clearAffected(by:keepingSizes:includingDescendants:)`` that does not keep them. That is the
     /// `@State` and `@Observable` writes drained at frame start, and also the
     /// focus moves and scoped environment changes applied mid-pass, so it can
@@ -215,7 +215,7 @@ import TUIStyling
     /// (`_VStackCore.nearFocusContinuation`).
     package internal(set) var invalidationGeneration = 0
 
-    /// Forgets every size memoized AT `identity` — in the cross-frame table,
+    /// Forgets every size memoised AT `identity` — in the cross-frame table,
     /// and in this pass's under `measureGeneration` — and nothing else: no
     /// buffer, no ancestor, no descendant, no generation moves. What is next
     /// asked there is measured rather than served; a memo deeper inside the
@@ -252,7 +252,7 @@ import TUIStyling
         forgetPassCompositions(atIdentityHash: folded)
     }
 
-    /// Forgets every size this pass has memoized.
+    /// Forgets every size this pass has memoised.
     ///
     /// For state a render writes and a measure reads, which breaks the premise
     /// the per-pass memo rests on — that within one pass the tree, the state and
@@ -854,7 +854,7 @@ extension RenderCache {
     /// ``frameInstant`` misses. A run's cells hold the frame of the instant the
     /// buffer was drawn, and the run loop moves them on only at its next tick, so
     /// such a hit put the OLD frame back on screen until then: every spinner in a
-    /// memoized row stepped back to wherever it stood when the row was stored, at
+    /// memoised row stepped back to wherever it stood when the row was stored, at
     /// every render — the Spinners page's catalogue "shuddered" whenever a click
     /// rendered it. Nothing else in the key can see it: the view, the size and the
     /// place are all unchanged, and only time has moved. A measure pass passes
@@ -1160,7 +1160,7 @@ extension RenderCache {
         layer.isOverflow && layer.content.overlays.isEmpty && layer.content.animatedCells.isEmpty
     }
 
-    /// The memoized measurement for `key`, or `nil` when there is none or the
+    /// The memoised measurement for `key`, or `nil` when there is none or the
     /// view value has changed.
     ///
     /// Three callers: `measureValueMemoized`, which both ``EquatableView`` and
@@ -1192,7 +1192,7 @@ extension RenderCache {
         lookupHeldSize(key: key, view: view)?.size
     }
 
-    /// Stores a memoized measurement — see ``lookupSize(key:view:)`` for who
+    /// Stores a memoised measurement — see ``lookupSize(key:view:)`` for who
     /// asks. `lapsingAt` is `SizeHold.lapsesAt`, for the stores that honour
     /// one; every other store keeps the size until the cache drops it.
     ///
@@ -1206,7 +1206,7 @@ extension RenderCache {
         storeSize(key: key, identity: identity, view: view, size: size, lapsingAt: lapsingAt, lease: nil, revalidation: nil)
     }
 
-    /// Stores a memoized measurement with the lease of the measure that found
+    /// Stores a memoised measurement with the lease of the measure that found
     /// it (``ObservationLeases/endComputation(_:)``), which the entry keeps so
     /// the scopes that measure armed live as long as the size does. No
     /// default: a store that keeps a result must say what it keeps with it.
@@ -1221,7 +1221,7 @@ extension RenderCache {
             revalidation: revalidation)
     }
 
-    /// Looks up this pass's memoized `measureChild` result.
+    /// Looks up this pass's memoised `measureChild` result.
     ///
     /// Two ways to hit. The same question asked twice — same width form, same
     /// vertical budget — is the memo's original job. The second is the point of

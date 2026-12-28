@@ -29,7 +29,7 @@ extension View {
     ///
     /// This is a terminal-specific affordance — SwiftUI has no equivalent,
     /// because a desktop window is sized by the user — so it is a modifier
-    /// rather than a `Dialog` initializer parameter.
+    /// rather than a `Dialog` initialiser parameter.
     ///
     /// - Parameter width: The preferred body width in cells.
     /// - Returns: A view whose dialogs prefer that width.

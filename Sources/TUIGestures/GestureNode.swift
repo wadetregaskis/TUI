@@ -22,18 +22,18 @@ class GestureNodeBase: GestureRecognizing {
     /// Where the gesture is.
     var phase = GesturePhase.idle
 
-    /// Bumped each time the recognizer computes its value afresh, so a wrapper
+    /// Bumped each time the recogniser computes its value afresh, so a wrapper
     /// can tell a new report from the one it already acted on — including a
     /// value equal to the last one, which `updating(_:body:)` still hears.
     var version = 0
 
-    /// Feeds one input to the recognizer.
+    /// Feeds one input to the recogniser.
     ///
     /// - Parameters:
     ///   - input: The pointer report or clock tick.
     ///   - deliver: Whether the gesture's callbacks may run. `false` while a
     ///     gesture that takes precedence over this one is still undecided:
-    ///     the recognizer keeps up, and holds what it would have reported
+    ///     the recogniser keeps up, and holds what it would have reported
     ///     until ``flush()``.
     func receive(_ input: GestureInput, deliver: Bool) {}
 
@@ -41,19 +41,19 @@ class GestureNodeBase: GestureRecognizing {
     /// state: the value it has now, or its end.
     func flush() {}
 
-    /// Ends the gesture without success: another gesture recognized ahead of
+    /// Ends the gesture without success: another gesture recognised ahead of
     /// it, its view went away, or its press was given to something else. A
     /// `@GestureState` it updated resets.
     func cancel() {
         phase = .failed
     }
 
-    /// The next instant the recognizer has to be told about, if any — a long
+    /// The next instant the recogniser has to be told about, if any — a long
     /// press's minimum duration, a tap's wait for its next click.
     var deadline: Int64? { nil }
 }
 
-/// A recognizer that reports values of type `Value`.
+/// A recogniser that reports values of type `Value`.
 @MainActor
 class GestureNode<Value>: GestureNodeBase {
     /// The value the gesture currently reports: provisional while it is
@@ -70,13 +70,13 @@ class GestureNode<Value>: GestureNodeBase {
 
 // MARK: - Cache
 
-/// The recognizers of one attached gesture, kept between frames by their place
+/// The recognisers of one attached gesture, kept between frames by their place
 /// in the gesture tree.
 ///
 /// Each build of the gesture value — the latest frame's, when the arena next
-/// looks (``GestureParticipant``) — is handed the recognizers the last build
+/// looks (``GestureParticipant``) — is handed the recognisers the last build
 /// left; a place whose gesture changed type gets a new one, and a place no
-/// longer visited drops its recognizer at the end of the build.
+/// longer visited drops its recogniser at the end of the build.
 @MainActor
 final class GestureNodeCache {
     private struct Key: Hashable {

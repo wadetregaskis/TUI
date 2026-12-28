@@ -204,7 +204,7 @@
         }
 
         /// The type's description — in English, as macOS 15.8 describes it
-        /// (there are no system localizations to read here) — or `nil` for a
+        /// (there are no system localisations to read here) — or `nil` for a
         /// type the table does not declare.
         public var localizedDescription: String? { record?.description }
 

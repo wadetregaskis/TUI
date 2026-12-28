@@ -120,7 +120,7 @@ nonisolated public struct AlertPanel<Actions: View>: View {
         return sourced
     }
 
-    /// Creates an alert with localized text and custom action views.
+    /// Creates an alert with localised text and custom action views.
     ///
     /// String **literals** bind here, so they are lookup keys — see
     /// ``LocalizedStringKey``. Both of them: an alert's message is prose the
@@ -134,8 +134,8 @@ nonisolated public struct AlertPanel<Actions: View>: View {
     ///   - titleKey: The key for the alert title.
     ///   - messageKey: The key for the alert message.
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - borderColor: The border color (default: theme border).
-    ///   - titleColor: The title color (default: theme accent).
+    ///   - borderColor: The border colour (default: theme border).
+    ///   - titleColor: The title colour (default: theme accent).
     ///   - showFooterSeparator: Whether to show separator before actions (default: true).
     ///   - verticalButtons: Stack the buttons vertically (default: `false`).
     ///   - actions: The action views to display in the footer.
@@ -169,15 +169,15 @@ nonisolated public struct AlertPanel<Actions: View>: View {
     /// `LabeledContent`'s pair is — rather than taking concrete `String`s,
     /// which is what keeps a *literal* binding to the key overload above; see
     /// ``LocalizedStringKey``. `@_disfavoredOverload` alone is not enough once
-    /// the initializer takes another required argument, and this one takes
+    /// the initialiser takes another required argument, and this one takes
     /// `actions`.
     ///
     /// - Parameters:
     ///   - title: The alert title.
     ///   - message: The alert message.
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - borderColor: The border color (default: theme border).
-    ///   - titleColor: The title color (default: theme accent).
+    ///   - borderColor: The border colour (default: theme border).
+    ///   - titleColor: The title colour (default: theme accent).
     ///   - showFooterSeparator: Whether to show separator before actions (default: true).
     ///   - verticalButtons: Stack the buttons vertically (default: `false`).
     ///   - actions: The action views to display in the footer.
@@ -657,7 +657,7 @@ struct AlertButtonColumn: View, Renderable {
 // MARK: - Convenience Initializer (no actions)
 
 extension AlertPanel where Actions == EmptyView {
-    /// Creates an actionless alert with localized text.
+    /// Creates an actionless alert with localised text.
     ///
     /// String **literals** bind here, so they are lookup keys — see
     /// ``LocalizedStringKey``, and the note on
@@ -668,8 +668,8 @@ extension AlertPanel where Actions == EmptyView {
     ///   - titleKey: The key for the alert title.
     ///   - messageKey: The key for the alert message.
     ///   - borderStyle: The border style (default: appearance default).
-    ///   - borderColor: The border color (default: nil).
-    ///   - titleColor: The title color (default: theme accent).
+    ///   - borderColor: The border colour (default: nil).
+    ///   - titleColor: The title colour (default: theme accent).
     public init(
         title titleKey: LocalizedStringKey,
         message messageKey: LocalizedStringKey,
@@ -697,8 +697,8 @@ extension AlertPanel where Actions == EmptyView {
     ///   - title: The alert title.
     ///   - message: The alert message.
     ///   - borderStyle: The border style (default: appearance default).
-    ///   - borderColor: The border color (default: nil).
-    ///   - titleColor: The title color (default: theme accent).
+    ///   - borderColor: The border colour (default: nil).
+    ///   - titleColor: The title colour (default: theme accent).
     @_disfavoredOverload
     public init<S1: StringProtocol, S2: StringProtocol>(
         title: S1,

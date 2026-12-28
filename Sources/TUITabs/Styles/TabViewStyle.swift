@@ -207,7 +207,7 @@ extension EnvironmentValues {
     /// How the tab views here draw their strip: their style's look, but in a
     /// horizontally compact size class the default strip for a
     /// `.sidebarAdaptable` tab view, as it shows a tab bar on iPhone, and for
-    /// a `.bordered` or `.grouped` one whose bar minimizes, as under
+    /// a `.bordered` or `.grouped` one whose bar minimises, as under
     /// `.automatic` (``View/tabBarMinimizeBehavior(_:)``).
     var tabStripLook: _TabStripLook {
         let look = tabViewStyle.stripLook

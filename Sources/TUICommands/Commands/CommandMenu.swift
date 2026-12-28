@@ -38,7 +38,7 @@ public struct CommandMenu<Content: View>: Commands {
     /// The menu's items.
     let content: Content
 
-    /// Creates a new menu with a localized name for a collection of app-specific
+    /// Creates a new menu with a localised name for a collection of app-specific
     /// commands, inserted in the standard location for app menus (after the
     /// View menu, in order with other command menus).
     ///
@@ -46,7 +46,7 @@ public struct CommandMenu<Content: View>: Commands {
     /// ``LocalizedStringKey``.
     ///
     /// - Parameters:
-    ///   - nameKey: A localized string key for the command menu's label.
+    ///   - nameKey: A localised string key for the command menu's label.
     ///   - content: The menu content.
     public init(_ nameKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
         self.name = Text(nameKey)

@@ -928,7 +928,7 @@ where Label.TableRowValue == Content.TableRowValue {
     /// The value, not the label: the label's rows were found by building a
     /// list of them, through generic code that looked up the list's metadata
     /// at run time, for every branch of a tree on every pass, and its first
-    /// row taken. Its only initializer makes the label a `TableRow` of the
+    /// row taken. Its only initialiser makes the label a `TableRow` of the
     /// value, so the value is that row.
     let value: Label.TableRowValue
 

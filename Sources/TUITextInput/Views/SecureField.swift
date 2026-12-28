@@ -124,7 +124,7 @@ public struct SecureField<Label: View> {
     /// Where the field's context menu finds its handler — see ``TextField``.
     @State private var menuTarget = TextEditingMenuTarget()
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor @ViewBuilder public var body: some View {
         _StyledFieldFrame(
             content: _TextFieldCore(
@@ -150,7 +150,7 @@ extension SecureField: View {}
 // MARK: - SecureField Initializers (String Label)
 
 extension SecureField where Label == Text {
-    /// Creates a secure field with a localized label.
+    /// Creates a secure field with a localised label.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.
@@ -162,7 +162,7 @@ extension SecureField where Label == Text {
         self.init(title: Text(titleKey), text: text, prompt: nil)
     }
 
-    /// Creates a secure field with a localized label and a prompt.
+    /// Creates a secure field with a localised label and a prompt.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the field's title, describing its purpose.
@@ -172,7 +172,7 @@ extension SecureField where Label == Text {
         self.init(title: Text(titleKey), text: text, prompt: prompt)
     }
 
-    /// The field the key initializers make: the key's `Text` is its title, and
+    /// The field the key initialisers make: the key's `Text` is its title, and
     /// its placeholder where no prompt is given, as `TextField`'s is — its
     /// Markdown parsed, and live where the key has a live value.
     private init(title: Text, text: Binding<String>, prompt: Text?) {

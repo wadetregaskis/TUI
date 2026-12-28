@@ -113,7 +113,7 @@ extension Tab: _TabContentPrimitive {
 // MARK: - A title and a symbol
 
 extension Tab where Label == DefaultTabLabel {
-    /// Creates a tab with a localized title and an SF Symbol, selected by
+    /// Creates a tab with a localised title and an SF Symbol, selected by
     /// `value`.
     ///
     /// - Parameters:
@@ -155,7 +155,7 @@ extension Tab where Label == DefaultTabLabel {
             content: content())
     }
 
-    /// Creates a tab with a localized title, selected by `value`.
+    /// Creates a tab with a localised title, selected by `value`.
     ///
     /// TUI-specific: SwiftUI's titled tabs also name a symbol or an image.
     ///
@@ -209,7 +209,7 @@ extension Tab where Label == DefaultTabLabel {
 }
 
 extension Tab where Value == Never, Label == DefaultTabLabel {
-    /// Creates a tab with a localized title and an SF Symbol, in a tab view
+    /// Creates a tab with a localised title and an SF Symbol, in a tab view
     /// without a selection.
     ///
     /// - Parameters:
@@ -324,7 +324,7 @@ extension Tab where Value == Never, Label == EmptyView {
 // win wherever both apply.
 
 extension Tab where Label == DefaultTabLabel {
-    /// Creates a tab with a localized title and an SF Symbol, selected by
+    /// Creates a tab with a localised title and an SF Symbol, selected by
     /// `value` in a tab view whose selection is optional.
     public init<T: Hashable>(
         _ titleKey: LocalizedStringKey, systemImage: String, value: T, role: TabRole? = nil,
@@ -349,7 +349,7 @@ extension Tab where Label == DefaultTabLabel {
             content: content())
     }
 
-    /// Creates a tab with a localized title, selected by `value` in a tab view
+    /// Creates a tab with a localised title, selected by `value` in a tab view
     /// whose selection is optional. TUI-specific.
     public init<T: Hashable>(
         _ titleKey: LocalizedStringKey, value: T, role: TabRole? = nil,

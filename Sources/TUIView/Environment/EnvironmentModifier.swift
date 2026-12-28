@@ -67,7 +67,7 @@ extension RenderContext {
     /// child in a modifier.
     ///
     /// Assigned straight into `environment` instead, a value is compared by
-    /// nothing: a memoized child drawn under it is served what it drew under
+    /// nothing: a memoised child drawn under it is served what it drew under
     /// the old value whenever its own value is unchanged. A segmented picker
     /// inks each segment's label by its state, and focusing the picker left the
     /// selected segment in its resting colour (the file panel's path control,
@@ -75,7 +75,7 @@ extension RenderContext {
     /// button's label could keep its unhovered ink.
     ///
     /// `paint` for an ink, which moves no cell: only the render walk notes it,
-    /// and its clear keeps the memoized sizes. A control works its ink out from
+    /// and its clear keeps the memoised sizes. A control works its ink out from
     /// the focus or the pointer, which its measure may not see as its render
     /// does, and a slot is compared once a pass — so the measure's value,
     /// noted first, would answer for the render's. And a picker whose
@@ -128,7 +128,7 @@ extension RenderContext {
 ///
 /// Detecting it here rather than in the key is the cheaper half of the
 /// trade: one comparison per environment modifier per pass, against a
-/// dictionary walk per memoized view per pass. The `@State`-driven case was
+/// dictionary walk per memoised view per pass. The `@State`-driven case was
 /// already covered by accident (the declaring view's identity is an ancestor
 /// of the cached one, so `clearAffected(by:)` reaches it); this covers the
 /// rest — a preference written by a sibling, an `@AppStorage` value, a

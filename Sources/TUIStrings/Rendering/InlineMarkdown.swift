@@ -15,7 +15,7 @@
 /// `AttributedString(markdown:options:)` reads it with
 /// `.inlineOnlyPreservingWhitespace` — measured on macOS 15.8, where the two
 /// rendered identically for every case tried, a hundred of them. That parse is
-/// Darwin's only: swift-foundation on Linux has neither the initializer nor
+/// Darwin's only: swift-foundation on Linux has neither the initialiser nor
 /// `InlinePresentationIntent`. So this one is TUI's, and it is the
 /// CommonMark inline algorithm (delimiter runs, the rule of three, brackets)
 /// with the two GitHub extensions Foundation turns on: `~`/`~~` strikethrough

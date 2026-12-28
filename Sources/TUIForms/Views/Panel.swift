@@ -74,7 +74,7 @@ nonisolated public struct Panel<Content: View, Footer: View>: View {
     /// The title displayed in the header/border.
     let title: String
 
-    /// Preserves the localized key so subtree `\.locale` changes re-read it at render time.
+    /// Preserves the localised key so subtree `\.locale` changes re-read it at render time.
     let titleSource: LocalizedTextSource?
 
     /// The content of the panel.

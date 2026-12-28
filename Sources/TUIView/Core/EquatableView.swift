@@ -8,7 +8,7 @@ import TUICore
 
 // MARK: - EquatableView
 
-/// A wrapper that enables subtree memoization for views conforming to `Equatable`.
+/// A wrapper that enables subtree memoisation for views conforming to `Equatable`.
 ///
 /// When TUI renders an `EquatableView`, it compares the current content with
 /// the previously cached value. If the content is unchanged **and** the available
@@ -80,7 +80,7 @@ nonisolated public struct EquatableView<Content: View & Equatable>: View {
 
     /// Creates an equatable view wrapping the given content.
     ///
-    /// - Parameter content: The equatable view to memoize.
+    /// - Parameter content: The equatable view to memoise.
     public init(content: Content) {
         self.content = content
     }
@@ -119,7 +119,7 @@ nonisolated public struct EquatableView<Content: View & Equatable>: View {
 // MARK: - Layout
 
 @MainActor extension EquatableView: Layoutable {
-    /// Measures the wrapped content, memoized by the content's *value*
+    /// Measures the wrapped content, memoised by the content's *value*
     /// (`Equatable.==`, or its bytes where every one is defined) — the size
     /// twin of the buffer memo above, and the same shared implementation.
     ///
@@ -175,7 +175,7 @@ nonisolated public struct EquatableView<Content: View & Equatable>: View {
 // MARK: - View Extension
 
 extension View where Self: Equatable {
-    /// Wraps this view in an ``EquatableView`` for subtree memoization.
+    /// Wraps this view in an ``EquatableView`` for subtree memoisation.
     ///
     /// When the view's properties are unchanged between frames, the entire
     /// subtree is skipped and the cached rendering result is reused.

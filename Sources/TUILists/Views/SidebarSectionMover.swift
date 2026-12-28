@@ -37,7 +37,7 @@ struct _SidebarSectionDrag {
 /// another, and the section takes that one's place.
 ///
 /// A movable section moves among the movable sections' places, as a
-/// customization's section order arranges them; the sections around them keep
+/// customisation's section order arranges them; the sections around them keep
 /// theirs. The order is the list's to write, through the closure it hands
 /// over (`commit`), and is written once a move is put down: the sections show
 /// a move in hand in its own order, and nothing is written until then.

@@ -11,8 +11,8 @@
 import TUIFoundation
 
 // The owner, 2026-10-28, afternoon list #41.
-/// The puff a customizable toolbar's item goes in when the person drags it
-/// off the bar while customizing (``_ToolbarItemDrag``).
+/// The puff a customisable toolbar's item goes in when the person drags it
+/// off the bar while customising (``_ToolbarItemDrag``).
 ///
 /// Four frames of five sixtieths of a second each — a third of a second in
 /// all — of a star that opens and scatters: one-cell glyphs of no ambiguous

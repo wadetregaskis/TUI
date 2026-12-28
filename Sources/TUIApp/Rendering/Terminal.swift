@@ -616,7 +616,7 @@ final class Terminal: HostStateKeeping {
     private(set) var frameBytesSent = 0
 
     /// Whether a frame that writes a row holds the terminal's
-    /// display while it is drawn (DEC mode 2026, synchronized output): yes,
+    /// display while it is drawn (DEC mode 2026, synchronised output): yes,
     /// unless `TUI_SYNCHRONIZED_OUTPUT=0`, or the terminal said at startup
     /// that the mode does nothing here (``applyModeVerdicts(_:environment:)``).
     /// See ``beginSynchronizedUpdate()``.
@@ -1133,7 +1133,7 @@ extension Terminal {
     /// Puts back every output mode the frames may have changed, in one write —
     /// the orderly teardown's, and the head of the debt a signal pays:
     ///
-    /// - the end of a synchronized update (``synchronizedUpdateEnd``), where
+    /// - the end of a synchronised update (``synchronizedUpdateEnd``), where
     ///   frames are held at all. A frame sends its own end marker in the
     ///   write that sends its begin marker, so this matters only where that
     ///   write failed partway, or a signal landed in the middle of it. Then
@@ -1358,7 +1358,7 @@ extension Terminal {
     }
 
     /// Ends a buffered frame and flushes all collected output: held, if it
-    /// began a synchronized update and went on to write a row, and without
+    /// began a synchronised update and went on to write a row, and without
     /// its begin marker if it began one and did not (see
     /// ``beginSynchronizedUpdate()``). Then, where the frame changed what
     /// ``hostState`` owes — a title saved or restored, a bar put up or taken
@@ -1404,7 +1404,7 @@ extension Terminal {
     // The hosts measured clean: `Documentation/Terminals/Terminal compatibility
     // survey.md`, "Asking the terminal — Device Attributes"; see also
     // "Synchronized output (mode 2026)" there.
-    /// Begins this frame's synchronized update (DEC mode 2026, synchronized
+    /// Begins this frame's synchronised update (DEC mode 2026, synchronised
     /// output) here: after the image transmissions, before the first cell.
     ///
     /// The terminal holds its display between `CSI ? 2026 h` and

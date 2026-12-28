@@ -73,7 +73,7 @@ extension _ImageCore {
         return centerContent(contentLines, width: width, height: height)
     }
 
-    /// Renders an error message centered in the frame: `message` in TUI's
+    /// Renders an error message centred in the frame: `message` in TUI's
     /// `imagePlaceholder.failed` ("Error: %@"), in the language a subtree's
     /// `\.locale` names, so the word and its punctuation are the language's
     /// own ("Erreur : …", "エラー：…"). The message is the loader's.

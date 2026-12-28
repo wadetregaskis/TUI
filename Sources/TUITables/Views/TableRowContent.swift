@@ -476,7 +476,7 @@ extension EmptyTableRowContent {
 
 /// The rows a table makes from a collection: a ``TableRow`` for each element.
 ///
-/// You don't use this type directly: the ``Table`` initializers that take a
+/// You don't use this type directly: the ``Table`` initialisers that take a
 /// collection build their rows with it.
 public struct TableForEachContent<Data: RandomAccessCollection>: TableRowContent
 where Data.Element: Identifiable {

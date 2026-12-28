@@ -25,7 +25,7 @@ import TUICore
 /// changes made with no view in hand — an `AppStorage` write, a change of
 /// language — through the app whose work is under way (`AmbientApp`). A
 /// change of language also asks every app running, wherever it was made: the
-/// localization service is the process's. Two apps in one process, as
+/// localisation service is the process's. Two apps in one process, as
 /// parallel tests have, so never draw each other's change under the other's
 /// transaction.
 ///
@@ -257,7 +257,7 @@ extension AppState {
     /// Consumes and returns the cache-clear flag.
     ///
     /// Called by the render loop at the start of each frame. Returns `true`
-    /// if any `@Observable` property changed since the last render, signaling
+    /// if any `@Observable` property changed since the last render, signalling
     /// that the render cache should be fully cleared.
     package func consumeNeedsCacheClear() -> Bool {
         lock.withLock { state in

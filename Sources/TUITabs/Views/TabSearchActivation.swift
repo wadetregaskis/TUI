@@ -11,7 +11,7 @@
 
 import TUIFoundation
 
-/// Configures the activation behavior of search in the search tab — mirrors
+/// Configures the activation behaviour of search in the search tab — mirrors
 /// SwiftUI's `TabSearchActivation`. Set it on a ``TabView`` with
 /// ``View/tabViewSearchActivation(_:)``.
 public struct TabSearchActivation: Hashable, Sendable {
@@ -43,7 +43,7 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Configures the activation and deactivation behavior of search in the
+    /// Configures the activation and deactivation behaviour of search in the
     /// search tab — mirrors SwiftUI's `tabViewSearchActivation(_:)`.
     ///
     /// ```swift

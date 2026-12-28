@@ -105,11 +105,11 @@ extension TableColumnContent {
     /// header, Ctrl-K's `-` and `+` — bound to a ``TableColumnCustomization``
     /// or not, and a table bound to one lets them reorder and hide the columns
     /// with an identifier too — dragging a header, the header's menu, Ctrl-K's
-    /// `<` and `>`. This takes away the behaviors given: `.reorder` stops the
+    /// `<` and `>`. This takes away the behaviours given: `.reorder` stops the
     /// column moving and other columns moving past it by a drag over it,
     /// `.resize` leaves it no gap to drag and no `-`/`+`, bound or not, and
     /// `.visibility` disables its row in the column menu. It never stops the
-    /// app changing a customization itself, in SwiftUI or here.
+    /// app changing a customisation itself, in SwiftUI or here.
     ///
     /// - Parameter behavior: What the user may no longer do to the column, or
     ///   `.all` for all of it.
@@ -196,7 +196,7 @@ extension TableColumnContent {
         withHelp(_LocalizedPlainText(text.content, source: text.localization))
     }
 
-    /// Adds help text to the column's title, read from a localized string
+    /// Adds help text to the column's title, read from a localised string
     /// key, shown as a tooltip. See ``help(_:)-(Text)``.
     ///
     /// - Parameter textKey: The key of the help text.

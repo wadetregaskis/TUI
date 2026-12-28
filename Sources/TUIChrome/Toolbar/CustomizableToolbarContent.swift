@@ -16,7 +16,7 @@ import TUIFoundation
 ///
 /// Write it in a `toolbar(id:content:)`: ``ToolbarItem``s made with an `id:`,
 /// ``ToolbarSpacer``s, a ``ToolbarTitleMenu``, composed with `if`,
-/// `if`/`else` and `Group`. The person customizes the items with an identifier — puts
+/// `if`/`else` and `Group`. The person customises the items with an identifier — puts
 /// them in the bar or takes them out, and moves them — from the bar's context
 /// menu or the menu bar's View ▸ Customise Toolbar…; see
 /// `toolbar(id:content:)`.
@@ -24,7 +24,7 @@ import TUIFoundation
 @preconcurrency
 public protocol CustomizableToolbarContent: ToolbarContent where Body: CustomizableToolbarContent {}
 
-/// `Never` is customizable toolbar content so the framework's own items can
+/// `Never` is customisable toolbar content so the framework's own items can
 /// declare `Body == Never`, as SwiftUI's do.
 extension Never: CustomizableToolbarContent {}
 
@@ -39,7 +39,7 @@ extension Optional: CustomizableToolbarContent where Wrapped: CustomizableToolba
 extension _ConditionalContent: CustomizableToolbarContent
 where TrueContent: CustomizableToolbarContent, FalseContent: CustomizableToolbarContent {}
 
-/// A group of customizable toolbar content is customizable: its items are
+/// A group of customisable toolbar content is customizable: its items are
 /// handed over as they are, each with what its own modifiers said.
 extension Group: CustomizableToolbarContent where Content: CustomizableToolbarContent {}
 
@@ -90,7 +90,7 @@ public struct ToolbarCustomizationOptions: OptionSet, Sendable {
     public static let alwaysAvailable = Self(rawValue: 1 << 0)
 }
 
-/// What a customizable toolbar's modifiers said of one item.
+/// What a customisable toolbar's modifiers said of one item.
 struct _ToolbarItemCustomization {
     /// What the person may do with it.
     var behavior = ToolbarCustomizationBehavior.default

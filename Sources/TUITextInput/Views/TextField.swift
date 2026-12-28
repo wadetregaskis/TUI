@@ -23,7 +23,7 @@ import TUIFoundation
 /// The text field renders as `[ text content ]` with a visible cursor when focused.
 /// When empty, it displays the prompt text in dim styling — or, with no prompt,
 /// its title, as SwiftUI's field "uses either the prompt or label as
-/// placeholder text, depending on whether the initializer provided a prompt".
+/// placeholder text, depending on whether the initialiser provided a prompt".
 /// A form row written `LabeledContent("Name") { TextField("", text: $name) }`
 /// has neither, and stays blank.
 ///
@@ -284,7 +284,7 @@ public struct TextField<Label: View> {
     /// frame after frame, so the menu and a memo of it see one value.
     @State private var menuTarget = TextEditingMenuTarget()
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @ViewBuilder
     @MainActor public var body: some View {
         if let formatting {
@@ -321,7 +321,7 @@ extension TextField: View {}
 
 /// What a field shows while it is empty: its prompt, or with none its title,
 /// as SwiftUI's field does — "the text field uses either the prompt or label
-/// as placeholder text, depending on whether the initializer provided a
+/// as placeholder text, depending on whether the initialiser provided a
 /// prompt". A title of the app's own views, or an empty one — the
 /// `LabeledContent("Name") { TextField("", …) }` a form row is written with —
 /// gives none, and so does any title where `titleIsPlaceholder` is `false`: in
@@ -336,7 +336,7 @@ func fieldPrompt<Title: View>(_ prompt: Text?, title: Title, titleIsPlaceholder:
 // MARK: - TextField Initializers (Label == Text)
 
 extension TextField where Label == Text {
-    /// Creates a text field with a localized label.
+    /// Creates a text field with a localised label.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.
@@ -349,7 +349,7 @@ extension TextField where Label == Text {
         self.init(title: Text(titleKey), text: text, prompt: nil)
     }
 
-    /// Creates a text field with a localized label and a prompt.
+    /// Creates a text field with a localised label and a prompt.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the field's title, describing its purpose.
@@ -390,11 +390,11 @@ extension TextField where Label == Text {
     }
 
     // Module split step A3.
-    /// The text field every `Text`-labelled initializer above makes: `title`
-    /// drawn as it is, never looked up (the key initializers look it up first).
+    /// The text field every `Text`-labelled initialiser above makes: `title`
+    /// drawn as it is, never looked up (the key initialisers look it up first).
     ///
-    /// Concrete, so a generic or key initializer that ends here builds the
-    /// same field whatever string type it was given. The two key initializers
+    /// Concrete, so a generic or key initialiser that ends here builds the
+    /// same field whatever string type it was given. The two key initialisers
     /// used to go through the generic ones, and the generic ones each spelled
     /// the fields out.
     ///
@@ -407,7 +407,7 @@ extension TextField where Label == Text {
     }
 
     // Measured 2026-10-18.
-    /// The one initializer the titled ones share: `title` is the field's
+    /// The one initialiser the titled ones share: `title` is the field's
     /// label, and its placeholder where no prompt is given.
     ///
     /// A key's title is its `Text`, Markdown parsed as SwiftUI parses it
@@ -428,7 +428,7 @@ extension TextField where Label == Text {
         self.formatting = nil
     }
 
-    /// Creates a text field with a preferred axis and a localized label.
+    /// Creates a text field with a preferred axis and a localised label.
     ///
     /// On `.vertical` the text wraps over rows, and the field grows a row at a
     /// time as it is typed, up to its ``View/lineLimit(_:)-(Int?)``, then scrolls —
@@ -459,7 +459,7 @@ extension TextField where Label == Text {
         self.axis = axis
     }
 
-    /// Creates a text field with a preferred axis, a localized label and a
+    /// Creates a text field with a preferred axis, a localised label and a
     /// prompt.
     ///
     /// - Parameters:
@@ -490,7 +490,7 @@ extension TextField where Label == Text {
     }
 
     /// Creates a text field with a binding to the current selection and a
-    /// localized label.
+    /// localised label.
     ///
     /// The field writes its caret and selection to `selection` as they move,
     /// and a selection the app writes moves them — a ``TextSelection`` whose
@@ -790,7 +790,7 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
     ///
     /// A helper rather than inline in `renderToBuffer`: resolving it inline
     /// took that function past SwiftLint's 100-line ceiling, and gating on
-    /// `isFocused` avoids looking up the localized verb on unfocused fields.
+    /// `isFocused` avoids looking up the localised verb on unfocused fields.
     func submitVerb(for handler: TextFieldHandler, isFocused: Bool, in context: RenderContext) -> String? {
         guard isFocused, !context.isMeasuring, handler.onSubmit != nil else { return nil }
         return context.environment.localizationService.frameworkReading(

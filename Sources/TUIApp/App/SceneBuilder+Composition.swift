@@ -136,7 +136,7 @@ extension Group: SceneContainer where Content: Scene {
 /// A scene made of other scenes, which states nothing of its own: a builder's
 /// block, an optional or availability-checked scene, a `Group`.
 ///
-/// The scene catalog walks into each (``SceneCatalog``), and the run loop
+/// The scene catalogue walks into each (``SceneCatalog``), and the run loop
 /// renders the one of its scenes it is drawing (``SceneRenderTarget``).
 @MainActor
 protocol SceneContainer: Scene {

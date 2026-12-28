@@ -68,7 +68,7 @@ public struct TrackConfiguration: Sendable, Equatable {
 
     /// The leading edge: the lightest → fullest sub-cell ramp for the single
     /// partly-filled cell at the fill's front (e.g. `▏▎▍▌▋▊▉` or `░▒▓`). `nil`
-    /// quantizes the fill to whole cells (no leading-edge cell). A ramp of *n*
+    /// quantises the fill to whole cells (no leading-edge cell). A ramp of *n*
     /// glyphs gives `n + 1` steps of sub-cell precision at the edge (sub-block,
     /// for a coarse multi-cell ``fill`` — see there).
     public var leadingEdge: [Character]?
@@ -112,7 +112,7 @@ public struct TrackConfiguration: Sendable, Equatable {
     ///   - fill: The fill pattern, repeated cyclically along the lit region
     ///     (see ``fill``).
     ///   - leadingEdge: The lightest→fullest ramp for the leading-edge cell,
-    ///     or `nil` to quantize to whole cells.
+    ///     or `nil` to quantise to whole cells.
     ///   - background: How the background is drawn.
     ///   - fillGradient: An optional colour gradient across the lit cells.
     ///   - backgroundColor: An optional colour for the background.
@@ -156,7 +156,7 @@ public struct TrackConfiguration: Sendable, Equatable {
 extension TrackConfiguration {
     // The crosshatched shades are recorded in
     // `Documentation/Terminals/Terminal compatibility survey.md`.
-    /// `█` full cells on a solid background — whole-cell quantized. Backs
+    /// `█` full cells on a solid background — whole-cell quantised. Backs
     /// ``TrackStyle/block``. The background is a solid fill, not a `░` shade
     /// glyph: mixing a full-cell solid block with a dithered shade makes the
     /// filled run read taller than the background on terminals whose font
@@ -165,7 +165,7 @@ extension TrackConfiguration {
     /// reasoning as ``blockFine``).
     public static let block = TrackConfiguration(fullGlyph: "█", background: .solid)
 
-    /// `▓` (dark shade) full cells on a `░` background — whole-cell quantized.
+    /// `▓` (dark shade) full cells on a `░` background — whole-cell quantised.
     /// Backs ``TrackStyle/shade``. (Differs from ``block`` only in the fill
     /// glyph, so on most fonts it reads similarly — ``shadeRamp(gradient:)`` is
     /// the visibly "shaded" look.)

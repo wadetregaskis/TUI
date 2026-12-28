@@ -47,7 +47,7 @@ public struct AlternatingRowBackgroundBehavior: Hashable, Sendable {
 
 // MARK: - Environment
 
-/// EnvironmentKey for the alternating row background behavior of a subtree.
+/// EnvironmentKey for the alternating row background behaviour of a subtree.
 private struct AlternatingRowBackgroundsKey: EnvironmentKey {
     static let defaultValue: AlternatingRowBackgroundBehavior = .automatic
 }

@@ -90,7 +90,7 @@ public struct ColorPickerPanel {
         }
     }
 
-    /// Creates a colour-picker panel with a localized title.
+    /// Creates a colour-picker panel with a localised title.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``. The title is not defaulted in this overload, or
@@ -180,7 +180,7 @@ public struct ColorPickerPanel {
         self.init(resolvedTitle: nil, selection: selection, supportsOpacity: supportsOpacity, isPresented: isPresented)
     }
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor @ViewBuilder public var body: some View {
         let panelTitle = titleSource?.relocalizedWords(language: language, locale: locale) ?? title
         _EditorPanelChrome(
@@ -199,8 +199,8 @@ extension ColorPickerPanel: View {}
     /// ``_ColorPickerBody``'s semantic editor for why selections snapshot the
     /// concrete colour rather than the semantic reference).
     ///
-    /// The names are localization KEYS, resolved where the row is built: a
-    /// `String`-typed name could only ever bind the verbatim initializer, so
+    /// The names are localisation KEYS, resolved where the row is built: a
+    /// `String`-typed name could only ever bind the verbatim initialiser, so
     /// the nine roles read in English in every language.
     static let semanticColors: [(name: String, color: Color)] = [
         ("label.foreground", .palette.foreground),

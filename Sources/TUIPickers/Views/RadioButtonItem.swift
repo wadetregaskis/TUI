@@ -119,7 +119,7 @@ public struct RadioButtonItem<Value: Hashable> {
         self.contentBuilder = { AnyView(content()) }
     }
 
-    /// Creates a radio button item with a localized label.
+    /// Creates a radio button item with a localised label.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.
@@ -135,7 +135,7 @@ public struct RadioButtonItem<Value: Hashable> {
         self.init(value) { Text(labelKey) }
     }
 
-    /// Creates a radio button item with a localized label and controls of its
+    /// Creates a radio button item with a localised label and controls of its
     /// own, shown under it.
     ///
     /// - Parameters:

@@ -57,21 +57,21 @@ public protocol Gesture<Value> {
     /// The gestures this one is built from.
     var body: Body { get }
 
-    /// Builds the recognizer for `gesture`. Framework plumbing, SwiftUI's
+    /// Builds the recogniser for `gesture`. Framework plumbing, SwiftUI's
     /// spelling: a gesture made of other gestures inherits it from its `body`,
     /// and the built-in gestures provide their own.
     static func _makeGesture(gesture: Self, inputs: _GestureInputs) -> _GestureOutputs<Value>
 }
 
 extension Gesture where Value == Body.Value {
-    /// A gesture composed of others is recognized as its body is.
+    /// A gesture composed of others is recognised as its body is.
     public static func _makeGesture(gesture: Self, inputs: _GestureInputs) -> _GestureOutputs<Value> {
         Body._makeGesture(gesture: gesture.body, inputs: inputs)
     }
 }
 
 extension Gesture where Body == Never {
-    /// A primitive gesture has no body: it is recognized by its own
+    /// A primitive gesture has no body: it is recognised by its own
     /// `_makeGesture(gesture:inputs:)`, which never asks for this.
     public var body: Never {
         fatalError("\(Self.self) is a primitive gesture and has no body")
@@ -87,15 +87,15 @@ extension Never: Gesture {
 
 // MARK: - Plumbing
 
-/// What a gesture is built against: where its recognizers live between frames.
+/// What a gesture is built against: where its recognisers live between frames.
 ///
 /// Framework plumbing, as SwiftUI's type of the same name is; nothing outside
 /// TUI makes one.
 public struct _GestureInputs {
-    /// The recognizers of the gesture this belongs to, kept across frames.
+    /// The recognisers of the gesture this belongs to, kept across frames.
     let cache: GestureNodeCache
 
-    /// This gesture's place in the gesture tree, so a recognizer comes back to
+    /// This gesture's place in the gesture tree, so a recogniser comes back to
     /// the same gesture at the next build.
     let path: Int
 
@@ -109,7 +109,7 @@ public struct _GestureInputs {
         Self(cache: cache, path: path &* 8 &+ index &+ 1)
     }
 
-    /// The recognizer at this place in the tree — the last build's if it was
+    /// The recogniser at this place in the tree — the last build's if it was
     /// one of the same type, else a new one.
     @MainActor
     func node<Node: GestureNodeBase>(at slot: Int = 0, _ make: () -> Node) -> Node {
@@ -117,11 +117,11 @@ public struct _GestureInputs {
     }
 }
 
-/// What a gesture is built into: its recognizer.
+/// What a gesture is built into: its recogniser.
 ///
 /// Framework plumbing, as SwiftUI's type of the same name is.
 public struct _GestureOutputs<Value> {
-    /// The recognizer.
+    /// The recogniser.
     let node: GestureNode<Value>
 
     init(_ node: GestureNode<Value>) {

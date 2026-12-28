@@ -234,7 +234,7 @@ extension View {
     /// Shows content in a modal overlay for as long as `isPresented` is `true`.
     ///
     /// This modifier dims the base content and displays the provided content
-    /// centered on top when `isPresented` is `true`. Use this for custom modal
+    /// centred on top when `isPresented` is `true`. Use this for custom modal
     /// content that doesn't fit the alert pattern.
     ///
     /// ## Example
@@ -303,10 +303,10 @@ extension View {
     /// Internal, not private, for a compiler bug: a public function whose
     /// opaque result is a public function's, whose result is a private
     /// function's, breaks the importing module's optimised build where
-    /// cross-module optimisation serialized the public one's body (Swift 6.2
+    /// cross-module optimisation serialised the public one's body (Swift 6.2
     /// and 6.3, "Value Type mismatch?" in `PerformanceSILLinker`, deserializing
     /// `sheet(isPresented:onDismiss:content:)`). An internal one is fine
-    /// wherever its body is serialized, which `-enable-testing` does.
+    /// wherever its body is serialised, which `-enable-testing` does.
     nonisolated func modalPresentation<Modal: View>(
         isPresented: Binding<Bool>,
         style: ModalPresentationModifier<Self, Modal>.Style,

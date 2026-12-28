@@ -52,7 +52,7 @@ extension TabSection: _TabContentPrimitive {
 
 /// What a section's header draws, compared: the header itself where the
 /// framework draws it from its value alone — a `Text`, which every titled
-/// ``TabSection`` initializer makes, or nothing — and `nil` for a header of
+/// ``TabSection`` initialiser makes, or nothing — and `nil` for a header of
 /// the app's own, whose body can draw what its value does not say. With
 /// `nil`, the sidebar's list measures its rows again whenever it hugs them,
 /// as it did for every header before (``_SidebarSection/headerLook``).
@@ -63,7 +63,7 @@ func sectionHeaderLook<Header: View>(_ header: Header) -> AnyEquatableBox? {
 }
 
 extension TabSection where Header == Text, Footer == EmptyView {
-    /// Creates a section with a localized title as its header.
+    /// Creates a section with a localised title as its header.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the section's title — a literal is looked up,
@@ -120,7 +120,7 @@ extension TabSection where Footer == EmptyView {
 // `Int` and the section then fails `Int?` (the compile corpus caught it).
 
 extension TabSection where Header == Text, Footer == EmptyView {
-    /// Creates a section with a localized title as its header, in a tab view
+    /// Creates a section with a localised title as its header, in a tab view
     /// whose selection is optional.
     ///
     /// - Parameters:

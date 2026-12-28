@@ -48,7 +48,7 @@ public struct FileDocumentConfiguration<Document: FileDocument> {
     /// that can't be edited.
     @Binding public var contentType: UTType
 
-    /// Module-made, as SwiftUI's has no public initializer.
+    /// Module-made, as SwiftUI's has no public initialiser.
     init(document: Binding<Document>, fileURL: URL?, isEditable: Bool, contentType: Binding<UTType>) {
         self._document = document
         self.fileURL = fileURL
@@ -93,7 +93,7 @@ public struct ReferenceFileDocumentConfiguration<Document: ReferenceFileDocument
     /// that can't be edited.
     @Binding public var contentType: UTType
 
-    /// Module-made, as SwiftUI's has no public initializer.
+    /// Module-made, as SwiftUI's has no public initialiser.
     init(
         document: ReferenceFileDocumentObject<Document>, fileURL: URL?, isEditable: Bool,
         contentType: Binding<UTType>

@@ -83,7 +83,7 @@ package protocol AppRenderState: AnyObject, Sendable {
 /// framework calls on a queue of its own — finds `nil`, and asks no app for a
 /// frame; the views that read what it changed still hear of it, through the
 /// observation that reaches their own app. A change of language, or of the
-/// strings an app registered, is the localization service's, which no
+/// strings an app registered, is the localisation service's, which no
 /// observation reports: it also asks every app running from the service,
 /// which each app's run loop notes there, so it reaches the screen from
 /// there too.

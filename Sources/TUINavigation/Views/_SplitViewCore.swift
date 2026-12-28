@@ -21,7 +21,7 @@ enum SplitPaneStateIndex {
     static let paneEdges = 1
     static let dividerFocusIDBase = 1_000
     static let dividerHandlerBase = 2_000
-    /// The recognizers of the drag on a header row a divider is drawn as,
+    /// The recognisers of the drag on a header row a divider is drawn as,
     /// at a base offset by the divider's index.
     static let headerGestureBase = 3_000
 }

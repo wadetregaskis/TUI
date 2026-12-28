@@ -201,8 +201,8 @@ extension EnvironmentValues {
     /// Change detection at the modifier is what lets the render cache key stay
     /// free of the environment (see `EnvironmentModifier.noteEnvironmentChange`),
     /// and it needs a comparison. A value that cannot be compared could change
-    /// under a memoized subtree with nothing to notice, so subtrees below one
-    /// decline to cache — losing memoization there, rather than serving pixels
+    /// under a memoised subtree with nothing to notice, so subtrees below one
+    /// decline to cache — losing memoisation there, rather than serving pixels
     /// rendered under a value that has since changed.
     public var hasUncomparableEnvironmentValue: Bool {
         get { self[UncomparableEnvironmentKey.self] }

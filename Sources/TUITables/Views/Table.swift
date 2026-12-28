@@ -120,7 +120,7 @@ import TUILists
 /// (~130 ns against ~1 ns, so a *computed* property is the worst case), the
 /// comparator is reached through a protocol, and `sort(using:)`'s own generic
 /// wrapper adds more again. For a `String` key some of it is not waste —
-/// Foundation compares those with localized standard ordering, so `"item2"`
+/// Foundation compares those with localised standard ordering, so `"item2"`
 /// sorts before `"item10"`, which `<` does not do.
 ///
 /// None of this is the table's: it publishes an order and never sorts. But it
@@ -194,7 +194,7 @@ public struct Table<Value: Identifiable>: View {
     var isDisabled: Bool
 
     /// The text shown when the table is empty, set for a subtree by
-    /// `View.tableEmptyPlaceholder(_:)`; `nil` is the localized "No items".
+    /// `View.tableEmptyPlaceholder(_:)`; `nil` is the localised "No items".
     @Environment(\.tableEmptyPlaceholder) private var emptyPlaceholder
 
     /// The cells between columns, set for a subtree by
@@ -213,8 +213,8 @@ public struct Table<Value: Identifiable>: View {
     /// Called when any branch in an outline table is expanded or collapsed.
     var onOutlineExpansionChange: ((Value.ID, Bool) -> Void)?
 
-    /// The customization the table's columns are shown by, when it was given
-    /// one with a `columnCustomization:` initializer.
+    /// The customisation the table's columns are shown by, when it was given
+    /// one with a `columnCustomization:` initialiser.
     let columnCustomization: Binding<TableColumnCustomization<Value>>?
 
     /// The rows as a tree, when the table is hierarchical — `Table(_:children:)`,
@@ -358,7 +358,7 @@ extension Table {
 // MARK: - Initializers
 
 extension Table {
-    /// The one initializer that stores anything; the public ones differ only in
+    /// The one initialiser that stores anything; the public ones differ only in
     /// which selection binding and which sort order they hand it, and `nil`
     /// for both selections is the no-selection table.
     init(
@@ -689,7 +689,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// what the column menu lists and an order is laid over.
     var declaredColumns: [_TableColumnSpec<Value>] = []
 
-    /// The customization the user's column gestures write to, when the table
+    /// The customisation the user's column gestures write to, when the table
     /// was bound to one. A table without one takes no column gesture: its
     /// columns are the app's alone, as SwiftUI's are to reorder.
     var columnCustomization: Binding<TableColumnCustomization<Value>>?
@@ -951,9 +951,9 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     }
 
     // Decisions B-D4T-7.
-    /// Gives the columns the widths a user gave them where no customization
+    /// Gives the columns the widths a user gave them where no customisation
     /// records them (``ItemListHandler/transientColumnWidths``): a table with
-    /// no customization binding, or a column with no identifier. Read off the
+    /// no customisation binding, or a column with no identifier. Read off the
     /// table's handler without making one: a table nobody has resized pays a
     /// state lookup and nothing else.
     private mutating func applyKeptWidths(_ context: RenderContext) {
@@ -4638,7 +4638,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// region would have to re-derive it from an x the dispatcher already
     /// knows how to route. A title that nothing can be done to registers
     /// nothing, so clicks there fall through to the table's own handler and
-    /// simply focus it — a header that cannot sort or be customized stays as
+    /// simply focus it — a header that cannot sort or be customised stays as
     /// inert as it looks.
     ///
     /// The header line is `y = 1` under a bordered style — the container's top
@@ -4943,12 +4943,12 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     }
 
     /// Where the shown columns' titles are now: laid out from where the last
-    /// frame drew the first, in the order and at the widths the customization
+    /// frame drew the first, in the order and at the widths the customisation
     /// holds at this moment.
     ///
     /// Input is read between frames, a batch at a time (`App` drains up to 128
     /// events a frame), so a move or a resize earlier in the batch has changed
-    /// the customization and not the frame's geometry
+    /// the customisation and not the frame's geometry
     /// (``ItemListHandler/headerColumns``). Read from the frame, a second drag
     /// report in the batch found the dragged column back where it started and
     /// swapped it back — whether a move survived came down to how many reports
@@ -4984,7 +4984,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
 
     /// The keys of the columns a compact table kept (``compactlyFitted(_:)``),
     /// or `nil` for a table that is not compact, which draws every column its
-    /// customization shows.
+    /// customisation shows.
     private var compactlyKeptColumnKeys: Set<String>? {
         fitsCompactly ? Set(allColumns.map(\.columnKey)) : nil
     }
@@ -4993,7 +4993,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// compact table dropped (`kept`, ``compactlyKeptColumnKeys``): what the
     /// column keys pick among and what a header drag is measured against.
     ///
-    /// Asked of the customization as it stands at the event, not of the
+    /// Asked of the customisation as it stands at the event, not of the
     /// frame's columns, so that a second key or drag report in one batch
     /// sees what the first did.
     private static func shownColumns(
@@ -5006,7 +5006,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
 
     // Decisions B-D4T-7.
     /// Where `column`'s width goes when a user resizes it within `bounds`: the
-    /// customization, for a column with an identifier in a table bound to
+    /// customisation, for a column with an identifier in a table bound to
     /// one; the table's own state otherwise
     /// (``ItemListHandler/transientColumnWidths``).
     private static func columnResizer(
@@ -5111,7 +5111,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     // Decisions B-D4T-7. The 3.1% measured in lane LISTSPERF.
     /// What the column keys reach (``TableColumnEditing``) — `nil` for a table
     /// with no header; one that lists no column for a table with no column a
-    /// user may do anything to. Without a customization binding the keys pick
+    /// user may do anything to. Without a customisation binding the keys pick
     /// a column and resize it, and move nothing, as the pointer resizes there;
     /// Return opens the menu only on a table that adds items to it
     /// (``addsMenuItems(_:)``), whose menu then holds those alone.
@@ -5188,7 +5188,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             menuIsOpen: { box?.value.menu.isOpen ?? false })
     }
 
-    /// The column keys of a table with no customization binding: every shown
+    /// The column keys of a table with no customisation binding: every shown
     /// column a user may resize, by its key, resized into the table's own
     /// state; nothing moves, and the menu opens only where the table adds items
     /// to it (``addsMenuItems(_:)``), on every column then. Lists no
@@ -5215,7 +5215,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     }
 
     /// Resizes `column`, whose width the table keeps rather than a
-    /// customization (``ItemListHandler/transientColumnWidths``), by `delta`
+    /// customisation (``ItemListHandler/transientColumnWidths``), by `delta`
     /// cells within its bounds: from the width a user gave it, else the one
     /// the last frame drew.
     private static func resizeKeptWidth(
@@ -5276,7 +5276,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// shown cannot be hidden: a table of no columns has nothing to right-click
     /// to bring one back. The app's items for the column, `added`, stand
     /// between Hide and the columns; Copy and Copy As follow, where `copy` gives
-    /// them. A table with no customization binding lists those two alone.
+    /// them. A table with no customisation binding lists those two alone.
     ///
     /// Each column is named as `context` reads its title, the header's own
     /// reading (``titleRead(of:in:token:measuring:)``), under a wake token of
@@ -6034,7 +6034,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// The handler keeps both in the cells of the frame drawn last
     /// (``TableHorizontalScroll``), and the columns' starts are not the same
     /// from frame to frame: a `.fit` column follows its values, a `.ratio`
-    /// one the table's width, and a customization hides and moves columns. So
+    /// one the table's width, and a customisation hides and moves columns. So
     /// the place is carried by the column the last frame started at: the stop
     /// the window stood at then, counted in columns from that one, is found
     /// among the columns now, and what was asked for keeps its distance from
@@ -8342,7 +8342,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         }
     }
 
-    /// Determines indicator symbol, indicator color, and background for a table row.
+    /// Determines indicator symbol, indicator colour, and background for a table row.
     /// Everything a row renderer needs in order to colour its cells: which row
     /// it is, the ramp running down the table, and how wide the row is.
     ///
@@ -8627,7 +8627,7 @@ private final class _TableHeaderGesture {
     let widest: Int
 
     /// Opens the column menu at a press, on a column (by identifier) or none,
-    /// at a cell; `nil` for a table with no customization binding.
+    /// at a cell; `nil` for a table with no customisation binding.
     let openMenu: ((String?, Int, Int) -> Void)?
 
     /// Where a resize drag was pressed, in the table's columns.

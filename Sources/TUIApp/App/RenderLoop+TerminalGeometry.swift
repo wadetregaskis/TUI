@@ -39,7 +39,7 @@ extension RenderLoop {
     /// nothing a memo keys on moving — a view in a frame of its own size is
     /// offered the same cells at every terminal size — so the snapshot has to
     /// see them. Each was published inside `renderContent`, after the snapshot
-    /// had been taken, and a memoized row that read one went on drawing for the
+    /// had been taken, and a memoised row that read one went on drawing for the
     /// terminal before the change.
     func publishTerminalGeometry(into environment: inout EnvironmentValues, width: Int, height: Int) {
         // Asked of the terminal once — each is an `ioctl` — for both.

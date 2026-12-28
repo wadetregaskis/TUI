@@ -9,7 +9,7 @@
 extension Color {
     // Not offering `Color.ResolvedHDR`, `resolveHDR(in:)` and `exposureAdjust(_:)`:
     // `parity-map.json`, decisions A16.
-    /// Creates a new color with specified HDR content headroom — mirrors
+    /// Creates a new colour with specified HDR content headroom — mirrors
     /// SwiftUI's `headroom(_:)`.
     ///
     /// SwiftUI uses the headroom to ask the display for more brightness, and
@@ -30,8 +30,8 @@ extension Color {
     /// to a range no terminal draws.
     ///
     /// - Parameter headroom: The headroom value to associate with the new
-    ///   color. Not stored: nothing a terminal draws could read it.
-    /// - Returns: This color.
+    ///   colour. Not stored: nothing a terminal draws could read it.
+    /// - Returns: This colour.
     public func headroom(_ headroom: Double?) -> Color {
         self
     }

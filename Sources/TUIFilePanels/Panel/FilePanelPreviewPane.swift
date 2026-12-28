@@ -30,7 +30,7 @@ enum FilePanelPreviewVisibility: String, CaseIterable, Sendable {
     /// The key the choice is kept under, as the view mode's is
     /// (``FilePanelViewMode/storageKey(for:)``): `TUIFilePanels.preview` for
     /// every panel of the app, or `TUIFilePanels.<id>.preview` for one with
-    /// the customization identifier `id`.
+    /// the customisation identifier `id`.
     static func storageKey(for id: String?) -> String {
         id.map { "TUIFilePanels.\($0).preview" } ?? "TUIFilePanels.preview"
     }

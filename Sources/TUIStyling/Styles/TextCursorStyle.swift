@@ -8,12 +8,12 @@
 
 /// Defines the visual appearance and animation of the text cursor in text fields.
 ///
-/// Use this type with the `.textCursor(_:)` modifier to customize how the cursor
+/// Use this type with the `.textCursor(_:)` modifier to customise how the cursor
 /// appears in ``TextField`` and ``SecureField`` components.
 ///
 /// ## Cursor Shapes
 ///
-/// TUI provides three cursor shapes optimized for terminal display:
+/// TUI provides three cursor shapes optimised for terminal display:
 ///
 /// | Shape | Character | Description |
 /// |-------|-----------|-------------|
@@ -27,7 +27,7 @@
 /// |-----------|-------------|
 /// | `none` | Static cursor, no animation |
 /// | `blink` | Classic on/off blinking |
-/// | `pulse` | Smooth color pulsing between dim and bright (default) |
+/// | `pulse` | Smooth colour pulsing between dim and bright (default) |
 ///
 /// ## Animation Speed
 ///
@@ -131,7 +131,7 @@ extension TextCursorStyle {
 
         /// Smooth pulsing animation.
         ///
-        /// The cursor color smoothly transitions between dim and bright,
+        /// The cursor colour smoothly transitions between dim and bright,
         /// creating a gentle breathing effect. This is the default animation.
         case pulse
     }

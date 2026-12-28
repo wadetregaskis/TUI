@@ -71,7 +71,7 @@ nonisolated struct _ToolbarModifier<Content: View, Items: ToolbarContent>: View,
     let content: Content
     let items: Items
 
-    /// The identifier of a customizable toolbar (`toolbar(id:content:)`), or
+    /// The identifier of a customisable toolbar (`toolbar(id:content:)`), or
     /// `nil` for an ordinary one.
     var customizationID: String?
 

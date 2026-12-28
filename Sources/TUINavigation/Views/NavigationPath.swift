@@ -90,7 +90,7 @@ public struct NavigationPath: Equatable {
 // MARK: - Saving and restoring
 
 extension NavigationPath {
-    /// A serializable form of a navigation path, for saving the screens a
+    /// A serialisable form of a navigation path, for saving the screens a
     /// stack has pushed and restoring them on the next launch.
     ///
     /// Each value is recorded with its type's name, which is how decoding

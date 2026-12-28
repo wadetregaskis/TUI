@@ -22,7 +22,7 @@ import TUIPresentation
 ///
 /// Each presentation's request is made in the frame the sheet is presented, after
 /// that frame's effects have run, with the
-/// `fileDialog` customizations the environment holds then
+/// `fileDialog` customisations the environment holds then
 /// (``FileDialogCustomization``). It opens on, in order: the folder kept
 /// under its `fileDialogCustomizationID(_:)`, the `fileDialogDefaultDirectory(_:)`,
 /// the folder of the last choice made through this view, and the request's

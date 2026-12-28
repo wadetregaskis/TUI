@@ -35,7 +35,7 @@ extension View {
     /// The leftmost divider keeps its ◀, which hides the column to its left, and
     /// stays a Tab stop for it; every other divider is a plain space. This is a terminal-specific affordance — SwiftUI's split
     /// columns are always resizable — so it is a modifier rather than an
-    /// `init` parameter, keeping ``NavigationSplitView``'s initializer matched
+    /// `init` parameter, keeping ``NavigationSplitView``'s initialiser matched
     /// to SwiftUI.
     ///
     /// ```swift
@@ -87,7 +87,7 @@ extension View {
     /// ```
     ///
     /// This is a terminal-specific affordance (SwiftUI persists split widths
-    /// through its own state), so it is a modifier rather than an initializer
+    /// through its own state), so it is a modifier rather than an initialiser
     /// parameter. The first token value seen is recorded without resetting, so
     /// applying a stable token never disturbs a width the user has set.
     ///

@@ -180,8 +180,8 @@ extension EnvironmentValues {
     /// Internal, like every other style key here: the modifier is the API.
     ///
     /// The render cache compares this value between frames to decide whether
-    /// what it memoized below is still good, so a style that is not `Equatable`
-    /// turns memoization off in its subtree — see ``TextFieldStyle``.
+    /// what it memoised below is still good, so a style that is not `Equatable`
+    /// turns memoisation off in its subtree — see ``TextFieldStyle``.
     var textFieldStyle: any TextFieldStyle {
         get { self[TextFieldStyleKey.self] }
         set { self[TextFieldStyleKey.self] = newValue }

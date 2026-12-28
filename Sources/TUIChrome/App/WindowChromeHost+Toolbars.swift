@@ -131,8 +131,8 @@ import TUIFoundation
         var tooltip: [String] = []
         /// What it is drawn on.
         let ground: BarGround
-        /// Whether its first row carries the customization of the window's
-        /// customizable toolbars: its context menu and panel.
+        /// Whether its first row carries the customisation of the window's
+        /// customisable toolbars: its context menu and panel.
         var hostsCustomization = false
     }
 

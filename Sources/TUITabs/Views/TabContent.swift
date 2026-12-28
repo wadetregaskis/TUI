@@ -51,7 +51,7 @@ public protocol TabContent<TabValue> {
     /// The type of the tab content this content is made of.
     associatedtype Body: TabContent where Body.TabValue == TabValue
 
-    /// The content and behavior of this tab.
+    /// The content and behaviour of this tab.
     @TabContentBuilder<TabValue> var body: Body { get }
 }
 
@@ -116,7 +116,7 @@ struct _RawTab {
     /// Where the tab may appear.
     var placement = TabPlacement.automatic
 
-    /// The tab's own spring loading behavior, or `nil` to follow the tab
+    /// The tab's own spring loading behaviour, or `nil` to follow the tab
     /// view's environment (see ``springLoads(inheriting:)``).
     var springLoading: SpringLoadingBehavior?
 
@@ -141,7 +141,7 @@ struct _RawTab {
     /// (`TabContentSwipeActions.swift`).
     var swipeActions = _TabSwipeActions()
 
-    /// Whether a drag paused over the tab selects it: the tab's own behavior
+    /// Whether a drag paused over the tab selects it: the tab's own behaviour
     /// if it has one, else `inherited`, the tab view's environment's — a tab
     /// spring-loads by default, as SwiftUI's tab views do — and never a
     /// disabled tab, which a click does not select either.
@@ -322,7 +322,7 @@ struct _TabList {
         }
     }
 
-    /// Gives `build`'s content the customization identifier `id`: the section
+    /// Gives `build`'s content the customisation identifier `id`: the section
     /// it declares, when it declares one — whose tabs carry it by now, an
     /// enclosing section being written onto its tabs only after its content is
     /// built — else each of its tabs. An inner identifier keeps its own.

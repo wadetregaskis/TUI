@@ -663,14 +663,14 @@ final class IdentityNode: Sendable {
 ///   does.)
 /// - **It's bounded.** One entry per distinct concrete view type whose
 ///   identity is rendered — a set fixed at compile time (Swift has no runtime
-///   type creation; generics are specialized during the build) — so it reaches
+///   type creation; generics are specialised during the build) — so it reaches
 ///   steady state and stops growing.
 ///
 /// Contrast `RenderCache`, which *does* invalidate: it caches rendered buffers
 /// that depend on mutable `@State` / environment, not a pure function.
 private let typeNameCache = Lock<[ObjectIdentifier: String]>(initialState: [:])
 
-/// `type`'s name in a rendered path, memoized per type (see ``typeNameCache``):
+/// `type`'s name in a rendered path, memoised per type (see ``typeNameCache``):
 /// `String(describing: type)`, with its generic arguments, if it has any,
 /// replaced by a digest of the whole name — `ModifiedView<9f3a…>`.
 ///

@@ -28,7 +28,7 @@ enum ConsoleWindow {
     /// console (Windows Terminal's, an ssh server's) has a window of no size
     /// and names a font of no width, so it is none.
     ///
-    /// Where the window can't be measured (it is minimized, say), the font's
+    /// Where the window can't be measured (it is minimised, say), the font's
     /// cell at the window's scale; where it has no scale, the font's cell, in
     /// points.
     static func cell() -> (pixels: TerminalCellPixels, pixelsPerPoint: Double)? {
@@ -51,7 +51,7 @@ enum ConsoleWindow {
     }
 
     /// The size of `window`'s client area in the pixels its display has, or
-    /// `nil` where it has none (it is minimized). Asked as a thread aware of
+    /// `nil` where it has none (it is minimised). Asked as a thread aware of
     /// each display's scale, so the answer is not scaled to 96 dots an inch,
     /// and the thread is put back as it was.
     private static func clientSize(of window: HWND) -> (width: Int, height: Int)? {

@@ -6,10 +6,10 @@
 
 import TUIFoundation
 
-/// A modifier that presents content as a centered modal overlay when a binding is true.
+/// A modifier that presents content as a centred modal overlay when a binding is true.
 ///
 /// This is a generic presentation modifier that dims the base content and shows
-/// the provided content centered on top. Unlike `AlertPresentationModifier`, this
+/// the provided content centred on top. Unlike `AlertPresentationModifier`, this
 /// accepts any view content.
 ///
 /// ## Example

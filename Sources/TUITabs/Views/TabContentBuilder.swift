@@ -16,7 +16,7 @@ import TUIFoundation
 /// A result builder that constructs tabs for a ``TabView``.
 ///
 /// Don't use this type directly; the `content` parameter of the ``TabView``
-/// initializers is annotated with it, and so are ``TabSection``'s, ``Group``'s
+/// initialisers is annotated with it, and so are ``TabSection``'s, ``Group``'s
 /// and ``ForEach``'s when they hold tabs. An `if` and an `if`/`else` compose
 /// tabs; a `for` loop does not, exactly as in SwiftUI — ``ForEach`` builds
 /// tabs from a collection.
@@ -25,7 +25,7 @@ import TUIFoundation
 public struct TabContentBuilder<TabValue: Hashable> {
     /// The tabs a tab view holds, as a view: what ``TabView``'s `Content` is.
     ///
-    /// You don't create this; a tab view's initializer does, and draws the
+    /// You don't create this; a tab view's initialiser does, and draws the
     /// tabs it holds. Drawn on its own it draws nothing.
     nonisolated public struct Content<C: TabContent>: View {
         /// The tabs.

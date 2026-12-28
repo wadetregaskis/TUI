@@ -11,7 +11,7 @@ import TUIFoundation
 extension EnvironmentValues {
     /// Wires the runtime services that the render pass and view
     /// modifiers read (state storage, lifecycle, the input
-    /// dispatchers, render cache, preferences, localization) from a
+    /// dispatchers, render cache, preferences, localisation) from a
     /// ``TUIContext`` into this environment.
     ///
     /// Shared by ``RenderLoop`` — the live pipeline — and

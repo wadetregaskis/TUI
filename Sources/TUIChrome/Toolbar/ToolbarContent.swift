@@ -68,7 +68,7 @@ struct _ToolbarItemSpec {
     /// title, not beside it.
     var isTitleMenu = false
 
-    /// What a customizable toolbar's modifiers said of the item
+    /// What a customisable toolbar's modifiers said of the item
     /// (``CustomizableToolbarContent``).
     var customization = _ToolbarItemCustomization()
 

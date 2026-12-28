@@ -77,7 +77,7 @@ extension View {
     ///   Child wins on shortcut conflict.
     /// - **`.replace`**: Items replace all parent items (cascade barrier).
     ///
-    /// Shortcut conflicts are resolved in favor of the most local user item.
+    /// Shortcut conflicts are resolved in favour of the most local user item.
     /// This also applies to system shortcuts such as `q`.
     ///
     /// # Example

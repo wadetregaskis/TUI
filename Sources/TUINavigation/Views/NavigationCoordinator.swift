@@ -36,7 +36,7 @@ struct NavigationViewToken: Hashable {
 ///
 /// `@MainActor`, unlike ``ScrollToRegistry`` which it otherwise resembles: this
 /// one *builds views* (a destination is a `AnyView`-returning closure), and
-/// every `View` initializer is main-actor isolated. Both of its callers — the
+/// every `View` initialiser is main-actor isolated. Both of its callers — the
 /// render loop and event dispatch — are already on the main actor.
 @MainActor
 final class NavigationCoordinator {
@@ -49,7 +49,7 @@ final class NavigationCoordinator {
     /// Registered by `.navigationDestination(for:)` as it renders, and kept
     /// while its screen is on the stack: a builder must still be found on the
     /// frames where the modifier itself did not re-render, a buried screen's
-    /// or a memoized root's. Forgotten when the stack no longer reaches its
+    /// or a memoised root's. Forgotten when the stack no longer reaches its
     /// screen (``forgetDestinations(above:)``), as SwiftUI forgets a popped
     /// screen's.
     private var builders: [ObjectIdentifier: [DestinationBuilder]] = [:]

@@ -17,10 +17,10 @@ import TUIFoundation
 /// }
 /// ```
 ///
-/// When the wrapped gesture changes type, its recognizer starts afresh, as a
+/// When the wrapped gesture changes type, its recogniser starts afresh, as a
 /// view's state does when its type changes.
 nonisolated public struct AnyGesture<Value>: Gesture {
-    /// The erased gesture: what a recognizer needs of it, and the named spaces
+    /// The erased gesture: what a recogniser needs of it, and the named spaces
     /// it reports locations in (`PointerSpaceReporting`), each of which needs
     /// the main actor, where an `AnyGesture` can be made anywhere. A reference
     /// the memos hash by its address, as they hashed the closure's context this
@@ -75,7 +75,7 @@ private final class ConcreteErasedGesture<G: Gesture>: ErasedGesture<G.Value> {
 // MARK: - Optional
 
 extension Optional: Gesture where Wrapped: Gesture {
-    /// An absent gesture recognizes nothing; a present one is recognized as
+    /// An absent gesture recognises nothing; a present one is recognised as
     /// itself — what lets `.gesture(isEnabled ? drag : nil)` compile.
     public typealias Value = Wrapped.Value
 
@@ -89,7 +89,7 @@ extension Optional: Gesture where Wrapped: Gesture {
     }
 }
 
-/// The recognizer of a gesture that never recognizes — an absent optional
+/// The recogniser of a gesture that never recognises — an absent optional
 /// gesture.
 final class InertGestureNode<Value>: GestureNode<Value> {
     override func receive(_ input: GestureInput, deliver: Bool) {

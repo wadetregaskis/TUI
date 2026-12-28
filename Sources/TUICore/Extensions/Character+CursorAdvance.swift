@@ -374,7 +374,7 @@ extension Character {
     /// - **iTerm2** renders ☝️🏽 in 3 cells against the old promoted claim of
     ///   4 (a one-cell hole) and ☝🏽 in exactly the 3 the bare-base claim
     ///   allocates — aligned verbatim.
-    /// - **Warp** gives the pair 4 cells spelled, 3 normalized — aligned
+    /// - **Warp** gives the pair 4 cells spelled, 3 normalised — aligned
     ///   either way, one cell tighter without the selector.
     /// - **Apple Terminal** does not use this: both spellings measure
     ///   identically there (advance 3, land 1), its separation rewrite
@@ -384,7 +384,7 @@ extension Character {
     ///   gain.
     ///
     /// The shared forward-compensation walk (iTerm2, Ghostty, Warp, tmux)
-    /// emits the normalized form and `String.detachedSkinToneWidth` prices
+    /// emits the normalised form and `String.detachedSkinToneWidth` prices
     /// it, which closed what the conformance suite recorded as "one cluster,
     /// two hosts, two answers".
     /// The raw models keep explicit arms for the spelled form, because a raw
@@ -393,7 +393,7 @@ extension Character {
     ///
     /// ZWJ- and ZWNJ-carrying clusters are left alone: a selector inside a
     /// sequence is not redundant in the same way (the sequence's segments
-    /// normalize individually after decomposition where decomposition is on),
+    /// normalise individually after decomposition where decomposition is on),
     /// and an already-separated base+ZWNJ+modifier pair is a finished
     /// emission.
     var withoutRedundantToneVS16: Character? {
@@ -467,7 +467,7 @@ extension Character {
     /// (``String/withSkinToneFallback(scope:)``) fires only for a caller
     /// that never published the host's traits. The odd members are modelled
     /// explicitly below: a text-presentation base with a redundant VS-16
-    /// advances 3 (raw truth — the walk normalizes it away), and the SMP
+    /// advances 3 (raw truth — the walk normalises it away), and the SMP
     /// text-presentation pair 🏋🏽 merges NARROW at 1 against its composed
     /// claim of 2, closed by ECH(2)+CUF(1).
     public var iTerm2CursorAdvance: Int {
@@ -786,7 +786,7 @@ extension Character {
     /// Skin-tone clusters split **per base codepoint**
     /// (``tmuxMergedToneBases``): 70 of the 134 modifier bases merge to the
     /// 2-cell claim, the other 64 DETACH at 4 — the full sweep, which
-    /// replaced two successive wrong generalizations (a by-plane rule,
+    /// replaced two successive wrong generalisations (a by-plane rule,
     /// then a by-Unicode-era one). The detaching clusters never reach tmux:
     /// the output path strips the modifier via
     /// ``String/withSkinToneFallback(scope:)`` first (its one remaining live
@@ -883,7 +883,7 @@ extension Character {
     /// The other 64 bases DETACH (advance 4 against the 2-cell claim), and
     /// the strip (``String/withSkinToneFallback(scope:)``,
     /// `.keepingTmuxMerged`) removes exactly those. The split is a
-    /// per-codepoint fact with no clean rule — TWO tidy generalizations
+    /// per-codepoint fact with no clean rule — TWO tidy generalisations
     /// preceded this sweep and both were wrong: it is not by plane (🤙
     /// U+1F919, SMP, detaches; 🧑 U+1F9D1, SMP, merges — which is why tmux
     /// does not use `.detachedOnBMPBases`) and not by Unicode era (🎅 U+1F385

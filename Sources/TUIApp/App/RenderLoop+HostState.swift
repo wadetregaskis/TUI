@@ -81,7 +81,7 @@ extension RenderLoop {
     /// attached draws the bar tmux passes on (`capabilities`, the tmux clients'
     /// answer, push-refreshed as they attach and detach). A change takes a
     /// frame: the render loop's `EnvironmentSnapshot` holds the value, so a
-    /// memoized view that read it draws again.
+    /// memoised view that read it draws again.
     ///
     /// And the same answer to `\.terminalCapabilities`, as
     /// ``TerminalCapabilities/Feature/progressReports``: supported where the

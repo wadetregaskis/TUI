@@ -35,7 +35,7 @@ import TUIFoundation
 /// }
 /// ```
 ///
-/// A tap is a click of the left mouse button, recognized on its release, with
+/// A tap is a click of the left mouse button, recognised on its release, with
 /// the rules SwiftUI's measured on macOS 15.8:
 ///
 /// - the release has to land on the view, and the pointer may not stray
@@ -135,7 +135,7 @@ nonisolated public struct TapGesture: Gesture {
 ///
 /// The location is the release's, a `CGPoint` as SwiftUI's is, measured in cells:
 /// on a ``Canvas``, in its own space, in the units the canvas draws in.
-/// It is recognized as ``TapGesture`` is, and like it reports nothing until it ends —
+/// It is recognised as ``TapGesture`` is, and like it reports nothing until it ends —
 /// SwiftUI's `onChanged` on a spatial tap never runs either (measured on
 /// macOS 15.8).
 nonisolated public struct SpatialTapGesture: Gesture {
@@ -192,7 +192,7 @@ nonisolated public struct SpatialTapGesture: Gesture {
 // MARK: - Recognizer
 
 /// Recognizes `count` clicks, each short and close to its press, released on
-/// the view — the recognizer behind ``TapGesture`` and ``SpatialTapGesture``.
+/// the view — the recogniser behind ``TapGesture`` and ``SpatialTapGesture``.
 final class TapGestureNode<Value>: GestureNode<Value> {
     var count = 1
     var makeValue: (GesturePointer) -> Value = { _ in fatalError("unconfigured tap") }
@@ -299,7 +299,7 @@ final class TapGestureNode<Value>: GestureNode<Value> {
 
 // Decisions B92: until 2026-10-18 the event clock and the frame clock were kept apart in a
 // harness, so a deadline was set by the first tick after the event, up to a frame late.
-/// A recognizer's timer: armed by an event with a duration, it runs out that
+/// A recogniser's timer: armed by an event with a duration, it runs out that
 /// long after the event's own time, and the first frame-clock tick at or past
 /// that ends it.
 ///

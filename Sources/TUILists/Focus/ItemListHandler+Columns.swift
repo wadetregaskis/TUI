@@ -14,16 +14,16 @@ import TUIFoundation
 // MARK: - What the keys reach
 
 // Decisions B-D4T-7: which columns the keyboard may move, hide or open the menu on.
-/// A table's column customization as the keyboard reaches it: built each frame
+/// A table's column customisation as the keyboard reaches it: built each frame
 /// by a table with a header, from the columns it is showing — every one it may
 /// resize, and with a ``TableColumnCustomization`` bound, every one it may
 /// move, hide or open the menu on. One that lists no
-/// column is no customization at all: the keys go on to the rows.
+/// column is no customisation at all: the keys go on to the rows.
 ///
 /// Every member is asked when a key arrives, not when the table builds it, so
 /// a table works out nothing for it on a frame no key reaches it.
 package struct TableColumnEditing {
-    /// The shown columns a user may customize, by identifier, in the order
+    /// The shown columns a user may customise, by identifier, in the order
     /// they are shown — as they stand now, asked of the customization: a key
     /// earlier in the same batch of input may have moved or hidden one since
     /// the frame was drawn.
@@ -54,7 +54,7 @@ package struct TableColumnEditing {
     package var helpKey: Key?
 
     // Module split, step C2.
-    /// The memberwise initializer, written out: a synthesized one is internal,
+    /// The memberwise initialiser, written out: a synthesized one is internal,
     /// and a table in TUITables makes these.
     package init(
         currentColumns: @escaping () -> [String], move: @escaping (_ id: String, _ delta: Int) -> Void,

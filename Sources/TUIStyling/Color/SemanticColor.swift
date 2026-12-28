@@ -10,7 +10,7 @@
 /// At render time ``Color/resolve(with:)`` maps the token to the concrete
 /// ``Color`` returned by the current ``Palette``.
 ///
-/// This enables views to declare palette-relative colors in their `body`
+/// This enables views to declare palette-relative colours in their `body`
 /// without needing a ``RenderContext``:
 ///
 /// ```swift
@@ -45,7 +45,7 @@ public enum SemanticColor: String, Sendable, Equatable {
 // MARK: - Color Resolution
 
 extension SemanticColor {
-    /// Resolves this token to a concrete color using the given palette.
+    /// Resolves this token to a concrete colour using the given palette.
     ///
     /// - Parameter palette: The palette to read from.
     /// - Returns: The concrete ``Color`` from the palette.

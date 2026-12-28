@@ -90,7 +90,7 @@ public struct ColorPicker {
         titleSource?.relocalizedWords(language: language, locale: locale) ?? title
     }
 
-    /// Creates a colour picker over an RGB binding, with a localized label.
+    /// Creates a colour picker over an RGB binding, with a localised label.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.
@@ -162,7 +162,7 @@ public struct ColorPicker {
         self.step = 5
     }
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor @ViewBuilder public var body: some View {
         // Two-column gaps between the swatch and each channel group, so a
         // channel's value field reads as its own ("…102  G ◀…", not "102 G"

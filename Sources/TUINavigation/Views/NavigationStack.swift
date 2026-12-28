@@ -166,7 +166,7 @@ public struct NavigationStack<Root: View> {
             keeps: { PushedNavigationValue.value(of: $0).base is Data.Element })
     }
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor public var body: some View {
         let accessors = accessors()
         return _NavigationStackCore(

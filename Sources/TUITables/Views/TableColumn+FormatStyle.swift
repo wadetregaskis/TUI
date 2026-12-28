@@ -23,7 +23,7 @@ extension TableColumn where Sort == Never, Label == Text {
     /// eligible for row-level memoisation across frames.
     ///
     /// - Parameters:
-    ///   - titleKey: The column's localized title key.
+    ///   - titleKey: The column's localised title key.
     ///   - value: The key path to the property each cell formats and shows.
     ///   - format: A format style that converts the property into a `String`.
     public init<F: FormatStyle>(
@@ -93,7 +93,7 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
     /// ```
     ///
     /// - Parameters:
-    ///   - titleKey: The column's localized title key.
+    ///   - titleKey: The column's localised title key.
     ///   - value: The path to the property the column displays and sorts by.
     ///   - format: A format style that converts the property into a `String`.
     public init<F: FormatStyle>(
@@ -151,7 +151,7 @@ extension TableColumn where Sort == KeyPathComparator<RowValue>, Label == Text {
     /// and formats each value with `format`.
     ///
     /// - Parameters:
-    ///   - titleKey: The column's localized title key.
+    ///   - titleKey: The column's localised title key.
     ///   - value: The path to the property the column displays and sorts by.
     ///   - format: A format style that converts the property into a `String`.
     ///   - comparator: The comparator the property's values are ordered by.

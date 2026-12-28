@@ -82,14 +82,14 @@ nonisolated struct _RowEditRestrictionView<Content: View>: View {
     ///
     /// Both only when actually disabled, and that asymmetry is the whole
     /// performance story. A row's buffer can be served from the value memo
-    /// without re-rendering, and a memoized row never reaches this code, so a
+    /// without re-rendering, and a memoised row never reaches this code, so a
     /// refusal that did not opt out of caching would be reported on the frame
     /// it appeared and forgotten on every frame after — the row would quietly
     /// become deletable again. Declaring the side effect keeps a refusing row
     /// out of the memo, so it re-renders and re-reports every frame.
     ///
     /// A row that refuses NOTHING says nothing and pays nothing: it reports no
-    /// restriction, declares no side effect, and memoizes exactly as it did
+    /// restriction, declares no side effect, and memoises exactly as it did
     /// before this modifier existed. Since `deleteDisabled(false)` is what most
     /// rows in a list carrying the modifier evaluate to, that is the case worth
     /// keeping free.

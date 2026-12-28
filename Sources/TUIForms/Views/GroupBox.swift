@@ -60,7 +60,7 @@ extension GroupBox where Label == EmptyView {
 @MainActor extension GroupBox: DrawsBox where Label == EmptyView {}
 
 extension GroupBox where Label == Text {
-    /// Creates a group box titled with a localized string.
+    /// Creates a group box titled with a localised string.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.

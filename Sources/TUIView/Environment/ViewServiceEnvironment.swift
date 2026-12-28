@@ -15,7 +15,7 @@ private struct StateStorageKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
 
 // MARK: - Render Cache
 
-/// EnvironmentKey for memoized subtree rendering results.
+/// EnvironmentKey for memoised subtree rendering results.
 private struct RenderCacheKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
     static var defaultValue: RenderCache? { nil }
 }
@@ -110,7 +110,7 @@ extension EnvironmentValues {
         set { self[StateStorageKey.self] = newValue }
     }
 
-    /// Cache for memoized subtree rendering results.
+    /// Cache for memoised subtree rendering results.
     package var renderCache: RenderCache? {
         get { self[RenderCacheKey.self] }
         set { self[RenderCacheKey.self] = newValue }
@@ -151,7 +151,7 @@ extension RenderCache {
     /// installed another: the measure memo, reading the mirror, would gate on
     /// counters nothing beneath it records to, and keep as safe a size that
     /// read the clock. Without a walk there is no pass for a memo entry to
-    /// belong to, so nothing between walks is memoized at all.
+    /// belong to, so nothing between walks is memoised at all.
     package func endVolatileReadTracking() {
         volatileReadTracker = nil
     }

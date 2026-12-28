@@ -68,7 +68,7 @@ public struct NotificationAction: Sendable {
         self.init(verbatim: String(title), role: role, action: action)
     }
 
-    /// The one initializer the public ones funnel through.
+    /// The one initialiser the public ones funnel through.
     init(verbatim title: String, role: ButtonRole?, action: @escaping @MainActor @Sendable () -> Void) {
         self.title = title
         self.role = role

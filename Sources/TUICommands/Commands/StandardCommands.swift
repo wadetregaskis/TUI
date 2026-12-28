@@ -117,7 +117,7 @@ public struct ToolbarCommands: Commands {
 /// group's others, which tells the collector that the commands offer it, so
 /// the scene's own (`SceneOwnCommands`) is left out.
 struct CustomizeToolbarCommand: Commands, _CommandsPrimitive {
-    /// The window's chrome, whose customizable toolbar the item customizes.
+    /// The window's chrome, whose customisable toolbar the item customises.
     let chrome: WindowChromeState?
 
     var body: Never { fatalError("CustomizeToolbarCommand hands its commands over itself") }
@@ -129,7 +129,7 @@ struct CustomizeToolbarCommand: Commands, _CommandsPrimitive {
     }
 
     /// Customise Toolbar…, which opens the customisation panel of the page's
-    /// first customizable toolbar (`toolbar(id:content:)`); disabled while it
+    /// first customisable toolbar (`toolbar(id:content:)`); disabled while it
     /// has none. ``ToolbarCommands``' item, and the scene's own.
     static func item(_ chrome: WindowChromeState?) -> some View {
         Button(localized: LocalizationKey.Label.customizeToolbar) {

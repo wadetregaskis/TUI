@@ -14,7 +14,7 @@ import TUIView
 // MARK: - Picker
 
 extension Picker where Label == TUIFoundation.Label<Text, _SymbolIcon> {
-    /// Creates a picker with an SF Symbol beside a localized label.
+    /// Creates a picker with an SF Symbol beside a localised label.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the picker's label.

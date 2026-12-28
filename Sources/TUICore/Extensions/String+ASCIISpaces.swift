@@ -23,7 +23,7 @@ private enum ASCIISpaces {
     /// `String(repeating:)`, which is then rare enough not to matter.
     static let count = 1024
 
-    /// `count` ASCII spaces. Immutable after initialization.
+    /// `count` ASCII spaces. Immutable after initialisation.
     static let run = String.spaces(count)
 
     /// `run`'s index at every offset, `0...count`, computed once.

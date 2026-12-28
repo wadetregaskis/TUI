@@ -97,7 +97,7 @@ extension RenderCache {
     /// Records a served buffer that a fresh render did not reproduce.
     ///
     /// - Parameters:
-    ///   - viewType: The memoized view's type, for the report.
+    ///   - viewType: The memoised view's type, for the report.
     ///   - served: What the memo handed back.
     ///   - fresh: What rendering it again produced.
     ///   - identity: Where in the tree it sat.

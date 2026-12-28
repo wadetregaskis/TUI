@@ -15,7 +15,7 @@ import TUIFoundation
 ///
 /// ## What is asked
 ///
-/// DECRQM (`CSI ? Ps $ p`) for bracketed paste (2004), synchronized output
+/// DECRQM (`CSI ? Ps $ p`) for bracketed paste (2004), synchronised output
 /// (2026), grapheme clustering (2027), colour-scheme reports (2031) and
 /// in-band resize (2048): the modes TUI sets or reads. The answers are kept
 /// (``TerminalClient/answeredModes``) and shown in diagnostics as what this
@@ -54,7 +54,7 @@ enum TerminalModeReport {
     /// DEC mode 2004, bracketed paste.
     static let bracketedPaste = 2004
 
-    /// DEC mode 2026, synchronized output.
+    /// DEC mode 2026, synchronised output.
     static let synchronizedOutput = 2026
 
     /// DEC mode 2031, colour-scheme change reports.

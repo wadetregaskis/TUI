@@ -76,7 +76,7 @@ extension _ImageCore {
 /// Handles async image loading, caching, and placeholder display.
 /// The raw `RGBAImage` is cached in state; ASCII conversion happens
 /// on every render pass so that environment changes (character set,
-/// color mode, dithering) take effect immediately.
+/// colour mode, dithering) take effect immediately.
 struct _ImageCore: View, Renderable, Layoutable {
     /// The image source.
     let source: ImageSource

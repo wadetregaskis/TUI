@@ -54,7 +54,7 @@ import TUIFoundation
     @usableFromInline let isDisabled: Bool
 
     // Module split, step C3.
-    /// The memberwise initializer, spelled out to be `@inlinable` for
+    /// The memberwise initialiser, spelled out to be `@inlinable` for
     /// ``View/selectionDisabled(_:)``, which is `@inlinable` too.
     @inlinable
     init(content: Content, isDisabled: Bool) {
@@ -103,7 +103,7 @@ extension SelectionDisabledModifier: Equatable where Content: Equatable {
     /// asymmetry, `.deleteDisabled()` / `.moveDisabled()` use (see
     /// `_RowEditRestrictionView.report(_:)`): only when actually disabled does
     /// this opt the row out of the render memo, so a row that never uses this
-    /// modifier — or uses it with `false` — pays nothing and memoizes exactly
+    /// modifier — or uses it with `false` — pays nothing and memoises exactly
     /// as before. A refusal that stayed memo-eligible would be reported once
     /// and then silently forgotten on every frame the cache served instead of
     /// re-rendering.

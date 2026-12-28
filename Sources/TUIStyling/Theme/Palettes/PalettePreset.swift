@@ -8,7 +8,7 @@
 
 /// A palette generated from a built-in ``Preset``.
 ///
-/// All colors are derived algorithmically from the preset's base hue
+/// All colours are derived algorithmically from the preset's base hue
 /// and hand-tuned HSL parameters. This single type replaces the six
 /// individual palette structs (`GreenPalette`, `AmberPalette`, etc.).
 ///

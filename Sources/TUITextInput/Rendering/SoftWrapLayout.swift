@@ -167,7 +167,7 @@ struct SoftWrapLayout: Equatable {
     }
 
     /// A multi-row layout where every character is one cell wide, keeping no
-    /// per-character width array (`oneRowCount == -1`), normalized to the
+    /// per-character width array (`oneRowCount == -1`), normalised to the
     /// one-row representation when `rows.count == 1` so `==` agrees with the
     /// general walk.
     init(unitWidthRows rows: [Row], width: Int) {

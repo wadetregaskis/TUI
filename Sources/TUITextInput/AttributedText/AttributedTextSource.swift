@@ -119,7 +119,7 @@ final class AttributedTextSource {
     ///
     /// Not an `==` of the values, which compares every character of two equal
     /// values in different storage (360 ns a character, measured; the
-    /// initializer's documentation has the price): the characters are read
+    /// initialiser's documentation has the price): the characters are read
     /// through a slice of the character view, which copies the storage's
     /// chunks, at about 0.2 ns a character.
     func sync(with current: AttributedString) {

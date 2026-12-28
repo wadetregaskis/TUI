@@ -40,7 +40,7 @@ public struct AlertScene<Actions: View, Message: View>: Scene {
     /// The title, as shown.
     let title: String
 
-    /// Preserves the localized key or key-backed `Text` source so subtree `\.locale`
+    /// Preserves the localised key or key-backed `Text` source so subtree `\.locale`
     /// changes re-read the alert's title at render time.
     let titleSource: LocalizedTextSource?
 

@@ -88,10 +88,10 @@ nonisolated public struct Card<Content: View, Footer: View>: View {
     /// The shared visual configuration.
     let config: ContainerConfig
 
-    /// The background color (nil for transparent).
+    /// The background colour (nil for transparent).
     let backgroundColor: Color?
 
-    /// Creates a card with a localized title, content and footer.
+    /// Creates a card with a localised title, content and footer.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``. The title is not optional in this overload: a
@@ -197,7 +197,7 @@ nonisolated public struct Card<Content: View, Footer: View>: View {
     /// actual title goes elsewhere — a literal to the ``LocalizedStringKey``
     /// overload, since reaching this one would mean injecting `String` into
     /// `String?` and that ranks below a direct match; a `String` you computed to
-    /// the generic overload above, which is the more specialized of the two.
+    /// the generic overload above, which is the more specialised of the two.
     ///
     /// - Parameters:
     ///   - title: The title (default: `nil`, for an untitled card).
@@ -312,7 +312,7 @@ private struct _CardCore<Content: View, Footer: View>: View, Renderable, Layouta
 // MARK: - Convenience Initializer (no footer)
 
 extension Card where Footer == EmptyView {
-    /// Creates a footerless card with a localized title.
+    /// Creates a footerless card with a localised title.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``. Not optional, for the reason given on the

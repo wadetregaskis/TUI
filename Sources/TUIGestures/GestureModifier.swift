@@ -88,7 +88,7 @@ extension View {
     /// - Parameters:
     ///   - gesture: The gesture to add.
     ///   - name: A name for the gesture. iOS uses it to set up
-    ///     failure relationships with UIKit gesture recognizers; macOS has
+    ///     failure relationships with UIKit gesture recognisers; macOS has
     ///     none to set up, and neither has a terminal, so it changes nothing.
     ///   - isEnabled: Whether the gesture responds. When `false`, the view's
     ///     own gestures still do.
@@ -145,7 +145,7 @@ extension View {
     /// gestures.
     ///
     /// The gesture sees every event the view's own gestures do, and each side
-    /// recognizes as if the other were not there: a simultaneous tap on a
+    /// recognises as if the other were not there: a simultaneous tap on a
     /// `Button` runs, and so does the button (the gesture first, as measured
     /// on macOS 15.8).
     ///
@@ -186,7 +186,7 @@ extension View {
 
 // MARK: - The modifier
 
-/// Where ``GestureAttachment`` keeps its recognizers between frames. A
+/// Where ``GestureAttachment`` keeps its recognisers between frames. A
 /// namespace of its own because a generic type cannot hold static stored
 /// properties.
 private enum GestureAttachmentStateIndex {
@@ -221,7 +221,7 @@ final class GestureParticipants {
 /// ``View/highPriorityGesture(_:including:)`` and
 /// ``View/simultaneousGesture(_:including:)``.
 ///
-/// Each frame it hands the gesture value to the gesture's recognizers — they
+/// Each frame it hands the gesture value to the gesture's recognisers — they
 /// keep their state across frames, the closures and parameters are the
 /// frame's, built when the arena next looks (``GestureParticipant``) — and
 /// files the gesture with the mouse dispatcher under a region
@@ -331,7 +331,7 @@ nonisolated struct GestureAttachment<Content: View, G: Gesture>: View {
 /// `HStack { Group { a; b }.onTapGesture { … } }` lays `a` beside `b`, and a
 /// click on either is a tap — one, since a click lands on one member — as
 /// SwiftUI's group applies a modifier to each of its members. Each copy keeps
-/// its recognizers at its member's identity, as a gesture written on each
+/// its recognisers at its member's identity, as a gesture written on each
 /// member would.
 @MainActor extension GestureAttachment: ContentRewrapping {
     func rewrapping<V: View>(_ view: V) -> any View {
@@ -359,35 +359,35 @@ nonisolated struct GestureAttachment<Content: View, G: Gesture>: View {
 
 // MARK: - Participant
 
-/// One attached gesture, as the dispatcher's arena sees it: its recognizers,
+/// One attached gesture, as the dispatcher's arena sees it: its recognisers,
 /// kept across frames, and the root it reports through.
 ///
-/// The recognizers are built from the gesture value of the last frame that
+/// The recognisers are built from the gesture value of the last frame that
 /// rendered the attachment — its closures and parameters — but not in that
 /// frame. A frame only hands its value over (``update(_:)``); the build waits
 /// until the arena next reads ``root``, which is when a press lands on the
 /// view, and each frame-start tick and event while one is under way. Building
 /// every frame instead cost every gesture on screen a walk of its gesture tree
-/// — a recognizer looked up per node, with the generic metadata of each node
+/// — a recogniser looked up per node, with the generic metadata of each node
 /// type fetched at run time — on every frame, for the rare frame a press
-/// lands on. Nothing reads the recognizers between the render and the arena's
+/// lands on. Nothing reads the recognisers between the render and the arena's
 /// next look, so what the arena sees is the build it would have seen.
 ///
-/// The one thing deferring can change is which recognizer a place in the tree
+/// The one thing deferring can change is which recogniser a place in the tree
 /// keeps. A gesture whose shape changed and changed back across frames no
 /// press touched — `isOn ? tap : nil`, flipped twice — comes back to the
-/// recognizer it had, where a build per frame would have dropped it and made a
-/// new one. That recognizer is at rest: one under way is in the arena, which
-/// reads every build while it lasts. And a recognizer at rest taking the next
+/// recogniser it had, where a build per frame would have dropped it and made a
+/// new one. That recogniser is at rest: one under way is in the arena, which
+/// reads every build while it lasts. And a recogniser at rest taking the next
 /// press is what every gesture whose shape holds still does anyway — it keeps
-/// its recognizers for as long as its view is on screen.
+/// its recognisers for as long as its view is on screen.
 @MainActor
 final class GestureParticipant: GestureParticipating {
     private let cache = GestureNodeCache()
 
     /// Where the attachment's view is in the named spaces its gesture reports
     /// locations in, as of the last frame that drew it — `nil` when it reports
-    /// in none. Read by the arena as it hands each event to the recognizers.
+    /// in none. Read by the arena as it hands each event to the recognisers.
     var pointerSpaces: PointerSpaceOrigin?
 
     /// How many units of the view's own space a row is, as of the last frame
@@ -400,7 +400,7 @@ final class GestureParticipant: GestureParticipating {
     /// buffer, so handing one over allocates nothing.
     private var pending: (any Gesture)?
 
-    /// The recognizer as of the last build.
+    /// The recogniser as of the last build.
     private var built: GestureNodeBase?
 
     /// Takes this frame's gesture value, to be built when the arena next looks.
@@ -408,7 +408,7 @@ final class GestureParticipant: GestureParticipating {
         pending = gesture
     }
 
-    /// The recognizer for the gesture as of the last frame that rendered it,
+    /// The recogniser for the gesture as of the last frame that rendered it,
     /// built from that frame's value if it has not been yet.
     var root: (any GestureRecognizing)? {
         if let gesture = pending.take() {
@@ -418,7 +418,7 @@ final class GestureParticipant: GestureParticipating {
         return built
     }
 
-    /// Builds `gesture`'s recognizers against `cache`, opening the existential
+    /// Builds `gesture`'s recognisers against `cache`, opening the existential
     /// ``update(_:)`` stored it in.
     private static func build<G: Gesture>(_ gesture: G, into cache: GestureNodeCache) -> GestureNodeBase {
         G._makeGesture(gesture: gesture, inputs: _GestureInputs(cache: cache)).node

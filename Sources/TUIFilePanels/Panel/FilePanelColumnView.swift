@@ -281,8 +281,8 @@ struct FilePanelColumnView: View {
     }
 
     /// The row of the folder on the way, `next`, among the `rows` of the
-    /// folder at `path`: found by its name, and that row's URL standardized
-    /// to be sure of it. Each row's was standardized until one matched, some
+    /// folder at `path`: found by its name, and that row's URL standardised
+    /// to be sure of it. Each row's was standardised until one matched, some
     /// 6 µs each (release), and for each row drawn: in a column of 5,000
     /// folders, a frame's budget many times over. A row's URL is its folder's
     /// and its name (`DirectoryListing`), so a row the name does not find is

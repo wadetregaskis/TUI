@@ -150,7 +150,7 @@ nonisolated public struct List<SelectionValue: Hashable, Content: View>: View {
     let multiSelection: Binding<Set<SelectionValue>>?
 
     // Hunt item LISTS-3: a mode read off the first frame's binding.
-    /// The kind of selection, from the initializer called: `.multi` for a `Set`
+    /// The kind of selection, from the initialiser called: `.multi` for a `Set`
     /// binding even when the binding is `nil`.
     ///
     /// Not read off which binding is set: SwiftUI's edit-mode idiom,
@@ -201,10 +201,10 @@ extension List: _PlainMemoizedBesideTimelines {}
 // MARK: - Single Selection Initializers (with Footer)
 
 extension List {
-    /// Creates a list with single selection, a localized title, and a footer.
+    /// Creates a list with single selection, a localised title, and a footer.
     ///
     /// A string **literal** binds here, so the title is a lookup key — see
-    /// ``LocalizedStringKey``. Every titled `List` initializer below takes one
+    /// ``LocalizedStringKey``. Every titled `List` initialiser below takes one
     /// the same way.
     ///
     /// - Parameters:
@@ -228,7 +228,7 @@ extension List {
     ///
     /// Generic over `StringProtocol` rather than taking a concrete `String`,
     /// which is what keeps a *literal* binding to the key overload above — see
-    /// ``LocalizedStringKey``. Every disfavoured `List` initializer below is
+    /// ``LocalizedStringKey``. Every disfavoured `List` initialiser below is
     /// spelled the same way, for the same reason.
     ///
     /// - Parameters:
@@ -282,7 +282,7 @@ extension List {
 // MARK: - Single Selection Initializers (without Footer)
 
 extension List {
-    /// Creates a list with single selection and a localized title.
+    /// Creates a list with single selection and a localised title.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the title displayed in the border.
@@ -301,7 +301,7 @@ extension List {
     /// Creates a list whose title is displayed as written.
     ///
     /// Generic over `StringProtocol` for the same reason as the footered
-    /// single-selection initializer — see ``LocalizedStringKey``.
+    /// single-selection initialiser — see ``LocalizedStringKey``.
     ///
     /// - Parameters:
     ///   - title: The title displayed in the border.
@@ -350,7 +350,7 @@ extension List {
 // MARK: - Multi Selection Initializers (with Footer)
 
 extension List {
-    /// Creates a list with multi-selection, a localized title, and a footer.
+    /// Creates a list with multi-selection, a localised title, and a footer.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the title displayed in the border.
@@ -372,7 +372,7 @@ extension List {
     /// Creates a multi-selection list whose title is displayed as written.
     ///
     /// Generic over `StringProtocol` for the same reason as the single-selection
-    /// initializers above — see ``LocalizedStringKey``.
+    /// initialisers above — see ``LocalizedStringKey``.
     ///
     /// - Parameters:
     ///   - title: The title displayed in the border.
@@ -425,7 +425,7 @@ extension List {
 // MARK: - Multi Selection Initializers (without Footer)
 
 extension List {
-    /// Creates a list with multi-selection and a localized title.
+    /// Creates a list with multi-selection and a localised title.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the title displayed in the border.
@@ -444,7 +444,7 @@ extension List {
     /// Creates a multi-selection list whose title is displayed as written.
     ///
     /// Generic over `StringProtocol` for the same reason as the single-selection
-    /// initializers above — see ``LocalizedStringKey``.
+    /// initialisers above — see ``LocalizedStringKey``.
     ///
     /// - Parameters:
     ///   - title: The title displayed in the border.
@@ -519,7 +519,7 @@ extension List where SelectionValue == Never {
     /// Creates a selectionless list whose title is displayed as written.
     ///
     /// Generic over `StringProtocol` for the same reason as the selecting
-    /// initializers above — see ``LocalizedStringKey``.
+    /// initialisers above — see ``LocalizedStringKey``.
     ///
     /// - Parameters:
     ///   - title: The title displayed in the border.
@@ -585,7 +585,7 @@ extension List where SelectionValue == Never {
     /// Creates a selectionless list whose title is displayed as written.
     ///
     /// Generic over `StringProtocol` for the same reason as the selecting
-    /// initializers above — see ``LocalizedStringKey``.
+    /// initialisers above — see ``LocalizedStringKey``.
     ///
     /// - Parameters:
     ///   - title: The title displayed in the border.

@@ -591,7 +591,7 @@ package func observingKeptResult<T>(
         onChange: observedChange(of: context, kind: kind, reader: reader, sentinel: sentinel))
 }
 
-/// Builds a memoized row — `build`, its `ForEach` closure or builder — under
+/// Builds a memoised row — `build`, its `ForEach` closure or builder — under
 /// a scope of its own that reports a change SOFTLY, at the row's `parent`
 /// (Option C): a read the builder makes is the parent's view of its rows, as
 /// SwiftUI re-evaluates a `ForEach` whose closure read what changed and keeps

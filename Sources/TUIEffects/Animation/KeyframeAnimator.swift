@@ -88,7 +88,7 @@ where Value == KeyframePath.Value {
         self.keyframes = keyframes
     }
 
-    /// The content and behaviour of this view.
+    /// The views that make up this one.
     @MainActor @ViewBuilder public var body: some View {
         TimelineView(.animation(paused: !isPlaying)) { context in
             let shown = value(at: context.date)

@@ -7,12 +7,12 @@
 import Foundation
 import Synchronization
 
-/// The color depth supported by the terminal.
+/// The colour depth supported by the terminal.
 ///
 /// Detected automatically from environment variables: first what the person
 /// running the program asks for, then what `TERM` and `COLORTERM` say the terminal
 /// can do. The detected value is cached and used by `ANSIRenderer` to downsample
-/// colors that exceed the terminal's capabilities.
+/// colours that exceed the terminal's capabilities.
 ///
 /// ## Detection Order
 ///
@@ -65,21 +65,21 @@ import Synchronization
 ///
 /// To use less colour than is detected, without ever asking for more, set ``cap``.
 public enum ColorDepth: Int, Sendable, Comparable, AtomicRepresentable {
-    /// No color output.
+    /// No colour output.
     ///
     /// Detected when `NO_COLOR` is set or `TERM` is `dumb`, among others: see
-    /// ``ColorDepth``. Can also be set manually to disable color output
-    /// programmatically. `ANSIRenderer` emits no color escape codes at this level;
+    /// ``ColorDepth``. Can also be set manually to disable colour output
+    /// programmatically. `ANSIRenderer` emits no colour escape codes at this level;
     /// text attributes (bold, underline, etc.) are still emitted.
     case noColor = 0
 
-    /// 16 colors: 8 standard + 8 bright ANSI colors (SGR 30–37, 90–97).
+    /// 16 colors: 8 standard + 8 bright ANSI colours (SGR 30–37, 90–97).
     case basic16 = 1
 
-    /// 256 colors: 16 ANSI + 6×6×6 RGB cube + 24 grayscale (SGR 38;5;n).
+    /// 256 colors: 16 ANSI + 6×6×6 RGB cube + 24 greyscale (SGR 38;5;n).
     case palette256 = 2
 
-    /// 24-bit true color / 16.7 million colors (SGR 38;2;r;g;b).
+    /// 24-bit true colour / 16.7 million colours (SGR 38;2;r;g;b).
     case truecolor = 3
 
     // Not `<`: an explicit `<` is one more overload in every `a < b` an importer type-checks (Q-API-1, 2026-12-13).
@@ -95,12 +95,12 @@ extension ColorDepth {
     /// The process-wide colour depth, before any task-local pin.
     ///
     /// Atomic because anything may read it, whatever thread sets it: the value
-    /// is set once during initialization (from environment variables that
+    /// is set once during initialisation (from environment variables that
     /// don't change) and read from the render path. Any override is expected
     /// before rendering starts. Relaxed, since no other memory is published
     /// with it, and a read costs what a plain load does.
     ///
-    /// Being a `static let` with an initializer, this is LAZY: `detect()` runs
+    /// Being a `static let` with an initialiser, this is LAZY: `detect()` runs
     /// on the first read of ``current`` from anywhere in the process, and the
     /// answer it gives then is the one the whole process keeps. That is the
     /// designed behaviour; see ``detect(environment:)`` for why it means no
@@ -130,7 +130,7 @@ extension ColorDepth {
     /// A task-scoped ceiling, bound by ``withCap(_:operation:)-(_,()->T)``.
     @TaskLocal private static var taskCap: ColorDepth?
 
-    /// The color depth to use for rendering.
+    /// The colour depth to use for rendering.
     ///
     /// Automatically detected from environment variables at launch, and never
     /// above ``cap``.
@@ -204,7 +204,7 @@ extension ColorDepth {
     /// task, restoring the previous behaviour afterwards.
     ///
     /// The pin is task-local: concurrent tasks are unaffected, so parallel
-    /// test runs can each pin their own depth without serialization.
+    /// test runs can each pin their own depth without serialisation.
     @discardableResult
     public static func withCurrent<T>(
         _ depth: ColorDepth, operation: () throws -> T
@@ -236,11 +236,11 @@ extension ColorDepth {
         try await $taskCurrent.withValue(depth, operation: operation)
     }
 
-    /// Detects the color depth to use from environment variables.
+    /// Detects the colour depth to use from environment variables.
     ///
     /// This method inspects what the person running the program asks for, then
     /// `COLORTERM` and `TERM`, in the order described in ``ColorDepth``. It is called
-    /// once to initialize ``current`` and can be called again if the environment
+    /// once to initialise ``current`` and can be called again if the environment
     /// changes.
     ///
     /// # Why the environment is a parameter
@@ -252,7 +252,7 @@ extension ColorDepth {
     /// `TerminalColorQuery.resolve(_:environment:)`). Here it is not merely for
     /// tidiness, because this is the one detector whose answer LATCHES.
     ///
-    /// `processCurrent` is a lazy static whose initializer is this function, so
+    /// `processCurrent` is a lazy static whose initialiser is this function, so
     /// whoever first reads ``current`` anywhere in the process fixes the
     /// process-wide depth for the rest of the run — and ``current`` is in turn
     /// the DEFAULT ARGUMENT of `Color.foregroundCodes(depth:)`,
@@ -266,7 +266,7 @@ extension ColorDepth {
     /// keeps it that way.
     ///
     /// Latching once per process is the intended behaviour and is unchanged:
-    /// the default argument is evaluated per call, so the lazy initializer
+    /// the default argument is evaluated per call, so the lazy initialiser
     /// still reads the live environment exactly once.
     public static func detect(
         environment: [String: String] = ProcessInfo.processInfo.environment

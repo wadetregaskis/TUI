@@ -15,7 +15,7 @@ import TUIFoundation
 
 /// What a presented file panel is asked for: the modifiers that present one
 /// (`fileImporter`, …) each fill one in from their arguments and the
-/// environment's customizations.
+/// environment's customisations.
 struct FilePanelRequest {
     /// What the user is choosing.
     enum Purpose: Equatable {
@@ -43,7 +43,7 @@ struct FilePanelRequest {
 
     /// The framework key ``confirmationLabel`` defaults from, so
     /// ``FilePanelPresenter`` resolves it in a subtree's `\.locale` unless the
-    /// app customized it.
+    /// app customised it.
     var defaultConfirmationKey: String?
 
     /// A line the panel shows above its folder (`fileDialogMessage(_:)`).
@@ -98,7 +98,7 @@ struct FilePanelRequest {
 
     /// The key whether the panel lists hidden files is kept under:
     /// `TUIFilePanels.showsHiddenFiles` for every panel of the app, or
-    /// `TUIFilePanels.<id>.showsHiddenFiles` for one with the customization
+    /// `TUIFilePanels.<id>.showsHiddenFiles` for one with the customisation
     /// identifier `id`.
     static func showsHiddenFilesStorageKey(for id: String?) -> String {
         id.map { "TUIFilePanels.\($0).showsHiddenFiles" } ?? "TUIFilePanels.showsHiddenFiles"
@@ -114,7 +114,7 @@ struct FilePanelRequest {
 
     /// The keys a file panel's width and height are kept under in storage:
     /// kept separately for open vs save dialogs, app-wide or under the
-    /// customization identifier `id`.
+    /// customisation identifier `id`.
     static func sizeStorageKeys(for id: String?, isSave: Bool) -> (width: String, height: String) {
         let mode = isSave ? "save" : "open"
         if let id {

@@ -179,7 +179,7 @@ package enum RowContextMenuHost {
         package let opened: @MainActor () -> Void
 
         // Written out since module split step C2.
-        /// The memberwise initializer, written out: a synthesized one is
+        /// The memberwise initialiser, written out: a synthesized one is
         /// internal, and a table in TUITables makes these.
         package init(
             open: @escaping @MainActor (_ row: Int?, _ x: Int, _ y: Int) -> Bool,

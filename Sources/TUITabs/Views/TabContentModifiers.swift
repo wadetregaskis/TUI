@@ -52,7 +52,7 @@ extension TabContent {
         _TabTraitContent(content: self) { $0.badge = .string(label?.content) }
     }
 
-    /// Shows text on the tab, looked up as a localized string.
+    /// Shows text on the tab, looked up as a localised string.
     ///
     /// - Parameter key: The key for the badge's text — a literal is looked up,
     ///   see ``LocalizedStringKey``.
@@ -183,7 +183,7 @@ public struct TabPlacement: Hashable, Sendable {
     public static let automatic = Self(name: "automatic")
 
     /// The pinned tab placement location: always shown, and never moved by a
-    /// customization. A terminal tab bar shows every tab it has room for, so a
+    /// customisation. A terminal tab bar shows every tab it has room for, so a
     /// pinned tab is placed as an automatic one is.
     public static let pinned = Self(name: "pinned")
 

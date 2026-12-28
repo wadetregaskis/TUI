@@ -424,7 +424,7 @@ extension TextFieldHandler: StateStorageDeparting {
 extension TextFieldHandler {
     /// Returns the current selection range, or nil if no selection.
     ///
-    /// The range is always normalized (start < end) regardless of
+    /// The range is always normalised (start < end) regardless of
     /// whether the user selected left-to-right or right-to-left.
     var selectionRange: Range<Int>? {
         guard let anchor = selectionAnchor else { return nil }

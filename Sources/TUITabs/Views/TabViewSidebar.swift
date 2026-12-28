@@ -102,11 +102,11 @@ private struct _TabSidebarList: View {
     let footer: AnyView?
     let selection: Binding<AnyHashable>
 
-    /// The tab view's spring loading behavior, which a tab without one of its
+    /// The tab view's spring loading behaviour, which a tab without one of its
     /// own follows.
     @Environment(\.springLoadingBehavior) private var springLoading
 
-    /// The customization the tab view is bound to, which a person moving the
+    /// The customisation the tab view is bound to, which a person moving the
     /// identified sections writes their order through.
     @Environment(\.tabViewCustomization) private var customization
 
@@ -117,8 +117,8 @@ private struct _TabSidebarList: View {
     /// (``_TabRowLook``).
     ///
     /// A section's run is known by its section's ordinal, wherever the
-    /// customization puts it, so its fold and focus follow it; a stretch
-    /// between sections by a negative number. A section a customization
+    /// customisation puts it, so its fold and focus follow it; a stretch
+    /// between sections by a negative number. A section a customisation
     /// identifies is movable where one is bound.
     private var runs: [_SidebarSection] {
         var runs: [_SidebarSection] = []
@@ -142,7 +142,7 @@ private struct _TabSidebarList: View {
     }
 
     /// Writes a new order of the identified sections, by their ordinals,
-    /// through the bound customization; `nil` where none is bound.
+    /// through the bound customisation; `nil` where none is bound.
     private var moveSections: (([Int]) -> Void)? {
         guard let binding = customization?.binding else { return nil }
         var identifiers: [Int: String] = [:]
