@@ -136,12 +136,19 @@ public final class StatusBarState {
         package var appearance: Bool
         package var returnKey: Bool
         package var escapeKey: Bool
+        package var quit: Bool
+        package var undo: Bool
 
-        package init(theme: Bool, appearance: Bool, returnKey: Bool, escapeKey: Bool) {
+        package init(
+            theme: Bool = false, appearance: Bool = false, returnKey: Bool = true, escapeKey: Bool = true,
+            quit: Bool = true, undo: Bool = true
+        ) {
             self.theme = theme
             self.appearance = appearance
             self.returnKey = returnKey
             self.escapeKey = escapeKey
+            self.quit = quit
+            self.undo = undo
         }
     }
 
@@ -154,7 +161,7 @@ public final class StatusBarState {
     package func adoptSystemItems(_ items: SystemItems) { viewSystemItems = items }
 
     /// What the app set, where no view on screen asks for anything else.
-    private var appSystemItems = SystemItems(theme: false, appearance: false, returnKey: true, escapeKey: true)
+    private var appSystemItems = SystemItems()
 
     /// Whether the appearance item (`a`) is shown, and the key live.
     ///
@@ -175,6 +182,13 @@ public final class StatusBarState {
         set { appSystemItems.theme = newValue }
     }
 
+    /// Whether the bar shows the quit key. Presence only, as
+    /// ``showEscapeItem`` is: the key quits either way (``isQuitAllowed``).
+    package var showQuitItem: Bool {
+        get { (viewSystemItems ?? appSystemItems).quit }
+        set { appSystemItems.quit = newValue }
+    }
+
     /// Whether the bar shows "undo" while the app's undo manager has a step to
     /// undo, and "redo" while it has one to redo; a click performs it.
     ///
@@ -185,7 +199,10 @@ public final class StatusBarState {
     /// the app's undo manager, so an app with either shows "undo" once the
     /// user has typed in it. An app that shows its own undo affordance can
     /// turn them off.
-    public var showUndoItems: Bool = true
+    public var showUndoItems: Bool {
+        get { (viewSystemItems ?? appSystemItems).undo }
+        set { appSystemItems.undo = newValue }
+    }
 
     /// The app's undo manager, whose undo and redo the bar offers; set by the
     /// run loop.
@@ -209,7 +226,7 @@ public final class StatusBarState {
     /// Return and Escape are the two keys common enough — and special
     /// enough — to be worth a permanent place, so both are on by default. An
     /// app that wants the space back turns them off with
-    /// ``View/statusBarSystemItems(theme:appearance:returnKey:escapeKey:)``.
+    /// ``View/statusBarSystemItems(theme:appearance:returnKey:escapeKey:quit:undo:)``.
     ///
     /// Presence only. Turning this off changes nothing about what the key
     /// DOES: the claim that labels the entry is also what routes Escape to the
@@ -476,7 +493,7 @@ public final class StatusBarState {
         guard showSystemItems else { return [] }
 
         var items: [StatusBarItem] = []
-        if isQuitAllowed {
+        if isQuitAllowed, showQuitItem {
             // Localize the displayed quit label only when it's the framework
             // default; a custom `QuitShortcut` (e.g. label "exit") keeps its
             // own label verbatim. Resolving here (not at construction) means a

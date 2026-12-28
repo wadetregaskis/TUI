@@ -210,7 +210,7 @@ View.statusBarItems(_:) | nonisolated func statusBarItems(_ items: [any StatusBa
 View.statusBarItems(_:_:) | nonisolated func statusBarItems(_ composition: StatusBarItemComposition, @StatusBarItemBuilder _ builder: () -> [any StatusBarItemProtocol]) -> some View
 View.statusBarItems(context:_:) | nonisolated func statusBarItems(context: String, @StatusBarItemBuilder _ builder: () -> [any StatusBarItemProtocol]) -> some View
 View.statusBarItems(context:items:) | nonisolated func statusBarItems(context: String, items: [any StatusBarItemProtocol]) -> some View
-View.statusBarSystemItems(theme:appearance:returnKey:escapeKey:) | nonisolated func statusBarSystemItems(theme: Bool = false, appearance: Bool = false, returnKey: Bool = true, escapeKey: Bool = true) -> some View
+View.statusBarSystemItems(theme:appearance:returnKey:escapeKey:quit:undo:) | nonisolated func statusBarSystemItems(theme: Bool = false, appearance: Bool = false, returnKey: Bool = true, escapeKey: Bool = true, quit: Bool = true, undo: Bool = true) -> some View
 View.toolbar(_:for:) | nonisolated func toolbar(_ visibility: Visibility, for bars: ToolbarPlacement...) -> some View
 View.toolbar(content:) | nonisolated func toolbar<Content>(@ToolbarContentBuilder content: () -> Content) -> some View where Content : ToolbarContent
 View.toolbar(content:) | nonisolated func toolbar<Content>(@ViewBuilder content: () -> Content) -> some View where Content : View

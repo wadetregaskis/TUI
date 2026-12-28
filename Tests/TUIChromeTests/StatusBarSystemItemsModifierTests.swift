@@ -4,6 +4,7 @@
 //  Created by LAYERED.work
 //  License: MIT
 
+import Foundation
 import Testing
 
 import TUIChrome
@@ -106,6 +107,38 @@ struct StatusBarSystemItemsModifierTests {
         #expect(statusBar.showAppearanceItem)
         #expect(statusBar.showReturnItem)
         #expect(!statusBar.showEscapeItem)
+    }
+
+    @MainActor
+    @Test("Leaving out the quit item, or undo's, hides it and leaves the key")
+    func quitAndUndoHidden() {
+        let statusBar = StatusBarState()
+        let undoManager = UndoManager()
+        undoManager.registerUndo(withTarget: undoManager) { _ in }
+        statusBar.undoManager = undoManager
+        let context = makeRenderContext { environment, _ in
+            environment.statusBar = statusBar
+        }
+        func orders() -> [StatusBarItemOrder] { statusBar.currentSystemItems.map(\.order) }
+        #expect(orders() == [.quit, .undo])
+
+        statusBar.beginSceneRender()
+        _ = renderToBuffer(Text("Page").statusBarSystemItems(quit: false), context: context)
+        #expect(orders() == [.undo])
+        #expect(statusBar.isQuitAllowed, "the key still quits")
+
+        statusBar.beginSceneRender()
+        _ = renderToBuffer(Text("Page").statusBarSystemItems(undo: false), context: context)
+        #expect(orders() == [.quit])
+
+        statusBar.beginSceneRender()
+        _ = renderToBuffer(
+            Text("Page").statusBarSystemItems(returnKey: false, escapeKey: false, quit: false, undo: false),
+            context: context)
+        #expect(!statusBar.hasItems, "and the bar goes")
+
+        statusBar.beginSceneRender()
+        #expect(orders() == [.quit, .undo], "back with the page")
     }
 
     @MainActor

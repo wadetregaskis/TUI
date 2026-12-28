@@ -48,6 +48,10 @@ menu's never did, though they could be clicked all along.
 wrote it did not compile. Now it reads the most lines text may take, or `nil` for no limit, and `.environment(\.lineLimit, 3)` does
 what `.lineLimit(3)` does. The `lineLimit` modifiers, with their ranges and `reservesSpace:`, draw as before. `LineLimit` and
 `LineRange` are no longer public: code that matched `.lines(3)` or `.unlimited` should compare with `3` or `nil`.
+**`statusBarSystemItems` can leave out the quit key, and undo and redo.** `.statusBarSystemItems(quit: false)` and `(undo: false)` hide those
+items while the view is on screen. The keys go on working. With `returnKey: false, escapeKey: false` as well, an app with no items of its own
+has no status bar.
+
 **A view chooses the app's palette, border style and control style with three new actions.** `@Environment(\.choosePalette)`,
 `\.chooseAppearance` and `\.chooseControlStyle` are each called with a choice, or go through TUI's own with `next()` and `previous()`:
 `choosePalette(MyPalette())` now draws a palette your app made, where the manager ignored it. The choice in force is still `\.palette`,

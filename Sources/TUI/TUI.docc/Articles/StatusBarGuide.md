@@ -226,15 +226,16 @@ TUI adds these items of its own:
 | `F6` | notification | Move the focus to a toast | Yes, while a toast is up and the focus is elsewhere, unless the app has a shortcut on F6 |
 | `F7` | next | Move the focus on, as Tab does | Yes, while the focused view keeps Tab for itself and F7 moves the focus |
 
-These appear on the right side of the status bar, drawn `⌃Q quit`, `A appearance` and `T theme` (see One-letter keys). Appearance, theme, Escape and Return are controlled by ``View/statusBarSystemItems(theme:appearance:returnKey:escapeKey:)``. Undo and redo are controlled by ``StatusBarState/showUndoItems``, and ``StatusBarState/showSystemItems`` removes every item in the table, quit included.
-
-Turn them on and off with that modifier, which holds while its view is on screen: on the app's root view it holds for the whole app, and on one page, for that page. Or set them on the state directly, which holds wherever no view on screen uses the modifier. You read the state from the environment as `@Environment(\.statusBar)`. It's `nil` outside a running app:
+These appear on the right side of the status bar, drawn `⌃Q quit`, `A appearance` and `T theme` (see One-letter keys). ``View/statusBarSystemItems(theme:appearance:returnKey:escapeKey:quit:undo:)`` says which of them the bar shows, but for F6 and F7:
 
 ```swift
-statusBar?.showSystemItems = false      // Hide all system items
-statusBar?.showThemeItem = true         // Show theme cycling (also enables the `t` binding)
-statusBar?.showAppearanceItem = true    // Show appearance cycling (also enables the `a` binding)
+ContentView()
+    .statusBarSystemItems(theme: true, appearance: true)
 ```
+
+The choice holds while its view is on screen: on the app's root view it holds for the whole app, and on one page, for that page. The appearance and theme items bring their keys with them, so `a` and `t` are ordinary keys until you show the items. Leaving out any of the others changes only what is drawn, and its key goes on working: ⌃Q still quits with `quit: false`.
+
+F6 and F7 appear only while they are the way on, so there is no turning them off.
 
 ### The two common keys
 
@@ -258,13 +259,14 @@ To change the global quit key and the status bar's quit item together, assign a 
 
 ### Hiding the status bar completely
 
-Register no user items, and set ``StatusBarState/showSystemItems`` to `false`:
+Register no items of your own, and turn off TUI's that are on:
 
 ```swift
-statusBar?.showSystemItems = false
+ContentView()
+    .statusBarSystemItems(returnKey: false, escapeKey: false, quit: false, undo: false)
 ```
 
-The modifier alone isn't enough: `.statusBarSystemItems(returnKey: false, escapeKey: false)` turns off the items it names, but `⌃Q quit` and the undo and redo items stay.
+Or leave `StatusBar()` out of the toolbar: the keys work without it.
 
 When there are no active items left, `StatusBar()` takes no row, and a bottom bar holding nothing else is not drawn — except while a tooltip is showing, which is the default presentation of `.help(_:)`: the bottom bar then takes the rows the tooltip needs, above any items, and is drawn for the tooltip alone when there is nothing else in it.
 

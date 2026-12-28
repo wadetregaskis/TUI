@@ -10,8 +10,8 @@ import TUIFoundation
 
 /// A modifier that configures which system items are shown in the status bar.
 ///
-/// System items are the built-in shortcuts like quit (`q`), theme (`t`),
-/// and appearance (`a`). By default, only quit is shown.
+/// System items are the built-in shortcuts like quit (`⌃Q`), theme (`t`),
+/// and appearance (`a`).
 ///
 /// # Example
 ///
@@ -30,17 +30,8 @@ nonisolated struct StatusBarSystemItemsModifier<Content: View>: View {
     /// The content view.
     let content: Content
 
-    /// Whether to show the theme item (`t`).
-    let showTheme: Bool
-
-    /// Whether to show the appearance item (`a`).
-    let showAppearance: Bool
-
-    /// Whether the bar carries a Return entry when something claims the key.
-    let showReturn: Bool
-
-    /// Whether the bar carries an Escape entry when something claims the key.
-    let showEscape: Bool
+    /// The items asked for.
+    let items: StatusBarState.SystemItems
 
     /// The journal kind of its choice.
     static var kind: EffectJournal.Kind { EffectJournal.Kind("statusBarSystemItems") }
@@ -69,8 +60,7 @@ nonisolated struct StatusBarSystemItemsModifier<Content: View>: View {
         guard let statusBar = renderContext.environment.statusBar else {
             return TUIView.renderToBuffer(content, context: renderContext)
         }
-        let items = StatusBarState.SystemItems(
-            theme: showTheme, appearance: showAppearance, returnKey: showReturn, escapeKey: showEscape)
+        let items = items
         statusBar.adoptSystemItems(items)
         // Asked again by each frame that shows the view, one a memo serves
         // included, as `.statusBarItems` is.
@@ -99,12 +89,16 @@ nonisolated struct StatusBarSystemItemsModifier<Content: View>: View {
 // MARK: - View Extension
 
 extension View {
-    /// Configures which system items are shown in the status bar.
+    /// Configures which of TUI's own items the status bar shows.
     ///
-    /// System items are the built-in shortcuts:
-    /// - **quit** (`q`): Always shown by default
-    /// - **theme** (`t`): Cycles through available colour themes
-    /// - **appearance** (`a`): Cycles through border appearances
+    /// They are:
+    /// - **theme** (`t`): Goes to the next colour palette. Off by default.
+    /// - **appearance** (`a`): Goes to the next border appearance. Off by
+    ///   default.
+    /// - **Return** and **Escape**: What the key would do now, while something
+    ///   has said.
+    /// - **quit** (`⌃Q`): Quits.
+    /// - **undo** and **redo**: Each while there is a step for it.
     ///
     /// # Example
     ///
@@ -117,39 +111,46 @@ extension View {
     /// app, it goes with the page. Written on two views, one inside the other,
     /// the inner one's holds.
     ///
-    /// To hide the status bar completely, combine this with no registered
-    /// user items and set ``StatusBarState/showSystemItems`` to `false`. A
-    /// status-bar tooltip still brings the bar back for as long as it shows.
+    /// The theme and appearance items bring their keys with them: `t` and `a` are
+    /// ordinary keys until the item is shown. Leaving out any of the others
+    /// changes only what is drawn. The keys go on working exactly as they did.
+    ///
+    /// To hide the status bar altogether, turn off all that are on, on a view
+    /// that registers no items of its own:
+    ///
+    /// ```swift
+    /// ContentView()
+    ///     .statusBarSystemItems(returnKey: false, escapeKey: false, quit: false, undo: false)
+    /// ```
+    ///
+    /// The bar still comes back for a tooltip shown in it, and to name a key
+    /// that is the only way on: F7 while the focused view keeps Tab for itself,
+    /// and F6 while a notification with buttons is up.
     ///
     /// - Parameters:
-    ///   - theme: Whether to show the theme switcher (`t theme`). Default is `false`.
-    ///   - appearance: Whether to show the appearance switcher (`a appearance`). Default is `false`.
+    ///   - theme: Whether to show the theme item, and give it `t`. Default is `false`.
+    ///   - appearance: Whether to show the appearance item, and give it `a`.
+    ///     Default is `false`.
     ///   - returnKey: Whether the bar carries a Return entry while something
     ///     claims the key. Default is `true`.
     ///   - escapeKey: Whether the bar carries an Escape entry while something
     ///     claims the key. Default is `true`.
+    ///   - quit: Whether the bar shows the quit key. Default is `true`.
+    ///   - undo: Whether the bar shows undo and redo, each while there is a step
+    ///     for it. Default is `true`.
     /// - Returns: A view with the configured system items.
-    ///
-    /// Return and Escape are on by default because they are the two keys common
-    /// enough, and special enough, to be worth a permanent place — and because
-    /// what they do changes with the focus, so a bar that omits them is a bar
-    /// that never says. They appear only while something has said what they do
-    /// this frame; see ``StatusBarState/showEscapeItem``.
-    ///
-    /// Turning either off is a display decision and nothing more. The keys go on
-    /// working exactly as they did.
     nonisolated public func statusBarSystemItems(
         theme: Bool = false,
         appearance: Bool = false,
         returnKey: Bool = true,
-        escapeKey: Bool = true
+        escapeKey: Bool = true,
+        quit: Bool = true,
+        undo: Bool = true
     ) -> some View {
         StatusBarSystemItemsModifier(
             content: self,
-            showTheme: theme,
-            showAppearance: appearance,
-            showReturn: returnKey,
-            showEscape: escapeKey
-        )
+            items: StatusBarState.SystemItems(
+                theme: theme, appearance: appearance, returnKey: returnKey, escapeKey: escapeKey, quit: quit,
+                undo: undo))
     }
 }

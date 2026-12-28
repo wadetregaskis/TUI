@@ -3838,7 +3838,7 @@ StatusBarState.showEscapeItem | var showEscapeItem: Bool { get set }
 StatusBarState.showReturnItem | var showReturnItem: Bool { get set }
 StatusBarState.showSystemItems | var showSystemItems: Bool
 StatusBarState.showThemeItem | var showThemeItem: Bool { get set }
-StatusBarState.showUndoItems | var showUndoItems: Bool
+StatusBarState.showUndoItems | var showUndoItems: Bool { get set }
 StatusBarState.tooltipLines | var tooltipLines: [String] { get }
 StorageBackend | conforms to Swift.Sendable
 StorageBackend | protocol StorageBackend : Sendable

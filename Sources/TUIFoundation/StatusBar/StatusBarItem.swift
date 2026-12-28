@@ -100,8 +100,8 @@ public struct StatusBarItemOrder: Comparable, Sendable {
     /// See ``escapeKey``.
     public static let returnKey = Self(860)
 
-    /// The app's undo, shown while there is a step to undo — see
-    /// ``StatusBarState/showUndoItems``.
+    /// The app's undo, shown while there is a step to undo: a choice of
+    /// `.statusBarSystemItems(undo:)`.
     public static let undo = Self(870)
 
     /// The app's redo, beside ``undo``.
