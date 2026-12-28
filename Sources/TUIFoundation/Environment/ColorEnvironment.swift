@@ -252,9 +252,10 @@ nonisolated struct _StyleEnvironmentView<Content: View, S: ShapeStyle>: View {
         // What that answer would do here is NOT what this said until now. It
         // would not "set `hasUncomparableEnvironmentValue` and refuse every
         // memo store in the subtree": `noteAppliedEnvironment` never sets that
-        // flag at all — the only two writes are in `EnvironmentModifier`
-        // (Environment.swift:47 and :140), on the strength of its own
-        // `.incomparable` arm, and this site has no counterpart to it. Matching
+        // flag at all — the only writes are in `EnvironmentModifier` and
+        // `TransformEnvironmentModifier` (the files of those names), each on
+        // the strength of its own uncomparable arm, and this site has no
+        // counterpart to it. Matching
         // `.changed` alone, the answer would fall through ignored and DEADEN
         // the slot for good (`previous.isComparable = false`,
         // RenderCache.swift:1079), so it could never answer `.changed` again

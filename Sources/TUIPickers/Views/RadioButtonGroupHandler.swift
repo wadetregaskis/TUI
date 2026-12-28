@@ -2,7 +2,7 @@
 //  RadioButtonGroupHandler.swift
 //
 //  The focus and keyboard half of a radio group, split from the rendering
-//  half (`_RadioButtonGroupCore` in RadioButton.swift) so each stays readable:
+//  half (`_RadioButtonGroupCore`, in the file of that name) so each stays readable:
 //  the cursor, what the keys do, and where the focus lands.
 //
 //  Created by LAYERED.work

@@ -204,7 +204,7 @@ reach `private` declarations. `-enable-testing` is already in SwiftPM's debug co
 
 **The eraser.** `@_typeEraser(AnyView)` on `View`. With it, a `dynamic` function returning `some View` is
 compiled to wrap its result in `AnyView(erasing:)`, which `AnyView` already has for SwiftUI's sake
-(`PrimitiveViews.swift`) [measured: that one attribute is all it took on `Example`]. So `V.Body` is `AnyView`
+(`AnyView.swift`) [measured: that one attribute is all it took on `Example`]. So `V.Body` is `AnyView`
 in reload mode, a replacement can return anything, and generic framework code that has read `V.Body` once, as
 `renderToBuffer` and every static-member walk do, is never wrong about it. **This is not optional:** the same
 probe without the eraser, where a replacement changes `body`'s concrete type from `String` to a larger struct,

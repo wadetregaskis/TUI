@@ -284,7 +284,7 @@ messages cite that path), and what cites it.
   `Tests/TUIFoundationTests/AlignmentGuideKindTests.swift`,
   `Tests/TUIFoundationTests/AlignmentGuideWrapperTests.swift`,
   `Tests/TUIFoundationTests/EmptyContentLayoutTests.swift`;
-  `Sources/TUIView/Core/PrimitiveViews.swift`, `Sources/TUIFoundation/Modifiers/OverlayModifier.swift`,
+  `Sources/TUIView/Core/EmptyView.swift`, `Sources/TUIFoundation/Modifiers/OverlayModifier.swift`,
   `Sources/TUIView/Rendering/StaticViewListCount.swift`;
   `Documentation/Historical/Layout and geometry/README.md`.
 

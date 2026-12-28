@@ -33,7 +33,7 @@ commits.
 TUI already has the SwiftUI-style cascade this needs:
 
 - `EnvironmentModifier` threads `EnvironmentValues` to **all** descendants through
-  `RenderContext.environment` (TUIView/Environment/Environment.swift).
+  `RenderContext.environment` (TUIView/Environment/EnvironmentModifier.swift).
 - Style values already cascade and resolve **explicit > environment > default**:
   `.foregroundStyle` (`ForegroundStyleKey`), `.palette`, `.appearance`,
   `.buttonStyle`, `.listStyle`, `.pickerStyle`, `.indeterminateStyle`, `.badge`, …
