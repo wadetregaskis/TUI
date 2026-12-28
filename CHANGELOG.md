@@ -26,6 +26,9 @@ edge with an arrow that brings the pane back, at its old size and with its state
 
 **An inspector's divider stops at the minimum of the view it's on.** Give that view a `.frame(minWidth:)`, or `minHeight:` with the
 inspector at the top or the bottom, before `.inspector`. It used to be ignored, and the divider could squeeze the view to one cell.
+**`.environment(\.editMode, nil)` gives the views beneath it no edit mode, as in SwiftUI.** They used to read the window's own mode
+through it. An `EditButton` there is disabled. A view reads the window's mode where nothing above it has written `\.editMode`.
+
 **The scroll bar of a `List` and of a `Table` lights the cell under the pointer, as a `ScrollView`'s does.** Both of a table's bars
 do. Theirs never lit, though they could be clicked and dragged all along.
 

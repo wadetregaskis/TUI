@@ -26,7 +26,9 @@ import TUIFoundation
 /// ```
 ///
 /// To keep the mode in state of your own, write its binding above the button
-/// and what reads it: `.environment(\.editMode, $editMode)`.
+/// and what reads it: `.environment(\.editMode, $editMode)`. Under
+/// `.environment(\.editMode, nil)` the button has no mode to set, and is
+/// disabled.
 ///
 /// Its title is TUI's own Edit or Done (`button.edit`, `button.done`), in the
 /// app's language and in a subtree's `\.locale`, as SwiftUI's is the system's.
@@ -52,8 +54,9 @@ public struct EditButton {
             guard let editMode else { return }
             editMode.wrappedValue = editMode.wrappedValue.isEditing ? .inactive : .active
         }
-        // Only outside a window, which is where the binding comes from when
-        // the app writes none: a view drawn by itself, in a test.
+        // Where the app wrote `nil`, or outside a window, which is where the
+        // binding comes from when the app writes nothing: a view drawn by
+        // itself, in a test.
         .disabled(editMode == nil)
     }
 }

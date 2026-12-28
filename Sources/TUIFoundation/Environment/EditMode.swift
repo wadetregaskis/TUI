@@ -16,7 +16,8 @@ import TUIView
 /// as the system's containers do on iOS, so an `EditButton` works and
 /// `@Environment(\.editMode)` reads a live binding with no code of the app's.
 /// A binding the app writes with `.environment(\.editMode, $mode)` takes its
-/// place for the views beneath.
+/// place for the views beneath, and `.environment(\.editMode, nil)` leaves
+/// them none.
 ///
 /// > Important: TUI's own views do **nothing** with the mode. It is here so
 /// > that code ported from SwiftUI compiles and behaves the same.
@@ -43,14 +44,16 @@ public enum EditMode: Sendable, Equatable {
     }
 }
 
-/// EnvironmentKey for the edit-mode binding an app writes.
-///
-/// A nil-default *optional binding* (not a shared mutable default): what the
-/// app wrote with `.environment(\.editMode, $mode)`, or nothing. A view reads
-/// the window's own where the app wrote none (``WindowEditMode``).
+// An `Optional` of an `Optional`, and not an enum of its own, so that an
+// environment holding an app's `nil` is compared as one holding any other
+// `nil` is (`EnvironmentStamp`), and what is drawn beneath can be kept.
+/// EnvironmentKey for what an app writes to `\.editMode`, in three states:
+/// `.none`, the default, where it wrote nothing, so a view reads the window's
+/// own (``WindowEditMode``); `.some(nil)` where it wrote `nil`; and the binding
+/// it wrote.
 private struct EditModeKey: EnvironmentKey {
     // Computed: `Binding` is not `Sendable`, so a stored default is refused.
-    static var defaultValue: Binding<EditMode>? { nil }
+    static var defaultValue: Binding<EditMode>?? { .none }
 }
 
 /// The edit mode a window keeps for its views, as the system's containers
@@ -96,14 +99,15 @@ private struct WindowEditModeKey: EnvironmentKey {
 
 extension EnvironmentValues {
     /// A binding to the edit mode of the view hierarchy: the window's own,
-    /// unless the app wrote another above this view. `nil` only where there
-    /// is no window.
+    /// unless the app wrote another above this view. `nil` where the app
+    /// wrote `nil`, and where there is no window.
     public var editMode: Binding<EditMode>? {
-        // An app's `nil` is read as no binding of the app's, so the window's
-        // shows through it: the two cannot be told apart here, and SwiftUI's
-        // programs write a binding or nothing.
-        get { self[EditModeKey.self] ?? windowEditMode?.binding }
-        set { self[EditModeKey.self] = newValue }
+        get {
+            // `??` takes the window's only for `.none`: an app's `nil` is
+            // `.some(nil)`, and is the answer.
+            self[EditModeKey.self] ?? windowEditMode?.binding
+        }
+        set { self[EditModeKey.self] = .some(newValue) }
     }
 
     /// The mode the window these views are drawn in keeps for them, or `nil`
