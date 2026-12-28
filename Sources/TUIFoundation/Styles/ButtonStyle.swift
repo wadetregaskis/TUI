@@ -150,13 +150,16 @@ public struct ButtonStyleConfiguration {
 /// - ``DestructiveButtonStyle`` (``destructive``) — error-coloured.
 /// - ``SuccessButtonStyle`` (``success``) — success-coloured.
 ///
+/// What each draws while it has the focus, without its colours, which are
+/// most of what tells them apart:
+///
 /// ```text
-/// .bordered / .automatic   ▐ Save ▌   (half-block caps, tinted face)
-/// .borderedProminent       ▐ Save ▌   (solid accent fill, bold label)
-/// .borderless                Save     (accent text, no face)
-/// .plain                     Save     (focus marker ● when focused)
-/// .link                      Save     (underlined accent text)
-/// .destructive / .success  ▐ Delete ▌ (error / success tint)
+/// .bordered / .automatic   ▐ Save ▌
+/// .borderedProminent       ▐ Save ▌
+/// .borderless              ● Save
+/// .plain                   ● Save
+/// .link                    Save
+/// .destructive / .success  ▐ Delete ▌
 /// ```
 ///
 /// ## Custom Styles

@@ -24,13 +24,16 @@
 /// - ``SurfaceListStyle`` (`.surface`): TUI's own, a prototype — `.inset`
 ///   on a surface of its own, the title and section headers a step stronger.
 ///
+/// What each draws for two rows, without its colours (the cursor's row is
+/// shown by its colour, not by a glyph):
+///
 /// ```text
 /// .bordered / .automatic / .insetGrouped     .plain / .grouped / .sidebar
-/// ╭────────────────────╮                     ▸ Apples
-/// │▸ Apples            │                       Bananas
-/// │  Bananas           │                     .inset / .surface
-/// ╰────────────────────╯                      ▸ Apples   (1-cell inset)
-///                                               Bananas
+/// ╭──────────────────────╮                    Apples
+/// │ Apples               │                    Bananas
+/// │ Bananas              │                   .inset / .surface
+/// ╰──────────────────────╯                     Apples
+///                                              Bananas
 /// ```
 ///
 /// # Usage

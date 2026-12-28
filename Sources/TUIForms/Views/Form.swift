@@ -76,13 +76,21 @@ import TUIFoundation
 /// }
 /// ```
 ///
+/// What the two styles draw for a "Profile" section holding a
+/// `LabeledContent` and a "Notifications" section holding a `Toggle`, without
+/// their colours:
+///
 /// ```text
-/// .columns (default)             .grouped
-///  Profile                       ╭─ Profile ──────────────╮
-///     Name  Ada                  │ Name               Ada │
-///                                ╰────────────────────────╯
-///  Notifications                 ╭─ Notifications ────────╮
-///           ■ Push               │ Push                 ■ │
+/// .columns          .grouped
+/// Profile           Profile
+/// Name Ada          ╭────────────╮
+///                   │  Name Ada  │
+/// Notifications     ╰────────────╯
+///      ■ Push
+///                   Notifications
+///                   ╭────────────╮
+///                   │  Push   ■  │
+///                   ╰────────────╯
 /// ```
 nonisolated public struct Form<Content: View>: View {
     let content: Content

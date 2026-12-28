@@ -31,13 +31,24 @@
 /// | ``accessoryCircularCapacity`` | A ring dial whose arc fills from the minimum to the value |
 /// | ``accessoryCircularTiny`` | A single compact pie glyph (`○◔◑◕●`) — where clarity matters less than size |
 ///
+/// What each draws for a gauge at 70% labelled "CPU", with a current value
+/// label and bounds of 0 and 100, in a space 30 columns wide and without its
+/// colours:
+///
 /// ```text
-/// .linearCapacity (.automatic)  0 ▓▓▓▓▓▓▓▓░░░░ 100
-/// .accessoryLinear              ─────●──────
-/// .accessoryLinearCapacity      ████████▌
-/// .accessoryCircular[Capacity]  ╭─────╮   .accessoryCircularTiny  ◕ 70%
-///                               │ 70% │
-///                               ╰─   ─╯
+/// .linearCapacity (.automatic)  CPU                        70%
+///                               0 ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░ 100
+///
+/// .accessoryLinear              CPU                        70%
+///                               0 ────────────────●─────── 100
+///
+/// .accessoryLinearCapacity      CPU                        70%
+///                               0 ████████████████▊        100
+///
+/// .accessoryCircular[Capacity]  ╭────╮    .accessoryCircularTiny  ◕ 70%
+///                               │ 70%│                            CPU
+///                               ╰─  ─╯
+///                                CPU
 /// ```
 ///
 /// The **capacity** styles are cumulative: they fill the range from the
