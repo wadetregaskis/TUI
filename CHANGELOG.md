@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Two rows whose unequal ids hash alike keep their own state however many ids an app has shown.** After 65,536 different ids of a
+type of the app's own (not a string, an integer or a UUID), two such rows could swap their `@State`, focus and animations.
+
 **`Image(_:)` and `Color(_:)` no longer keep a record of every name that isn't in an asset catalogue.** An app that shows many files by
 path, a file browser say, used a little more memory for each one, for good.
 

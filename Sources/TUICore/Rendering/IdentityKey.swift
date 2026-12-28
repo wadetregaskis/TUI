@@ -12,9 +12,20 @@ import Foundation
 /// one-to-one primitive fast paths or ``IdentityKeySpelling``) to stable string
 /// keys by `Hashable` equality (`==`), without consulting `String(describing:)`.
 ///
+/// An id's key is its type and its hash (``unresolvedKey(for:type:)``), which
+/// is a function of the id alone; the table is here only for two unequal ids
+/// of one type that hash alike, which it tells apart by the order it met them
+/// in: the first keeps the plain key, each later one gains a number. A key,
+/// once given, is the id's for as long as the table lives.
+///
 /// Each ``AppRenderState`` owns its own table so parallel apps and tests never
-/// share state. Bounded to ``maxEntries`` so long-running apps cannot grow
-/// without limit.
+/// share state, and there is no table outside an app's work
+/// (``identityKey(_:)``). Bounded to its limit of ids, so a long-running app
+/// cannot grow it without limit: when it is full it forgets every id that
+/// hashes like no other, which costs nothing, since such an id's key is the
+/// plain one whenever it is asked again. Ids that do hash alike are kept,
+/// so their numbers never change hands. Only a table full of those gives up
+/// exactness (see ``key(for:type:)``), and never its bound.
 @MainActor
 package final class IdentityKeyTable {
     private struct BucketKey: Hashable {
@@ -22,50 +33,81 @@ package final class IdentityKeyTable {
         let hash: Int
     }
 
-    private static let maxEntries = 65_536
+    /// The most ids held.
+    private let limit: Int
     private var buckets: [BucketKey: [(value: AnyHashable, key: String)]] = [:]
     private var count = 0
 
-    nonisolated package init() {}
+    /// How many ids are held, for the tests of the bound.
+    var heldCount: Int { count }
 
+    nonisolated package init() { limit = 65_536 }
+
+    /// A table that holds at most `limit` ids, for a test of the bound.
+    nonisolated init(limit: Int) { self.limit = limit }
+
+    /// The key of `value` by its type and its hash alone, and whether `value`
+    /// is equal to itself: what an id is keyed by where no table resolves two
+    /// that hash alike, and the first of them to be met is keyed by where one
+    /// does.
+    ///
+    /// A value that is not equal to itself (a NaN `Double`, or a struct
+    /// holding one) is never found by a table's scan, so each ask gave it
+    /// the bucket's next key and a new entry: an identity that differed
+    /// from the measure to the draw. It is keyed by its type and hash
+    /// alone, marked, the same every time, and kept out of the table.
+    /// (Through a copy, because the comparison of a value with itself reads
+    /// as a mistake to the linter; here it is the question.)
+    nonisolated static func unresolvedKey(for value: AnyHashable, type: Any.Type) -> String {
+        let key = plainKey(typeID: ObjectIdentifier(type), hash: value.hashValue)
+        let itself = value
+        return value == itself ? key : key + "#unequal"
+    }
+
+    nonisolated private static func plainKey(typeID: ObjectIdentifier, hash: Int) -> String {
+        "#\(String(UInt(bitPattern: typeID), radix: 36))#\(String(UInt(bitPattern: hash), radix: 36))"
+    }
+
+    /// The key of `value`, an id of `type`: the same for an id equal to one
+    /// asked before, and different from the key of every unequal id held.
+    ///
+    /// Past the bound, with every id held one that hashes like another (65,536
+    /// of them, in an app's table: a type whose `hash(into:)` reads less than
+    /// its `==` does, in a very long list), a new id is not held: it gets the
+    /// plain key if it hashes like none held, and otherwise one key shared by
+    /// every such latecomer to its hash.
     func key(for value: AnyHashable, type: Any.Type) -> String {
         let typeID = ObjectIdentifier(type)
         let hash = value.hashValue
         let bucketKey = BucketKey(typeID: typeID, hash: hash)
-        // A value that is not equal to itself (a NaN `Double`, or a struct
-        // holding one) is never found by the scan below, so each ask gave it
-        // the bucket's next key and a new entry: an identity that differed
-        // from the measure to the draw. It is keyed by its type and hash
-        // alone, the same every time, and kept out of the table. (Through a
-        // copy, because the comparison of a value with itself reads as a
-        // mistake to the linter; here it is the question.)
         let itself = value
-        guard value == itself else {
-            return "#\(String(UInt(bitPattern: typeID), radix: 36))#\(String(UInt(bitPattern: hash), radix: 36))#unequal"
-        }
+        guard value == itself else { return Self.unresolvedKey(for: value, type: type) }
         if let entries = buckets[bucketKey] {
             for item in entries where item.value == value {
                 return item.key
             }
         }
-        if count >= Self.maxEntries {
-            buckets.removeAll(keepingCapacity: true)
-            count = 0
-        }
+        let plain = Self.plainKey(typeID: typeID, hash: hash)
         let slot = buckets[bucketKey]?.count ?? 0
-        let typeHex = String(UInt(bitPattern: typeID), radix: 36)
-        let hashHex = String(UInt(bitPattern: hash), radix: 36)
-        let key = slot == 0 ? "#\(typeHex)#\(hashHex)" : "#\(typeHex)#\(hashHex)#\(slot)"
+        if count >= limit {
+            forgetUncollided(keeping: bucketKey)
+            if count >= limit { return slot == 0 ? plain : plain + "#more" }
+        }
+        let key = slot == 0 ? plain : "\(plain)#\(slot)"
         buckets[bucketKey, default: []].append((value, key))
         count += 1
         return key
     }
-}
 
-/// Bounded fallback table used only when ``identityKey(_:)`` is called outside
-/// any running app (e.g. standalone unit tests without a `TestApp`).
-@MainActor
-private let detachedIdentityKeyTable = IdentityKeyTable()
+    /// Forgets every id that hashes like no other held, but the one at
+    /// `asked`, which is about to be joined by an id that hashes like it: its
+    /// key is the plain one, and forgetting it would hand that key to the
+    /// newcomer.
+    private func forgetUncollided(keeping asked: BucketKey) {
+        buckets = buckets.filter { $0.value.count > 1 || $0.key == asked }
+        count = buckets.values.reduce(0) { $0 + $1.count }
+    }
+}
 
 // MARK: - Element identity keys
 
@@ -84,10 +126,15 @@ private let detachedIdentityKeyTable = IdentityKeyTable()
 /// description is not an identity: two `Date`s within one second print alike,
 /// so the second row read the first's `@State`. A type whose description is
 /// one-to-one with its values (`String`, the integers, `UUID`, `Bool`,
-/// `Character`) is keyed by it alone; any other id by its description followed
-/// by `#` and its hash value. Two distinct ids would have to agree on both to
-/// share a key. The hash is seeded per process, which is fine: a key lives no
-/// longer than the process (nothing persists one).
+/// `Character`) is keyed by it alone; any other id by its type and its hash
+/// value, and never by its description, so two equal ids that describe
+/// themselves differently share a key. Two unequal ids of one type that hash
+/// alike are told apart by the app's ``IdentityKeyTable``. The hash is seeded
+/// per process, which is fine: a key lives no longer than the process
+/// (nothing persists one).
+///
+/// Outside every app's work there is no table (and none for the process):
+/// there two unequal ids that hash alike share a key.
 ///
 /// **Ids of different types get distinct keys too**, since one loop can hold
 /// both: a `ForEach` whose id type is `AnyHashable` may have a row `5` and a
@@ -123,8 +170,8 @@ private let detachedIdentityKeyTable = IdentityKeyTable()
 ///   keyed as the value it wraps.
 ///
 /// - Parameter id: The element's identifier.
-/// - Returns: The key: `String(describing: id)`, followed by `#` and the id's
-///   hash value unless its type describes each value differently.
+/// - Returns: The key: `String(describing: id)` for a type that describes
+///   each value differently, and otherwise one made of the id's type and hash.
 @MainActor
 package func identityKey<ID>(_ id: ID) -> String {
     if ID.self == String.self, let value = id as? String { return textIdentityKey(value) }
@@ -152,7 +199,12 @@ private func erasedIdentityKey(_ id: Any) -> String {
     if type == Character.self || type == Substring.self { return textIdentityKey(String(describing: id)) }
     if describesEachValueDifferently(type) { return String(describing: id) }
     guard let hashable = id as? AnyHashable else { return String(describing: id) }
-    let table = AmbientApp.renderState?.identityKeyTable ?? detachedIdentityKeyTable
+    // Outside every app's work (a unit test that draws with no app, a callback on a queue of a framework's
+    // own) there is no table, and none is kept for the process: the id is keyed by its type and hash alone,
+    // so two unequal ids that hash alike share a key there.
+    guard let table = AmbientApp.renderState?.identityKeyTable else {
+        return IdentityKeyTable.unresolvedKey(for: hashable, type: type)
+    }
     return table.key(for: hashable, type: type)
 }
 

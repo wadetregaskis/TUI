@@ -133,18 +133,22 @@ struct IdentityKeyTests {
         #expect(identityKey(Set([1, 2, 3])) == identityKey(Set([3, 1, 2])))
     }
 
+    /// In an app's table, which is where an app's ids are keyed. (Outside every app there is no table:
+    /// `IdentityKeyTableTests`.)
     @Test("unequal Hashable ids with identical hashValue get distinct keys")
     func collidingHashesStayDistinct() {
         struct Colliding: Hashable {
             let value: Int
             func hash(into hasher: inout Hasher) { hasher.combine(0) }
         }
+        let table = IdentityKeyTable()
+        func key(_ id: Colliding) -> String { table.key(for: AnyHashable(id), type: Colliding.self) }
         let a = Colliding(value: 1)
         let b = Colliding(value: 2)
         #expect(a.hashValue == b.hashValue)
-        #expect(identityKey(a) != identityKey(b))
-        #expect(identityKey(a) == identityKey(Colliding(value: 1)))
-        #expect(identityKey(b) == identityKey(Colliding(value: 2)))
+        #expect(key(a) != key(b))
+        #expect(key(a) == key(Colliding(value: 1)))
+        #expect(key(b) == key(Colliding(value: 2)))
     }
 
     /// An id that spells its own key is keyed by that spelling, not by its
