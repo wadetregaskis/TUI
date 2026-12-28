@@ -9,16 +9,11 @@
 // Commit 7c5514aa (2026-09-01) split the one clock into these two.
 /// Which of the run loop's animation clocks advances a run.
 ///
-/// Two — but not the two there used to be. The old pair was a breathing clock
-/// for focus indicators and a blink clock for text cursors, and having those
-/// two was a bug rather than a feature: they ran at different rates from
-/// different formulas, so the same focus pulse breathed at 2 s on a section's
-/// border and 0.8 s on the controls inside it, depending only on which route
-/// the view happened to take. Both cadences became one clock and one formula
-/// (`CursorTimer`), selected per element by `.selectionIndicatorStyle(_:)` rather
-/// than by the plumbing — and that one clock was later split along a different
-/// seam. These two still tick together off the one
-/// timer and share the one formula; they differ only in where their zero sits,
+/// Two, which tick together off the one timer and share the one formula
+/// (`CursorTimer`): whether an element breathes or blinks is chosen per
+/// element by `.selectionIndicatorStyle(_:)`, never by which clock it is on,
+/// so one focus pulse breathes at one rate wherever it is drawn. The two
+/// differ only in where their zero sits,
 /// because moving the focus should restart a text cursor's blink and must not
 /// restart a spinner.
 public enum AnimationClock: String, Sendable, Equatable, Hashable, CaseIterable {

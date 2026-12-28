@@ -22,8 +22,8 @@ import Foundation
 /// focus.requestFocus()
 /// ```
 ///
-/// - Note: This type used to be called `FocusState`; that name now belongs to
-///   the SwiftUI-shaped `@FocusState` property wrapper.
+/// - Note: This is not `@FocusState`, the SwiftUI-shaped property wrapper,
+///   which is the usual way to read and move the focus.
 public class FocusReference {
     /// The focus ID.
     public let id: String

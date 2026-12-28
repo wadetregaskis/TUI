@@ -61,12 +61,8 @@ extension EnvironmentValues {
     /// `nil` outside a running application. These are the app's own objects,
     /// created by `AppRunner` and published by `RenderLoop.buildEnvironment()`
     /// — so a bare `EnvironmentValues()` (a headless render, a test) has none,
-    /// which is the truth. It used to hand out a SHARED instance instead, and
-    /// every such render mutated the same object: two tests rendering sheets in
-    /// parallel both registered their ESC item into it and read each other's
-    /// back. The convention here is the one `focusManager` and
-    /// `keyEventDispatcher` already follow — a runtime service is Optional, and
-    /// absent means absent.
+    /// which is the truth: a runtime service is Optional, and absent means
+    /// absent, for the reason `notificationService` gives.
     public var appearanceManager: ThemeManager? {
         get { self[AppearanceManagerKey.self] }
         set { self[AppearanceManagerKey.self] = newValue }

@@ -425,8 +425,8 @@ extension String {
     /// straddles either edge cannot be shown whole; its in-window cells become
     /// spaces, outside any hyperlink it was in, so the gap it leaves still
     /// occupies its columns. (Dropping it with
-    /// no gap — the old behaviour — let everything after a left-edge straddle
-    /// render one cell left of its neighbours: aligned columns went ragged,
+    /// no gap would let everything after a left-edge straddle
+    /// render one cell left of its neighbours: aligned columns would go ragged,
     /// jittering as each wide glyph crossed the window edge while scrolling.)
     /// The slice's visible width is therefore always
     /// `max(0, min(strippedLength − visibleStart, visibleCount))`.

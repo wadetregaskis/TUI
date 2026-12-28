@@ -588,12 +588,11 @@ extension EnvironmentValues {
     /// `nil` outside a running application. These are the app's own objects,
     /// created by `AppRunner` and published by `RenderLoop.buildEnvironment()`
     /// — so a bare `EnvironmentValues()` (a headless render, a test) has none,
-    /// which is the truth. It used to hand out a SHARED instance instead, and
-    /// every such render mutated the same object: two tests rendering sheets in
-    /// parallel both registered their ESC item into it and read each other's
-    /// back. The convention here is the one `focusManager` and
-    /// `keyEventDispatcher` already follow — a runtime service is Optional, and
-    /// absent means absent.
+    /// which is the truth. A shared instance handed out there would be mutated
+    /// by every such render: two tests rendering sheets in parallel would both
+    /// register their ESC item into it and read each other's back. The
+    /// convention here is the one `focusManager` and `keyEventDispatcher`
+    /// follow — a runtime service is Optional, and absent means absent.
     ///
     /// A running app's is ``NotificationService/current``. A `TestApp`'s is a
     /// queue of its own, on its test clock, as it has its own `@AppStorage`

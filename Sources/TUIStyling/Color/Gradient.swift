@@ -24,8 +24,8 @@
 ///                  .init(color: .yellow, location: 0.8)])       // positioned
 /// ```
 ///
-/// Positioned stops are the reason this exists rather than the `[Color]` lists
-/// TUI's gradients used to be. "Mostly red, then a fast run to yellow at the
+/// Positioned stops are the reason this is a type and not a `[Color]` list.
+/// "Mostly red, then a fast run to yellow at the
 /// end" is the shape most hand-made ramps actually want, and an evenly-spaced
 /// list cannot say it.
 ///

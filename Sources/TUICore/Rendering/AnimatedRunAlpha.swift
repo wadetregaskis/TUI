@@ -19,9 +19,9 @@
 ///
 /// Where they disagree, no rectangle can be true of them all. A breathing border whose
 /// two ends have different alphas, or a blinking block caret that shows a translucent
-/// well on one frame and its own opaque colour on the next, has no single answer. Both
-/// used to state nothing at all, so those cells rendered at full strength — correct
-/// bytes, silently wrong colour.
+/// well on one frame and its own opaque colour on the next, has no single answer. With
+/// nothing stated, those cells would render at full strength — correct bytes, silently
+/// wrong colour.
 ///
 /// Stating it here rather than as a second kind of region is what makes the frames and
 /// their alphas impossible to misalign: they are the same array, in the same order, on

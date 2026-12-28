@@ -12,9 +12,7 @@ extension ViewConstants {
     ///
     /// Here rather than beside ``emptyListPlaceholder`` because the
     /// localization service is TUIStrings', which this module sees and
-    /// `TUIStyling` does not; that constant is the English fallback and
-    /// was, until now, what every empty list and table showed whatever the
-    /// language.
+    /// `TUIStyling` does not; that constant is the English fallback.
     public static var localizedEmptyListPlaceholder: String {
         localizedEmptyListPlaceholder(in: nil)
     }

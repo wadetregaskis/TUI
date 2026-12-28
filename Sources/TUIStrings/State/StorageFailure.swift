@@ -13,9 +13,9 @@ import TUICore
 ///
 /// TUI's file-backed storage can fail in ways `UserDefaults` effectively
 /// cannot: a read-only or missing configuration directory, a full disk, a
-/// sandbox that denies the path. Those failures used to be swallowed at the
-/// `catch` site, so an app would report "Saved" for a write that never reached
-/// the disk and lose the value at the next launch.
+/// sandbox that denies the path. Swallowed at the `catch` site, such a failure
+/// would let an app report "Saved" for a write that never reached the disk,
+/// and lose the value at the next launch.
 ///
 /// See ``StorageDiagnostics`` for how to observe them.
 public struct StorageFailure: Sendable, CustomStringConvertible {

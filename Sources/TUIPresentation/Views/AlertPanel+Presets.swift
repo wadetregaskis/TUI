@@ -87,8 +87,7 @@ extension AlertPanel {
     ///
     /// String **literals** bind here, so they are lookup keys — see
     /// ``LocalizedStringKey``. The default title is the framework's own
-    /// `label.warning`, translated into every bundled language; the presets
-    /// used to hard-code the English word.
+    /// `label.warning`, translated into every bundled language.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the alert title (default: `label.warning`).

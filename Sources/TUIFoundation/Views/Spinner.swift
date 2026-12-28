@@ -455,7 +455,7 @@ nonisolated public struct Spinner: View {
     /// Generic over `StringProtocol` rather than taking a concrete `String`,
     /// which is what keeps a *literal* binding to the key overload above — see
     /// ``LocalizedStringKey``. It is also SwiftUI's own spelling, so a
-    /// `Substring` no longer has to be copied at the call site.
+    /// `Substring` is taken as it is, with no copy at the call site.
     ///
     /// Non-optional, because a generic parameter cannot be inferred from `nil`.
     /// The optional label — and with it `Spinner()`'s default — therefore stays

@@ -94,12 +94,12 @@ extension FrameBuffer {
     /// (the modal intercepts input anyway, but the regions would still be there to
     /// be hit if the modal ever failed to).
     ///
-    /// `FrameBuffer/overlays` are **kept**, and this comment used to say they
-    /// were dropped. They ride through because a backdrop is dimmed *under* a
-    /// modal and anything still waiting to be drawn above it must not vanish; the
-    /// modal's own panel is one of them. (The concern the old wording named — a
-    /// popover left open behind the modal drawing half-bright on top — is handled
-    /// where the layers are composited, not by discarding them here.)
+    /// `FrameBuffer/overlays` are **kept**. They ride through because a
+    /// backdrop is dimmed *under* a modal and anything still waiting to be
+    /// drawn above it must not vanish; the modal's own panel is one of them. (A
+    /// popover left open behind the modal, which would draw half-bright on
+    /// top, is handled where the layers are composited, not by discarding
+    /// them here.)
     ///
     /// The content's `FrameBuffer/opacityRegions` are dropped, and unlike the hit
     /// regions that is because they have been CONSUMED rather than suppressed. The

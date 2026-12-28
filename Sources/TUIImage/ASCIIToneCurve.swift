@@ -295,8 +295,7 @@ public struct ASCIIToneCurve: Sendable, Equatable, ExpressibleByArrayLiteral {
     /// white → black}` it read each pixel's tone and replaced the pixel with
     /// the grey at that position, which turned a colour photograph into a
     /// black-and-white one. It is three descending ``Ramp``s, which is exactly
-    /// what "complement every channel" means, and it used to be a `Bool` on
-    /// this type for want of a way to say that.
+    /// what "complement every channel" means.
     public static let inverted = Self(Channels.inverted)
 
     /// Whether this curve would change anything. An empty or single-stop curve

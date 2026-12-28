@@ -15,12 +15,12 @@ extension ASCIIPalette {
     /// for.
     ///
     /// An adaptive palette exists to spend the terminal's colours well, and a
-    /// palette derived without knowing what those colours ARE cannot. The
-    /// derivation used to run in continuous colour and be quantised afterwards,
-    /// which collapses entries onto each other: on the Example's demo picture of
-    /// the time, at 256 colours, asking for five gave four — a palette **bit-identical** to the
-    /// one four gave — and asking for 256 gave 51, which is why "Least error at
-    /// 256 colours" looked worse than plain 256-colour mode on Terminal.app.
+    /// palette derived without knowing what those colours ARE cannot. A
+    /// derivation run in continuous colour and quantised afterwards
+    /// collapses entries onto each other: on one demo picture, at 256
+    /// colours, asking for five gave four — a palette **bit-identical** to the
+    /// one four gave — and asking for 256 gave 51, which made "Least error at
+    /// 256 colours" look worse than plain 256-colour mode on Terminal.app.
     /// Choosing from the target's own colours instead measured 12% better at
     /// four colours, 24% at eight and 36% at sixteen (weighted mean OKLab error
     /// over the picture's 5,078 populated cells).

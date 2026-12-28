@@ -63,9 +63,8 @@ public enum SystemStatusBarItem {
     /// DO something publishes its own item (`⎋ back`), which wins the shortcut
     /// dedup and keeps its own action.
     /// A string **literal** binds here, so it is a lookup key — see
-    /// ``LocalizedStringKey``. These were the only two public status-bar APIs
-    /// without a key overload, so a literal here could never be one while the
-    /// same literal on `StatusBarItem(shortcut:label:)` always was.
+    /// ``LocalizedStringKey``, as the same literal on
+    /// `StatusBarItem(shortcut:label:)` is.
     public static func escape(label labelKey: LocalizedStringKey) -> StatusBarItem {
         escape(label: labelKey.localized)
     }

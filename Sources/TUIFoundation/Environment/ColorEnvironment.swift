@@ -144,8 +144,8 @@ extension EnvironmentValues {
     /// stated and the palette's own background applies.
     ///
     /// A ``Paint`` rather than SwiftUI's `AnyShapeStyle?`, for the reason
-    /// ``foregroundStyle`` is one, and it is a correctness reason rather than
-    /// the performance one this used to claim: the only publisher of either
+    /// ``foregroundStyle`` is one, and it is a correctness reason, not a
+    /// performance one: the only publisher of either
     /// slot matches `.changed` alone, so a value the render memo cannot
     /// compare does not turn memoization off below — it deadens the slot, and
     /// the subtree keeps the ink it was painted with. See ``Paint``.

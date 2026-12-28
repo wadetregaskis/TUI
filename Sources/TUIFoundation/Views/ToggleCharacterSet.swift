@@ -127,9 +127,9 @@ public struct ToggleCharacterSet: Sendable, Hashable {
     /// the terminal in front of the user *this frame*. That matters because the
     /// answer can change while the app runs: under tmux it depends on the
     /// attached CLIENT's font, and detaching and re-attaching from a different
-    /// terminal changes it. Resolving eagerly — as this used to — froze whatever
-    /// was true when the value happened to be constructed, typically at app-state
-    /// init, so `.toggleCharacterSet(.automatic)` could never notice.
+    /// terminal changes it. Resolving eagerly would freeze whatever was true
+    /// when the value happened to be constructed, typically at app-state init,
+    /// so `.toggleCharacterSet(.automatic)` could never notice.
     ///
     /// Outside a run loop (headless renders, tests) there is no terminal to
     /// consult and this draws ``unicode``, deterministically.

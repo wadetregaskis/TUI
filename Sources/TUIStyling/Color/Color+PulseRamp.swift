@@ -75,11 +75,11 @@ extension Color {
     ///   - depth: The terminal's colour depth.
     ///   - samples: How finely to look for distinct steps. The default exceeds
     ///     the 240-entry palette, so every entry the segment passes through is
-    ///     found. It used to be 64, which is enough for a typical span and not
-    ///     for a wide one: sampling a LONGER segment at the same count steps
+    ///     found. A smaller count (64, say) is enough for a typical span and
+    ///     not for a wide one: sampling a LONGER segment at the same count steps
     ///     further each time and can miss a band a shorter segment catches —
-    ///     Silver Aerogel's near-neutral accent lost `#8787AF` that way, so a
-    ///     full-span ramp came out with FEWER shades than a bounded one drawn
+    ///     Silver Aerogel's near-neutral accent loses `#8787AF` that way, so a
+    ///     full-span ramp comes out with FEWER shades than a bounded one drawn
     ///     from inside it. Quantisation is memoised, so the extra samples cost
     ///     dictionary hits, not conversions.
     /// - Returns: The distinct rendered colours from `dim` to `bright`, always

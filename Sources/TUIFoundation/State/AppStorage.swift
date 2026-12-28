@@ -182,8 +182,8 @@ extension AppStorage where Value: RawRepresentable, Value.RawValue: Codable {
     /// value — mirrors SwiftUI's `init(wrappedValue:_:store:)` for a `String`
     /// or `Int` raw value, and takes any `Codable` one.
     ///
-    /// Disfavoured, so a type that is `Codable` too keeps the `Codable` form
-    /// it had before this one existed.
+    /// Disfavoured, so a type that is `Codable` too is stored in its
+    /// `Codable` form.
     ///
     /// - Parameters:
     ///   - wrappedValue: The default value.
