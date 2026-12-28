@@ -3599,13 +3599,32 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   document; and never for a type the app writes, for a file whose name says a
   type the app writes, or for a file chosen in the save panel
   (`DocumentSession.formatQuestion(for:)`, `DocumentSaveFormatTests`).
+  A document the app itself converted (it set the configuration's
+  `contentType`, TUI's own) is asked about too, in other words, since the
+  app could write the file as it is: the alert says what the document is
+  now and that Save writes it beside the original, under its name with the
+  new type's extension (`settings.plist` as `settings.json`), leaving the
+  original as it is. Save is the button it opens on; Save As… and Cancel
+  remain. The document is then the new file's. A file already at that name
+  is asked about before it is replaced (Cancel first), and once the new
+  file is written a last alert asks whether to keep the original (Keep, the
+  button it opens on) or move it to the Trash: the system's on Apple
+  platforms, the FreeDesktop.org home trash on Linux, and never a deletion.
+  Windows and WebAssembly have no Trash here, so there the original is kept
+  unasked. Where the new type's extension is the file's own there is no
+  other name, and the choice is Save As…, Replace File or Cancel
+  (`DocumentSession+Conversion.swift`, `DocumentFormatConversionTests`).
 - **Why:** a file's format is never changed without the person's explicit
   permission. An app that reads a loose type (any data, a property list of
   either kind) and writes a narrower one would otherwise turn a binary
   property list into an XML one, or a `.conf` file into the app's own text
   format, on a plain Save. An app avoids the question by listing in
   `writableContentTypes` what it writes back as it was read.
-- **Decided:** SAVE-LOOSE, the owner's ruling of 2026-12-22. **Owner.**
+  A converted document goes to a new name because a file should not hold a
+  format its name does not say, and the original is the person's to keep
+  or discard.
+- **Decided:** SAVE-LOOSE, the owner's ruling of 2026-12-22; for a
+  converted document, TUI-FORMAT-ALERT, 2026-12-27. **Owner.**
 
 ### W20. A sheet with no sizing fits its content on both axes
 

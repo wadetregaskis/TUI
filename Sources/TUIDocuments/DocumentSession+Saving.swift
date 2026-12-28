@@ -34,11 +34,31 @@ struct DocumentFileState: Equatable {
 
 /// What the question about a file's format is about.
 struct FormatQuestion: Equatable {
-    /// The type the file was read as, which the app does not write.
+    /// The type the file is in: the one it was read as, which the app does
+    /// not write, or the one the app has since converted the document from.
     let present: UTType
     /// The type a save over the file would write instead; `nil` where the app
     /// writes nothing of the kind, and the save can only go to another file.
     let inPlace: UTType?
+    /// Whether the app itself changed the document's format
+    /// (``DocumentSession/setContentType(_:)``), where ``inPlace`` is the
+    /// one it chose: the file could be written as it is, and the question
+    /// says so.
+    var isConversion = false
+    /// Where a conversion's Save writes: beside the file, under its name
+    /// with the new type's extension (`settings.plist` as `settings.json`).
+    /// `nil` where that is the file's own name, and for a question that is
+    /// not a conversion's: the save is then over the file or elsewhere.
+    var beside: URL?
+}
+
+/// What the question about the file a converted document left behind is
+/// about.
+struct OldFileQuestion: Equatable {
+    /// The file the document was read from, in the format it had.
+    let old: URL
+    /// The file the document was saved as, beside it.
+    let new: URL
 }
 
 extension DocumentSession {
@@ -56,6 +76,12 @@ extension DocumentSession {
         /// Whether the person has said to write over a file another program
         /// changed.
         var overwrites = false
+        /// The type to write, where the person's answer chose it with the
+        /// file (a conversion's Save); `nil` for the file's own.
+        var type: UTType?
+        /// The file this save leaves behind, to ask about once it is
+        /// written: a converted document's original.
+        var leaves: URL?
     }
 
     // MARK: The commands
@@ -105,6 +131,7 @@ extension DocumentSession {
     private var isSaving: Bool {
         isWriting || (waitingOnChangedFile != nil && isAskingAboutChangedFile)
             || (waitingOnFormat != nil && isAskingAboutFormat)
+            || (waitingOnExistingFile != nil && isAskingAboutExistingFile)
     }
 
     /// Puts `request` in the line, and begins it if nothing is before it.
@@ -145,6 +172,17 @@ extension DocumentSession {
             waitingOnFormat = nil
             asked.next?.abandoned()
         }
+        if let asked = waitingOnExistingFile, !isAskingAboutExistingFile {
+            // Nor here: the file at that name is kept.
+            waitingOnExistingFile = nil
+            asked.next?.abandoned()
+        }
+        if let waited = waitingOnOldFile, !isAskingAboutOldFile {
+            // The old file stays, as with Keep, but what waited is not run
+            // on a question nobody answered.
+            waitingOnOldFile = nil
+            waited.abandoned()
+        }
         while !isSaving, !savesWaiting.isEmpty {
             var request = savesWaiting.removeFirst()
             guard request.document == documentNumber else {
@@ -172,7 +210,7 @@ extension DocumentSession {
                 isAskingAboutChangedFile = true
                 return
             }
-            write(to: url, then: request.next)
+            write(request, to: url)
         }
     }
 
@@ -188,6 +226,8 @@ extension DocumentSession {
     private struct TypeInPlace {
         let type: UTType
         let changesFormat: Bool
+        /// Whether the app chose the type (``setContentType(_:)``).
+        var isConversion = false
     }
 
     /// The type a save over the document's own file writes, or `nil` where
@@ -205,7 +245,7 @@ extension DocumentSession {
         let writable = store.writableContentTypes
         guard !writable.isEmpty else { return TypeInPlace(type: .data, changesFormat: false) }
         if let diskContentType, contentType != diskContentType, writable.contains(contentType) {
-            return TypeInPlace(type: contentType, changesFormat: true)
+            return TypeInPlace(type: contentType, changesFormat: true, isConversion: true)
         }
         if writable.contains(contentType) { return TypeInPlace(type: contentType, changesFormat: false) }
         if let named = SaveName.namedType(for: fileURL.lastPathComponent, among: writable) {
@@ -217,6 +257,8 @@ extension DocumentSession {
 
     // SAVE-LOOSE (owner, 2026-12-22): a file's format is never changed
     // without the person's say. Deviation W19.
+    // TUI-FORMAT-ALERT (owner, 2026-12-27): for a document the app converted,
+    // the extension changes with the format, and the old file is asked about.
     /// What to ask before `request` writes over the document's own file, or
     /// `nil` where the save keeps the file's format, or the person has
     /// already allowed this document another.
@@ -227,13 +269,29 @@ extension DocumentSession {
     /// none, a plain Save can only go to a separate file, and says why before
     /// the panel comes; a file the panel itself chose is the person's answer
     /// already.
+    ///
+    /// A document the app itself converted (``setContentType(_:)``) is
+    /// another matter: the app can write the file as it is, and the person
+    /// asked for the other format. Its Save goes beside the file, under its
+    /// name with the new type's extension, so that no file holds a format
+    /// its name does not say (``FormatQuestion/beside``); the question says
+    /// so, and still offers Save As… and Cancel. Where the new type's
+    /// extension is the file's own there is no such name, and the choice is
+    /// over the file or elsewhere, as above.
     private func formatQuestion(for request: SaveRequest) -> FormatQuestion? {
         let onDisk = diskContentType ?? contentType
         guard let inPlace = typeSavedInPlace else {
             return request.url == nil ? FormatQuestion(present: onDisk, inPlace: nil) : nil
         }
         guard inPlace.changesFormat, !permitsFormatChange else { return nil }
-        return FormatQuestion(present: onDisk, inPlace: inPlace.type)
+        guard inPlace.isConversion, let fileURL else {
+            return FormatQuestion(present: onDisk, inPlace: inPlace.type)
+        }
+        let renamed = nameToSaveAs
+        let beside =
+            renamed == fileURL.lastPathComponent
+            ? nil : fileURL.deletingLastPathComponent().appendingPathComponent(renamed)
+        return FormatQuestion(present: onDisk, inPlace: inPlace.type, isConversion: true, beside: beside)
     }
 
     /// Writes the document, keeping it edited if it changed meanwhile, and goes
@@ -244,10 +302,14 @@ extension DocumentSession {
     /// write over that file with no panel and no question. And `next` is then
     /// abandoned, as it waited to replace a document already replaced. A
     /// write that fails says so whatever came since (``saveFailed(to:_:ofDocument:then:)``).
-    private func write(to url: URL, then next: PendingWork?) {
+    ///
+    /// A save that leaves a file behind (``SaveRequest/leaves``) asks about
+    /// it once it is written, and `next` waits on that answer.
+    private func write(_ request: SaveRequest, to url: URL) {
+        let next = request.next
         let existing = url == fileURL ? url : nil
         let type =
-            existing.flatMap { _ in typeSavedInPlace?.type }
+            request.type ?? existing.flatMap { _ in typeSavedInPlace?.type }
             ?? FileDocumentRead.contentType(of: url, among: store.writableContentTypes)
         // Before the snapshot the save takes: a change after it is not in the
         // file, so the watch must tell of it — using `type`, the type being
@@ -264,7 +326,11 @@ extension DocumentSession {
             case .success:
                 if documentNumber == saved {
                     noteSaved(to: url, as: type, with: editsSaved)
-                    goOn(to: next)
+                    if let old = request.leaves, old != url {
+                        askAboutOldFile(OldFileQuestion(old: old, new: url), then: next)
+                    } else {
+                        goOn(to: next)
+                    }
                 } else {
                     noteSavedFolder(of: url)
                     next?.abandoned()
@@ -281,7 +347,7 @@ extension DocumentSession {
     /// what was typed then is in no file. It waits on the save after this
     /// one where one waits, which will write it, and is asked about where
     /// none does, before New, Open or quitting loses it.
-    private func goOn(to next: PendingWork?) {
+    func goOn(to next: PendingWork?) {
         guard let next else { return }
         guard isEdited else {
             next.run()
@@ -385,7 +451,7 @@ extension DocumentSession {
     /// Gives up the saves of document `number`'s own file that wait in the
     /// line, and what waits on them: each would only ask what was just
     /// answered.
-    private func giveUpPlainSaves(of number: Int) {
+    func giveUpPlainSaves(of number: Int) {
         let given = savesWaiting.filter { $0.url == nil && $0.document == number }
         savesWaiting.removeAll { $0.url == nil && $0.document == number }
         for save in given { save.next?.abandoned() }

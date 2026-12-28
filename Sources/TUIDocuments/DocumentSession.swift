@@ -77,6 +77,18 @@ final class DocumentSession {
     /// go with its words.
     var formatAsked: FormatQuestion?
 
+    /// Whether the question about a file already at the name a converted
+    /// document is to be saved under is up.
+    var isAskingAboutExistingFile = false
+
+    /// Whether the question about the file a converted document left behind
+    /// is up.
+    var isAskingAboutOldFile = false
+
+    /// What that question is about, kept after its answer for the alert to
+    /// go with its words.
+    var oldFileAsked: OldFileQuestion?
+
     /// What went wrong, while an alert says so. A failed save of the document
     /// shown offers Save As… there (``DocumentFailure/offersSaveAs``).
     var failure: DocumentFailure?
@@ -99,6 +111,18 @@ final class DocumentSession {
 
     /// The save that waits on the question about the file's format.
     @ObservationIgnored var waitingOnFormat: SaveRequest?
+
+    /// The save that waits on the question about a file already at a
+    /// converted document's new name.
+    @ObservationIgnored var waitingOnExistingFile: SaveRequest?
+
+    /// What waited on the save of a converted document, while the question
+    /// about the file it left behind is up: it goes on once that is answered.
+    @ObservationIgnored var waitingOnOldFile: PendingWork?
+
+    /// Moves a file to the Trash: the system's, unless a test hands in its
+    /// own, whose files must not land in the Trash of whoever runs the tests.
+    @ObservationIgnored var moveToTrash: (URL) throws -> Void = DocumentTrash.move
 
     /// Whether the person has said that this document's file may be written
     /// in another format than it was read as: asked once a document.
@@ -342,13 +366,22 @@ final class DocumentSession {
         isAskingToSave = false
         // The questions about the last document's file go with it, and so
         // does what was answered about its format.
-        let asked = [waitingOnChangedFile, waitingOnFormat]
+        let asked = [waitingOnChangedFile, waitingOnFormat, waitingOnExistingFile]
         waitingOnChangedFile = nil
         isAskingAboutChangedFile = false
         waitingOnFormat = nil
         isAskingAboutFormat = false
+        waitingOnExistingFile = nil
+        isAskingAboutExistingFile = false
         permitsFormatChange = false
         for save in asked { save?.next?.abandoned() }
+        // And the one about the file the last document left behind: that
+        // file stays, and what waited on the answer waited to replace a
+        // document already replaced.
+        let leftBehind = waitingOnOldFile
+        waitingOnOldFile = nil
+        isAskingAboutOldFile = false
+        leftBehind?.abandoned()
         // An alert about a failed save is about the last document too: what
         // waited on that save is given up, and Save As… there would save this
         // one, so the alert goes on saying what failed and offers no more.

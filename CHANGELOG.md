@@ -36,8 +36,10 @@ group's own Open and Save panels, as in SwiftUI.
 
 **A document can change its format where it is.** `FileDocumentConfiguration` and `ReferenceFileDocumentConfiguration` have a
 `contentType` binding, and `DocumentConfiguration` a read-only one. Set it when your editor converts the document, a property list to JSON
-say: the document becomes edited, Save asks whether to replace the file, save a separate one or cancel, and Save As… proposes the new
-extension. A type your document can't write is ignored. SwiftUI's configurations have no such property.
+say: the document becomes edited, and Save As… proposes the new extension. Save asks first, then writes the document beside the
+original under the new extension (`settings.plist` as `settings.json`), which becomes the document's file. It asks before replacing a
+file already at that name, and afterwards whether to keep the original or move it to the Trash; it never deletes it. A type your
+document can't write is ignored. SwiftUI's configurations have no such property.
 
 **`TestApp.wait(for:timeout:)` and `wait(until:timeout:)` give up after 15 seconds by default, not 60.** A test that leaned on the default
 on a slow machine may now fail sooner; pass `timeout:` to give it longer.

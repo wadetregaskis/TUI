@@ -41,11 +41,13 @@ public struct FileDocumentConfiguration<Document: FileDocument> {
     /// property.
     ///
     /// Setting this to another type in ``FileDocument/writableContentTypes``
-    /// marks the document as edited, causes Save to ask before replacing a
-    /// file saved in another format (Save As…, Replace File, or Cancel), and
-    /// makes Save As… propose the new type's filename extension. A type the
-    /// document can't write is ignored, and so is any type in a document
-    /// that can't be edited.
+    /// marks the document as edited, and makes Save As… propose the new
+    /// type's filename extension. Save then asks first, and writes the
+    /// document beside its file under that extension, `settings.plist` as
+    /// `settings.json`, which becomes the document's file. It asks before
+    /// replacing a file already at that name, and afterwards whether to keep
+    /// the original or move it to the Trash. A type the document can't write
+    /// is ignored, and so is any type in a document that can't be edited.
     @Binding public var contentType: UTType
 
     /// Module-made, as SwiftUI's has no public initialiser.
@@ -86,11 +88,13 @@ public struct ReferenceFileDocumentConfiguration<Document: ReferenceFileDocument
     /// property.
     ///
     /// Setting this to another type in ``ReferenceFileDocument/writableContentTypes``
-    /// marks the document as edited, causes Save to ask before replacing a
-    /// file saved in another format (Save As…, Replace File, or Cancel), and
-    /// makes Save As… propose the new type's filename extension. A type the
-    /// document can't write is ignored, and so is any type in a document
-    /// that can't be edited.
+    /// marks the document as edited, and makes Save As… propose the new
+    /// type's filename extension. Save then asks first, and writes the
+    /// document beside its file under that extension, `settings.plist` as
+    /// `settings.json`, which becomes the document's file. It asks before
+    /// replacing a file already at that name, and afterwards whether to keep
+    /// the original or move it to the Trash. A type the document can't write
+    /// is ignored, and so is any type in a document that can't be edited.
     @Binding public var contentType: UTType
 
     /// Module-made, as SwiftUI's has no public initialiser.

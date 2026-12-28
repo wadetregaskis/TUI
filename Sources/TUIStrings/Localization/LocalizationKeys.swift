@@ -527,6 +527,27 @@ public enum LocalizationKey {
         case formatUnwritableMessage = "document.formatUnwritableMessage"
         /// The answer that writes over the file in the other format.
         case replaceFile = "document.replaceFile"
+        /// That question for a document the app itself converted, whose Save
+        /// writes a file beside the original: the document's name as `%1$@`,
+        /// its new format as `%2$@` and the new file's name as `%3$@`.
+        case formatConvertedMessage = "document.formatConvertedMessage"
+        /// And where the new format's extension is the file's own, so the
+        /// save is over the file or elsewhere: the name as `%1$@`, the
+        /// file's format as `%2$@` and the document's as `%3$@`.
+        case formatConvertedInPlaceMessage = "document.formatConvertedInPlaceMessage"
+        /// The title of the question about the file a converted document
+        /// left behind: short, as ``unsavedChanges`` is.
+        case oldFile = "document.oldFile"
+        /// That question: the old file's name as `%1$@`, the new one's as
+        /// `%2$@`.
+        case oldFileMessage = "document.oldFileMessage"
+        /// The answer that leaves the old file where it is.
+        case keepFile = "document.keepFile"
+        /// The answer that moves it to the Trash.
+        case moveToTrash = "document.moveToTrash"
+        /// The title of the alert when it could not be moved there, the
+        /// file's name as `%@`.
+        case trashFailed = "document.trashFailed"
     }
 
     /// Dialog titles and messages
