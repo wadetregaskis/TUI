@@ -186,6 +186,7 @@ These tables are generated from the same text an app's man page gets, so the pag
 |---|---|---|
 | `TUI_CONFIG_DIR` | A folder | Keeps the program's saved settings in a folder named after it inside this one, on every system, instead of the usual place, and your settings for all programs in its `TUI` folder. A way to try something without touching your real settings: `TUI_CONFIG_DIR=/tmp/try myapp`. |
 | `XDG_CONFIG_HOME` | A folder | Not on macOS or Windows: where the program's saved settings go, in a folder named after it, and your settings for all programs, in its `tui` folder. Unset, or not a full path, `.config` in your home folder. `TUI_CONFIG_DIR` wins over it. |
+| `XDG_DATA_HOME` | A folder | Not on macOS or Windows: where the Trash is, in its `Trash` folder, when a program offers to move a file there. Unset, or not a full path, `.local/share` in your home folder. |
 | `APPDATA` | A folder | Windows only, which sets it itself: where the program's saved settings go, in a folder named after it, and your settings for all programs, in its `TUI` folder. Unset, `AppData\Roaming` in your home folder. `TUI_CONFIG_DIR` wins over it. |
 
 ### Troubleshooting
@@ -295,6 +296,7 @@ Two of the variables above are worth knowing for tests too. `TUI_CONFIG_DIR` kee
 | `TUI_SCROLL_OUTPUT` | No setting | The variable is the only way. | Once |
 | `TUI_CONFIG_DIR` | Wins | `StorageDefaults.backend`, or `.defaultAppStorage(_:)` for part of an app. `LocalizationService` still keeps the language it saved here. | Each use |
 | `XDG_CONFIG_HOME` | Wins | `StorageDefaults.backend`, or `.defaultAppStorage(_:)` for part of an app. | Each use |
+| `XDG_DATA_HOME` | No setting | The variable is the only way. | Each use |
 | `APPDATA` | Wins | `StorageDefaults.backend`, or `.defaultAppStorage(_:)` for part of an app. | Each use |
 | `TUI_RUN_BODY_ON_EVERY_FRAME` | No setting | The variable is the only way. | Once |
 | `TUI_IMAGE_CACHE_SIZE` | Wins | `.urlImageCache(_:)` with a `URLImageCache(byteLimit:)` of the app's own. | Once |

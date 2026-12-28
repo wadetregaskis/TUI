@@ -304,6 +304,12 @@ extension TUIEnvironmentVariables {
             code: .overrides("`StorageDefaults.backend`, or `.defaultAppStorage(_:)` for part of an app."),
             reading: .eachUse),
         TUIEnvironmentVariable(
+            "XDG_DATA_HOME", .endUser, .files,
+            values: "A folder",
+            effect: "Not on macOS or Windows: where the Trash is, in its `Trash` folder, when a program offers to move a file there. Unset, or not a full path, `.local/share` in your home folder.",
+            code: .none,
+            reading: .eachUse),
+        TUIEnvironmentVariable(
             "APPDATA", .endUser, .files,
             values: "A folder",
             effect: "Windows only, which sets it itself: where the program's saved settings go, in a folder named after it, and your settings for all programs, in its `TUI` folder. Unset, `AppData\\Roaming` in your home folder. `TUI_CONFIG_DIR` wins over it.",
