@@ -874,7 +874,7 @@ When you change what is saved:
 
 TUI's own words live in `Sources/TUIStrings/Localization/`. An app adds or changes words without touching the framework (see the Localization article); this is for changing what TUI ships.
 
-Keys use a `category.key_name` format, such as `button.ok` or `error.not_found`. Each prefix becomes an enum category: every `button.*` key is in `LocalizationKey.Button`.
+Keys use a `category.key_name` format, such as `button.ok` or `menu.file`. Each prefix becomes an enum category: every `button.*` key is in `LocalizationKey.Button`. Only `Button` is public, for apps' own buttons; every other category is `package`, so that TUI can change its controls' words. Don't add a key nothing draws.
 
 ### Adding a key
 
@@ -892,7 +892,7 @@ public enum LocalizationKey {
 ```
 
 Then add convenient extensions. They look the key up as one of TUI's own
-words, through the framework's entry points (`LocalizedString(frameworkKey:)`
+words, through the framework's entry points (`Text(frameworkKey:language:)`
 and `LocalizationService.frameworkString(for:)`), and never by passing
 `key.rawValue` to an initialiser that takes a `String`: that looks it up as
 the app's key, so an app whose `Localizable.strings` happens to spell
@@ -901,15 +901,9 @@ the app's key, so an app whose `Localizable.strings` happens to spell
 in the Localization article).
 
 ```swift
-extension LocalizedString {
-    public init(_ key: LocalizationKey.Button) {
-        self.init(frameworkKey: key.rawValue)
-    }
-}
-
 extension Text {
     public init(localized key: LocalizationKey.Button) {
-        self.init(verbatim: LocalizationService.shared.frameworkString(for: key.rawValue))
+        self.init(frameworkKey: key.rawValue, language: nil)
     }
 }
 
@@ -1056,9 +1050,7 @@ For example:
 {
   "button.ok": "OK",
   "button.cancel": "Cancel",
-  "error.not_found": "Not found",
-  "error.unicode_test": "Unicode: café, Ñoño, 日本語",
-  "placeholder.enter_name": "Enter name..."
+  "label.unicode_test": "Unicode: café, Ñoño, 日本語"
 }
 ```
 

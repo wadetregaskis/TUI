@@ -13,44 +13,29 @@ extension LocalizedString {
     ///
     /// ```swift
     /// LocalizedString(LocalizationKey.Button.ok)
-    /// LocalizedString(LocalizationKey.Error.notFound)
+    /// LocalizedString(LocalizationKey.Button.cancel)
     /// ```
-    public init(_ key: LocalizationKey.Button) {
+    package init(_ key: LocalizationKey.Button) {
         self.init(frameworkKey: key.rawValue)
     }
 
     /// Creates a localised string view from a label key.
-    public init(_ key: LocalizationKey.Label) {
-        self.init(frameworkKey: key.rawValue)
-    }
-
-    /// Creates a localised string view from an error key.
-    public init(_ key: LocalizationKey.Error) {
-        self.init(frameworkKey: key.rawValue)
-    }
-
-    /// Creates a localised string view from a placeholder key.
-    public init(_ key: LocalizationKey.Placeholder) {
+    package init(_ key: LocalizationKey.Label) {
         self.init(frameworkKey: key.rawValue)
     }
 
     /// Creates a localised string view from a menu key.
-    public init(_ key: LocalizationKey.Menu) {
+    package init(_ key: LocalizationKey.Menu) {
         self.init(frameworkKey: key.rawValue)
     }
 
     /// Creates a localised string view from a dialog key.
-    public init(_ key: LocalizationKey.Dialog) {
-        self.init(frameworkKey: key.rawValue)
-    }
-
-    /// Creates a localised string view from a validation key.
-    public init(_ key: LocalizationKey.Validation) {
+    package init(_ key: LocalizationKey.Dialog) {
         self.init(frameworkKey: key.rawValue)
     }
 
     /// Creates a localised string view from a status bar key.
-    public init(_ key: LocalizationKey.StatusBar) {
+    package init(_ key: LocalizationKey.StatusBar) {
         self.init(frameworkKey: key.rawValue)
     }
 }
@@ -62,44 +47,29 @@ extension Text {
     ///
     /// ```swift
     /// Text(localized: LocalizationKey.Button.ok)
-    /// Text(localized: LocalizationKey.Error.notFound)
+    /// Text(localized: LocalizationKey.Button.cancel)
     /// ```
     public init(localized key: LocalizationKey.Button) {
         self.init(frameworkKey: key.rawValue, language: nil)
     }
 
     /// Creates a text view with a localised string from a label key.
-    public init(localized key: LocalizationKey.Label) {
-        self.init(frameworkKey: key.rawValue, language: nil)
-    }
-
-    /// Creates a text view with a localised string from an error key.
-    public init(localized key: LocalizationKey.Error) {
-        self.init(frameworkKey: key.rawValue, language: nil)
-    }
-
-    /// Creates a text view with a localised string from a placeholder key.
-    public init(localized key: LocalizationKey.Placeholder) {
+    package init(localized key: LocalizationKey.Label) {
         self.init(frameworkKey: key.rawValue, language: nil)
     }
 
     /// Creates a text view with a localised string from a menu key.
-    public init(localized key: LocalizationKey.Menu) {
+    package init(localized key: LocalizationKey.Menu) {
         self.init(frameworkKey: key.rawValue, language: nil)
     }
 
     /// Creates a text view with a localised string from a dialog key.
-    public init(localized key: LocalizationKey.Dialog) {
-        self.init(frameworkKey: key.rawValue, language: nil)
-    }
-
-    /// Creates a text view with a localised string from a validation key.
-    public init(localized key: LocalizationKey.Validation) {
+    package init(localized key: LocalizationKey.Dialog) {
         self.init(frameworkKey: key.rawValue, language: nil)
     }
 
     /// Creates a text view with a localised string from a status bar key.
-    public init(localized key: LocalizationKey.StatusBar) {
+    package init(localized key: LocalizationKey.StatusBar) {
         self.init(frameworkKey: key.rawValue, language: nil)
     }
 }

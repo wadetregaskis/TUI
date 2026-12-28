@@ -77,6 +77,12 @@ has no status bar.
 **An app can no longer write a `ListStyle` of its own.** As in SwiftUI, you choose one of the styles; the eight there are look as they did.
 `showsBorder`, `rowPadding` and `alternatingRowColors` are no longer public. Start from `.plain`, `.inset` or `.bordered`, and change the
 rows with `.listRowInsets(_:)`, `.listRowBackground(_:)` and `.alternatingRowBackgrounds(.enabled)`.
+**Only the button titles among TUI's own words are public.** `LocalizationKey.Button` stays, for `Text(localized:)` and
+`LocalizationService.shared.string(for:)`; the keys for the rest of TUI's interface, and the `LocalizedString` view,
+are not public any more. Thirty-nine keys that nothing in TUI used are gone, with their translations: all of `Error`,
+`Placeholder` and `Validation`, and part of `Label`, `Menu` and `Dialog`. If your app showed one of these, add the
+words to its own string tables.
+
 **Some tuning options are held back for now.** Nothing used them, and a public one can't be taken back after 1.0:
 `imageSupersampling(_:)`, `imageEdgeThreshold(_:)`, `imageEdgeContrast(_:)` and `imageInkThreshold(_:)`, for a picture
 drawn as text; `dragAutoScrollDelay(_:)`, `scrollChainingDelay(_:)` and `interactiveResizeTimeout(_:)`; and

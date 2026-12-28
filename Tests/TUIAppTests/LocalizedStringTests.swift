@@ -36,7 +36,7 @@ struct LocalizedStringTests {
 
     @Test(
         "Renders exactly what the localization service resolves for the key",
-        arguments: ["button.ok", "error.invalid_input", "totally.unknown.key.abc"]
+        arguments: ["button.ok", "label.noItems", "totally.unknown.key.abc"]
     )
     func delegatesToService(key: String) {
         let expected = LocalizationService.shared.string(for: key)

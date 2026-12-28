@@ -152,19 +152,16 @@ final class LocalizationServiceTests {
 
     @Test("Resolves nested keys")
     func resolvesNestedKeys() {
-        let string = sut.string(for: "error.invalid_input")
-        #expect(string == "Invalid input")
+        let string = sut.string(for: "statusbar.menu.dropDown")
+        #expect(string == "drop-down menu")
     }
 
     @Test("Resolves all key categories")
     func resolvesAllKeyCategories() {
         #expect(sut.string(for: "button.save") == "Save")
         #expect(sut.string(for: "label.name") == "Name")
-        #expect(sut.string(for: "error.not_found") == "Not found")
-        #expect(sut.string(for: "placeholder.search") == "Search...")
         #expect(sut.string(for: "menu.file") == "File")
-        #expect(sut.string(for: "dialog.confirm") == "Confirm")
-        #expect(sut.string(for: "validation.email_invalid") == "Invalid email address")
+        #expect(sut.string(for: "dialog.error") == "An error occurred")
     }
 
     // MARK: - Fallback Tests
@@ -428,23 +425,8 @@ final class LocalizationKeyTests {
     @Test("Label keys resolve correctly")
     func labelKeys() {
         #expect(service.string(for: LocalizationKey.Label.name) == "Name")
-        #expect(service.string(for: LocalizationKey.Label.description) == "Description")
-        #expect(service.string(for: LocalizationKey.Label.value) == "Value")
-        #expect(service.string(for: LocalizationKey.Label.status) == "Status")
-    }
-
-    @Test("Error keys resolve correctly")
-    func errorKeys() {
-        #expect(service.string(for: LocalizationKey.Error.invalidInput) == "Invalid input")
-        #expect(service.string(for: LocalizationKey.Error.notFound) == "Not found")
-        #expect(service.string(for: LocalizationKey.Error.accessDenied) == "Access denied")
-    }
-
-    @Test("Placeholder keys resolve correctly")
-    func placeholderKeys() {
-        #expect(service.string(for: LocalizationKey.Placeholder.search) == "Search...")
-        #expect(service.string(for: LocalizationKey.Placeholder.enterText) == "Enter text...")
-        #expect(service.string(for: LocalizationKey.Placeholder.selectOption) == "Select an option...")
+        #expect(service.string(for: LocalizationKey.Label.noItems) == "No items")
+        #expect(service.string(for: LocalizationKey.Label.position) == "Position")
     }
 
     @Test("Menu keys resolve correctly")
@@ -456,16 +438,8 @@ final class LocalizationKeyTests {
 
     @Test("Dialog keys resolve correctly")
     func dialogKeys() {
-        #expect(service.string(for: LocalizationKey.Dialog.confirm) == "Confirm")
-        #expect(service.string(for: LocalizationKey.Dialog.deleteConfirmation) == "Are you sure you want to delete this?")
+        #expect(service.string(for: LocalizationKey.Dialog.error) == "An error occurred")
         #expect(service.string(for: LocalizationKey.Dialog.success) == "Operation completed successfully")
-    }
-
-    @Test("Validation keys resolve correctly")
-    func validationKeys() {
-        #expect(service.string(for: LocalizationKey.Validation.emailInvalid) == "Invalid email address")
-        #expect(service.string(for: LocalizationKey.Validation.passwordTooShort) == "Password must be at least 8 characters")
-        #expect(service.string(for: LocalizationKey.Validation.usernameTaken) == "Username already exists")
     }
 
     @Test("Keys work across all languages")
@@ -477,13 +451,13 @@ final class LocalizationKeyTests {
         #expect(service.string(for: LocalizationKey.Button.cancel) == "Annuler")
 
         service.setLanguage(.italian)
-        #expect(service.string(for: LocalizationKey.Error.notFound) == "Non trovato")
+        #expect(service.string(for: LocalizationKey.Button.cancel) == "Annulla")
     }
 
     @Test("Key enum raw values match string keys")
     func keyRawValues() {
         #expect(LocalizationKey.Button.ok.rawValue == "button.ok")
-        #expect(LocalizationKey.Error.notFound.rawValue == "error.not_found")
+        #expect(LocalizationKey.Dialog.error.rawValue == "dialog.error")
         #expect(LocalizationKey.Label.name.rawValue == "label.name")
     }
 }

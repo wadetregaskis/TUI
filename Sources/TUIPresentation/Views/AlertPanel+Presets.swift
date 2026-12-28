@@ -53,6 +53,8 @@ package enum AlertPanelMark {
 }
 
 extension LocalizedStringKey {
+    // The presets' default titles are written as the keys themselves (`"label.warning"`): a public default argument can't
+    // name `LocalizationKey.Label`, which is package.
     /// A preset's title key, resolved: TUI's own word when it is the
     /// preset's default key — so an app's `Localizable` table does not change
     /// a preset's title by spelling the same key (see
@@ -95,8 +97,7 @@ extension AlertPanel {
     ///   - actions: The action views.
     /// - Returns: A warning-styled alert.
     public static func warning(
-        title titleKey: LocalizedStringKey = LocalizedStringKey(
-            LocalizationKey.Label.warning.rawValue),
+        title titleKey: LocalizedStringKey = "label.warning",
         message messageKey: LocalizedStringKey,
         @ViewBuilder actions: () -> Actions
     ) -> AlertPanel {
@@ -165,8 +166,7 @@ extension AlertPanel {
     ///   - actions: The action views.
     /// - Returns: An error-styled alert.
     public static func error(
-        title titleKey: LocalizedStringKey = LocalizedStringKey(
-            LocalizationKey.Label.error.rawValue),
+        title titleKey: LocalizedStringKey = "label.error",
         message messageKey: LocalizedStringKey,
         @ViewBuilder actions: () -> Actions
     ) -> AlertPanel {
@@ -231,8 +231,7 @@ extension AlertPanel {
     ///   - actions: The action views.
     /// - Returns: An info-styled alert.
     public static func info(
-        title titleKey: LocalizedStringKey = LocalizedStringKey(
-            LocalizationKey.Label.info.rawValue),
+        title titleKey: LocalizedStringKey = "label.info",
         message messageKey: LocalizedStringKey,
         @ViewBuilder actions: () -> Actions
     ) -> AlertPanel {
@@ -297,8 +296,7 @@ extension AlertPanel {
     ///   - actions: The action views.
     /// - Returns: A success-styled alert.
     public static func success(
-        title titleKey: LocalizedStringKey = LocalizedStringKey(
-            LocalizationKey.Label.success.rawValue),
+        title titleKey: LocalizedStringKey = "label.success",
         message messageKey: LocalizedStringKey,
         @ViewBuilder actions: () -> Actions
     ) -> AlertPanel {
@@ -360,8 +358,7 @@ extension AlertPanel {
 extension AlertPanel where Actions == EmptyView {
     /// Creates a warning-style alert without actions. Literals are keys.
     public static func warning(
-        title titleKey: LocalizedStringKey = LocalizedStringKey(
-            LocalizationKey.Label.warning.rawValue),
+        title titleKey: LocalizedStringKey = "label.warning",
         message messageKey: LocalizedStringKey
     ) -> AlertPanel<EmptyView> {
         warning(title: titleKey.localizedTitle(defaultingTo: .warning), message: messageKey.localized)
@@ -392,8 +389,7 @@ extension AlertPanel where Actions == EmptyView {
 
     /// Creates an error-style alert without actions. Literals are keys.
     public static func error(
-        title titleKey: LocalizedStringKey = LocalizedStringKey(
-            LocalizationKey.Label.error.rawValue),
+        title titleKey: LocalizedStringKey = "label.error",
         message messageKey: LocalizedStringKey
     ) -> AlertPanel<EmptyView> {
         error(title: titleKey.localizedTitle(defaultingTo: .error), message: messageKey.localized)
@@ -424,8 +420,7 @@ extension AlertPanel where Actions == EmptyView {
 
     /// Creates an info-style alert without actions. Literals are keys.
     public static func info(
-        title titleKey: LocalizedStringKey = LocalizedStringKey(
-            LocalizationKey.Label.info.rawValue),
+        title titleKey: LocalizedStringKey = "label.info",
         message messageKey: LocalizedStringKey
     ) -> AlertPanel<EmptyView> {
         info(title: titleKey.localizedTitle(defaultingTo: .info), message: messageKey.localized)
@@ -456,8 +451,7 @@ extension AlertPanel where Actions == EmptyView {
 
     /// Creates a success-style alert without actions. Literals are keys.
     public static func success(
-        title titleKey: LocalizedStringKey = LocalizedStringKey(
-            LocalizationKey.Label.success.rawValue),
+        title titleKey: LocalizedStringKey = "label.success",
         message messageKey: LocalizedStringKey
     ) -> AlertPanel<EmptyView> {
         success(title: titleKey.localizedTitle(defaultingTo: .success), message: messageKey.localized)

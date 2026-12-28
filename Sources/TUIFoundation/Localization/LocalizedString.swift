@@ -6,6 +6,7 @@
 
 // MARK: - Localized String View
 
+// Not public. Could be public again if showing one of TUI's own words needs a view of its own.
 /// A view that displays a localised string using a dot-notation key.
 ///
 /// The string is looked up in the current language from the localisation
@@ -25,12 +26,12 @@
 /// ```swift
 /// VStack {
 ///     LocalizedString("button.ok")
-///     LocalizedString("error.invalid_input")
+///     LocalizedString("label.name")
 /// }
 /// ```
 ///
 /// Use this for all UI strings that need localisation.
-public struct LocalizedString {
+package struct LocalizedString {
     /// The dot-notation key for the string to display.
     private let key: String
 
@@ -56,8 +57,8 @@ public struct LocalizedString {
 
     /// Creates a localised string view.
     ///
-    /// - Parameter key: The dot-notation key (e.g., "button.ok", "error.invalid_input")
-    public init(_ key: String) {
+    /// - Parameter key: The dot-notation key (e.g., "button.ok", "label.name")
+    package init(_ key: String) {
         self.key = key
         self.isFrameworkKey = false
     }
@@ -69,7 +70,7 @@ public struct LocalizedString {
     }
 
     /// The views that make up this one.
-    @MainActor @ViewBuilder public var body: some View {
+    @MainActor @ViewBuilder package var body: some View {
         Text(
             verbatim: isFrameworkKey
                 ? service.frameworkReading(key, in: language).text

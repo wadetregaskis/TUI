@@ -136,47 +136,6 @@ final class LocalizationKeyConsistencyTests {
         }
     }
 
-    // MARK: - Error Key Tests
-
-    @Test("All error keys exist in translations")
-    func allErrorKeysExist() {
-        let keys = [
-            LocalizationKey.Error.invalidInput,
-            LocalizationKey.Error.requiredField,
-            LocalizationKey.Error.notFound,
-            LocalizationKey.Error.accessDenied,
-            LocalizationKey.Error.networkError,
-            LocalizationKey.Error.unknown,
-            LocalizationKey.Error.invalidFormat,
-            LocalizationKey.Error.operationFailed,
-            LocalizationKey.Error.timeout,
-            LocalizationKey.Error.fileNotFound,
-            LocalizationKey.Error.permissionDenied,
-        ]
-
-        for key in keys {
-            #expect(englishTranslations[key.rawValue] != nil, "Error key '\(key.rawValue)' not found in translations")
-        }
-    }
-
-    // MARK: - Placeholder Key Tests
-
-    @Test("All placeholder keys exist in translations")
-    func allPlaceholderKeysExist() {
-        let keys = [
-            LocalizationKey.Placeholder.search,
-            LocalizationKey.Placeholder.enterText,
-            LocalizationKey.Placeholder.enterValue,
-            LocalizationKey.Placeholder.selectOption,
-            LocalizationKey.Placeholder.enterName,
-            LocalizationKey.Placeholder.chooseFile,
-        ]
-
-        for key in keys {
-            #expect(englishTranslations[key.rawValue] != nil, "Placeholder key '\(key.rawValue)' not found in translations")
-        }
-    }
-
     // MARK: - Menu Key Tests
 
     @Test("All menu keys exist in translations")
@@ -202,11 +161,6 @@ final class LocalizationKeyConsistencyTests {
     @Test("All dialog keys exist in translations")
     func allDialogKeysExist() {
         let keys = [
-            LocalizationKey.Dialog.confirm,
-            LocalizationKey.Dialog.deleteConfirmation,
-            LocalizationKey.Dialog.unsavedChanges,
-            LocalizationKey.Dialog.overwriteConfirmation,
-            LocalizationKey.Dialog.exitConfirmation,
             LocalizationKey.Dialog.success,
             LocalizationKey.Dialog.error,
             LocalizationKey.Dialog.quitTitle,
@@ -219,22 +173,6 @@ final class LocalizationKeyConsistencyTests {
 
         for key in keys {
             #expect(englishTranslations[key.rawValue] != nil, "Dialog key '\(key.rawValue)' not found in translations")
-        }
-    }
-
-    // MARK: - Validation Key Tests
-
-    @Test("All validation keys exist in translations")
-    func allValidationKeysExist() {
-        let keys = [
-            LocalizationKey.Validation.emailInvalid,
-            LocalizationKey.Validation.passwordTooShort,
-            LocalizationKey.Validation.usernameTaken,
-            LocalizationKey.Validation.fieldRequired,
-        ]
-
-        for key in keys {
-            #expect(englishTranslations[key.rawValue] != nil, "Validation key '\(key.rawValue)' not found in translations")
         }
     }
 
@@ -310,38 +248,12 @@ final class LocalizationKeyConsistencyTests {
             enumKeys.insert(key.rawValue)
         }
 
-        // Error keys
-        enumKeys.insert(LocalizationKey.Error.invalidInput.rawValue)
-        enumKeys.insert(LocalizationKey.Error.requiredField.rawValue)
-        enumKeys.insert(LocalizationKey.Error.notFound.rawValue)
-        enumKeys.insert(LocalizationKey.Error.accessDenied.rawValue)
-        enumKeys.insert(LocalizationKey.Error.networkError.rawValue)
-        enumKeys.insert(LocalizationKey.Error.unknown.rawValue)
-        enumKeys.insert(LocalizationKey.Error.invalidFormat.rawValue)
-        enumKeys.insert(LocalizationKey.Error.operationFailed.rawValue)
-        enumKeys.insert(LocalizationKey.Error.timeout.rawValue)
-        enumKeys.insert(LocalizationKey.Error.fileNotFound.rawValue)
-        enumKeys.insert(LocalizationKey.Error.permissionDenied.rawValue)
-
-        // Placeholder keys
-        enumKeys.insert(LocalizationKey.Placeholder.search.rawValue)
-        enumKeys.insert(LocalizationKey.Placeholder.enterText.rawValue)
-        enumKeys.insert(LocalizationKey.Placeholder.enterValue.rawValue)
-        enumKeys.insert(LocalizationKey.Placeholder.selectOption.rawValue)
-        enumKeys.insert(LocalizationKey.Placeholder.enterName.rawValue)
-        enumKeys.insert(LocalizationKey.Placeholder.chooseFile.rawValue)
-
         // Menu keys — enumerated, as the status bar's are.
         for key in LocalizationKey.Menu.allCases {
             enumKeys.insert(key.rawValue)
         }
 
         // Dialog keys
-        enumKeys.insert(LocalizationKey.Dialog.confirm.rawValue)
-        enumKeys.insert(LocalizationKey.Dialog.deleteConfirmation.rawValue)
-        enumKeys.insert(LocalizationKey.Dialog.unsavedChanges.rawValue)
-        enumKeys.insert(LocalizationKey.Dialog.overwriteConfirmation.rawValue)
-        enumKeys.insert(LocalizationKey.Dialog.exitConfirmation.rawValue)
         enumKeys.insert(LocalizationKey.Dialog.success.rawValue)
         enumKeys.insert(LocalizationKey.Dialog.error.rawValue)
         enumKeys.insert(LocalizationKey.Dialog.quitTitle.rawValue)
@@ -350,12 +262,6 @@ final class LocalizationKeyConsistencyTests {
         enumKeys.insert(LocalizationKey.Dialog.quitAction.rawValue)
         enumKeys.insert(LocalizationKey.Dialog.quitPressAgain.rawValue)
         enumKeys.insert(LocalizationKey.Dialog.quitWorkInProgress.rawValue)
-
-        // Validation keys
-        enumKeys.insert(LocalizationKey.Validation.emailInvalid.rawValue)
-        enumKeys.insert(LocalizationKey.Validation.passwordTooShort.rawValue)
-        enumKeys.insert(LocalizationKey.Validation.usernameTaken.rawValue)
-        enumKeys.insert(LocalizationKey.Validation.fieldRequired.rawValue)
 
         // Appearance keys
         enumKeys.insert(LocalizationKey.Appearance.rounded.rawValue)
@@ -407,14 +313,14 @@ final class LocalizationKeyConsistencyTests {
 
     @Test("All enum keys are covered in translations")
     func allEnumKeysCovered() {
-        // button + label + error + placeholder + menu + dialog + validation
+        // button + label + menu + dialog
         //   + statusbar + appearance + time span + key names + file panels + control styles
         //
         // A typed array summed, not one long `+` chain: Swift 6.4 took 43 s to
         // type-check the chain of 20 mixed literal and `.count` terms, the
         // longest expression in this target by far.
         let keyCounts: [Int] = [
-            27, LocalizationKey.Label.allCases.count, 11, 6, LocalizationKey.Menu.allCases.count, 13, 4,
+            27, LocalizationKey.Label.allCases.count, LocalizationKey.Menu.allCases.count, 8,
             LocalizationKey.StatusBar.allCases.count, 8, LocalizationKey.TimeSpan.allCases.count,
             LocalizationKey.KeyName.allCases.count, LocalizationKey.FilePanel.allCases.count,
             LocalizationKey.Document.allCases.count,

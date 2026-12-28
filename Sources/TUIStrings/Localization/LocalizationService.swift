@@ -22,7 +22,7 @@ import TUICore
 /// and then in English.
 ///
 /// - **The app's own keys** — ``Text/init(_:tableName:bundle:comment:)``,
-///   ``string(for:)-(String)``, `LocalizedString("…")` — read, in each
+///   ``string(for:)-(String)``, `Text(localized: "…")` — read, in each
 ///   language: the table the call names (if it names one), the strings the app
 ///   registered (``register(translations:)``), the app's `Localizable` table,
 ///   and then TUI's own strings, so an app can borrow TUI's translations.
@@ -412,7 +412,7 @@ public final class LocalizationService: Sendable {
     /// rest — ask for TUI's own word instead, which an app's
     /// `Localizable` table does not change.
     ///
-    /// - Parameter key: Dot-notation path (e.g., "button.ok", "error.invalid_input")
+    /// - Parameter key: Dot-notation path (e.g., "button.ok", "label.name")
     /// - Returns: The localised string, or the key if not found.
     public func string(for key: String) -> String {
         string(for: key, tableName: nil, bundle: nil)

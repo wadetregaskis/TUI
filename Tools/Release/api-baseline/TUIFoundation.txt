@@ -2397,18 +2397,6 @@ LocalCoordinateSpace.coordinateSpace | var coordinateSpace: CoordinateSpace { ge
 LocalCoordinateSpace.init() | init()
 LocalizationService.register(translations:) | func register(translations: [String : [String : String]])
 LocalizationService.setLanguage(_:) | func setLanguage(_ language: LocalizationService.Language)
-LocalizedString | conforms to View
-LocalizedString | struct LocalizedString
-LocalizedString.body | @MainActor @ViewBuilder var body: some View { get }
-LocalizedString.init(_:) | init(_ key: LocalizationKey.Button)
-LocalizedString.init(_:) | init(_ key: LocalizationKey.Dialog)
-LocalizedString.init(_:) | init(_ key: LocalizationKey.Error)
-LocalizedString.init(_:) | init(_ key: LocalizationKey.Label)
-LocalizedString.init(_:) | init(_ key: LocalizationKey.Menu)
-LocalizedString.init(_:) | init(_ key: LocalizationKey.Placeholder)
-LocalizedString.init(_:) | init(_ key: LocalizationKey.StatusBar)
-LocalizedString.init(_:) | init(_ key: LocalizationKey.Validation)
-LocalizedString.init(_:) | init(_ key: String)
 LocalizedStringKey | conforms to Swift.Equatable
 LocalizedStringKey | conforms to Swift.ExpressibleByExtendedGraphemeClusterLiteral
 LocalizedStringKey | conforms to Swift.ExpressibleByStringInterpolation
@@ -4137,13 +4125,6 @@ Text.init(_:format:) | init<V, F>(_ source: TimeDataSource<V>, format: F) where 
 Text.init(_:style:) | nonisolated init(_ date: Date, style: Text.DateStyle)
 Text.init(_:tableName:bundle:comment:) | init(_ key: LocalizedStringKey, tableName: String? = nil, bundle: Bundle? = nil, comment: StaticString? = nil)
 Text.init(localized:) | init(localized key: LocalizationKey.Button)
-Text.init(localized:) | init(localized key: LocalizationKey.Dialog)
-Text.init(localized:) | init(localized key: LocalizationKey.Error)
-Text.init(localized:) | init(localized key: LocalizationKey.Label)
-Text.init(localized:) | init(localized key: LocalizationKey.Menu)
-Text.init(localized:) | init(localized key: LocalizationKey.Placeholder)
-Text.init(localized:) | init(localized key: LocalizationKey.StatusBar)
-Text.init(localized:) | init(localized key: LocalizationKey.Validation)
 Text.init(localized:) | init(localized key: String)
 Text.init(timerInterval:pauseTime:countsDown:showsHours:) | init(timerInterval: ClosedRange<Date>, pauseTime: Date? = nil, countsDown: Bool = true, showsHours: Bool = true)
 Text.init(verbatim:) | init(verbatim: String)

@@ -8,7 +8,7 @@ TUI provides built-in support for 7 languages: English, German, French, Italian,
 
 ### Key Features
 
-- **Type-safe keys**: Compile-time verified `LocalizationKey` enums with IDE autocomplete
+- **Ready-made button titles**: OK, Cancel, Save and the other common ones, as ``LocalizationKey/Button``
 - **7 languages built-in**: EN, DE, FR, IT, ES, ZH, JA with complete translations
 - **Persistent storage**: Language preference saved and restored per-app, in the platform config directory (macOS Application Support, Linux XDG config, Windows `%APPDATA%`)
 - **Fallback chain**: Current language → English → key itself for graceful degradation
@@ -19,19 +19,18 @@ TUI provides built-in support for 7 languages: English, German, French, Italian,
 
 ### Display Localised Strings
 
-Use `LocalizedString` to show localised text:
+Give a `Text`, or any control, a key of your own:
 
 ```swift
 import TUI
 
 VStack {
-    LocalizedString(LocalizationKey.Button.ok)
-    LocalizedString(LocalizationKey.Error.notFound)
-    LocalizedString(LocalizationKey.Dialog.confirm)
+    Text("greeting")
+    Button("list.refresh") { refresh() }
 }
 ```
 
-Or use the `Text(localized:)` convenience initialiser:
+For a common button title, use TUI's own word, already translated:
 
 ```swift
 Text(localized: LocalizationKey.Button.save)
@@ -203,95 +202,21 @@ LocalizationService.shared.setLanguage(.german)
 - `.simplifiedChinese` - 简体中文
 - `.japanese` - 日本語
 
-## Type-Safe Keys
+## TUI's Own Words
 
-All localised strings are available as `LocalizationKey` enums organised by category. The lists below are examples, not the whole set; the enums grow as the framework draws more text. This provides compile-time safety, IDE autocomplete, and refactoring support.
-
-### Key Categories
-
-#### Button Keys
-
-Button strings, including: ok, cancel, yes, no, save, delete, close, apply, reset, submit, search, clear, add, remove, edit, done, next, previous, back, forward, refresh, rename, copy, paste
+The titles most apps' buttons need are in ``LocalizationKey/Button``, translated into all seven languages: `ok`,
+`cancel`, `yes`, `no`, `save`, `delete`, `close`, `apply`, `reset`, `submit`, `search`, `clear`, `add`, `remove`,
+`edit`, `done`, `next`, `previous`, `back`, `forward`, `refresh`, `rename`, `copy`, `paste`, `replace`, `replaceAll`
+and `create`.
 
 ```swift
-LocalizationKey.Button.ok
-LocalizationKey.Button.cancel
-LocalizationKey.Button.save
+Text(localized: LocalizationKey.Button.ok)
+let title = LocalizationService.shared.string(for: LocalizationKey.Button.cancel)
 ```
 
-#### Label Keys
+### Words of TUI's Own Controls
 
-Label strings, including: search, name, description, value, status, error, warning, info, loading, empty, none, page, item, items, total, from, to, and the labels of the framework's own controls (find and replace, sidebar and inspector toggles, toolbar customisation)
-
-```swift
-LocalizationKey.Label.name
-LocalizationKey.Label.description
-LocalizationKey.Label.status
-```
-
-#### Error Keys
-
-Error strings: invalidInput, requiredField, notFound, accessDenied, networkError, unknown, invalidFormat, operationFailed, timeout, fileNotFound, permissionDenied
-
-```swift
-LocalizationKey.Error.invalidInput
-LocalizationKey.Error.notFound
-LocalizationKey.Error.timeout
-```
-
-#### Placeholder Keys
-
-Placeholder strings, including: search, enterText, enterValue, selectOption, enterName, chooseFile
-
-```swift
-LocalizationKey.Placeholder.search
-LocalizationKey.Placeholder.enterText
-LocalizationKey.Placeholder.selectOption
-```
-
-#### Menu Keys
-
-Menu strings, including: file, edit, view, help, new, open, save, exit, about, settings, quitApp, undo, redo, and the View menu's accessibility and display items (reduceMotion, increaseContrast, differentiateWithoutColor, palette, borderStyle, …)
-
-```swift
-LocalizationKey.Menu.file
-LocalizationKey.Menu.edit
-LocalizationKey.Menu.help
-```
-
-#### Dialog Keys
-
-Dialog strings, including: confirm, deleteConfirmation, unsavedChanges, overwriteConfirmation, exitConfirmation, success, error, and the quit confirmation's title, message and buttons
-
-```swift
-LocalizationKey.Dialog.confirm
-LocalizationKey.Dialog.deleteConfirmation
-LocalizationKey.Dialog.unsavedChanges
-```
-
-#### Validation Keys
-
-Validation strings: emailInvalid, passwordTooShort, usernameTaken, fieldRequired
-
-```swift
-LocalizationKey.Validation.emailInvalid
-LocalizationKey.Validation.passwordTooShort
-LocalizationKey.Validation.usernameTaken
-```
-
-#### Status Bar Keys
-
-Status bar strings, including the built-in system items (quit, appearance, theme, undo, redo) and the labels the framework's controls put in the bar (dismiss, cancel, select, toggle, copied, …)
-
-```swift
-LocalizationKey.StatusBar.quit
-LocalizationKey.StatusBar.appearance
-LocalizationKey.StatusBar.theme
-```
-
-#### Words of TUI's Own Controls
-
-Some words TUI's controls draw have no public key: an image's line when it can't load, the colour picker's and the
+The other words TUI draws have no public key: its menus' and status bar's items, an alert's title, an image's line when it can't load, the colour picker's and the
 gradient editor's titles and tabs, the scroll indicators' "N more rows below", and an Undo or Redo title with its
 step's name ("Löschen widerrufen", joined as macOS joins it in each language). They're translated in all seven
 languages, follow a subtree's `\.locale` as a control's other words do, and change as any of TUI's words change:
@@ -299,48 +224,6 @@ register a translation of the key, or put it in your `TUI.strings`.
 
 A phrase with a count in it has a form for each plural category, `.one` and `.other`, and the count picks the one
 its language uses: "1 weitere Zeile unten" in German, "0 ligne de plus au-dessus" in French, where zero is singular.
-
-## Using Localised Strings
-
-### LocalizedString View
-
-Display a localised string as a View component:
-
-```swift
-struct MyView: View {
-    var body: some View {
-        VStack {
-            LocalizedString(LocalizationKey.Button.save)
-            LocalizedString(LocalizationKey.Error.invalidInput)
-            LocalizedString(LocalizationKey.Validation.emailInvalid)
-        }
-    }
-}
-```
-
-### Text View with Localization
-
-Use the `Text(localized:)` initialiser:
-
-```swift
-struct MyControl: View {
-    var body: some View {
-        VStack {
-            Text(localized: LocalizationKey.Menu.file)
-            Text(localized: LocalizationKey.Placeholder.search)
-        }
-    }
-}
-```
-
-### Direct Service Access
-
-For advanced use cases, access the service directly:
-
-```swift
-let service = LocalizationService.shared
-let text = service.string(for: LocalizationKey.Button.ok)
-```
 
 ## Language Switching
 
@@ -427,7 +310,7 @@ with TUI's words in English whatever language the user asks for.
 
 Within each language, who is asking decides the order:
 
-- **Your keys** — `Text("greeting")`, `LocalizedString("greeting")`,
+- **Your keys** — `Text("greeting")`, `Text(localized: "greeting")`,
   ``LocalizationService/string(for:)-(String)`` — read the table the call
   names (`Text(_:tableName:bundle:comment:)`), the strings you registered,
   your `Localizable.strings` in that language's `.lproj`, and then TUI's own
@@ -436,7 +319,7 @@ Within each language, who is asking decides the order:
   A key that the table the call names lacks still reads the rest of this
   order, where SwiftUI shows the key itself: a deliberate difference (see <doc:DifferencesFromSwiftUI>).
 - **TUI's own words** — its controls' labels, and the typed keys such as
-  `LocalizedString(LocalizationKey.Button.ok)` — read the strings you
+  `Text(localized: LocalizationKey.Button.ok)` — read the strings you
   registered, a table you name `TUI` (`TUI.strings` in your `.lproj`
   folders), and TUI's translation. Your `Localizable.strings` does not
   change them: a `button.ok` there is your key, not a request to change

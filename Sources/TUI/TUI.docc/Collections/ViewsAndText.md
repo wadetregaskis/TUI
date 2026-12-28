@@ -57,7 +57,6 @@ Show text, pictures, shapes and other content, and compose views of your own.
 
 - ``LocalizedStringKey``
 - ``LocalizationService``
-- ``LocalizedString``
 - ``LocalizationKey``
 - ``SystemFormatStyle``
 
