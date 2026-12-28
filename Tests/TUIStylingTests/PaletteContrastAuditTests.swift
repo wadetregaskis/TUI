@@ -209,9 +209,11 @@ struct PaletteContrastAuditTests {
         PaletteRegistry.phosphorPresets + PaletteRegistry.appleTerminalProfiles
     }
 
-    // MARK: - Report (not an assertion; run with --filter to see the table)
+    // MARK: - Report (not an assertion; run with TUI_TEST_REPORTS=1 and --filter to see the table)
 
-    @Test("Report: contrast table for every shipped palette")
+    @Test(
+        "Report: contrast table for every shipped palette",
+        .enabled(if: ProcessInfo.processInfo.environment["TUI_TEST_REPORTS"] != nil))
     func report() {
         for palette in Self.statedPalettes {
             print("== \(palette.name) ==")
@@ -554,7 +556,9 @@ extension PaletteContrastAuditTests {
         }.joined()
     }
 
-    @Test("Report: key derived colours (hex) for the Terminal profiles")
+    @Test(
+        "Report: key derived colours (hex) for the Terminal profiles",
+        .enabled(if: ProcessInfo.processInfo.environment["TUI_TEST_REPORTS"] != nil))
     func hexReport() {
         for palette in PaletteRegistry.appleTerminalProfiles {
             print(

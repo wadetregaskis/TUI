@@ -10,6 +10,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
 import TUICore
@@ -65,7 +66,7 @@ struct ImageFidelityConfigTests {
 
     @Test(
         "Report: synthetic scene through each shape-aware charset",
-        .disabled("Report-only diagnostic; enable when inspecting output manually"))
+        .enabled(if: ProcessInfo.processInfo.environment["TUI_TEST_REPORTS"] != nil))
     func shapeModeReport() {
         // A ball (curved edges), a diagonal bar, and a horizontal gradient —
         // the three features the shape matcher exists for.

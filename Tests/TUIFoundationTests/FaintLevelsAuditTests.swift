@@ -12,6 +12,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
 @testable import TUICore
@@ -59,7 +60,7 @@ struct FaintLevelsAuditTests {
 
     @Test(
         "Report: each faint level's ink at 16 and 256 colours, against the page",
-        .disabled("Report-only diagnostic; enable when inspecting output manually"))
+        .enabled(if: ProcessInfo.processInfo.environment["TUI_TEST_REPORTS"] != nil))
     func report() {
         for depth in [ColorDepth.basic16, .palette256] {
             print("== \(depth) ==")

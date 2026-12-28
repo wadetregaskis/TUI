@@ -93,7 +93,7 @@ struct TextParagraphLineHeightTests {
 
     @Test(
         "Which of Core Text's line-height presets equal a multiple (LH-LOOSE's evidence, printed)",
-        .disabled("Report-only diagnostic; enable when inspecting output manually"))
+        .enabled(if: ProcessInfo.processInfo.environment["TUI_TEST_REPORTS"] != nil))
     func presetsAgainstMultiples() {
         #if canImport(CoreText)
             if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *) {

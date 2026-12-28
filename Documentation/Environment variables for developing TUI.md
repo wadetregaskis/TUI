@@ -149,6 +149,7 @@ could see and wouldn't set.
 | `TUI_EDITOR_TIMING_PASSES` | `TextEditorLargeTextTimingTests` | `0` skips timing the layout's passes on their own. |
 | `TUI_LAZY_SEEK_COSTS` | `LazyStackFocusSeekTests` | Any value prints a line of what each focus seek through a lazy stack cost, for the record. |
 | `TUI_MEASURE_FLEX_PROBE` | `MeasureRenderEquivalenceTests` | Any value runs the probe that reports flexibility. |
+| `TUI_TEST_REPORTS` | The tests that only print: `PaletteContrastAuditTests`' two reports, `RenderPerformanceStatistics`, and one each in `AlignmentBoxSquishTests` (two), `ColorDownsamplingTests`, `FaintLevelsAuditTests`, `ImageFidelityConfigTests` and `TextParagraphLineHeightTests` | Any value runs them, with `--filter` for the one wanted: each prints a table for a person to read and asserts nothing, so a normal run skips them. |
 | `TUI_SEED_MECHANISM_PROBE` | `TerminalIdentityQueryTests` | A test's own variable, written and read to show how seeding works. |
 | `TUI_PERF_TREND_CSV` | `Tools/Profiling/perf_trend.py` | The timing-trend CSV to append to and report from. |
 | `TUI_PARALLEL_TEST_LOCK` | `Tools/ParallelTest/parallel_test.py` | The path of the lock that keeps a second run out. |

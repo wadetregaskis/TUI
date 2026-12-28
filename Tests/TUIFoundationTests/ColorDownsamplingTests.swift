@@ -4,6 +4,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
 @testable import TUIStyling
@@ -220,7 +221,7 @@ struct HuePreservingQuantisationTests {
     /// Prints the chosen entries for the shipped pale palette tones.
     @Test(
         "Report: quantisation of the Terminal-profile pale tones",
-        .disabled("Report-only diagnostic; enable when inspecting output manually"))
+        .enabled(if: ProcessInfo.processInfo.environment["TUI_TEST_REPORTS"] != nil))
     func report() {
         let cases: [(String, Color)] = [
             ("SolidColors bg #F2DEC9", .rgb(242, 222, 201)),

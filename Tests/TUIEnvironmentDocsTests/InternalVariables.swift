@@ -66,6 +66,7 @@ enum InternalVariables {
         "TUI_SEED_MECHANISM_PROBE": "A test makes it up and reads it.",
         "TUI_SLOT_PRIORITY": "A build-slot wrapper alone reads it; quick.py keeps it out of the build's environment.",
         "TUI_SWIFT": "A build-slot wrapper alone reads it; the SwiftTUI comparison tools set it to keep their compiler.",
+        "TUI_TEST_REPORTS": "Tests alone read it, to print their reports.",
         "TUI_WASM_SDK": "The web demo's build script alone reads it.",
         "TUI_WASM_SWIFT": "The web demo's build script alone reads it.",
         "TUI_WASM_TOOLCHAIN": "The web demo's build script alone reads it.",
