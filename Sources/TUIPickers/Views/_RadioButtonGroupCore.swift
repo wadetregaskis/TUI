@@ -67,36 +67,16 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
                     default: -1) as StateBox<Int>).value
             }
         let ascii = measureContext.textSpelling.isASCII
-        let indentWidth = (ascii ? TerminalSymbols.ASCII.radioSelected : TerminalSymbols.radioSelected).strippedLength + 1
+        let indentWidth = Self.indentWidth(ascii: ascii)
         var totalWidth = 0
         var totalHeight = 0
         for (index, item) in items.enumerated() {
-            let itemDisabled = groupDisabled || item.isDisabled
-            var itemContext = measureContext.withChildIdentity(
-                erasedType: RadioButtonItem<Value>.self, key: identityKey(item.value))
-            if itemDisabled { itemContext = itemContext.settingNotedEnvironment(\.isEnabled, to: false) }
-            var labelContext = itemContext.withChildIdentity(erasedType: AnyView.self, index: 0)
-            let claimed = labelContext.environment.controlKind
-            if claimed == nil || claimed == .list || claimed == .table {
-                labelContext.environment.controlKind = .radioButton
-            }
-            if itemDisabled {
-                labelContext = labelContext.settingNotedEnvironment(
-                    \.foregroundStyle,
-                    to: labelContext.environment.foregroundStyle.keepingShadows(
-                        on: .color(
-                            palette.disabledInk)), paint: true)
-            } else if hoveredIndex == index {
-                let base =
-                    labelContext.environment.foregroundStyle?.representative
-                    ?? labelContext.environment.styleCascade
-                        .resolve(for: [.all, .text, .control(.radioButton)]).foreground
-                    ?? palette.foreground
-                labelContext = labelContext.settingNotedEnvironment(
-                    \.foregroundStyle,
-                    to: labelContext.environment.foregroundStyle.keepingShadows(
-                        on: .color(palette.hoveredForeground(base))), paint: true)
-            }
+            // The contexts the option and its label are drawn in, so the label is measured under what it
+            // is drawn under and the two share their memo entries.
+            let labelContext = itemContexts(
+                for: item, isDisabled: groupDisabled || item.isDisabled, isHovered: hoveredIndex == index,
+                in: measureContext, palette: palette
+            ).label
             let labelView = observingBodyClosure(of: Self.self, context: labelContext) { item.labelBuilder() }
             guard labelView.erasedViewType == Text.self else { return nil }
             // In the room the mark leaves, as the label is drawn (`renderItem`).
@@ -114,12 +94,82 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
                 totalWidth = max(totalWidth, itemWidth)
                 totalHeight += itemHeight
             case .horizontal:
-                totalWidth += (index > 0 ? 2 : 0) + itemWidth
+                totalWidth += (index > 0 ? Self.horizontalSpacing : 0) + itemWidth
                 totalHeight = max(totalHeight, itemHeight)
             }
         }
         guard totalHeight <= effectiveHeight else { return nil }
         return ViewSize.fixed(min(totalWidth, effectiveWidth), totalHeight).declaringNaturalSize()
+    }
+
+    /// The cells between two options side by side.
+    private static var horizontalSpacing: Int { 2 }
+
+    /// The cells an option's label starts at: its indicator, as wide in every state as the selected one's,
+    /// and the blank after it.
+    private static func indentWidth(ascii: Bool) -> Int {
+        (ascii ? TerminalSymbols.ASCII.radioSelected : TerminalSymbols.radioSelected).strippedLength + 1
+    }
+
+    /// The context an option is drawn in and the one its label is: what the drawing gives them and the
+    /// measure measures the label under, from this one function, so the two cannot come apart.
+    ///
+    /// - Parameters:
+    ///   - isDisabled: The group's own flag, the environment's or the option's.
+    ///   - isHovered: Whether the pointer is over the option.
+    private func itemContexts(
+        for item: RadioButtonItem<Value>, isDisabled: Bool, isHovered: Bool, in context: RenderContext,
+        palette: Palette
+    ) -> (item: RenderContext, label: RenderContext) {
+        // Every item renders at its OWN identity, one step off the group's, and
+        // its label and content at one step further apiece. Without that the
+        // items would share the group's storage slots with each other AND with
+        // the group's own handler at index 0 — two sliders under two options
+        // would be one slider. Keyed by the option's value, as `ForEach` keys a
+        // row by its id, so an option's state goes with it when the options
+        // are reordered or one is put in before it; by its place, it stayed
+        // at the place, under whichever option came to be there.
+        var itemContext = context.withChildIdentity(
+            erasedType: RadioButtonItem<Value>.self, key: identityKey(item.value))
+        // A disabled option's label and content are drawn as a disabled
+        // control's are.
+        if isDisabled { itemContext = itemContext.settingNotedEnvironment(\.isEnabled, to: false) }
+
+        // Render label, tagged so its Text resolves `.control(.radioButton)`
+        // style entries — but only when not already inside another control (e.g.
+        // a Picker's radio-group style, which keeps its `.picker` identity). A
+        // list's or a table's claim is no control's: it names the text of the
+        // rows, and a radio group in a row is a control of its own.
+        var labelContext = itemContext.withChildIdentity(erasedType: AnyView.self, index: 0)
+        let claimed = labelContext.environment.controlKind
+        if claimed == nil || claimed == .list || claimed == .table {
+            labelContext.environment.controlKind = .radioButton
+        }
+        // A disabled option's label is drawn in the grey every disabled
+        // control's label is, as a `Toggle`'s is. It was drawn as an enabled
+        // one's: the item's own `.disabled()` set `isEnabled`, which a `Text`
+        // does not read, and the group's flag set nothing at all, so only the
+        // `◌` said the option could not be chosen (the owner's item 22,
+        // 2026-11-10). The grey is the environment's foreground, so a label
+        // with a colour of its own keeps it.
+        if isDisabled {
+            labelContext = labelContext.settingNotedEnvironment(
+                \.foregroundStyle,
+                to: labelContext.environment.foregroundStyle.keepingShadows(
+                    on: .color(palette.disabledInk)), paint: true)
+        } else if isHovered {
+            // The whole row is the click target, so the whole row answers the
+            // pointer — indicator and label together, the way a `Toggle` does.
+            let base =
+                labelContext.environment.foregroundStyle?.representative
+                ?? labelContext.environment.styleCascade
+                    .resolve(for: [.all, .text, .control(.radioButton)]).foreground
+                ?? palette.foreground
+            labelContext = labelContext.settingNotedEnvironment(
+                \.foregroundStyle,
+                to: labelContext.environment.foregroundStyle.keepingShadows(on: .color(palette.hoveredForeground(base))), paint: true)
+        }
+        return (itemContext, labelContext)
     }
 
     /// An option's label's context at the width the label has: what its mark
@@ -393,7 +443,7 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
         hoveredIndex: Int,
         palette: Palette
     ) -> RenderedItems {
-        let spacingWidth = 2
+        let spacingWidth = Self.horizontalSpacing
         var buffer = FrameBuffer(lines: [])
         var regions: [OptionRegion] = []
         for (index, item) in items.enumerated() {
@@ -519,59 +569,14 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
         let styledIndicator = ANSIRenderer.colorize(
             indicator, foreground: indicatorColor.opaqueSpelling)
 
-        // Every item renders at its OWN identity, one step off the group's, and
-        // its label and content at one step further apiece. Without that the
-        // items would share the group's storage slots with each other AND with
-        // the group's own handler at index 0 — two sliders under two options
-        // would be one slider. Keyed by the option's value, as `ForEach` keys a
-        // row by its id, so an option's state goes with it when the options
-        // are reordered or one is put in before it; by its place, it stayed
-        // at the place, under whichever option came to be there.
-        var itemContext = context.withChildIdentity(
-            erasedType: RadioButtonItem<Value>.self, key: identityKey(item.value))
-        // A disabled option's label and content are drawn as a disabled
-        // control's are.
-        if isDisabled { itemContext = itemContext.settingNotedEnvironment(\.isEnabled, to: false) }
-
-        // Render label, tagged so its Text resolves `.control(.radioButton)`
-        // style entries — but only when not already inside another control (e.g.
-        // a Picker's radio-group style, which keeps its `.picker` identity). A
-        // list's or a table's claim is no control's: it names the text of the
-        // rows, and a radio group in a row is a control of its own.
-        var labelContext = itemContext.withChildIdentity(erasedType: AnyView.self, index: 0)
-        let claimed = labelContext.environment.controlKind
-        if claimed == nil || claimed == .list || claimed == .table {
-            labelContext.environment.controlKind = .radioButton
-        }
-        // A disabled option's label is drawn in the grey every disabled
-        // control's label is, as a `Toggle`'s is. It was drawn as an enabled
-        // one's: the item's own `.disabled()` set `isEnabled`, which a `Text`
-        // does not read, and the group's flag set nothing at all, so only the
-        // `◌` said the option could not be chosen (the owner's item 22,
-        // 2026-11-10). The grey is the environment's foreground, so a label
-        // with a colour of its own keeps it.
-        if isDisabled {
-            labelContext = labelContext.settingNotedEnvironment(
-                \.foregroundStyle,
-                to: labelContext.environment.foregroundStyle.keepingShadows(
-                    on: .color(
-                        palette.disabledInk)), paint: true)
-        } else if isHovered {
-            // The whole row is the click target, so the whole row answers the
-            // pointer — indicator and label together, the way a `Toggle` does.
-            let base =
-                labelContext.environment.foregroundStyle?.representative
-                ?? labelContext.environment.styleCascade
-                    .resolve(for: [.all, .text, .control(.radioButton)]).foreground
-                ?? palette.foreground
-            labelContext = labelContext.settingNotedEnvironment(
-                \.foregroundStyle,
-                to: labelContext.environment.foregroundStyle.keepingShadows(on: .color(palette.hoveredForeground(base))), paint: true)
-        }
+        let (itemContext, labelContext) = itemContexts(
+            for: item, isDisabled: isDisabled, isHovered: isHovered, in: context, palette: palette)
         let labelView = observingBodyClosure(of: Self.self, context: labelContext) { item.labelBuilder() }
         // The indicator is one cell wide by construction — all three glyphs are
         // — or three in ASCII, and the space after it makes one more.
         let indentWidth = indicator.strippedLength + 1
+        // Every state's indicator is as wide as the selected one's, which is what the measure indents by.
+        assert(indentWidth == Self.indentWidth(ascii: ascii), "a radio indicator of another width than the selected one's")
         let labelBuffer = labelView.renderToBuffer(context: Self.besideMark(labelContext, indent: indentWidth))
 
         let indent = String.spaces(indentWidth)

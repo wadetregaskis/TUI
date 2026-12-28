@@ -337,7 +337,7 @@ struct _DatePickerCore: View, Renderable, Layoutable {
             date: handler.shownDate, activeIndex: isFocused ? handler.activeIndex : -1, heldYear: handler.heldYear)
         let fieldWidth = cells.reduce(0) { $0 + $1.text.strippedLength }
         let showsStepper = isStepperField && measureContext.environment.datePickerShowsStepper
-        let naturalWidth = fieldWidth + (showsStepper ? 3 : 0)
+        let naturalWidth = fieldWidth + (showsStepper ? Self.stepperWidth : 0)
         let clampedWidth = min(naturalWidth, measureContext.availableWidth)
         let clampedHeight = min(1, measureContext.availableHeight)
         return ViewSize.fixed(clampedWidth, clampedHeight).declaringNaturalSize(1 <= measureContext.availableHeight)

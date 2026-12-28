@@ -60,6 +60,10 @@ extension _DatePickerCore {
     /// The cells between the field and its stepper.
     private static var gap: Int { 1 }
 
+    /// The cells the stepper adds to the field's width: the gap, and its arrows, a cell each. What the
+    /// measure adds for it, so that it is counted where it is drawn.
+    static var stepperWidth: Int { gap + arrows.count }
+
     /// Appends the stepper — a space, then `▲▼` — to the field's `line`.
     ///
     /// Dimmed at rest and disabled, as a ``Stepper``'s arrows are; in the
