@@ -1,0 +1,5 @@
+a b c left to right, placed 0,1,2: focus went a b c a
+a b c left to right, placed 2,1,0: focus went a b c a
+c b a left to right, placed 0,1,2: focus went a c b a
+c b a left to right, placed 2,1,0: focus went a c b a
+b c a left to right, placed 1,2,0: focus went a b c a

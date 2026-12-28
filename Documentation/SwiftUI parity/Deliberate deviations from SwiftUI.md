@@ -722,33 +722,6 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   found that relies on the narrower layout.
 - **Decided:** the owner, 2026-11-28 (H45-SPAN, option (a)). **Owner.**
 
-### L24. A custom layout draws its subviews in the order it placed them
-
-- **SwiftUI (measured, macOS 15.8.5, 2026-12-27):** the order of the `place`
-  calls sets geometry only. Three overlapping subviews are drawn first to last
-  in the order of the layout's content, the last on top, whether
-  `placeSubviews` placed them 0, 1, 2, or 2, 1, 0, or 1, 2, 0; `.zIndex(1)` on
-  the first puts it on top. A subview never placed is drawn in its turn too,
-  centred in the bounds and offered the layout's own proposal
-  (`Tools/SwiftUIProbes/Custom layout placement (LAYOUT-UNPLACED,
-  LAYOUT-ORDER)/layoutplace.swift`, `layoutplace.out`).
-- **TUI:** subviews are drawn in the order `place` was first called for each,
-  a later one over an earlier, re-sorted by `zIndex` as SwiftUI's are; a
-  subview never placed is drawn after all that were, in content order, where
-  SwiftUI puts it (`LayoutPlacements`, `LayoutSubviews.placeUnplaced(in:proposal:)`,
-  `LayoutUnplacedSubviewTests`). A layout that places first to last, as most
-  do, draws as SwiftUI's does; one that walks its subviews backwards and lets
-  them overlap is stacked the other way round, and clicks follow the drawing.
-  In a layout that answers a zero width or height an unplaced subview is not
-  drawn: a view here draws on the canvas its size makes.
-- **Why:** the file's first behaviour, documented as a way to overlap on
-  purpose ("placement order is draw order"); no measurement was behind it.
-- **Decided:** not yet. The owner asked for SwiftUI to be measured before
-  choosing (2026-12-27, TUI-LAYOUT-ORDER); the measurement is the one above,
-  and TUI's order is unchanged until they rule. The unplaced subview's place
-  and proposal follow SwiftUI by the owner's ruling of the same day
-  (TUI-LAYOUT-UNPLACED, option b). **Recorded.**
-
 ## State and data flow
 
 ### S1. A dynamic property in an optional field is live

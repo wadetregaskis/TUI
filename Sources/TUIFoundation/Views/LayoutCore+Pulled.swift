@@ -243,7 +243,7 @@ package enum LayoutPull {
     /// served by the placements just made; `nil` otherwise, and the layout
     /// draws its subviews whole. Drawn at the layout's places across, through
     /// the eager drawing's glide and z-order
-    /// (``composited(_:pictures:at:departing:width:height:context:)``).
+    /// (``composited(_:turns:pictures:at:departing:width:height:context:)``).
     func renderPulledLayout(
         subviews: LayoutSubviews, placements: LayoutPlacements, departing: [ChildView], width: Int,
         gradientFrame: GradientFrame?, context: RenderContext
@@ -260,7 +260,7 @@ package enum LayoutPull {
                 })
         else { return nil }
         return composited(
-            placed.map(\.child), pictures: band.pieces.map { $0?.buffer },
+            placed.map(\.child), turns: placements.entries.map(\.index), pictures: band.pieces.map { $0?.buffer },
             at: placed.indices.map { ChildPlacement(x: placed[$0].x, y: band.pieces[$0]?.y ?? 0) },
             departing: departing, width: width, height: band.height, context: context)
     }

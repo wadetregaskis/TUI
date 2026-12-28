@@ -319,8 +319,15 @@ Diagonal { Text("one"); Text("two") }
 ```
 
 A subview that is never placed is still drawn, as in SwiftUI: in the middle of
-the bounds, at the size it takes for the layout's own proposal, over the rest.
-Placement order is draw order.
+the bounds, at the size it takes for the layout's own proposal.
+
+Where subviews overlap, a later one in the layout's content is drawn over an
+earlier one, and takes the clicks there, as in SwiftUI. The order of the
+`place` calls has no say in it, so a layout may walk its subviews backwards, or
+skip some, and draw the same. To put one on top out of turn, give it a
+``View/zIndex(_:)``: a higher index is drawn over a lower, and the content's
+order decides between equals.
+
 ``ProposedViewSize`` is SwiftUI's type, in cells, and `ProposedViewSize(_:)`
 makes a proposal of a size, whether a subview's ``ViewSize`` or a region's
 ``CellSize``. Those two stay apart because a ``ViewSize`` also says which axes can

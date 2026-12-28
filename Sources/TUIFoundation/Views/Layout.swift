@@ -106,8 +106,9 @@ public protocol Layout: Sendable, Animatable {
     ///
     /// Call one of the `place` methods on every subview: one that is never
     /// placed is drawn at the centre of `bounds`, at the size it takes for
-    /// `proposal`, after the others. Placement order is draw order, so a
-    /// layout may deliberately overlap its subviews.
+    /// `proposal`. The order of the calls decides nothing: where subviews
+    /// overlap, a later one in the layout's content is drawn over an earlier
+    /// one, unless ``View/zIndex(_:)`` says otherwise.
     func placeSubviews(
         in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache)
 
@@ -566,7 +567,8 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
                 context: childContext.placingChild(gradient: gradientFrame, x: entry.x, y: entry.y))
         }
         return composited(
-            children, pictures: pictures, at: entries.map { ChildPlacement(x: $0.x, y: $0.y) }, departing: departing,
+            children, turns: entries.map(\.index), pictures: pictures,
+            at: entries.map { ChildPlacement(x: $0.x, y: $0.y) }, departing: departing,
             width: bounds.width, height: bounds.height, context: context)
     }
 }

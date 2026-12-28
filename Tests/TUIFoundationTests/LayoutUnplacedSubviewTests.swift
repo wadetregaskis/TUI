@@ -87,17 +87,16 @@ struct LayoutUnplacedSubviewTests {
         #expect(drawn.first?.hasPrefix("   abba") == true)
     }
 
-    // SwiftUI draws subviews in subview order whatever was placed (the same
-    // probe), so there the placed second subview would cover the first. TUI's
-    // draw order is placement order, and that is not changed here.
-    @Test("It is drawn after the subviews that were placed")
-    func drawnAfterThePlaced() {
-        let drawn = lines(
+    // SwiftUI draws subviews in the content's order whatever was placed (the
+    // same probe): the unplaced first subview is under the placed second.
+    @Test("It is drawn in its turn in the content, under a later subview that was placed")
+    func drawnInItsTurn() {
+        let covered = lines(
             PlacesSome(width: 6, height: 1, placed: [1]) {
                 Text("xx")
                 Text("oooooo")
             })
-        #expect(drawn.first?.hasPrefix("ooxxoo") == true)
+        #expect(covered.first?.hasPrefix("oooooo") == true)
     }
 
     @Test("A layout that places every subview draws as it did")

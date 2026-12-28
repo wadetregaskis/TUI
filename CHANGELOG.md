@@ -25,6 +25,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A custom `Layout`'s overlapping subviews are drawn in the order of its content, as in SwiftUI.** They used to be drawn in the order
+`placeSubviews` called `place`, so a layout that walked its subviews backwards stacked them the other way round from SwiftUI, and a
+subview it never placed was drawn over all the rest. Now a later subview in the content is drawn over an earlier one, and takes the
+clicks where they overlap, whatever order they were placed in; `zIndex` still comes first. A layout that relied on the order of its
+`place` calls to choose which subview is on top should give that subview a `zIndex` instead. Tab moves through the subviews as before.
+
 **Keys the other program left unread after a terminal hand-off are dropped.** A second Return after an editor's `:wq` used to be your
 app's first key once `handOffTerminal` returned, and pressed whatever had the focus, often the button that opened the editor. The app
 now discards unread input as it takes the terminal back, so a key typed ahead during the hand-off is lost too. Keys pressed while the

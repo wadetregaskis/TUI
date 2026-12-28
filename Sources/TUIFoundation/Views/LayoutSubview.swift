@@ -19,8 +19,10 @@ import TUIView
 final class LayoutPlacements {
     // Measured in SwiftUI on macOS 15.8: a subview placed again is drawn once,
     // at its last place.
-    /// The placement recorded for a subview index, in the order placed —
-    /// placement order is draw order, so a layout can deliberately overlap.
+    /// The placement recorded for a subview index, in the order placed, which
+    /// is the order the subviews are then rendered in, and so the order Tab
+    /// visits them in. It is not the order they are drawn over one another in:
+    /// that is the content's (`_LayoutCore.composited`).
     /// One each: a subview placed again is moved, and keeps its turn.
     private(set) var entries: [(index: Int, x: Int, y: Int, proposal: ProposedViewSize)] = []
 
@@ -102,7 +104,9 @@ final class LayoutSubviewsStorage {
 /// ``dimensions(in:)``, then positions it with one of the `place` methods. A
 /// subview that is never placed is drawn all the same, as in SwiftUI: centred
 /// in the layout's bounds, at the size it takes for the proposal the layout
-/// itself was given, over the subviews that were placed. To leave a view out,
+/// itself was given. Where subviews overlap, a later one in the layout's
+/// content is drawn over an earlier one, placed or not, whatever order they
+/// were placed in, unless ``View/zIndex(_:)`` says otherwise. To leave a view out,
 /// leave it out of the layout's content. A layout that answers a size with no
 /// cells in it draws none of its subviews.
 ///
@@ -358,8 +362,9 @@ public struct LayoutSubviews: RandomAccessCollection, Equatable, Sendable {
     // Probe: `Tools/SwiftUIProbes/Custom layout placement (LAYOUT-UNPLACED, LAYOUT-ORDER)/layoutplace.out`:
     // an unplaced subview is centred on the bounds' centre, past their edges
     // when it is the larger, and is sized by the proposal the layout was given,
-    // not by its bounds. SwiftUI draws subviews in subview order whatever was
-    // placed; TUI draws in placement order, so the unplaced come last here.
+    // not by its bounds. It is drawn in its turn in the content, as every
+    // subview is (`_LayoutCore.composited`), though it is rendered, and so
+    // visited by Tab, after those that were placed.
     /// Gives every subview `placeSubviews` left without a place the one
     /// SwiftUI gives it: centred in `bounds`, offered `proposal`, the layout's
     /// own. Called after every `placeSubviews`, so the draw, a guide's merge

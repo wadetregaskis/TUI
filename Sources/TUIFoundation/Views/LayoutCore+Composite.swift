@@ -11,20 +11,32 @@ import TUICore
 import TUIView
 
 @MainActor extension _LayoutCore {
-    // Within one z-index SwiftUI draws in the order of the layout's content, whatever order the
-    // subviews were placed in (measured: `Tools/SwiftUIProbes/Custom layout placement (LAYOUT-UNPLACED,
-    // LAYOUT-ORDER)/layoutplace.out`). TUI's placement order is recorded as deviation L24 and awaits the owner.
+    // Measured: `Tools/SwiftUIProbes/Custom layout placement (LAYOUT-UNPLACED, LAYOUT-ORDER)/layoutplace.out`.
+    // Three overlapping subviews placed 0, 1, 2, or 2, 1, 0, or 1, 2, 0 are drawn in the content's order every
+    // time, and `.zIndex(1)` on the first puts it on top. The owner's ruling (TUI-LAYOUT-ORDER, 2026-12-27):
+    // z-index first, content order within one.
     /// `pictures`, each of `children`'s drawing at its place in `places` (a
     /// `nil` draws nothing), on a canvas `width` by `height`.
     ///
     /// While a subview is on its way to where the layout now places it under
     /// an animation, each is drawn where it is (`StackGlide`). Otherwise in
-    /// ascending z-index, as SwiftUI draws a layout's subviews, and placement
-    /// order within one; the placement order alone where none has one.
+    /// ascending z-index, and within one in the order of the layout's content,
+    /// as SwiftUI draws a layout's subviews: `turns` is each child's position
+    /// in that content. The order the layout placed them in, which is the
+    /// order of `children`, decides nothing here.
     func composited(
-        _ children: [ChildView], pictures: [FrameBuffer?], at places: [ChildPlacement], departing: [ChildView],
-        width: Int, height: Int, context: RenderContext
+        _ children: [ChildView], turns: [Int], pictures: [FrameBuffer?], at places: [ChildPlacement],
+        departing: [ChildView], width: Int, height: Int, context: RenderContext
     ) -> FrameBuffer {
+        // A layout that placed its subviews out of their order: put back in
+        // it here, once, so the glide and the z-order below both go by it.
+        // Most layouts place first to last, and pay one pass over `turns`.
+        if !zip(turns, turns.dropFirst()).allSatisfy({ $0 < $1 }) {
+            let inTurn = turns.indices.sorted { turns[$0] < turns[$1] }
+            return composited(
+                inTurn.map { children[$0] }, turns: inTurn.map { turns[$0] }, pictures: inTurn.map { pictures[$0] },
+                at: inTurn.map { places[$0] }, departing: departing, width: width, height: height, context: context)
+        }
         if let gliding = context.glidingStackBuffer(
             children, buffers: pictures, at: places, departing: departing, width: width, height: height)
         {
