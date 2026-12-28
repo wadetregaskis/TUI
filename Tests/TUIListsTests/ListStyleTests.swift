@@ -15,18 +15,37 @@ import Testing
 struct ListStyleTests {
     // MARK: - Built-in List Style Properties
 
-    @Test(
-        "Built-in list styles expose expected border, padding, and alternating defaults",
-        arguments: [
-            (false, EdgeInsets(all: 0), false),
-            (true, EdgeInsets(all: 0), false),
+    /// What one built-in style is expected to answer, by name, so that a
+    /// failure says which style it was and another style is another row.
+    private struct Expected {
+        let name: String
+        let style: any ListStyle
+        let showsBorder: Bool
+        let rowPadding: EdgeInsets
+        var alternatingRowColors = false
+    }
+
+    @Test("Each built-in list style's border, row padding and alternating rows")
+    func builtInListStyleProperties() {
+        let none = EdgeInsets(all: 0)
+        let sides = EdgeInsets(top: 0, leading: 1, bottom: 0, trailing: 1)
+        let table = [
+            Expected(name: "plain", style: PlainListStyle(), showsBorder: false, rowPadding: none),
+            Expected(name: "insetGrouped", style: InsetGroupedListStyle(), showsBorder: true, rowPadding: none),
+            Expected(name: "grouped", style: GroupedListStyle(), showsBorder: false, rowPadding: none),
+            Expected(name: "bordered", style: BorderedListStyle(), showsBorder: true, rowPadding: none),
+            Expected(name: "inset", style: InsetListStyle(), showsBorder: false, rowPadding: sides),
+            Expected(name: "sidebar", style: SidebarListStyle(), showsBorder: false, rowPadding: none),
+            Expected(name: "surface", style: SurfaceListStyle(), showsBorder: false, rowPadding: sides),
+            Expected(name: "automatic", style: DefaultListStyle(), showsBorder: true, rowPadding: none),
         ]
-    )
-    func builtInListStyleProperties(showsBorder: Bool, expectedPadding: EdgeInsets, alternating: Bool) {
-        let style: any ListStyle = showsBorder ? InsetGroupedListStyle() : PlainListStyle()
-        #expect(style.showsBorder == showsBorder)
-        #expect(style.rowPadding == expectedPadding)
-        #expect(style.alternatingRowColors == alternating)
+        for expected in table {
+            #expect(expected.style.showsBorder == expected.showsBorder, "\(expected.name): border")
+            #expect(expected.style.rowPadding == expected.rowPadding, "\(expected.name): row padding")
+            #expect(
+                expected.style.alternatingRowColors == expected.alternatingRowColors,
+                "\(expected.name): alternating rows")
+        }
     }
 
     // MARK: - Environment Integration
@@ -70,20 +89,6 @@ struct ListStyleTests {
         #expect(env.unfocusedSelectionVisibility == .hidden)
         env.unfocusedSelectionVisibility = .visible
         #expect(env.unfocusedSelectionVisibility == .visible)
-    }
-
-    // MARK: - Sendable Tests
-
-    @Test("PlainListStyle is Sendable")
-    func testPlainListStyleSendable() {
-        let style: any Sendable = PlainListStyle()
-        #expect(style is PlainListStyle)
-    }
-
-    @Test("InsetGroupedListStyle is Sendable")
-    func testInsetGroupedListStyleSendable() {
-        let style: any Sendable = InsetGroupedListStyle()
-        #expect(style is InsetGroupedListStyle)
     }
 
     // MARK: - Border rendering (plain vs. bordered)

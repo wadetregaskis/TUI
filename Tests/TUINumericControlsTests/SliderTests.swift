@@ -15,6 +15,13 @@ private func testContext(width: Int = 40, height: Int = 24) -> RenderContext {
     makeBareRenderContext(width: width, height: height)
 }
 
+/// The slider's read-out, whole: the last field of its row. Compared whole,
+/// because "-50%", "50%" and "100%" all CONTAIN "0%".
+@MainActor
+private func readOut(_ buffer: FrameBuffer) -> String {
+    buffer.lines[0].stripped.split(separator: " ").last.map(String.init) ?? ""
+}
+
 @MainActor
 @Suite("Slider Tests")
 struct SliderTests {
@@ -69,21 +76,21 @@ struct SliderTests {
             Slider(value: Binding(get: { midValue }, set: { midValue = $0 }), in: wide),
             context: testContext(width: 40)
         )
-        #expect(midBuffer.lines[0].stripped.contains("50%"), "midpoint: \(midBuffer.lines[0].stripped)")
+        #expect(readOut(midBuffer) == "50%", "midpoint: \(midBuffer.lines[0].stripped)")
 
         var maxValue = 1e308
         let maxBuffer = renderToBuffer(
             Slider(value: Binding(get: { maxValue }, set: { maxValue = $0 }), in: wide),
             context: testContext(width: 40)
         )
-        #expect(maxBuffer.lines[0].stripped.contains("100%"), "upper bound: \(maxBuffer.lines[0].stripped)")
+        #expect(readOut(maxBuffer) == "100%", "upper bound: \(maxBuffer.lines[0].stripped)")
 
         var nanValue = Double.nan
         let nanBuffer = renderToBuffer(
             Slider(value: Binding(get: { nanValue }, set: { nanValue = $0 }), in: wide),
             context: testContext(width: 40)
         )
-        #expect(nanBuffer.lines[0].stripped.contains("0%"), "NaN: \(nanBuffer.lines[0].stripped)")
+        #expect(readOut(nanBuffer) == "0%", "NaN: \(nanBuffer.lines[0].stripped)")
     }
 
     @Test("A narrow frame compresses the track, never the chrome")
@@ -154,7 +161,7 @@ struct SliderTests {
         let context = testContext()
         let buffer = renderToBuffer(view, context: context)
 
-        #expect(buffer.lines[0].contains("0%"))
+        #expect(readOut(buffer) == "0%")
     }
 
     @Test("100% value shows 100%")
@@ -212,14 +219,7 @@ struct SliderTests {
         let buffer = renderToBuffer(view, context: context)
 
         // Should show 100%, not 150%
-        #expect(
-            buffer.lines[0].contains("100%"),
-            "Slider should clamp to 100% when value exceeds upper bound"
-        )
-        #expect(
-            !buffer.lines[0].contains("150%"),
-            "Slider should not show 150%"
-        )
+        #expect(readOut(buffer) == "100%")
     }
 
     @Test("Slider clamps percentage when value is below lower bound")
@@ -229,11 +229,8 @@ struct SliderTests {
         let context = testContext()
         let buffer = renderToBuffer(view, context: context)
 
-        // Should show 0%, not -50%
-        #expect(
-            buffer.lines[0].contains("0%"),
-            "Slider should clamp to 0% when value is below lower bound"
-        )
+        // 0%, not -50%: compared whole, since "-50%" contains "0%".
+        #expect(readOut(buffer) == "0%", "a value below the lower bound reads as the lower bound")
     }
 }
 

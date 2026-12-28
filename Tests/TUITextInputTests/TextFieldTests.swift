@@ -35,14 +35,16 @@ struct TextFieldTests {
         #expect(buffer.height == 1)
     }
 
-    @Test("TextField initializes with prompt")
-    func initializationWithPrompt() {
+    @Test("TextField shows its prompt while it is empty, and not once it has text")
+    func promptShownWhileEmpty() {
         var text = ""
         let binding = Binding(get: { text }, set: { text = $0 })
-
         let textField = TextField("Email", text: binding, prompt: Text("you@example.com"))
 
-        #expect(textField.prompt != nil)
+        #expect(renderToBuffer(textField, context: testContext()).lines[0].stripped.contains("you@example.com"))
+        text = "me"
+        let filled = renderToBuffer(textField, context: testContext()).lines[0].stripped
+        #expect(filled.contains("me") && !filled.contains("you@example.com"), "\(filled)")
     }
 
     // MARK: - Rendering

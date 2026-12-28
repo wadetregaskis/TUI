@@ -51,11 +51,15 @@ struct DynamicRowActionsTests {
 
     @Test(".onMove and .onDelete chain (both live on ForEach)")
     func chainingBothActions() {
+        var ran: [String] = []
         let forEach = ForEach(0..<3) { Text("\($0)") }
-            .onMove { _, _ in }
-            .onDelete { _ in }
-        #expect(forEach.moveAction != nil)
-        #expect(forEach.deleteAction != nil)
+            .onMove { _, _ in ran.append("move") }
+            .onDelete { _ in ran.append("delete") }
+        // Each is the one given, not merely something: the second modifier
+        // keeps the first's action.
+        forEach.moveAction?(IndexSet(integer: 0), 2)
+        forEach.deleteAction?(IndexSet(integer: 0))
+        #expect(ran == ["move", "delete"])
     }
 
     @Test(".onMove(perform: nil) makes rows unmovable again (the semantic audit's item 75)")

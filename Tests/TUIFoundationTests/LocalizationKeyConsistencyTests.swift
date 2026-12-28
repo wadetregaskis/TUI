@@ -435,7 +435,6 @@ final class LocalizationKeyConsistencyTests {
 
     @Test("Translation file is valid JSON")
     func translationFileIsValid() {
-        #expect(!englishTranslations.isEmpty, "English translations could not be loaded")
-        #expect(!englishTranslations.isEmpty, "English translations are empty")
+        #expect(!englishTranslations.isEmpty, "English translations could not be loaded, or are empty")
     }
 }

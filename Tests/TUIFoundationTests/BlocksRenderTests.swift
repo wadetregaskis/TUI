@@ -62,7 +62,10 @@ struct BlocksRenderTests {
         withColorDepth(.noColor) {
             let joined = converter.convert(gradient(10, 4), width: 10, height: 4).lines.joined(separator: "\n")
             #expect(!joined.contains("\u{1B}["), "mono emits no colour escape codes")
-            #expect(joined.contains("█") || joined.contains(" "))
+            // Both sides of the threshold, and nothing else: the gradient runs
+            // from dark to light, so it has cells on each side.
+            #expect(joined.contains("█") && joined.contains(" "), "\(joined.debugDescription)")
+            #expect(Set(joined).subtracting(["█", " ", "\n"]).isEmpty, "\(joined.debugDescription)")
         }
     }
 }

@@ -194,7 +194,7 @@ struct TableRenderingTests {
     }
 
     @Test("Table respects fixed column width")
-    func fixedColumnWidth() {
+    func fixedColumnWidth() throws {
         let context = createTestContext(width: 60, height: 10)
         var selection: String?
 
@@ -206,8 +206,23 @@ struct TableRenderingTests {
 
         let buffer = renderToBuffer(table, context: context)
 
-        // The table should render without error with fixed widths
-        #expect(buffer.lines.count > 1)
+        // The Size column is ten cells whatever the room: its header begins
+        // ten cells before the table's right edge at this width and at a
+        // wider one, where the Name column takes what is left.
+        func sizeColumnStart(_ buffer: FrameBuffer) throws -> (start: Int, width: Int) {
+            let header = try #require(buffer.strippedLines.first { $0.contains("Name") && $0.contains("Size") })
+            let range = try #require(header.range(of: "Size"))
+            return (header.distance(from: header.startIndex, to: range.lowerBound), header.count)
+        }
+        let narrow = try sizeColumnStart(buffer)
+        let wider = try sizeColumnStart(
+            renderToBuffer(table, context: createTestContext(width: 70, height: 10)))
+        #expect(wider.width - narrow.width == 10, "the table fills the width it is given")
+        #expect(wider.start - narrow.start == 10, "and all of the extra went to Name: Size stayed as wide")
+        #expect(narrow.width - narrow.start == wider.width - wider.start)
+        #expect(
+            narrow.width - narrow.start == 10 + 2,
+            "Size's ten cells, and the two the table keeps at its right edge: \(buffer.strippedLines)")
     }
 
     @Test("Table applies trailing alignment")

@@ -7,6 +7,7 @@
 import Testing
 
 @testable import TUIFoundation
+import TUITesting
 @testable import TUITestSupport
 @testable import TUITextInput
 
@@ -35,14 +36,14 @@ struct SecureFieldTests {
         #expect(buffer.height == 1)
     }
 
-    @Test("SecureField initializes with prompt")
-    func initializationWithPrompt() {
+    @Test("SecureField shows its prompt while it is empty")
+    func promptShownWhileEmpty() {
         var text = ""
         let binding = Binding(get: { text }, set: { text = $0 })
-
         let secureField = SecureField("Password", text: binding, prompt: Text("Required"))
 
-        #expect(secureField.prompt != nil)
+        let line = renderToBuffer(secureField, context: testContext()).lines[0].stripped
+        #expect(line.contains("Required"), "\(line)")
     }
 
     // MARK: - Masking Behavior
@@ -173,15 +174,21 @@ struct SecureFieldTests {
 
     // MARK: - onSubmit Modifier
 
-    @Test("SecureField onSubmit modifier stores action")
-    func onSubmitStoresAction() {
+    @Test("SecureField's onSubmit action runs on Return, once")
+    func onSubmitRunsOnReturn() {
+        final class Submissions { var count = 0 }
+        let submissions = Submissions()
         var text = ""
         let binding = Binding(get: { text }, set: { text = $0 })
-
-        let secureField = SecureField("Password", text: binding)
-            .onSubmit { }
-
-        #expect(secureField.onSubmitAction != nil)
+        let app = TestApp(width: 30, height: 3) {
+            SecureField("Password", text: binding)
+                .onSubmit { submissions.count += 1 }
+        }
+        app.type("pw")
+        #expect(submissions.count < 1, "typing submits nothing")
+        app.press(.enter)
+        #expect(submissions.count == 1)
+        #expect(text == "pw")
     }
 
     // MARK: - Prompt Display

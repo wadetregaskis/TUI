@@ -188,18 +188,13 @@ struct ContentUnavailableViewTests {
     }
 
     @Test("Content is centered horizontally")
-    func horizontalCentering() {
+    func horizontalCentering() throws {
         let view = ContentUnavailableView("Centered")
         let context = RenderContext(availableWidth: 80, availableHeight: 24, tuiContext: TUIContext()).isolatingRenderCache()
         let buffer = renderToBuffer(view, context: context)
-        #expect(!buffer.isEmpty)
-        // The line should have leading spaces for centering
-        if let firstLine = buffer.lines.first {
-            let stripped = firstLine.stripped
-            let leadingSpaces = stripped.prefix(while: { $0 == " " }).count
-            // "Centered" is 8 chars in 80-wide terminal → ~36 leading spaces
-            #expect(leadingSpaces > 0)
-        }
+        // "Centered" is 8 cells in an 80-cell terminal: 36 before it.
+        let row = try #require(buffer.lines.map(\.stripped).first { $0.contains("Centered") })
+        #expect(row.prefix(while: { $0 == " " }).count == 36, "\(row.debugDescription)")
     }
 
     @Test("Full init with all sections produces multiple lines")

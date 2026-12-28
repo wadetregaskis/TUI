@@ -42,7 +42,12 @@ struct MouseHitTestPropagationTests {
         }
 
         let buffer = renderToBuffer(view, context: makeContext())
+        // Where the field is, which is what a stack could get wrong: after
+        // "Input:" (six cells) and the stack's one cell of spacing.
         #expect(!buffer.hitTestRegions.isEmpty)
+        #expect(
+            buffer.hitTestRegions.allSatisfy { $0.offsetX == 7 && $0.offsetY == 0 },
+            "\(buffer.hitTestRegions)")
     }
 
     @Test("TextField inside .padding still has hit-test region")
@@ -54,7 +59,11 @@ struct MouseHitTestPropagationTests {
         .padding(.horizontal, 1)
 
         let buffer = renderToBuffer(view, context: makeContext())
+        // Moved in by the padding's one cell, with the field.
         #expect(!buffer.hitTestRegions.isEmpty)
+        #expect(
+            buffer.hitTestRegions.allSatisfy { $0.offsetX == 1 && $0.offsetY == 0 },
+            "\(buffer.hitTestRegions)")
     }
 
     /// End-to-end: render the TextFieldPage-shaped tree (HStack-wrapped

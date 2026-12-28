@@ -149,19 +149,26 @@ struct FormTests {
     // MARK: - Grouped
 
     @Test("Grouped form draws sections as bordered boxes")
-    func groupedDrawsBoxes() {
-        let out = lines(
+    func groupedDrawsBoxes() throws {
+        let rows = lines(
             Form {
                 Section("General") {
                     LabeledContent("Name", value: "Alice")
                 }
             }
             .formStyle(.grouped)
-        ).joined(separator: "\n")
+        )
+        let out = rows.joined(separator: "\n")
         #expect(out.contains("General"))
-        #expect(out.contains("Name") && out.contains("Alice"))
-        // Grouped draws a border around the section's rows.
-        #expect(out.contains("─") || out.contains("│"))
+        // Grouped draws a box around the section's rows: its top corners on a
+        // row above the row, its bottom corners on one below, and a wall on
+        // each side of the row itself. A rule under the header is not a box.
+        let row = try #require(rows.firstIndex { $0.contains("Name") && $0.contains("Alice") })
+        let top = try #require(rows[..<row].lastIndex { $0.contains("╭") && $0.contains("╮") }, "\(out)")
+        let bottom = try #require(rows[(row + 1)...].firstIndex { $0.contains("╰") && $0.contains("╯") }, "\(out)")
+        #expect(top < row && row < bottom)
+        let inside = rows[row].trimmingCharacters(in: .whitespaces)
+        #expect(inside.hasPrefix("│") && inside.hasSuffix("│"), "\(out)")
     }
 
     // MARK: - LabeledContent standalone

@@ -95,7 +95,7 @@ struct ListRenderingTests {
     }
 
     @Test("Selected item has accent indicator")
-    func selectedItemIndicator() {
+    func selectedItemIndicator() throws {
         let context = createTestContext()
 
         struct Item: Identifiable {
@@ -120,16 +120,14 @@ struct ListRenderingTests {
         }
 
         let buffer = renderToBuffer(list, context: context)
-        let content = buffer.lines.joined()
 
-        // Selected item should have a background color.
-        // The exact format depends on ColorDepth: 48;2;r;g;b (truecolor),
-        // 48;5;n (256-color), or 4x (16-color).
-        let hasBackgroundColor =
-            content.contains("[48;2;")
-            || content.contains("[48;5;")
-            || content.contains("[4")  // standard background codes 40-47, 100-107
-        #expect(hasBackgroundColor)
+        // The background in force on the selected row's own cells, whatever
+        // the colour depth spells it as, and not the row beside it's: a
+        // search of the frame for "[4" also finds an underline (`ESC[4m`).
+        let selected = try #require(sgrState(of: "Second", in: buffer.lines))
+        let other = try #require(sgrState(of: "First", in: buffer.lines))
+        #expect(!selected.renderedBackground.isEmpty, "the selected row has a background")
+        #expect(selected.renderedBackground != other.renderedBackground, "which the row beside it has not")
     }
 
     @Test("Scroll indicators appear when needed")

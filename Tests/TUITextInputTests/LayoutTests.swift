@@ -221,7 +221,7 @@ struct LayoutableTests {
         // Before the fix, this would crash with:
         // "@Environment(LayoutTestModel.self): No object of type LayoutTestModel found"
         let size = measureChild(view, proposal: .unspecified, context: context)
-        #expect(size.width > 0)
+        #expect(size.width == 3, "\"v42\": the model's value, read while measuring")
     }
 
     @Test("Backgrounded child measures as fixed, not flexible")

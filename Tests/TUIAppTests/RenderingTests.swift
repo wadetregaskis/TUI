@@ -369,9 +369,8 @@ struct RenderingTests {
         let hiLine = buffer.lines[0].stripped
         let helloLine = buffer.lines[1].stripped
 
-        // Hi should have leading spaces for centering
-        #expect(hiLine.hasPrefix("    ") || hiLine.hasPrefix("   "), "Hi should have leading padding, got: '\(hiLine)'")
-        #expect(hiLine.contains("Hi"), "Line should contain Hi")
+        // Hi is centred in the eleven cells: four spaces before it.
+        #expect(hiLine.hasPrefix("    Hi"), "Hi should have four cells of leading padding, got: '\(hiLine)'")
 
         // Hello World should have no leading padding (it's the widest)
         #expect(helloLine.hasPrefix("Hello"), "Hello World should have no leading padding")

@@ -204,7 +204,8 @@ struct GaugeTests {
             context: makeRenderContext(width: 20, height: 4)
         ).lines.first?.stripped ?? ""
         // Capacity fills the range — a filled block bar, not a bare marker line.
-        #expect(capacity.contains("█") || capacity.contains("░"))
+        // Half of it, exactly: an empty track alone would be no fill at all.
+        #expect(capacity == String(repeating: "█", count: 10) + String(repeating: " ", count: 10))
     }
 
     @Test("The ring dial is a fixed size across value widths and has a bottom break")

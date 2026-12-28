@@ -105,8 +105,13 @@ struct EnvironmentPropertyTests {
 
     @Test("Environment propagates through render pipeline")
     func propagatesThroughRenderPipeline() {
-        // Create a view that uses @Environment internally
-        let view = Text("Hello")
+        // A view that reads the value and shows it: what it shows is what
+        // came through.
+        struct Reader: View {
+            @Environment(\.testColor) var colour
+            var body: some View { Text("colour=\(colour)") }
+        }
+        let view = Reader()
             .environment(\.testColor, "purple")
 
         let context = RenderContext(
@@ -115,10 +120,8 @@ struct EnvironmentPropertyTests {
             tuiContext: TUIContext()
         ).isolatingRenderCache()
 
-        // This should render without issues - the environment modifier
-        // propagates the value through the render tree
         let buffer = renderToBuffer(view, context: context)
-        #expect(!buffer.isEmpty)
+        #expect(buffer.strippedLines == ["colour=purple"])
     }
 
     @Test("Nested environment overrides resolve correctly")

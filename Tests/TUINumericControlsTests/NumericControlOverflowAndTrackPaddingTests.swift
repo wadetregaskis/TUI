@@ -122,12 +122,15 @@ struct NumericControlOverflowAndTrackPaddingTests {
         let tiny = SliderHandler<Double>.stepped(1.0, by: -1, step: .leastNonzeroMagnitude, origin: 0)
         #expect(tiny.isFinite)
 
-        // Extreme bounds whose upper - lower overflows to +infinity must still render cleanly.
+        // Extreme bounds whose upper - lower overflows to +infinity: 0 is still
+        // their midpoint. The read-out compared whole, since "0%" and "100%"
+        // both contain "0%".
         var extremeVal = 0.0
         let extremeSlider = Slider(
             value: Binding(get: { extremeVal }, set: { extremeVal = $0 }),
             in: -Double.greatestFiniteMagnitude...Double.greatestFiniteMagnitude)
         let buffer = renderToBuffer(extremeSlider, context: makeBareRenderContext(width: 30, height: 1))
-        #expect(buffer.lines.first?.stripped.contains("0%") == true)
+        let readOut = buffer.lines.first?.stripped.split(separator: " ").last.map(String.init)
+        #expect(readOut == "50%", "\(buffer.lines.first?.stripped ?? "no row")")
     }
 }

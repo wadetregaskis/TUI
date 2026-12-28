@@ -87,13 +87,6 @@ struct BadgeModifierTests {
         #expect(env.badgeValue == nil)
     }
 
-    @Test("BadgeValue is Sendable")
-    func testBadgeValueSendable() {
-        let badge = BadgeValue.int(5)
-        let _: any Sendable = badge
-        #expect(badge == .int(5))
-    }
-
     @Test("Badge displayText terminal width differs from count for wide characters")
     func testBadgeWideCharacterWidth() {
         // CJK characters occupy 2 terminal cells each

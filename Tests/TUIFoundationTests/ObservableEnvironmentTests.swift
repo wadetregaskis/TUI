@@ -117,7 +117,11 @@ struct ObservableEnvironmentTests {
         let model = CounterModel()
         model.count = 7
 
-        let view = Text("Hello")
+        struct Reader: View {
+            @Environment(CounterModel.self) var model
+            var body: some View { Text("count=\(model.count)") }
+        }
+        let view = Reader()
             .environment(model)
 
         let context = RenderContext(
@@ -127,7 +131,7 @@ struct ObservableEnvironmentTests {
         ).isolatingRenderCache()
 
         let buffer = renderToBuffer(view, context: context)
-        #expect(!buffer.isEmpty)
+        #expect(buffer.strippedLines == ["count=7"])
     }
 
     @Test("Object stored by reference, not copy")
