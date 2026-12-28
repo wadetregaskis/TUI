@@ -13,6 +13,7 @@
 import Testing
 
 @testable import TUIFoundation
+@testable import TUITestSupport
 @_spi(TextBuffer) @testable import TUITextInput
 
 /// A test's editor over one ``EditorLayout``: a caret, the find bar's
@@ -139,7 +140,6 @@ final class SeamEditor {
 @MainActor
 @Suite("Editor storage: a layout over a String and over a TextBuffer")
 struct EditorStorageSeamTests {
-    typealias Random = FindMatchSetTests.Random
 
     /// The characters typed: letters of the query, a space, a line break,
     /// two bytes and four.
@@ -147,7 +147,7 @@ struct EditorStorageSeamTests {
 
     /// A text of `lines` lines, each up to 80 bytes, some not ASCII, some
     /// holding a tab: long enough that a buffer of it has many chunks.
-    static func document(lines: Int, ending: String, random: inout Random) -> String {
+    static func document(lines: Int, ending: String, random: inout SplitMix64) -> String {
         (0..<lines).map { index in
             let words = (0..<random.below(12)).map { _ in random.text(1 + random.below(6), from: ["a", "b", "c", "é"]) }
             return (index.isMultiple(of: 9) ? "\t" : "") + words.joined(separator: " ")
@@ -187,7 +187,7 @@ struct EditorStorageSeamTests {
         "Typing, deleting, finding and wrapping read the same over a buffer as over a String",
         arguments: [(UInt64(1), "\n"), (2, "\n"), (3, "\r\n"), (4, "\r")])
     func differential(seed: UInt64, ending: String) {
-        var random = Random(state: seed)
+        var random = SplitMix64(seed: seed)
         let text = Self.document(lines: 400, ending: ending, random: &random)
         let string = SeamEditor(EditorLayout(text: text))
         let buffer = SeamEditor(EditorLayout(buffer: TextBuffer(text)))
@@ -213,7 +213,7 @@ struct EditorStorageSeamTests {
 
     @Test("An undo's byte edit splices into a buffer's lines and is compared with the text it leaves")
     func undoSplice() throws {
-        var random = Random(state: 7)
+        var random = SplitMix64(seed: 7)
         let text = Self.document(lines: 300, ending: "\n", random: &random)
         let string = SeamEditor(EditorLayout(text: text))
         let buffer = SeamEditor(EditorLayout(buffer: TextBuffer(text)))

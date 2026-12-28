@@ -19,18 +19,6 @@ import Testing
 @Suite("Table row ink")
 struct TableRowInkTests {
 
-    /// Deterministic, so a failure names a row that can be drawn again.
-    private struct SeededGenerator: RandomNumberGenerator {
-        var state: UInt64
-        mutating func next() -> UInt64 {
-            state &+= 0x9E37_79B9_7F4A_7C15
-            var z = state
-            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-            return z ^ (z >> 31)
-        }
-    }
-
     /// What a cell's text can be: plain words, nothing at all (a wrapped row's line
     /// past a short cell's last), and text with escapes of its own — closed by a
     /// reset, left running, and an underline, whose ink a blank cell after it
@@ -109,7 +97,7 @@ struct TableRowInkTests {
         arguments: [ColorDepth.truecolor, .palette256, .basic16, .noColor])
     func sharedInkDrawsWhatPerCellDrew(_ depth: ColorDepth) {
         ColorDepth.withCurrent(depth) {
-            var random = SeededGenerator(state: 2026_10_07)
+            var random = SplitMix64(seed: 2026_10_07)
             let introducer = introducer()
             var saved = 0
             for paint in paints() {
@@ -166,7 +154,7 @@ struct TableRowInkTests {
         arguments: [ColorDepth.truecolor, .palette256, .basic16, .noColor])
     func ancestorReversalDiffersOnlyInBlankCells(_ depth: ColorDepth) {
         ColorDepth.withCurrent(depth) {
-            var random = SeededGenerator(state: 2026_10_08)
+            var random = SplitMix64(seed: 2026_10_08)
             let introducer = introducer()
             let (ink, field) = (Color.rgb(220, 220, 220), Color.rgb(20, 20, 30))
             let exchanging = RowBackground.reversed(ink: ink, field: field)

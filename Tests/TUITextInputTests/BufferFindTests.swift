@@ -10,6 +10,7 @@
 //  License: MIT
 
 import Testing
+@testable import TUITestSupport
 
 @_spi(TextBuffer) @testable import TUITextInput
 
@@ -28,7 +29,7 @@ struct BufferFindTests {
 
     /// A text of at least `length` bytes: lines of every length, under
     /// `endings`, mostly of plain ASCII where `isPlain`.
-    static func text(_ random: inout SplitMix, length: Int, endings: [String], isPlain: Bool) -> String {
+    static func text(_ random: inout SplitMix64, length: Int, endings: [String], isPlain: Bool) -> String {
         var text = ""
         while text.utf8.count < length {
             let pieces = isPlain && Int.random(in: 0..<8, using: &random) > 0 ? letters[..<12] : letters[...]
@@ -57,7 +58,7 @@ struct BufferFindTests {
         "A buffer's matches are its String's, for every query and option",
         arguments: [["\n"], ["\r\n"], ["\r"], ["\n", "\r\n", "\r"]], [true, false])
     func matchesAreTheStrings(endings: [String], isPlain: Bool) {
-        var random = SplitMix(state: UInt64(endings.count * 10 + endings[0].utf8.count))
+        var random = SplitMix64(seed: UInt64(endings.count * 10 + endings[0].utf8.count))
         let text = Self.text(&random, length: 20_000, endings: endings, isPlain: isPlain)
         var buffer = TextBuffer(text)
         #expect(buffer.chunks.count { _ in true } > 4)

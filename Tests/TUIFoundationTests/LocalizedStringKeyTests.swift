@@ -320,19 +320,6 @@ struct LocalizedStringKeyTests {
         #expect(LocalizedStringKey.substituting(["3.14"], into: "%.2f rad") == "3.14 rad")
     }
 
-    /// SplitMix64, so the sampled templates are the same on every run and platform.
-    private struct SeededGenerator: RandomNumberGenerator {
-        var state: UInt64
-
-        mutating func next() -> UInt64 {
-            state &+= 0x9E37_79B9_7F4A_7C15
-            var mixed = state
-            mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
-            mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
-            return mixed ^ (mixed >> 31)
-        }
-    }
-
     @Test("The bare-placeholder substitution agrees with the walk wherever it answers")
     func barePlaceholderFastPathAgreesWithWalk() {
         // `substituting` answers an all-ASCII template of bare `%@`s from its
@@ -357,7 +344,7 @@ struct LocalizedStringKeyTests {
             "\r\n", "\r", "\n", "e\u{301}", "\u{301}", "日", "é", "🇦🇺", ".",
         ]
         let values = ["", "x", "yy", "日本", "%@", "%%", "a b"]
-        var generator = SeededGenerator(state: 0x5EED_F00D)
+        var generator = SplitMix64(seed: 0x5EED_F00D)
         var answered = 0
         for _ in 0..<4_000 {
             var template = ""

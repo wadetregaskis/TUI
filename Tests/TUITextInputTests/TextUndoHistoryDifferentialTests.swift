@@ -14,6 +14,7 @@ import Foundation
 import Testing
 
 @testable import TUIFoundation
+@testable import TUITestSupport
 @testable import TUITextInput
 
 /// The snapshot history `TextUndoHistory` replaced, kept as the reference:
@@ -134,19 +135,6 @@ private struct SnapshotUndoHistory<Caret: Equatable> {
     }
 }
 
-/// A seeded generator, so a failing run can be replayed. Shared with
-/// `EditorLayoutEditTests`' random edits.
-struct SplitMix: RandomNumberGenerator {
-    var state: UInt64
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var z = state
-        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-        return z ^ (z >> 31)
-    }
-}
-
 /// One text control's document and caret, driven through a history as the
 /// controls drive theirs.
 private struct Document<History> {
@@ -161,13 +149,13 @@ struct TextUndoHistoryDifferentialTests {
     /// family, a CRLF, a wide character, plain letters, a newline.
     private static let pieces = ["a", "b", "z", " ", "\n", "\r\n", "e\u{301}", "\u{301}", "🇦🇺", "🇦", "👩‍👩‍👧", "漢", "é"]
 
-    private static func piece(_ rng: inout SplitMix) -> String {
+    private static func piece(_ rng: inout SplitMix64) -> String {
         let count = Int.random(in: 0...4, using: &rng)
         return (0..<count).map { _ in pieces.randomElement(using: &rng)! }.joined()
     }
 
     /// `text` with a random range of its characters replaced by a random piece.
-    private static func edited(_ text: String, _ rng: inout SplitMix) -> (String, Int) {
+    private static func edited(_ text: String, _ rng: inout SplitMix64) -> (String, Int) {
         let characters = Array(text)
         let start = Int.random(in: 0...characters.count, using: &rng)
         let end = Int.random(in: start...min(characters.count, start + 3), using: &rng)
@@ -178,7 +166,7 @@ struct TextUndoHistoryDifferentialTests {
 
     @Test("Random runs leave the same text, caret and marks", arguments: 0..<200)
     func randomRuns(seed: UInt64) {
-        var rng = SplitMix(state: seed)
+        var rng = SplitMix64(seed: seed)
         let start = Self.piece(&rng)
         var edits = Document(text: start, caret: 0, history: TextUndoHistory<String, Int>(limit: 6))
         var snaps = Document(text: start, caret: 0, history: SnapshotUndoHistory<Int>(limit: 6))
@@ -285,7 +273,7 @@ struct TextUndoHistoryDifferentialTests {
 
     @Test("A splice compared with a text agrees with the splice made, whatever the bytes")
     func spliceComparedMatchesMade() {
-        var random = SplitMix(state: 0x5_911CE)
+        var random = SplitMix64(seed: 0x5_911CE)
         let alphabet = Array("ab\né😀".utf8)
         for round in 0..<400 {
             // Bytes of a valid text's scalars, cut anywhere: a text of whole
@@ -323,7 +311,7 @@ struct TextUndoHistoryDifferentialTests {
     /// apart from the start overlaps it and must be cut short.
     @Test("The shared ends found by blocks are the ones a scan a byte at a time finds")
     func sharedEndsMatchTheScan() {
-        var random = SplitMix(state: 0x5EED_0087)
+        var random = SplitMix64(seed: 0x5EED_0087)
         for round in 0..<300 {
             let length = round.isMultiple(of: 3) ? Int.random(in: 0...20, using: &random)
                 : Int.random(in: 0...20_000, using: &random)

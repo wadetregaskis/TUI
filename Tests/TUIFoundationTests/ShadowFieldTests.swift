@@ -30,7 +30,7 @@ struct ShadowFieldTests {
 
     @Test("The two-pass distance transform is the nearest source's squared distance, everywhere")
     func distancesMatchBruteForce() {
-        var generator = SplitMix(seed: 0x5AD0)
+        var generator = SplitMix64(seed: 0x5AD0)
         for _ in 0..<40 {
             let width = Int(generator.next() % 13) + 1
             let height = Int(generator.next() % 9) + 1
@@ -145,18 +145,5 @@ struct ShadowFieldTests {
     func styleLayout() {
         #expect(interiorPadding(of: ShadowStyle.self).isEmpty, "\(interiorPadding(of: ShadowStyle.self))")
         #expect(MemoryLayout<ShadowStyle>.size == 3 * MemoryLayout<Int>.size + MemoryLayout<Color>.size + 1)
-    }
-}
-
-/// A small seeded generator, so the random masks are the same every run.
-private struct SplitMix {
-    var state: UInt64
-    init(seed: UInt64) { state = seed }
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var mixed = state
-        mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
-        return mixed ^ (mixed >> 31)
     }
 }

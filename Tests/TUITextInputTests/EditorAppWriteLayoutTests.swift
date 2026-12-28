@@ -163,7 +163,7 @@ struct EditorAppWriteLayoutTests {
     /// a drift in what is kept would show: every one checked afresh.
     @Test("Random writes, each made from the last one's layout, match a fresh layout every time", arguments: 0..<4)
     func randomWrites(seed: UInt64) {
-        var random = SplitMix(state: seed &+ 0x5EED)
+        var random = SplitMix64(seed: seed &+ 0x5EED)
         var total = 0
         for (textIndex, start) in Self.texts.enumerated() {
             var text = start

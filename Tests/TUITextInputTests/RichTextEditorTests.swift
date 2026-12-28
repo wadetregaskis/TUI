@@ -319,7 +319,7 @@ struct RichTextEditorTests {
     /// ink or in the wrong place.
     @Test("Random keys keep every character's own attributes, as a model of the value does")
     func randomKeysKeepAttributes() {
-        var random = SplitMix(state: 0xA77E)
+        var random = SplitMix64(seed: 0xA77E)
         let inkCount = 64
         func ink(_ index: Int) -> Color { .rgb(UInt8(index % 251), UInt8((index / 251) % 251), 7) }
         var lines: [String] = []

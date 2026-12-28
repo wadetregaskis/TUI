@@ -27,11 +27,11 @@ struct EditedLinesTests {
 
     private static let pieces: [Character] = ["a", "b", " ", "é", "e\u{301}", "🇦🇺", "\t", "語"]
 
-    private static func line(_ max: Int, _ random: inout SplitMix) -> TextCharacters {
+    private static func line(_ max: Int, _ random: inout SplitMix64) -> TextCharacters {
         TextCharacters((0..<Int.random(in: 0...max, using: &random)).map { _ in pieces.randomElement(using: &random)! })
     }
 
-    private static func position(in lines: [TextCharacters], _ random: inout SplitMix) -> TextEditorPosition {
+    private static func position(in lines: [TextCharacters], _ random: inout SplitMix64) -> TextEditorPosition {
         // The ends a third of the time each way: where an edit is likeliest wrong.
         let roll = Int.random(in: 0..<6, using: &random)
         if roll == 0 { return TextEditorPosition(line: 0, column: 0) }
@@ -43,7 +43,7 @@ struct EditedLinesTests {
     /// One to four replacements, each on the lines the one before left — a
     /// block's rows last first among them — as the editor makes them.
     private static func replacements(
-        in lines: [TextCharacters], _ random: inout SplitMix
+        in lines: [TextCharacters], _ random: inout SplitMix64
     ) -> (made: [TextEditorReplacement], lines: [TextCharacters]) {
         var lines = lines
         var made: [TextEditorReplacement] = []
@@ -60,7 +60,7 @@ struct EditedLinesTests {
 
     @Test("Replacements made over the lines leave the lines made in a copy of them")
     func editedLinesMatchACopy() {
-        var random = SplitMix(state: 0xED17)
+        var random = SplitMix64(seed: 0xED17)
         for round in 0..<300 {
             let count = round.isMultiple(of: 10) ? 1 : Int.random(in: 1...12, using: &random)
             let base = (0..<count).map { _ in Self.line(6, &random) }
@@ -81,7 +81,7 @@ struct EditedLinesTests {
     /// made afresh. The layout laid out from a copy must keep its own.
     @Test("A run of random edits laid out in place is the text's layout made afresh", arguments: ["\n", "\r\n", "\r"])
     func randomEditsMatchARebuild(ending: String) throws {
-        var random = SplitMix(state: UInt64(ending.utf8.reduce(0) { $0 &* 31 &+ Int($1) }) &+ 7)
+        var random = SplitMix64(seed: UInt64(ending.utf8.reduce(0) { $0 &* 31 &+ Int($1) }) &+ 7)
         for round in 0..<40 {
             let count = round.isMultiple(of: 10) ? 1 : Int.random(in: 1...12, using: &random)
             var layout = EditorLayout(text: (0..<count).map { _ in String(Self.line(6, &random)) }.joined(separator: ending))

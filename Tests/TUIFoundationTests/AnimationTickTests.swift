@@ -29,19 +29,6 @@ struct AnimationTickTests {
         return remainder > 0 ? quotient + 1 : quotient
     }
 
-    /// SplitMix64, so the sampled ticks are the same on every run and platform.
-    private struct SeededGenerator: RandomNumberGenerator {
-        var state: UInt64
-
-        mutating func next() -> UInt64 {
-            state &+= 0x9E37_79B9_7F4A_7C15
-            var mixed = state
-            mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
-            mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
-            return mixed ^ (mixed >> 31)
-        }
-    }
-
     @Test("A second is 60 ticks, and ticks 1, 2 and 3 begin at 16,666,667, 33,333,334 and 50,000,000 ns")
     func firstTicks() {
         #expect(AnimationClock.ticksPerSecond == 60)
@@ -79,7 +66,7 @@ struct AnimationTickTests {
 
     @Test("The inverse pair holds for a thousand seeded ticks up to ±5·10¹¹, about 264 years")
     func inversePairFarOut() {
-        var generator = SeededGenerator(state: 0x60_1D_7C_C5)
+        var generator = SplitMix64(seed: 0x60_1D_7C_C5)
         var failures: [Int64] = []
         for _ in 0..<1_000 {
             let tick = Int64.random(in: -500_000_000_000...500_000_000_000, using: &generator)

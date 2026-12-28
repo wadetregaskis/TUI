@@ -30,22 +30,6 @@ struct FindMatchSetTests {
         var binding: Binding<Value> { Binding(get: { self.value }, set: { self.value = $0 }) }
     }
 
-    /// A seeded generator, so a failure names the case that made it.
-    struct Random {
-        var state: UInt64
-        mutating func next() -> UInt64 {
-            state &+= 0x9E37_79B9_7F4A_7C15
-            var z = state
-            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-            return z ^ (z >> 31)
-        }
-        mutating func below(_ bound: Int) -> Int { Int(next() % UInt64(max(1, bound))) }
-        mutating func text(_ length: Int, from alphabet: [Character]) -> String {
-            String((0..<length).map { _ in alphabet[below(alphabet.count)] })
-        }
-    }
-
     /// The characters the random texts are made of: the query's letters in
     /// both cases, a word character, a space, line breaks, and an accented
     /// letter of two bytes.
@@ -91,7 +75,7 @@ struct FindMatchSetTests {
             ("b\na", FindOptions(ignoresCase: true, placement: .contains)),
         ])
     func carriedMatchesFreshSearch(query: String, options: FindOptions) {
-        var random = Random(state: UInt64(query.utf8.count) &* 7919 &+ (options.ignoresCase ? 1 : 0))
+        var random = SplitMix64(seed: UInt64(query.utf8.count) &* 7919 &+ (options.ignoresCase ? 1 : 0))
         var wrong: [String] = []
         for round in 0..<300 {
             let text = random.text(5 + random.below(40), from: Self.alphabet)
@@ -235,7 +219,7 @@ struct FindMatchSetTests {
 
     @Test("Replace All in one pass makes the text a match at a time would")
     func replaceAllMatchesNaive() {
-        var random = Random(state: 0x5EED)
+        var random = SplitMix64(seed: 0x5EED)
         for _ in 0..<200 {
             let text = random.text(random.below(60), from: Self.alphabet)
             let replacement = ["", "x", "ab", "é", "\n", "abab"][random.below(6)]

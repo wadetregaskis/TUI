@@ -88,7 +88,7 @@ struct EditorUndoLayoutTests {
     /// A random key: typing (a combining mark and half a flag on their own
     /// among them), line breaks, deletions, pastes, kills, moves and
     /// selections, and undo and redo most of all.
-    private static func key(_ random: inout SplitMix) -> KeyEvent {
+    private static func key(_ random: inout SplitMix64) -> KeyEvent {
         let pieces: [Character] = ["a", "b", " ", "é", "\u{301}", "🇦", "🇺", "語"]
         let pastes = ["p", "two\nlines", "\n", "q\r\nr", "\r", "é\u{301}"]
         switch Int.random(in: 0..<20, using: &random) {
@@ -120,7 +120,7 @@ struct EditorUndoLayoutTests {
         arguments: startingTexts.indices, [false, true])
     func splicedStepsMatchWholeWrites(textIndex: Int, hidden: Bool) {
         let start = Self.startingTexts[textIndex]
-        var random = SplitMix(state: 0x4887 &+ UInt64(textIndex))
+        var random = SplitMix64(seed: 0x4887 &+ UInt64(textIndex))
         let (spliced, whole) = (Box(start), Box(start))
         let editor = TextEditorHandler(focusID: "s", text: Binding(get: { spliced.value }, set: { spliced.value = $0 }))
         let reference = TextEditorHandler(focusID: "w", text: Binding(get: { whole.value }, set: { whole.value = $0 }))

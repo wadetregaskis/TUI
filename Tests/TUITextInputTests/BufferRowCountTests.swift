@@ -13,6 +13,7 @@ import Synchronization
 import Testing
 
 @testable import TUIFoundation
+@testable import TUITestSupport
 @_spi(TextBuffer) @testable import TUITextInput
 
 @MainActor
@@ -22,7 +23,7 @@ struct BufferRowCountTests {
     /// now and then what only the walk measures (a tab, a vertical tab, a
     /// form feed, a wide glyph, a flag, a joined family, a combining mark), a
     /// control character, or a run longer than a row, or than a chunk.
-    static func line(_ random: inout SplitMix) -> String {
+    static func line(_ random: inout SplitMix64) -> String {
         let plain = ["word", " ", "  ", "a", "longer-word", "x y z", "0123456789"]
         let odd = ["\t", "\u{0B}", "\u{0C}", "é", "日本語", "🇦🇺", "👩‍👩‍👧", "e\u{301}", "\u{1B}", "\u{7F}", "\u{301}"]
         var line = ""
@@ -39,7 +40,7 @@ struct BufferRowCountTests {
     }
 
     /// `count` lines, joined by `endings` in turn.
-    static func text(_ random: inout SplitMix, lines count: Int, endings: [String]) -> String {
+    static func text(_ random: inout SplitMix64, lines count: Int, endings: [String]) -> String {
         (0..<count).map { line(&random) + ($0 + 1 < count ? endings[$0 % endings.count] : "") }.joined()
     }
 
@@ -52,7 +53,7 @@ struct BufferRowCountTests {
         "Each line's rows are its layout's, and a String's, at every width",
         arguments: [["\n"], ["\r\n"], ["\r"], ["\n", "\r\n", "\r", "\n"]])
     func rowsAreTheLayouts(endings: [String]) {
-        var random = SplitMix(state: UInt64(endings.count * 100 + endings[0].utf8.count))
+        var random = SplitMix64(seed: UInt64(endings.count * 100 + endings[0].utf8.count))
         let mixed = Self.text(&random, lines: 700, endings: endings)
         // All ASCII too, tabs and feeds among it, whose chunks say nothing
         // of the lines that hold them.
@@ -74,7 +75,7 @@ struct BufferRowCountTests {
 
     @Test("A run of lines counted from anywhere is that run of all of them")
     func runsOfLines() {
-        var random = SplitMix(state: 5)
+        var random = SplitMix64(seed: 5)
         let text = Self.text(&random, lines: 600, endings: ["\n", "\r\n", "\r"])
         let buffer = TextBuffer(text)
         let counter = BufferRowCounter(width: 20, tabWidth: .periodic(4))

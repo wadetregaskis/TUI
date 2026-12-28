@@ -11,6 +11,7 @@
 //  License: MIT
 
 import Testing
+@testable import TUITestSupport
 
 @_spi(TextBuffer) @testable import TUITextInput
 
@@ -26,14 +27,14 @@ struct TextBufferDifferentialTests {
     ]
 
     /// Random pieces, at least `length` bytes of them.
-    static func text(_ random: inout SplitMix, length: Int) -> [UInt8] {
+    static func text(_ random: inout SplitMix64, length: Int) -> [UInt8] {
         var bytes: [UInt8] = []
         while bytes.count < length { bytes += Array(pieces.randomElement(using: &random)!.utf8) }
         return bytes
     }
 
     /// Short pieces mostly; now and then many, to split chunks.
-    static func insertion(_ random: inout SplitMix) -> [UInt8] {
+    static func insertion(_ random: inout SplitMix64) -> [UInt8] {
         switch Int.random(in: 0..<10, using: &random) {
         case 0: return []
         case 1: return text(&random, length: Int.random(in: 1...12_000, using: &random))
@@ -61,7 +62,7 @@ struct TextBufferDifferentialTests {
 
     /// An edit's place: a chunk's edge or a byte either side of one, a third
     /// of the time; anywhere otherwise.
-    static func place(_ random: inout SplitMix, in buffer: TextBuffer, bytes: [UInt8]) -> Int {
+    static func place(_ random: inout SplitMix64, in buffer: TextBuffer, bytes: [UInt8]) -> Int {
         let edges = chunkEdges(buffer)
         guard Int.random(in: 0..<3, using: &random) == 0, let edge = edges.randomElement(using: &random) else {
             return scalarStart(Int.random(in: 0...bytes.count, using: &random), in: bytes)
@@ -73,7 +74,7 @@ struct TextBufferDifferentialTests {
         "Random edits leave the same text, counts and lines as a String",
         arguments: [(1, 0), (2, 60_000), (3, 60_000), (4, 200_000)] as [(UInt64, Int)])
     func randomEdits(seed: UInt64, startLength: Int) {
-        var random = SplitMix(state: seed)
+        var random = SplitMix64(seed: seed)
         var bytes = Self.text(&random, length: startLength)
         if startLength == 0 { bytes = [] }
         var buffer = TextBuffer(TextBufferChecks.string(bytes))
@@ -114,7 +115,7 @@ struct TextBufferDifferentialTests {
 
     /// Checks `buffer` against `bytes` after an edit at `place`: lines near
     /// it, at chunks' edges and at random, or every line now and then.
-    private func check(_ buffer: TextBuffer, _ bytes: [UInt8], near place: Int, step: Int, random: inout SplitMix) {
+    private func check(_ buffer: TextBuffer, _ bytes: [UInt8], near place: Int, step: Int, random: inout SplitMix64) {
         let starts = TextBufferChecks.lineStarts(bytes)
         let line = starts.lastIndex { $0 <= place } ?? 0
         var lines = Array(line - 2...line + 3) + [0, starts.count - 1]

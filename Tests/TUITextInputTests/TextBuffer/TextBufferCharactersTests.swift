@@ -11,6 +11,7 @@
 import Testing
 
 @testable import TUIFoundation
+@testable import TUITestSupport
 @_spi(TextBuffer) @testable import TUITextInput
 
 @Suite("TextBuffer: the characters about a place")
@@ -25,7 +26,7 @@ struct TextBufferCharactersTests {
     ]
 
     /// A text of `count` of them, in runs of one now and then.
-    static func text(_ random: inout SplitMix, _ count: Int) -> String {
+    static func text(_ random: inout SplitMix64, _ count: Int) -> String {
         (0..<count).map { _ in
             let scalar = scalars.randomElement(using: &random)!
             return Int.random(in: 0..<20, using: &random) == 0 ? String(repeating: scalar, count: 90) : scalar
@@ -34,7 +35,7 @@ struct TextBufferCharactersTests {
 
     @Test("They start and end on the text's own characters' edges, about any byte", arguments: UInt64(1)...6)
     func edgesAreTheTexts(seed: UInt64) {
-        var random = SplitMix(state: seed)
+        var random = SplitMix64(seed: seed)
         let text = Self.text(&random, 400)
         let buffer = TextBuffer(text)
         var edges = Set([text.utf8.count])
@@ -66,7 +67,7 @@ struct TextBufferCharactersTests {
 
     @Test("An app's edit of a buffer is rounded to the characters a String's is", arguments: UInt64(1)...8)
     func appEditsAreTheStrings(seed: UInt64) {
-        var random = SplitMix(state: seed)
+        var random = SplitMix64(seed: seed)
         for round in 0..<60 {
             let old = Self.text(&random, 60)
             let scalars = Array(old.unicodeScalars)

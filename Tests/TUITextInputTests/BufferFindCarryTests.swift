@@ -12,6 +12,7 @@
 import Testing
 
 @testable import TUIFoundation
+@testable import TUITestSupport
 @_spi(TextBuffer) @testable import TUITextInput
 
 @MainActor
@@ -29,7 +30,7 @@ struct BufferFindCarryTests {
     /// Checks `found`, a buffer's matches as far as they are searched for,
     /// against a search of its text as one `String`: every match that starts
     /// before the search's reach, and each question asked of them.
-    static func check(_ found: FindMatchSet, _ random: inout SplitMix, _ label: String) throws {
+    static func check(_ found: FindMatchSet, _ random: inout SplitMix64, _ label: String) throws {
         let comment = Comment(rawValue: label)
         let text = found.text.string
         let expected = FindMatchSet(query: found.query, options: found.options, text: text).utf8
@@ -66,7 +67,7 @@ struct BufferFindCarryTests {
         "Matches carried through random edits are the edited text's, however far the search had reached",
         arguments: ["a", "ab", "é", "a\nb", "\n\n", "\n", "b\n\na"], [Int.max, 2])
     func randomEdits(query: String, slices: Int) throws {
-        var random = SplitMix(state: UInt64(query.utf8.reduce(7) { $0 &* 31 &+ Int($1) }))
+        var random = SplitMix64(seed: UInt64(query.utf8.reduce(7) { $0 &* 31 &+ Int($1) }))
         // Runs of line breaks for a query that has one, so that an edit moves
         // where the matches after it fall.
         let isRuns = query.contains("\n")
@@ -106,7 +107,7 @@ struct BufferFindCarryTests {
     /// the pairs after an edit is what lies between two runs.
     @Test("What parts two runs of line breaks taken out, or put in, moves every pair after it", arguments: [8_000, 8_001])
     func pairsShift(length: Int) throws {
-        var random = SplitMix(state: 1)
+        var random = SplitMix64(seed: 1)
         let run = String(repeating: "\n", count: length)
         let text = "one" + run + "\nx" + run + "y" + run + "z\n\n"
         for query in ["\n\n", "\n\n\n"] {

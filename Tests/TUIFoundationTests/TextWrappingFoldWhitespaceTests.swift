@@ -10,6 +10,7 @@
 import Testing
 
 @testable import TUIFoundation
+@testable import TUITestSupport
 
 @MainActor
 @Suite("TextWrapping Fold Non-Space Whitespace")
@@ -139,14 +140,14 @@ struct TextWrappingFoldWhitespaceTests {
         #expect(nearMax == ["hello", "world", "again"])
     }
 
-    @Test("ASCII byte wrap matches Character wrap across 2,000 random ASCII inputs")
-    func asciiByteWrapMatchesCharacterPath() {
+    @Test("ASCII byte wrap matches Character wrap across 2,000 random ASCII inputs", arguments: [UInt64(1), 2])
+    func asciiByteWrapMatchesCharacterPath(seed: UInt64) {
         let tokens = [
             "a", "bc", "hello", "world", "superlongwordwithoutspaces", " ", "  ", "   ",
             "\n", "\r\n", "\r", "", "x", "12345",
         ]
-        var rng = SystemRandomNumberGenerator()
-        for _ in 0..<2_000 {
+        var rng = SplitMix64(seed: seed)
+        for _ in 0..<1_000 {
             let count = Int.random(in: 0...14, using: &rng)
             let text = (0..<count).map { _ in tokens.randomElement(using: &rng)! }.joined()
             let width = Int.random(in: 1...24, using: &rng)
@@ -163,13 +164,13 @@ struct TextWrappingFoldWhitespaceTests {
             let expectedWidths = Array(charWrapped.widths.dropLast())
             #expect(
                 asciiWrapped.lines == expectedLines,
-                "lines mismatch width=\(width) text=\(text.debugDescription)")
+                "lines mismatch width=\(width) text=\(text.debugDescription) seed=\(seed)")
             #expect(
                 asciiWrapped.widths == expectedWidths,
-                "widths mismatch width=\(width) text=\(text.debugDescription)")
+                "widths mismatch width=\(width) text=\(text.debugDescription) seed=\(seed)")
             #expect(
                 asciiWrapped.brokeAWord == charWrapped.brokeAWord,
-                "brokeAWord mismatch width=\(width) text=\(text.debugDescription)")
+                "brokeAWord mismatch width=\(width) text=\(text.debugDescription) seed=\(seed)")
         }
     }
 }

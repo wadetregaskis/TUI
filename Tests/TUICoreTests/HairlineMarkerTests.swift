@@ -224,8 +224,8 @@ struct HairlineMarkerStageTests {
         #expect(!HairlineMarker.mayCarryMark(detached), "detached skin tone shifts x to column 4")
     }
 
-    @Test("Fast SGRMarks.extracting and resets match segment-splitting reference across random styled lines")
-    func randomSGRMarksParity() {
+    @Test("Fast SGRMarks.extracting and resets match segment-splitting reference across random styled lines", arguments: [UInt64(1), 2])
+    func randomSGRMarksParity(seed: UInt64) {
         func refSpan(_ params: [Substring], at index: Int) -> Int {
             let p = params[index]
             guard p == "38" || p == "48" || p == "58", index + 1 < params.count else { return 1 }
@@ -287,8 +287,8 @@ struct HairlineMarkerStageTests {
             "\u{1B}[7744:10:20:30m", "\u{1B}[1;7744:1:2:3;38;5;0m", "\u{1B}[7744:9:8:7;0m",
             "\u{1B}]8;;https://example.com\u{1B}\\", "\u{1B}[2K",
         ]
-        var rng = SystemRandomNumberGenerator()
-        for _ in 0..<2_000 {
+        var rng = SeededPRNG(seed: seed)
+        for _ in 0..<1_000 {
             let count = Int.random(in: 1...10, using: &rng)
             let line = (0..<count).map { _ in pieces.randomElement(using: &rng)! }.joined()
             var actualCells: [(Int, Int, [Int])] = []
@@ -300,10 +300,12 @@ struct HairlineMarkerStageTests {
                 }
             )
             let (expectedOut, expectedCells) = refExtracting(line)
-            #expect(actualOut == expectedOut, "output mismatch for \(line.debugDescription)")
-            #expect(actualCells.count == expectedCells.count, "cell count mismatch for \(line.debugDescription)")
+            #expect(actualOut == expectedOut, "output mismatch for \(line.debugDescription), seed \(seed)")
+            #expect(actualCells.count == expectedCells.count, "cell count mismatch for \(line.debugDescription), seed \(seed)")
             for (actual, expected) in zip(actualCells, expectedCells) {
-                #expect(actual.0 == expected.0 && actual.1 == expected.1 && actual.2 == expected.2)
+                #expect(
+                    actual.0 == expected.0 && actual.1 == expected.1 && actual.2 == expected.2,
+                    "cell mismatch for \(line.debugDescription), seed \(seed)")
             }
         }
         // Also pin SGRMarks.resets against edge cases.

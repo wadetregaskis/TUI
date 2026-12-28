@@ -14,6 +14,7 @@
 import Testing
 
 @testable import TUIFoundation
+@testable import TUITestSupport
 @_spi(TextEditorHighlighting) @testable import TUITextInput
 
 @Suite("Text editor: a text written whole, as an edit of the last", .timeLimit(.minutes(45)))
@@ -120,7 +121,7 @@ struct TextEditorWrittenTextTests {
 
     @Test("Random writes over random texts, in every kind of line break, each as its change")
     func randomWrites() {
-        var random = SplitMix(state: 0x5EA_7E57)
+        var random = SplitMix64(seed: 0x5EA_7E57)
         func next(_ bound: Int) -> Int { bound > 0 ? Int.random(in: 0..<bound, using: &random) : 0 }
         let pieces = ["a", "bc", "é", "\n", "\r", "\r\n", " ", "\n\n"]
         func text(_ count: Int) -> [String] { (0..<count).map { _ in pieces[next(pieces.count)] } }

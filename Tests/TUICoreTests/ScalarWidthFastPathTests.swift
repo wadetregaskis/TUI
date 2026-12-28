@@ -189,8 +189,8 @@ struct StrippedLengthFastPathTests {
     /// Lines put together from the pieces above at random, so the fused
     /// escape-and-width pass (`standaloneStrippedLength`) meets every order
     /// of escape, chrome, wide text and cluster, not only the listed ones.
-    @Test("matches the oracle on random styled lines")
-    func randomLinesMatchOracle() {
+    @Test("matches the oracle on random styled lines", arguments: [UInt64(1), 2, 3])
+    func randomLinesMatchOracle(seed: UInt64) {
         let pieces = [
             "a", " ", "word", "│", "──", "▎", "日本", "ｆ", "■", "…", "\u{1B}[31m", "\u{1B}[0m",
             "\u{1B}[1;38;2;1;2;3m", "\u{1B}[", "\u{1B}", "\u{1B}(B", "\u{1B}]8;;u\u{1B}\\", "🤙🏽", "e\u{0301}",
@@ -199,11 +199,11 @@ struct StrippedLengthFastPathTests {
             Self.pictureCell(row: 0, column: 3), "\u{10EEEE}", Self.pictureCell(row: 7, column: 296) + "\u{10EEEE}",
             "\u{0305}",
         ]
-        var generator = SystemRandomNumberGenerator()
-        for _ in 0..<3_000 {
+        var generator = SeededPRNG(seed: seed)
+        for _ in 0..<1_000 {
             let count = Int.random(in: 0...12, using: &generator)
             let text = (0..<count).map { _ in pieces.randomElement(using: &generator)! }.joined()
-            #expect(text.strippedLength == oracle(text), "\(text.debugDescription)")
+            #expect(text.strippedLength == oracle(text), "\(text.debugDescription), seed \(seed)")
         }
     }
 

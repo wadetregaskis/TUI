@@ -11,6 +11,7 @@
 
 import Testing
 
+@testable import TUITestSupport
 @testable import TUITextInput
 
 @Suite("The find bar's search of ASCII lines by their bytes")
@@ -30,22 +31,6 @@ struct FindMatchASCIITests {
         FindOptions.Placement.allCases.map { FindOptions(ignoresCase: ignoresCase, placement: $0) }
     }
 
-    /// A seeded generator, so a failure names the case that made it.
-    struct Random {
-        var state: UInt64
-        mutating func next() -> UInt64 {
-            state &+= 0x9E37_79B9_7F4A_7C15
-            var z = state
-            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-            return z ^ (z >> 31)
-        }
-        mutating func below(_ bound: Int) -> Int { Int(next() % UInt64(max(1, bound))) }
-        mutating func text(_ length: Int, from alphabet: [Character]) -> String {
-            String((0..<length).map { _ in alphabet[below(alphabet.count)] })
-        }
-    }
-
     /// `query`'s matches in `text`'s bytes `bytes` as the bar finds them, and
     /// as Foundation finds them.
     static func both(_ query: String, _ options: FindOptions, in text: String, bytes: Range<Int>? = nil)
@@ -62,7 +47,7 @@ struct FindMatchASCIITests {
         "Random texts and queries: the matches are Foundation's, under every option",
         arguments: ["a", "ab", "K", "aa", "a b", "b_1", "k."])
     func randomTextsMatchFoundation(query: String) {
-        var random = Random(state: UInt64(query.utf8.reduce(0) { $0 &* 31 &+ Int($1) }))
+        var random = SplitMix64(seed: UInt64(query.utf8.reduce(0) { $0 &* 31 &+ Int($1) }))
         var wrong: [String] = []
         for round in 0..<400 {
             let text = random.text(1 + random.below(60), from: Self.alphabet)
@@ -81,7 +66,7 @@ struct FindMatchASCIITests {
         arguments: ["a", "ab", "K", "aa", "a b", "b_1", "k.", ".", "1"])
     func asciiTextsMatchFoundation(query: String) {
         let ascii: [Character] = ["a", "b", "k", "A", "B", "K", "_", "1", " ", ".", "\n", "\r\n", "\r", "a", "b", "k"]
-        var random = Random(state: UInt64(query.utf8.reduce(7) { $0 &* 31 &+ Int($1) }))
+        var random = SplitMix64(seed: UInt64(query.utf8.reduce(7) { $0 &* 31 &+ Int($1) }))
         var wrong: [String] = []
         for round in 0..<400 {
             let text = random.text(1 + random.below(80), from: ascii)
@@ -97,7 +82,7 @@ struct FindMatchASCIITests {
 
     @Test("A region of whole lines, as an edit's lines are searched again, finds what Foundation finds there")
     func linesOfATextMatchFoundation() {
-        var random = Random(state: 42)
+        var random = SplitMix64(seed: 42)
         var wrong: [String] = []
         for round in 0..<300 {
             let text = random.text(1 + random.below(60), from: Self.alphabet)
@@ -138,5 +123,12 @@ struct FindMatchASCIITests {
         let pair = Self.both("ab", options, in: "ab\r\nAB\rab")
         #expect(pair.found == pair.foundation)
         #expect(pair.found == [0..<2, 4..<6, 7..<9] as [Range<Int>])
+    }
+}
+
+extension SplitMix64 {
+    /// `length` characters of `alphabet`, for the find tests' random texts.
+    mutating func text(_ length: Int, from alphabet: [Character]) -> String {
+        String((0..<length).map { _ in alphabet[below(alphabet.count)] })
     }
 }

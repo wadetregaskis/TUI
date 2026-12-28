@@ -12,6 +12,7 @@
 import Testing
 
 @testable import TUIFoundation
+@testable import TUITestSupport
 @_spi(TextBuffer) @testable import TUITextInput
 
 /// A test's document wrapped at one width over each kind of text, edited as
@@ -59,7 +60,7 @@ struct TwinRows {
 @Suite("Rows of a TextBuffer's lines, in a tree")
 struct BufferRowTreeTests {
     /// `count` lines of up to a few rows each.
-    static func lines(_ random: inout SplitMix, _ count: Int) -> [String] {
+    static func lines(_ random: inout SplitMix64, _ count: Int) -> [String] {
         (0..<count).map { _ in
             Int.random(in: 0..<30, using: &random) == 0
                 ? "\ttab é 日本語 " + String(repeating: "w ", count: Int.random(in: 0..<90, using: &random))
@@ -69,7 +70,7 @@ struct BufferRowTreeTests {
 
     /// Checks one set of rows against the other at `rows` and `lines`, asking
     /// nothing that counts more lines than it must.
-    static func check(_ string: WrappedRows, _ buffer: WrappedRows, _ random: inout SplitMix, _ label: String) {
+    static func check(_ string: WrappedRows, _ buffer: WrappedRows, _ random: inout SplitMix64, _ label: String) {
         let comment = Comment(rawValue: label)
         #expect(buffer.countedLines == string.countedLines, comment)
         #expect(buffer.isCounted == string.isCounted, comment)
@@ -91,7 +92,7 @@ struct BufferRowTreeTests {
         "Every question about the rows has one answer over both, through random edits",
         arguments: [(UInt64(1), 0), (2, 40), (3, 700), (4, 6_000), (5, 6_000)])
     func randomEdits(seed: UInt64, count: Int) {
-        var random = SplitMix(state: seed)
+        var random = SplitMix64(seed: seed)
         var twins = TwinRows([""] + Self.lines(&random, count), width: 24)
         for step in 0..<150 {
             let label = "seed \(seed), step \(step)"
@@ -122,7 +123,7 @@ struct BufferRowTreeTests {
 
     @Test("Rows spaced by their lines' gaps, and spaced again, are the same over both")
     func spaced() {
-        var random = SplitMix(state: 9)
+        var random = SplitMix64(seed: 9)
         let twins = TwinRows(Self.lines(&random, 2_000), width: 24)
         let gaps = (0..<2_000).map { $0.isMultiple(of: 7) ? 2 : 0 }
         var (string, buffer) = (twins.string.spaced(by: gaps), twins.buffer.spaced(by: gaps))
@@ -137,7 +138,7 @@ struct BufferRowTreeTests {
 
     @Test("Runs of lines are never too long, nor too short beside others, whatever is taken out and put in", arguments: UInt64(1)...4)
     func runsStayFilled(seed: UInt64) {
-        var random = SplitMix(state: seed)
+        var random = SplitMix64(seed: seed)
         var tree = SummedTree<RowRun>()
         var rows: [UInt32] = []
         for step in 0..<400 {
@@ -160,7 +161,7 @@ struct BufferRowTreeTests {
 
     @Test("A line changed leaves the runs of lines around it the ones they were")
     func anEditSharesTheRest() throws {
-        var random = SplitMix(state: 3)
+        var random = SplitMix64(seed: 3)
         var tree = SummedTree<RowRun>()
         tree.append(rows: (0..<40_000).map { _ in UInt32.random(in: 1...3, using: &random) })
         let before = tree

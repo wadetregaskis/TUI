@@ -35,7 +35,7 @@ struct TextEditorSidewaysRowTests {
 
     /// A line of up to 700 pieces: every fourth of ASCII and tabs alone, every
     /// fourth of letters alone (one cell a character), the rest of anything.
-    static func line(_ random: inout SplitMix, trial: Int) -> TextCharacters {
+    static func line(_ random: inout SplitMix64, trial: Int) -> TextCharacters {
         let pieces = trial.isMultiple(of: 4) ? ["a", "b", " ", "\t"] : trial % 4 == 1 ? ["a", "b", " "] : Self.pieces
         var text = ""
         for _ in 0..<Int.random(in: 0...700, using: &random) { text += pieces.randomElement(using: &random)! }
@@ -84,7 +84,7 @@ struct TextEditorSidewaysRowTests {
 
     @Test("A line's sampled cells say what a walk from its start says, at every character and column")
     func cellsMatchTheWalk() {
-        var random = SplitMix(state: 0x88)
+        var random = SplitMix64(seed: 0x88)
         for trial in 0..<200 {
             let line = Self.line(&random, trial: trial)
             let tabWidth = Self.tabWidths.randomElement(using: &random)!
@@ -147,7 +147,7 @@ struct TextEditorSidewaysRowTests {
             appearsActive: true)
         let cycle = RowCaret.Cycle(shape: environment.textCursorStyle.shape, cursor: setup.cycle, colors: setup.colors)
         let inks: [Color] = [.red, .green, .blue]
-        var random = SplitMix(state: 0x4888)
+        var random = SplitMix64(seed: 0x4888)
         var compared = 0
         for trial in 0..<600 {
             let line = Self.line(&random, trial: trial)
@@ -213,7 +213,7 @@ struct TextEditorSidewaysRowTests {
 
     @Test("Far along long lines, the editor draws the selection as the whole line's walk drew it")
     func selectionFarAlong() throws {
-        var random = SplitMix(state: 0x488)
+        var random = SplitMix64(seed: 0x488)
         let lines = (0..<6).map { _ in
             (0..<3_000).map { _ in Self.pieces.randomElement(using: &random)! }.joined()
         }

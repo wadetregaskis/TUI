@@ -87,7 +87,7 @@ struct EditorLayoutEditTests {
     @Test("A run of random edits keeps the line starts a full rebuild finds", arguments: ["\n", "\r\n", "\r"])
     func randomEditsMatchARebuild(ending: String) throws {
         let pieces: [Character] = ["a", "b", " ", "é", "e\u{301}", "🇦🇺", "\t", "語"]
-        var random = SplitMix(state: UInt64(ending.utf8.reduce(0) { $0 &* 31 &+ Int($1) }))
+        var random = SplitMix64(seed: UInt64(ending.utf8.reduce(0) { $0 &* 31 &+ Int($1) }))
         func line(_ max: Int) -> TextCharacters {
             TextCharacters((0..<Int.random(in: 0...max, using: &random)).map { _ in pieces.randomElement(using: &random)! })
         }

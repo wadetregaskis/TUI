@@ -14,9 +14,11 @@ import Testing
 @Suite("Prehashed verdicts answer as a dictionary would")
 struct PrehashedVerdictsTests {
 
-    @Test("Random keys, stored and overwritten through growth from empty, read back as a dictionary's")
-    func matchesDictionary() {
-        var generator = SystemRandomNumberGenerator()
+    @Test(
+        "Random keys, stored and overwritten through growth from empty, read back as a dictionary's",
+        arguments: [UInt64(1), 2, 3, 0x5EED])
+    func matchesDictionary(seed: UInt64) {
+        var generator = SeededPRNG(seed: seed)
         for minimumCount in [0, 1, 37, 1_000] {
             var table = PrehashedVerdicts(minimumCount: minimumCount)
             var reference: [Int: Bool] = [:]
@@ -30,7 +32,9 @@ struct PrehashedVerdictsTests {
                 table.set(verdict, for: key)
                 reference[key] = verdict
             }
-            for key in reference.keys { #expect(table[key] == reference[key]) }
+            for key in reference.keys {
+                #expect(table[key] == reference[key], "key \(key), seed \(seed), minimum count \(minimumCount)")
+            }
             for _ in 0..<1_000 {
                 let key = Int.random(in: .min ... .max, using: &generator)
                 guard key != 0 else { continue }

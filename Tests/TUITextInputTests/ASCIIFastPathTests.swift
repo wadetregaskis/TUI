@@ -12,13 +12,14 @@
 import Testing
 
 @testable import TUIFoundation
+@testable import TUITestSupport
 @testable import TUITextInput
 
-/// Lines of ASCII, the same on every run (`SplitMix`, seeded), heavy in what
+/// Lines of ASCII, the same on every run (`SplitMix64`, seeded), heavy in what
 /// a wrap decides on: spaces, tabs, long words, the newlines a line may still
 /// hold (a lone CR, VT, FF) and controls.
 private func asciiLines(count: Int) -> [String] {
-    var random = SplitMix(state: 2026_11_22)
+    var random = SplitMix64(seed: 2026_11_22)
     let pieces = ["a", "bc", "defghijk", " ", "  ", "\t", "\r", "\u{0B}", "\u{0C}", "\u{01}", "\u{7F}", "x y", "{}"]
     return (0..<count).map { _ in
         (0..<Int.random(in: 0...14, using: &random)).map { _ in pieces.randomElement(using: &random)! }.joined()
