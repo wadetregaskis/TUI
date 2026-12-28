@@ -153,7 +153,7 @@ extension String {
         }
         // Raw bytes rather than the `UTF8View`'s element machinery — see
         // ``asciiStrippedLength(bounded:limit:)``.
-        return withUTF8Buffer(scan)
+        return unsafe withUTF8Buffer(scan)
     }
 
     /// Like ``ansiAwarePrefix(visibleCount:)`` but also returns the visible cell
@@ -260,7 +260,7 @@ extension String {
     ) -> (prefix: String, visibleWidth: Int)? {
         // Raw bytes rather than the `UTF8View`'s element machinery — see
         // ``asciiStrippedLength(bounded:limit:)``, whose loop this mirrors.
-        withUTF8Buffer { unsafe scan($0, visibleCount, closingStyling) }
+        unsafe withUTF8Buffer { unsafe scan($0, visibleCount, closingStyling) }
     }
 
     /// ``asciiPrefixWithWidth(visibleCount:)``'s loop, over bytes that are

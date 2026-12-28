@@ -66,7 +66,7 @@ extension SGRState {
             guard after < parameters.count else { return "" }
             return unsafe String.utf8Decoded(UnsafeBufferPointer(rebasing: parameters[after...]))
         }
-        return sequence.withUTF8Buffer { unsafe read($0) }
+        return unsafe sequence.withUTF8Buffer { unsafe read($0) }
     }
 
     /// The parameter starting at `start`: its value as ``apply(_:)`` reads it —

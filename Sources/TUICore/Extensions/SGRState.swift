@@ -329,7 +329,7 @@ package struct SGRState: Sendable, Equatable {
         // the cell diff, the overlay split and the painters, 2,565 of them in a
         // 120×40 frame — and a colon-form parameter into a `String` and a split
         // (CORE1-10, WRITER-10).
-        sequence.withUTF8Buffer { unsafe fold($0, noting: &writes) }
+        unsafe sequence.withUTF8Buffer { unsafe fold($0, noting: &writes) }
     }
 
     /// A `38`, `48` or `58` in the `;` form, whose arguments are the

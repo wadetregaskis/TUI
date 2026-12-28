@@ -875,7 +875,7 @@ extension String {
     /// every frame, so it does not split each escape into an array of
     /// substrings to do it.
     private static func blankMarks(after sequence: String, were: BlankMarks) -> BlankMarks {
-        sequence.withUTF8Buffer { unsafe blankMarks(after: $0, were: were) }
+        unsafe sequence.withUTF8Buffer { unsafe blankMarks(after: $0, were: were) }
     }
 
     /// ``blankMarks(after:were:)`` on a sequence's bytes, `ESC [` and the final
@@ -1102,7 +1102,7 @@ extension String {
         // `Collection.subscript` witness in a `truncate` profile. The `Array`
         // fallback is for the rare string with no contiguous storage (a lazily
         // bridged `NSString`), which is not a string this framework produces.
-        withUTF8Buffer { unsafe Self.asciiWidth($0, bounded: bounded, limit: limit) }
+        unsafe withUTF8Buffer { unsafe Self.asciiWidth($0, bounded: bounded, limit: limit) }
     }
 
     /// Fast-skips 8 plain ASCII bytes at a time while no byte has its high bit

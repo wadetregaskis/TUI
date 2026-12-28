@@ -41,7 +41,7 @@ extension String {
             }
             return open
         }
-        return withUTF8Buffer { unsafe scan($0) }
+        return unsafe withUTF8Buffer { unsafe scan($0) }
     }
 
     /// Whether an SGR sequence turns everything off.
@@ -68,7 +68,7 @@ extension String {
         // `dropFirst(2).dropLast()` walked a `Slice` of the view through its
         // Collection witness; the bytes are read directly instead, for the
         // reason ``asciiStrippedLength(bounded:limit:)`` gives.
-        sequence.withUTF8Buffer { unsafe isSGRReset($0) }
+        unsafe sequence.withUTF8Buffer { unsafe isSGRReset($0) }
     }
 
     /// `isSGRReset(_:)` on a sequence's bytes, `ESC [` and the final

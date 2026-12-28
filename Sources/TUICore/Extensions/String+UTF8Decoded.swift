@@ -25,9 +25,12 @@ extension String {
     ///
     /// The one way a byte-level scan gets its bytes, so that it has one answer for every string, and no second
     /// piece of code for the string that is not contiguous.
+    ///
+    /// A call is marked `unsafe`, as one of `withUnsafeBufferPointer` is: the buffer is valid for exactly the
+    /// call of `body`. (Swift 6.4 asks for the mark at the call and for none in here.)
     @inlinable
     package func withUTF8Buffer<Result>(_ body: (UnsafeBufferPointer<UInt8>) throws -> Result) rethrows -> Result {
-        if let result = try unsafe utf8.withContiguousStorageIfAvailable(body) { return result }
-        return try unsafe Array(utf8).withUnsafeBufferPointer(body)
+        if let result = try utf8.withContiguousStorageIfAvailable(body) { return result }
+        return try Array(utf8).withUnsafeBufferPointer(body)
     }
 }

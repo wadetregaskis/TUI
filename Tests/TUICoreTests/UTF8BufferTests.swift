@@ -26,8 +26,11 @@ struct UTF8BufferTests {
     /// platforms; elsewhere, where there is no such bridge, a copy made from its characters.
     private func bridged(_ text: String) -> String {
         #if canImport(Darwin)
-            let units = Array(text.utf16)
-            return NSString(characters: units, length: units.count) as String
+            // From UTF-16 data, so no pointer is handed over here.
+            guard let data = text.data(using: .utf16),
+                let bridged = NSString(data: data, encoding: String.Encoding.utf16.rawValue)
+            else { return text }
+            return bridged as String
         #else
             return String(Array(text))
         #endif
@@ -35,9 +38,10 @@ struct UTF8BufferTests {
 
     @Test("The bytes are the string's, contiguous storage or not", arguments: texts)
     func sameBytes(text: String) {
-        let other = bridged(text)
-        #expect(text.withUTF8Buffer { Array($0) } == Array(text.utf8))
-        #expect(other.withUTF8Buffer { Array($0) } == Array(text.utf8))
+        let native = unsafe text.withUTF8Buffer { unsafe Array($0) }
+        let other = unsafe bridged(text).withUTF8Buffer { unsafe Array($0) }
+        #expect(native == Array(text.utf8))
+        #expect(other == Array(text.utf8))
     }
 
     #if canImport(Darwin)

@@ -408,7 +408,7 @@ extension ANSIRenderer {
             }
             return String(bytes: output, encoding: .utf8) ?? string
         }
-        return string.withUTF8Buffer { unsafe scan($0) }
+        return unsafe string.withUTF8Buffer { unsafe scan($0) }
     }
 
     /// The SGR parameters of `parameters` that are not colours.

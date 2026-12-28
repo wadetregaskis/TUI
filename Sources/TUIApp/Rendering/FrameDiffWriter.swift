@@ -944,7 +944,7 @@ extension FrameDiffWriter {
     /// blank cells differently from the erase pen (e.g. underline, blink,
     /// reverse, strike, or another background), or when there is nothing to trim.
     static func trimmedWholeLine(_ line: String) -> String {
-        line.withUTF8Buffer { unsafe trimWholeLineBytes($0, original: line) }
+        unsafe line.withUTF8Buffer { unsafe trimWholeLineBytes($0, original: line) }
     }
 
     private static func trimWholeLineBytes(_ bytes: UnsafeBufferPointer<UInt8>, original line: String) -> String {
