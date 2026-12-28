@@ -30,9 +30,9 @@ import TUIPickers
 @MainActor
 package struct DisplayChoices {
     /// The managers the choices go to where no binding is given.
-    let paletteManager: ThemeManager?
-    let appearanceManager: ThemeManager?
-    let controlStyleManager: ThemeManager?
+    let paletteManager: ThemeManager<any Palette>?
+    let appearanceManager: ThemeManager<Appearance>?
+    let controlStyleManager: ThemeManager<ControlStyle>?
 
     /// Which of the three the window in front's scene states for itself.
     let setByScene: SceneDisplayOptions
@@ -88,7 +88,7 @@ package struct DisplayChoices {
     /// to its binding in `bindings` where one is given, and otherwise to
     /// `overrides`, which saves it for the program, where they are given.
     package init(
-        managers: (ThemeManager?, ThemeManager?, ThemeManager?), setByScene: SceneDisplayOptions,
+        managers: (ThemeManager<any Palette>?, ThemeManager<Appearance>?, ThemeManager<ControlStyle>?), setByScene: SceneDisplayOptions,
         inForce: (any Palette, Appearance, ControlStyle),
         bindings: (Binding<any Palette>?, Binding<Appearance>?, Binding<ControlStyle>?),
         overrides: ViewPreferenceOverrides? = nil
@@ -263,7 +263,7 @@ extension DisplayChoices {
         let choose = chooser(.controlStyle) { id in
             ControlStyle.standardStyles.first { $0.id == id }.map { manager?.setCurrent($0) }
         }
-        return Binding(get: { stated ?? manager?.currentControlStyle ?? .automatic }, set: { choose($0.id) })
+        return Binding(get: { stated ?? manager?.current ?? .automatic }, set: { choose($0.id) })
     }
 
     /// What choosing `option` by its identifier does where no binding takes

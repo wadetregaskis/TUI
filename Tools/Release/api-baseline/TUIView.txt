@@ -142,7 +142,6 @@ EnvironmentValues.colorScheme | var colorScheme: ColorScheme { get set }
 EnvironmentValues.frameNowNanos | var frameNowNanos: Int64 { get set }
 EnvironmentValues.hasUncomparableEnvironmentValue | var hasUncomparableEnvironmentValue: Bool { get set }
 EnvironmentValues.palette | var palette: any Palette { get set }
-EnvironmentValues.paletteManager | var paletteManager: ThemeManager? { get set }
 EnvironmentValues.transaction | var transaction: Transaction { get set }
 EnvironmentalModifier | @MainActor protocol EnvironmentalModifier : ViewModifier where Self.Body == Never
 EnvironmentalModifier | conforms to ViewModifier

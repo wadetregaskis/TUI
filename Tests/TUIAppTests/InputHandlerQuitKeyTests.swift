@@ -20,12 +20,6 @@ import Testing
 @Suite("The user's quit key in the input chain")
 struct InputHandlerQuitKeyTests {
 
-    /// A minimal ``Cyclable`` for the theme and appearance managers.
-    private struct FakeCyclable: Cyclable {
-        let id: String
-        let name: String
-    }
-
     /// What the chain did with the keys.
     private final class Probe {
         /// `SIGQUIT`s the chain asked for (`onQuitKey`).
@@ -57,8 +51,8 @@ struct InputHandlerQuitKeyTests {
             statusBar: statusBar,
             keyEventDispatcher: dispatcher,
             focusManager: FocusManager(),
-            paletteManager: ThemeManager(items: [FakeCyclable(id: "p", name: "p")]),
-            appearanceManager: ThemeManager(items: [FakeCyclable(id: "a", name: "a")]),
+            paletteManager: ThemeManager(items: PaletteRegistry.all),
+            appearanceManager: ThemeManager(items: AppearanceRegistry.all),
             keyboardShortcuts: shortcuts,
             dragAndDropSession: nil,
             onQuit: { probe.appQuits += 1 },

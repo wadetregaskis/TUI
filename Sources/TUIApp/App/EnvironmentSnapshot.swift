@@ -29,8 +29,10 @@ internal struct EnvironmentSnapshot: Equatable {
     /// subtrees kept drawing the colours from before it.
     let palette: ComparablePalette
 
-    /// The active appearance identifier.
-    let appearanceID: String
+    /// The active appearance, by value. Its identifier was not enough: an app
+    /// may choose an appearance of its own under one of TUI's identifiers
+    /// (`\.chooseAppearance`, `Scene.appearance(_:)`), with another border.
+    let appearance: Appearance
 
     /// How controls draw their faces at the root: the control style manager
     /// (View ▸ Control Style ▸) changes it between frames with no view value
@@ -127,7 +129,7 @@ internal struct EnvironmentSnapshot: Equatable {
     @MainActor
     init(from environment: EnvironmentValues) {
         self.palette = ComparablePalette(environment.palette)
-        self.appearanceID = environment.appearance.id
+        self.appearance = environment.appearance
         self.controlStyle = environment.controlStyle
         self.resolvedAutomaticToggleCharacterSet = environment.resolvedAutomaticToggleCharacterSet
         self.localeIdentifier = environment.locale.identifier

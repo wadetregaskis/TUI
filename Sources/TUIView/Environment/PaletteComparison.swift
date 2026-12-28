@@ -10,7 +10,7 @@ import TUIStyling
 
 extension Palette {
     /// Whether `other` draws what this palette draws: compared by VALUE when the
-    /// palette is `Equatable`, and by ``Cyclable/id`` alone when it is not.
+    /// palette is `Equatable`, and by ``Palette/id`` alone when it is not.
     ///
     /// Asked wherever something drawn under one frame's palette is kept for a later
     /// one. The id alone used to be the whole question, and it is the wrong one for a

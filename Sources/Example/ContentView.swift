@@ -117,7 +117,7 @@ struct ExampleStyling: Equatable {
     /// unicode elsewhere); the Theme page's picker overrides it.
     var toggleCharacterSet: ToggleCharacterSet = .automatic
     /// A user-built border, edited on the Theme page. When non-nil it overrides
-    /// the appearance manager's built-in border for the whole app; nil falls back
+    /// the built-in border the app has chosen for the whole app; nil falls back
     /// to the built-in appearance (F3/the appearance picker).
     var customBorder: BorderStyle?
     /// How the window's bars frame themselves, edited on the Theme page and
@@ -187,7 +187,7 @@ struct ContentView: View {
 
     // Appearance (border style) is the other app-wide theme axis; cycling it
     // re-renders every page. (Palette lives in `palette` above, not here.)
-    @Environment(\.appearanceManager) private var appearanceManager
+    @Environment(\.chooseAppearance) private var chooseAppearance
 
     /// - Parameter page: The page to open on: the one the command line or the
     ///   environment names (``DemoPage/launchPage``) unless a test names one.
@@ -236,7 +236,7 @@ struct ContentView: View {
             .toggleCharacterSet(styling.toggleCharacterSet)
             // The app-wide border now flows from the scene: `main.swift` applies
             // `.appearance(...)` for the user-built custom border (or defers to
-            // the appearance manager / F3 / picker), reaching the window's
+            // the choice F3 and the picker make), reaching the window's
             // bars as well as this content. A local `.appearance(_:)`
             // still overrides per view.
             .onKeyEvent { event in
@@ -317,13 +317,13 @@ struct ContentView: View {
     /// changed nothing on the screen.
     private func nextBorder() {
         styling.customBorder = nil
-        appearanceManager?.cycleNext()
+        chooseAppearance.next()
     }
 
     /// Cycles the border appearance the other way: `B` on the Containers page.
     private func previousBorder() {
         styling.customBorder = nil
-        appearanceManager?.cyclePrevious()
+        chooseAppearance.previous()
     }
 
     @ViewBuilder

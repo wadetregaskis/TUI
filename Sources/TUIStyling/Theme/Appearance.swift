@@ -51,8 +51,8 @@
 /// let appearance = context.environment.appearance
 /// let style = appearance.borderStyle
 /// ```
-public struct Appearance: Cyclable, Hashable {
-    /// Unique identifier for the appearance (conforms to ``Cyclable``).
+public struct Appearance: Hashable, Sendable {
+    /// Unique identifier for the appearance.
     public var id: String { rawId.rawValue }
 
     /// The type-safe identifier.
@@ -71,7 +71,7 @@ public struct Appearance: Cyclable, Hashable {
         self.borderStyle = borderStyle
     }
 
-    /// Human-readable name derived from ID (conforms to ``Cyclable``).
+    /// Human-readable name derived from ID.
     public var name: String {
         rawId.rawValue.capitalized
     }

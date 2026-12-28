@@ -33,8 +33,12 @@ Choose colours, palettes, gradients, materials and borders.
 - ``StyleCascade``
 - ``ChromeRole``
 - ``ControlKind``
-- ``ThemeManager``
-- ``Cyclable``
+- ``ChoosePaletteAction``
+- ``ChooseAppearanceAction``
+- ``ChooseControlStyleAction``
+- ``EnvironmentValues/choosePalette``
+- ``EnvironmentValues/chooseAppearance``
+- ``EnvironmentValues/chooseControlStyle``
 - ``AppearanceRegistry``
 - ``Theme``
 - ``ViewConstants``

@@ -73,8 +73,8 @@ struct RunLoopFoldTests {
         let statusBar: StatusBarState
         let focusManager = FocusManager()
         let tuiContext = TUIContext()
-        let paletteManager: ThemeManager
-        let appearanceManager: ThemeManager
+        let paletteManager: ThemeManager<any Palette>
+        let appearanceManager: ThemeManager<Appearance>
 
         init() {
             let appState = AppState()

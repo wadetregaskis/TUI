@@ -20,12 +20,6 @@ struct PointerTooltipKeyTests {
         let tooltips: TooltipState
     }
 
-    /// A minimal ``Cyclable``: `ThemeManager` preconditions on a non-empty list.
-    private struct FakeCyclable: Cyclable {
-        let id: String
-        let name: String
-    }
-
     private func makeFixture() -> Fixture {
         let appState = AppState()
         let tooltips = TooltipState()
@@ -33,8 +27,8 @@ struct PointerTooltipKeyTests {
             statusBar: StatusBarState(appState: appState),
             keyEventDispatcher: KeyEventDispatcher(),
             focusManager: FocusManager(),
-            paletteManager: ThemeManager(items: [FakeCyclable(id: "p", name: "p")]),
-            appearanceManager: ThemeManager(items: [FakeCyclable(id: "a", name: "a")]),
+            paletteManager: ThemeManager(items: PaletteRegistry.all),
+            appearanceManager: ThemeManager(items: AppearanceRegistry.all),
             keyboardShortcuts: KeyboardShortcutRegistry(),
             dragAndDropSession: nil,
             tooltipState: tooltips,

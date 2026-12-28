@@ -11,11 +11,6 @@ import TUICore
 @testable import TUIFoundation
 @testable import TUIView
 
-private struct DummyCyclable: Cyclable, Sendable {
-    let id: String
-    let name: String
-}
-
 @MainActor
 @Suite("SceneOverlay background isolation", .serialized)
 struct SceneOverlayAndPopupModalTests {

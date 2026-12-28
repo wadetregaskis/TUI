@@ -28,7 +28,6 @@ ANSIColor.red | case red
 ANSIColor.white | case white
 ANSIColor.xtermRGB | var xtermRGB: (red: UInt8, green: UInt8, blue: UInt8) { get }
 ANSIColor.yellow | case yellow
-Appearance | conforms to Cyclable
 Appearance | conforms to Swift.Equatable
 Appearance | conforms to Swift.Hashable
 Appearance | conforms to Swift.Sendable
@@ -64,7 +63,6 @@ Appearance.rounded | static let rounded: Appearance
 AppearanceRegistry | struct AppearanceRegistry
 AppearanceRegistry.all | static let all: [Appearance]
 AppearanceRegistry.appearance(withId:) | static func appearance(withId id: Appearance.ID) -> Appearance?
-AppleTerminalPalette | conforms to Cyclable
 AppleTerminalPalette | conforms to Palette
 AppleTerminalPalette | conforms to Swift.Equatable
 AppleTerminalPalette | conforms to Swift.Hashable
@@ -327,10 +325,6 @@ ContentMode | conforms to Swift.Sendable
 ContentMode | enum ContentMode
 ContentMode.fill | case fill
 ContentMode.fit | case fit
-Cyclable | conforms to Swift.Sendable
-Cyclable | protocol Cyclable : Sendable
-Cyclable.id | var id: String { get }
-Cyclable.name | var name: String { get }
 Gradient | conforms to Swift.Equatable
 Gradient | conforms to Swift.Hashable
 Gradient | conforms to Swift.Sendable
@@ -361,7 +355,6 @@ Gradient.resolvingStops(with:) | func resolvingStops(with palette: any Palette) 
 Gradient.sampled(count:) | func sampled(count: Int) -> [Color]
 Gradient.stops | var stops: [Gradient.Stop]
 Gradient.withStops(_:) | func withStops(_ stops: [Gradient.Stop]) -> Gradient
-LiveTerminalPalette | conforms to Cyclable
 LiveTerminalPalette | conforms to Palette
 LiveTerminalPalette | conforms to Swift.Equatable
 LiveTerminalPalette | conforms to Swift.Hashable
@@ -384,9 +377,8 @@ LiveTerminalPalette.overlayBackground | let overlayBackground: Color
 LiveTerminalPalette.statusBarBackground | let statusBarBackground: Color
 LiveTerminalPalette.success | let success: Color
 LiveTerminalPalette.warning | let warning: Color
-Palette | conforms to Cyclable
 Palette | conforms to Swift.Sendable
-Palette | protocol Palette : Cyclable
+Palette | protocol Palette : Sendable
 Palette.accent | var accent: Color { get }
 Palette.accentFillPulse(over:) | func accentFillPulse(over surface: Color? = nil) -> (dim: Color, bright: Color)
 Palette.accentPulse(over:) | func accentPulse(over surface: Color? = nil) -> (dim: Color, bright: Color)
@@ -418,9 +410,11 @@ Palette.foregroundTertiary | var foregroundTertiary: Color { get }
 Palette.green | static var green: SystemPalette { get } [extension where Self == SystemPalette]
 Palette.hoveredControlFace | var hoveredControlFace: Color { get }
 Palette.hoveredForeground(_:) | func hoveredForeground(_ base: Color) -> Color
+Palette.id | var id: String { get }
 Palette.info | var info: Color { get }
 Palette.lifted(from:) | func lifted(from base: Color) -> Color
 Palette.liftedBackground | var liftedBackground: Color { get }
+Palette.name | var name: String { get }
 Palette.overlayBackground | var overlayBackground: Color { get }
 Palette.overlayBackground | var overlayBackground: Color { get }
 Palette.readableText(on:) | func readableText(on surface: Color) -> Color
@@ -459,7 +453,6 @@ SemanticColor.overlayBackground | case overlayBackground
 SemanticColor.statusBarBackground | case statusBarBackground
 SemanticColor.success | case success
 SemanticColor.warning | case warning
-SystemPalette | conforms to Cyclable
 SystemPalette | conforms to Palette
 SystemPalette | conforms to Swift.Equatable
 SystemPalette | conforms to Swift.Hashable
@@ -579,17 +572,6 @@ TextCursorStyle.block | static let block: TextCursorStyle
 TextCursorStyle.init(shape:animation:) | init(shape: TextCursorStyle.Shape = .block, animation: TextCursorStyle.Animation = .pulse)
 TextCursorStyle.shape | let shape: TextCursorStyle.Shape
 TextCursorStyle.underscore | static let underscore: TextCursorStyle
-ThemeManager | final class ThemeManager
-ThemeManager.current | var current: any Cyclable { get }
-ThemeManager.currentAppearance | var currentAppearance: Appearance? { get }
-ThemeManager.currentName | var currentName: String { get }
-ThemeManager.currentPalette | var currentPalette: (any Palette)? { get }
-ThemeManager.cycleNext() | func cycleNext()
-ThemeManager.cyclePrevious() | func cyclePrevious()
-ThemeManager.init(items:) | convenience init(items: [any Cyclable])
-ThemeManager.init(items:renderTrigger:) | init(items: [any Cyclable], renderTrigger: @escaping () -> Void)
-ThemeManager.items | let items: [any Cyclable]
-ThemeManager.setCurrent(_:) | func setCurrent(_ item: any Cyclable)
 ViewConstants | enum ViewConstants
 ViewConstants.alternatingRowBackground | static let alternatingRowBackground: Double
 ViewConstants.alternatingRowContrast | static let alternatingRowContrast: Double

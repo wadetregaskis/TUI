@@ -19,7 +19,7 @@
 ///
 /// ```swift
 /// let palette = SystemPalette(.amber)
-/// paletteManager.setCurrent(SystemPalette(.green))
+/// WindowGroup { ContentView() }.palette(SystemPalette(.green))
 /// ```
 public struct SystemPalette: Palette, Hashable {
     // MARK: - Preset

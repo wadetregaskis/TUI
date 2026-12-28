@@ -1,168 +1,123 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  ThemeManager.swift
 //
-//  Generic manager for cycling through items that conform to `Cyclable`.
-//  Replaces the previously duplicated palette manager and appearance manager
-//  with a single, reusable implementation.
+//  What holds the app's choice of a palette, a border appearance or a control
+//  style, and goes through TUI's own.
 //
 //  Created by LAYERED.work
 //  License: MIT
 
-// MARK: - Cyclable Protocol
-
-/// A type that can be managed and cycled through by a `ThemeManager`.
-///
-/// Conforming types provide a unique identifier and a display name,
-/// enabling the `ThemeManager` to cycle, look up, and display items.
-///
-/// Both ``Palette`` (colour palettes) and ``Appearance`` (border styles)
-/// conform to this protocol.
-///
-/// # Example
-///
-/// ```swift
-/// struct MyStyle: Cyclable {
-///     let id: String
-///     var name: String { id.capitalized }
-/// }
-/// ```
-public protocol Cyclable: Sendable {
-    /// The unique identifier for this item.
-    var id: String { get }
-
-    /// A human-readable display name.
-    var name: String { get }
-}
-
 // MARK: - Theme Manager
 
-/// A manager for cycling through a collection of ``Cyclable`` items.
+// Public until 2026-12-28 (owner, API-SERVICES).
+/// The app's choice among a kind of item: its palette, its border appearance
+/// or its control style.
 ///
-/// `ThemeManager` provides methods to cycle forward/backward through items,
-/// set a specific item by reference, and apply the current selection.
+/// The run loop has one of each, and reads ``current`` as it builds each
+/// frame's environment. The `t` and `a` keys go through the first two, the
+/// View menu and the settings panel choose through all three, and an app does
+/// through `\.choosePalette`, `\.chooseAppearance` and `\.chooseControlStyle`.
 ///
-/// TUI uses two instances:
-/// - A `PaletteManager` for colour palettes
-/// - An `AppearanceManager` for border-style appearances
+/// ``items`` is the list the keys go through. An item that is not in it can be
+/// chosen too, such as a palette an app made: it is ``current`` until the next
+/// choice, and the list keeps its place meanwhile.
 ///
-/// # Usage
-///
-/// ```swift
-/// // Access the palette manager via context.environment
-/// let paletteManager = context.environment.paletteManager
-/// paletteManager.cycleNext()
-/// paletteManager.setCurrent(SystemPalette(.amber))
-/// let name = paletteManager.currentName
-/// ```
-///
-/// # Render Integration
-///
-/// On every change the manager triggers a re-render through the
-/// injected render trigger closure. The `RenderLoop` picks up the
-/// current item via ``currentPalette`` / ``currentAppearance`` when
-/// building the environment for the next frame.
-public final class ThemeManager {
-    /// The current item index.
-    private var currentIndex: Int = 0
+/// Not public: an app has the actions.
+@MainActor
+package final class ThemeManager<Item: Sendable> {
+    /// The items to go through, in order.
+    package let items: [Item]
 
-    /// All available items in cycling order.
-    public let items: [any Cyclable]
+    /// An item's identifier, which says whether two are the same choice.
+    private let id: @Sendable (Item) -> String
 
-    /// Closure that triggers a re-render when the theme changes.
+    /// The place in ``items`` of the last of them chosen.
+    private var index = 0
+
+    /// The item chosen outright, or `nil` where ``items`` were gone through
+    /// since. Kept even where an item of ``items`` has its identifier: an app's
+    /// own palette may be one of TUI's under the same name, with other colours.
+    private var chosen: Item?
+
+    /// Asks for the frame that draws a new choice.
     private let renderTrigger: @Sendable () -> Void
 
-    /// Creates a theme manager with the given items.
+    /// Creates a manager of `items`, the first of them chosen.
     ///
     /// - Parameters:
-    ///   - items: The items to cycle through. Must not be empty.
-    ///   - renderTrigger: A closure that triggers a re-render when the selection changes.
-    public init(items: [any Cyclable], renderTrigger: @escaping @Sendable () -> Void) {
+    ///   - items: The items to go through. Must not be empty.
+    ///   - id: An item's identifier.
+    ///   - renderTrigger: Called on every choice, to ask for a frame.
+    nonisolated package init(
+        items: [Item], id: @escaping @Sendable (Item) -> String, renderTrigger: @escaping @Sendable () -> Void = {}
+    ) {
         precondition(!items.isEmpty, "ThemeManager requires at least one item")
         self.items = items
+        self.id = id
         self.renderTrigger = renderTrigger
     }
 
-    /// Creates a theme manager with a no-op render trigger.
-    ///
-    /// Used for environment key defaults only.
-    public convenience init(items: [any Cyclable]) {
-        self.init(items: items, renderTrigger: {})
-    }
+    /// The item in force.
+    package var current: Item { chosen ?? items[index] }
 
-    // MARK: - Current Item
+    /// Chooses the next item of the list, the first after the last. From an
+    /// item that is not in the list, it goes on from the last that was.
+    package func cycleNext() { step(by: 1) }
 
-    /// The currently selected item.
-    public var current: any Cyclable {
-        items[currentIndex]
-    }
+    /// Chooses the previous item of the list, the last before the first, as
+    /// ``cycleNext()``.
+    package func cyclePrevious() { step(by: -1) }
 
-    /// The display name of the currently selected item.
-    public var currentName: String {
-        current.name
-    }
-}
-
-// MARK: - Public API
-
-extension ThemeManager {
-    /// Cycles to the next item.
-    ///
-    /// Wraps around to the first item after the last.
-    /// Updates the environment and triggers a re-render.
-    public func cycleNext() {
-        currentIndex = (currentIndex + 1) % items.count
-        applyCurrentItem()
-    }
-
-    /// Cycles to the previous item.
-    ///
-    /// Wraps around to the last item before the first.
-    /// Updates the environment and triggers a re-render.
-    public func cyclePrevious() {
-        currentIndex = (currentIndex - 1 + items.count) % items.count
-        applyCurrentItem()
-    }
-
-    /// Sets a specific item as the current selection.
-    ///
-    /// If the item is not found in the available items (matched by `id`),
-    /// the current selection remains unchanged.
-    /// Updates the environment and triggers a re-render.
-    ///
-    /// - Parameter item: The item to select.
-    public func setCurrent(_ item: any Cyclable) {
-        if let index = items.firstIndex(where: { $0.id == item.id }) {
-            currentIndex = index
-        }
-        applyCurrentItem()
-    }
-}
-
-// MARK: - Private Helpers
-
-extension ThemeManager {
-    /// Triggers a re-render so the `RenderLoop` picks up the new current item.
-    fileprivate func applyCurrentItem() {
+    private func step(by offset: Int) {
+        index = (index + offset + items.count) % items.count
+        chosen = nil
         renderTrigger()
     }
-}
 
-// MARK: - Typed Accessors
-
-extension ThemeManager {
-    /// The current item cast to a specific ``Palette``.
-    ///
-    /// Use this on the palette manager to get a strongly-typed palette.
-    /// Returns `nil` if the manager does not hold ``Palette`` items.
-    public var currentPalette: (any Palette)? {
-        current as? any Palette
+    /// Chooses `item`, in the list or not.
+    package func setCurrent(_ item: Item) {
+        chosen = item
+        if let index = place(of: id(item)) { self.index = index }
+        renderTrigger()
     }
 
-    /// The current item cast to ``Appearance``.
-    ///
-    /// Use this on the appearance manager to get a strongly-typed appearance.
-    /// Returns `nil` if the manager does not hold ``Appearance`` items.
-    public var currentAppearance: Appearance? {
-        current as? Appearance
+    private func place(of identifier: String) -> Int? { items.firstIndex { id($0) == identifier } }
+}
+
+// MARK: - By Identifier
+
+/// A ``ThemeManager``, whatever it holds: what a choice kept by its identifier
+/// asks of one, as TUI's saved settings keep theirs.
+@MainActor
+package protocol ChoosesByIdentifier: AnyObject {
+    /// The identifier of the item in force.
+    var currentID: String { get }
+
+    /// Chooses the item of the list with this identifier; nothing where there
+    /// is none.
+    func setCurrent(id identifier: String)
+}
+
+extension ThemeManager: ChoosesByIdentifier {
+    package var currentID: String { id(current) }
+
+    package func setCurrent(id identifier: String) {
+        if let index = place(of: identifier) { setCurrent(items[index]) }
+    }
+}
+
+// MARK: - Of Each Kind
+
+extension ThemeManager where Item == any Palette {
+    /// A manager of `items`, palettes.
+    nonisolated package convenience init(items: [any Palette], renderTrigger: @escaping @Sendable () -> Void = {}) {
+        self.init(items: items, id: { $0.id }, renderTrigger: renderTrigger)
+    }
+}
+
+extension ThemeManager where Item == Appearance {
+    /// A manager of `items`, border appearances.
+    nonisolated package convenience init(items: [Appearance], renderTrigger: @escaping @Sendable () -> Void = {}) {
+        self.init(items: items, id: { $0.id }, renderTrigger: renderTrigger)
     }
 }

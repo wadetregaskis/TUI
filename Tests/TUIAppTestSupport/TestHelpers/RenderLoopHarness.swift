@@ -30,8 +30,8 @@ final class RenderLoopHarness {
     let statusBar: StatusBarState
     let focusManager = FocusManager()
     let tuiContext: TUIContext
-    let paletteManager: ThemeManager
-    let appearanceManager: ThemeManager
+    let paletteManager: ThemeManager<any Palette>
+    let appearanceManager: ThemeManager<Appearance>
 
     /// What every loop built here has published about the terminal's colours,
     /// in order.

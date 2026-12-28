@@ -14,13 +14,12 @@
 /// Palettes provide semantic colours that views use for consistent styling.
 /// TUI includes several predefined palettes inspired by classic terminals.
 ///
-/// Conforms to ``Cyclable`` so it can be managed by a `ThemeManager`.
-///
 /// # Usage
 ///
 /// ```swift
-/// // Set the app palette
-/// paletteManager.setCurrent(SystemPalette(.amber))
+/// // Give the app a palette
+/// WindowGroup { ContentView() }
+///     .palette(SystemPalette(.amber))
 ///
 /// // Use palette colors in views
 /// Text("Hello").foregroundStyle(.palette.foreground)
@@ -33,9 +32,17 @@
 /// compared by value: one edited in place — a theme editor that keeps a
 /// preset's `id` while the user adjusts its colours — redraws in the new
 /// colours on the next frame. A palette that is not `Equatable` is known only
-/// by its ``Cyclable/id``, so if its colours can change, conform it to
+/// by its ``id``, so if its colours can change, conform it to
 /// `Equatable` or give it a new `id` whenever they do.
-public protocol Palette: Cyclable {
+public protocol Palette: Sendable {
+    // MARK: - Identity
+
+    /// The unique identifier for this palette.
+    var id: String { get }
+
+    /// A human-readable display name.
+    var name: String { get }
+
     // MARK: - Background Colors
 
     /// The app background colour (darkest).

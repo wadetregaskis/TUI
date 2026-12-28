@@ -222,16 +222,16 @@ internal final class RenderLoop<A: App> {
     private let forgetsDocks: PresentationDockForgetting
 
     /// The palette manager (current theme for environment).
-    let paletteManager: ThemeManager
+    let paletteManager: ThemeManager<any Palette>
 
     /// The appearance manager (current border style for environment).
-    let appearanceManager: ThemeManager
+    let appearanceManager: ThemeManager<Appearance>
 
     /// The control style manager (the control style at the root, which View ▸
     /// Control Style ▸ chooses). The loop's own, made with it: unlike the
     /// palette and appearance managers no key cycles it, so the input chain
     /// never needs it.
-    let controlStyleManager: ThemeManager
+    let controlStyleManager: ThemeManager<ControlStyle>
 
     /// TUI's own settings, level by level (``ViewPreferenceOverrides``): what
     /// the person saved resolved at the root of every frame, and this run's
@@ -522,8 +522,8 @@ internal final class RenderLoop<A: App> {
         terminal: any HostStateKeeping,
         statusBar: StatusBarState,
         focusManager: FocusManager,
-        paletteManager: ThemeManager,
-        appearanceManager: ThemeManager,
+        paletteManager: ThemeManager<any Palette>,
+        appearanceManager: ThemeManager<Appearance>,
         tuiContext: TUIContext,
         isTmux: Bool = TerminalHost.isTmux, program: TerminalClient.Program = TerminalHost.program,
         publishTerminalColors: @escaping (TerminalColors) -> Void =
@@ -1180,19 +1180,14 @@ extension RenderLoop {
         environment.scenePresenterReference = scenes.environmentReference
         environment.focusManager = focusManager
         environment.paletteManager = paletteManager
-        if let palette = paletteManager.currentPalette {
-            environment.palette = palette
-        }
+        environment.palette = paletteManager.current
         environment.appearanceManager = appearanceManager
-        if let appearance = appearanceManager.currentAppearance {
-            environment.appearance = appearance
-        }
+        environment.appearance = appearanceManager.current
         environment.controlStyleManager = controlStyleManager
         // Only a choice: the default is the environment's own, so a frame no
         // one chose a style for is the frame it always was.
-        if let style = controlStyleManager.currentControlStyle, style != .automatic {
-            environment.controlStyle = style
-        }
+        let style = controlStyleManager.current
+        if style != .automatic { environment.controlStyle = style }
         environment.notificationService = notificationService ?? NotificationService.current
         viewPreferenceOverrides.publish(into: &environment)
         // TUI's settings beneath the scene's own statements: the user's

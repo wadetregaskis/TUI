@@ -83,7 +83,7 @@ package final class ViewPreferenceOverrides {
 
     /// The app's managers of the display options, which a choice of one goes
     /// to.
-    private let managers: [DisplayOption: ThemeManager]
+    private let managers: [DisplayOption: any ChoosesByIdentifier]
 
     /// Asks for the frame that draws a new choice.
     private let renderTrigger: () -> Void
@@ -123,7 +123,7 @@ package final class ViewPreferenceOverrides {
     /// Choices for an app whose display options `managers` hold and whose
     /// frames `renderTrigger` asks for, keeping nothing until it adopts a
     /// store (``adopt(programStore:allProgramsFile:)``).
-    package init(managers: [DisplayOption: ThemeManager] = [:], renderTrigger: @escaping () -> Void = {}) {
+    package init(managers: [DisplayOption: any ChoosesByIdentifier] = [:], renderTrigger: @escaping () -> Void = {}) {
         self.managers = managers
         self.renderTrigger = renderTrigger
     }
@@ -346,8 +346,8 @@ package final class ViewPreferenceOverrides {
     private func follow(_ option: DisplayOption) {
         guard let manager = managers[option] else { return }
         let chosen = saved(.display(option)) ?? .identifier(option.defaultIdentifier)
-        guard case .identifier(let id) = chosen, manager.current.id != id, let item = manager.items.first(where: { $0.id == id }) else { return }
-        manager.setCurrent(item)
+        guard case .identifier(let id) = chosen, manager.currentID != id else { return }
+        manager.setCurrent(id: id)
     }
 
     /// Writes what the layers beneath the scene's own statements come to into

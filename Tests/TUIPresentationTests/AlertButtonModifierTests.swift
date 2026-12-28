@@ -24,11 +24,6 @@ import TUIPresentation
 @MainActor
 @Suite("An alert keeps .disabled and .keyboardShortcut written on its buttons", .rendersEnglishUI)
 struct AlertButtonModifierTests {
-    private struct StubTheme: Cyclable {
-        let id = "stub"
-        let name = "Stub"
-    }
-
     @MainActor
     private final class Flag {
         var value = true
@@ -54,8 +49,8 @@ struct AlertButtonModifierTests {
             context = RenderContext(availableWidth: 60, availableHeight: 24, environment: environment, tuiContext: tui)
             handler = InputHandler(
                 statusBar: statusBar, keyEventDispatcher: tui.keyEventDispatcher, focusManager: focus,
-                paletteManager: ThemeManager(items: [StubTheme()]),
-                appearanceManager: ThemeManager(items: [StubTheme()]),
+                paletteManager: ThemeManager(items: PaletteRegistry.all),
+                appearanceManager: ThemeManager(items: AppearanceRegistry.all),
                 keyboardShortcuts: tui.keyboardShortcuts, dragAndDropSession: nil, onQuit: {}, onSuspend: {})
         }
 

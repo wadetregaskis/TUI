@@ -48,6 +48,14 @@ menu's never did, though they could be clicked all along.
 wrote it did not compile. Now it reads the most lines text may take, or `nil` for no limit, and `.environment(\.lineLimit, 3)` does
 what `.lineLimit(3)` does. The `lineLimit` modifiers, with their ranges and `reservesSpace:`, draw as before. `LineLimit` and
 `LineRange` are no longer public: code that matched `.lines(3)` or `.unlimited` should compare with `3` or `nil`.
+**A view chooses the app's palette, border style and control style with three new actions.** `@Environment(\.choosePalette)`,
+`\.chooseAppearance` and `\.chooseControlStyle` are each called with a choice, or go through TUI's own with `next()` and `previous()`:
+`choosePalette(MyPalette())` now draws a palette your app made, where the manager ignored it. The choice in force is still `\.palette`,
+`\.appearance` and `\.controlStyle`, and it still isn't saved. The actions replace `ThemeManager`, `Cyclable`, `\.paletteManager`,
+`\.appearanceManager` and `\.controlStyleManager`, which are no longer public: write `chooseAppearance.next()` for
+`appearanceManager?.cycleNext()`, `choosePalette(palette)` for `paletteManager?.setCurrent(palette)`, and `palette.name` for
+`paletteManager?.currentName`. `Palette` states `id` and `name` itself, so a palette of yours needs no change.
+
 **An app can no longer write a `ListStyle` of its own.** As in SwiftUI, you choose one of the styles; the eight there are look as they did.
 `showsBorder`, `rowPadding` and `alternatingRowColors` are no longer public. Start from `.plain`, `.inset` or `.bordered`, and change the
 rows with `.listRowInsets(_:)`, `.listRowBackground(_:)` and `.alternatingRowBackgrounds(.enabled)`.

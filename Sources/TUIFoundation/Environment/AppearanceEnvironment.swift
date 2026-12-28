@@ -47,23 +47,19 @@ extension EnvironmentValues {
 
 /// Environment key for the appearance manager.
 private struct AppearanceManagerKey: EnvironmentKey {
-    static var defaultValue: ThemeManager? { nil }
+    static var defaultValue: ThemeManager<Appearance>? { nil }
 }
 
 extension EnvironmentValues {
-    /// The appearance manager for cycling and setting appearances.
-    ///
-    /// ```swift
-    /// context.environment.appearanceManager?.cycleNext()
-    /// context.environment.appearanceManager?.setCurrent(Appearance.rounded)
-    /// ```
+    /// The running app's appearance manager: what the `a` key and an app's
+    /// ``chooseAppearance`` choose through.
     ///
     /// `nil` outside a running application. These are the app's own objects,
     /// created by `AppRunner` and published by `RenderLoop.buildEnvironment()`
     /// — so a bare `EnvironmentValues()` (a headless render, a test) has none,
     /// which is the truth: a runtime service is Optional, and absent means
     /// absent, for the reason `notificationService` gives.
-    public var appearanceManager: ThemeManager? {
+    package var appearanceManager: ThemeManager<Appearance>? {
         get { self[AppearanceManagerKey.self] }
         set { self[AppearanceManagerKey.self] = newValue }
     }

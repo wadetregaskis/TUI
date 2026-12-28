@@ -164,8 +164,8 @@ public enum LocalizationKey {
 
     /// Border appearance names, as shown in a settings screen.
     ///
-    /// ``Appearance/name`` is the identifier capitalised, which is right for a
-    /// `Cyclable`'s identity and wrong for a label — see
+    /// ``Appearance/name`` is the identifier capitalised, which is right for an
+    /// identity and wrong for a label — see
     /// ``Appearance/localizedName``.
     public enum Appearance: String {
         case rounded = "appearance.rounded"

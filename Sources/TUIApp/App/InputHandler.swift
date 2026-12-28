@@ -92,10 +92,10 @@ internal struct InputHandler {
     let focusManager: FocusManager
 
     /// The palette manager for theme cycling (`t` key).
-    let paletteManager: ThemeManager
+    let paletteManager: ThemeManager<any Palette>
 
     /// The appearance manager for appearance cycling (`a` key).
-    let appearanceManager: ThemeManager
+    let appearanceManager: ThemeManager<Appearance>
 
     /// The app's keyboard shortcuts — default and cancel buttons and any other
     /// key equivalent. Fired at layer 3.5, after the focused control declines

@@ -528,6 +528,27 @@ CheckboxToggleStyle | conforms to ToggleStyle
 CheckboxToggleStyle | nonisolated struct CheckboxToggleStyle
 CheckboxToggleStyle.init() | init()
 CheckboxToggleStyle.makeBody(configuration:) | @MainActor func makeBody(configuration: CheckboxToggleStyle.Configuration) -> some View
+ChooseAppearanceAction | conforms to Swift.Equatable
+ChooseAppearanceAction | conforms to Swift.Sendable
+ChooseAppearanceAction | struct ChooseAppearanceAction
+ChooseAppearanceAction._isEqual(_:_:) | static func _isEqual(_ lhs: ChooseAppearanceAction, _ rhs: ChooseAppearanceAction) -> Bool
+ChooseAppearanceAction.callAsFunction(_:) | @MainActor func callAsFunction(_ appearance: Appearance)
+ChooseAppearanceAction.next() | @MainActor func next()
+ChooseAppearanceAction.previous() | @MainActor func previous()
+ChooseControlStyleAction | conforms to Swift.Equatable
+ChooseControlStyleAction | conforms to Swift.Sendable
+ChooseControlStyleAction | struct ChooseControlStyleAction
+ChooseControlStyleAction._isEqual(_:_:) | static func _isEqual(_ lhs: ChooseControlStyleAction, _ rhs: ChooseControlStyleAction) -> Bool
+ChooseControlStyleAction.callAsFunction(_:) | @MainActor func callAsFunction(_ style: ControlStyle)
+ChooseControlStyleAction.next() | @MainActor func next()
+ChooseControlStyleAction.previous() | @MainActor func previous()
+ChoosePaletteAction | conforms to Swift.Equatable
+ChoosePaletteAction | conforms to Swift.Sendable
+ChoosePaletteAction | struct ChoosePaletteAction
+ChoosePaletteAction._isEqual(_:_:) | static func _isEqual(_ lhs: ChoosePaletteAction, _ rhs: ChoosePaletteAction) -> Bool
+ChoosePaletteAction.callAsFunction(_:) | @MainActor func callAsFunction(_ palette: any Palette)
+ChoosePaletteAction.next() | @MainActor func next()
+ChoosePaletteAction.previous() | @MainActor func previous()
 ChromeRole | conforms to Swift.Equatable
 ChromeRole | conforms to Swift.Hashable
 ChromeRole | conforms to Swift.Sendable
@@ -728,7 +749,6 @@ ControlSize.large | case large
 ControlSize.mini | case mini
 ControlSize.regular | case regular
 ControlSize.small | case small
-ControlStyle | conforms to Cyclable
 ControlStyle | conforms to Swift.Equatable
 ControlStyle | conforms to Swift.Hashable
 ControlStyle | conforms to Swift.Sendable
@@ -1090,7 +1110,6 @@ EnvironmentValues._colorSchemeContrast | var _colorSchemeContrast: ColorSchemeCo
 EnvironmentValues.accessibilityDifferentiateWithoutColor | var accessibilityDifferentiateWithoutColor: Bool { get set }
 EnvironmentValues.accessibilityReduceTransparency | var accessibilityReduceTransparency: Bool { get set }
 EnvironmentValues.appearance | var appearance: Appearance { get set }
-EnvironmentValues.appearanceManager | var appearanceManager: ThemeManager? { get set }
 EnvironmentValues.appearsActive | var appearsActive: Bool { get set }
 EnvironmentValues.autocorrectionDisabled | var autocorrectionDisabled: Bool { get set }
 EnvironmentValues.backgroundMaterial | var backgroundMaterial: Material? { get set }
@@ -1103,13 +1122,15 @@ EnvironmentValues.buttonSizing | var buttonSizing: ButtonSizing { get set }
 EnvironmentValues.buttonStyle | var buttonStyle: any ButtonStyle { get set }
 EnvironmentValues.calendar | var calendar: Calendar { get set }
 EnvironmentValues.canvasGrain | var canvasGrain: CanvasGrain { get set }
+EnvironmentValues.chooseAppearance | var chooseAppearance: ChooseAppearanceAction { get }
+EnvironmentValues.chooseControlStyle | var chooseControlStyle: ChooseControlStyleAction { get }
+EnvironmentValues.choosePalette | var choosePalette: ChoosePaletteAction { get }
 EnvironmentValues.chromeRole | var chromeRole: ChromeRole? { get set }
 EnvironmentValues.colorSchemeContrast | var colorSchemeContrast: ColorSchemeContrast { get set }
 EnvironmentValues.commandKey | var commandKey: CommandKeyBinding { get set }
 EnvironmentValues.controlKind | var controlKind: ControlKind? { get set }
 EnvironmentValues.controlSize | var controlSize: ControlSize { get set }
 EnvironmentValues.controlStyle | var controlStyle: ControlStyle { get set }
-EnvironmentValues.controlStyleManager | var controlStyleManager: ThemeManager? { get set }
 EnvironmentValues.copyToClipboard | var copyToClipboard: CopyToClipboardAction { get }
 EnvironmentValues.defaultScrollAnchor | var defaultScrollAnchor: UnitPoint? { get set }
 EnvironmentValues.dialogPreferredWidth | var dialogPreferredWidth: Int { get set }
@@ -4324,7 +4345,6 @@ Theme.pickerStyle | var pickerStyle: (any PickerStyle)?
 Theme.resolvedPalette | var resolvedPalette: any Palette { get }
 Theme.styles | var styles: [StyleCascade.Entry]
 Theme.tint | var tint: Color?
-ThemeManager.currentControlStyle | var currentControlStyle: ControlStyle? { get }
 TimeDataSource | conforms to Swift.Sendable
 TimeDataSource | struct TimeDataSource<Value>
 TimeDataSource.currentDate | static var currentDate: TimeDataSource<Date> { get } [extension where Value == Date]

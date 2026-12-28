@@ -17,11 +17,12 @@ import TUI
 /// app-wide `palette` (`@Binding`), which drives the scene's `.palette(...)`, so
 /// a preset selection or a single channel tweak instantly re-themes every page,
 /// the app header, and the status bar. Border appearance is the other app-wide
-/// axis, cycled through the shared `appearanceManager`.
+/// axis, chosen through `\.chooseAppearance`.
 struct ThemePage: View {
     @Binding var palette: CustomizablePalette
     @Binding var styling: ExampleStyling
-    @Environment(\.appearanceManager) private var appearanceManager
+    @Environment(\.appearance) private var appearance
+    @Environment(\.chooseAppearance) private var chooseAppearance
 
     /// The six editable characters of the custom border (single chars, typeable
     /// in ASCII; box-drawing glyphs come from the preset buttons). Default to an
@@ -110,10 +111,10 @@ struct ThemePage: View {
             }
         )
         let appearanceSelection = Binding<String>(
-            get: { appearanceManager?.current.id ?? "" },
+            get: { appearance.id },
             set: { id in
                 if let appearance = appearances.first(where: { $0.id == id }) {
-                    appearanceManager?.setCurrent(appearance)
+                    chooseAppearance(appearance)
                     // Picking a built-in border deactivates any custom one.
                     styling.customBorder = nil
                 }
@@ -206,9 +207,9 @@ struct ThemePage: View {
                     Picker("page.theme.appearanceLabel", selection: appearanceSelection) {
                         ForEach(0..<appearances.count, id: \.self) { index in
                             // `localizedName`, not `name`: the latter is the
-                            // identifier capitalised, which is right for a
-                            // `Cyclable`'s identity and wrong on a settings
-                            // screen — it read "Rounded" in every language.
+                            // identifier capitalised, which is right for an
+                            // identity and wrong on a settings screen: it
+                            // read "Rounded" in every language.
                             Text(appearances[index].localizedName)
                                 .tag(appearances[index].id)
                         }

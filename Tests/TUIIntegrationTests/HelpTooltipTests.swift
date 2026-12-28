@@ -326,12 +326,6 @@ struct HelpKeyTests {
         let focus: FocusManager
     }
 
-    /// A minimal ``Cyclable``: `ThemeManager` preconditions on a non-empty list.
-    private struct FakeCyclable: Cyclable {
-        let id: String
-        let name: String
-    }
-
     private func makeFixture() -> Fixture {
         let appState = AppState()
         let statusBar = StatusBarState(appState: appState)
@@ -341,8 +335,8 @@ struct HelpKeyTests {
             statusBar: statusBar,
             keyEventDispatcher: KeyEventDispatcher(),
             focusManager: focus,
-            paletteManager: ThemeManager(items: [FakeCyclable(id: "p", name: "p")]),
-            appearanceManager: ThemeManager(items: [FakeCyclable(id: "a", name: "a")]),
+            paletteManager: ThemeManager(items: PaletteRegistry.all),
+            appearanceManager: ThemeManager(items: AppearanceRegistry.all),
             keyboardShortcuts: KeyboardShortcutRegistry(),
             dragAndDropSession: nil,
             tooltipState: tooltips,

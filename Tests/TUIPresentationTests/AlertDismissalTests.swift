@@ -27,13 +27,6 @@ import TUIPresentation
 @Suite("Alert dismissal", .rendersEnglishUI)
 struct AlertDismissalTests {
 
-    /// A stand-in theme item: `ThemeManager` requires at least one, and this
-    /// suite never cycles themes.
-    private struct StubTheme: Cyclable {
-        let id = "stub"
-        let name = "Stub"
-    }
-
     /// A mutable flag reachable from an escaping action closure.
     @MainActor
     private final class Flag {
@@ -254,8 +247,8 @@ struct AlertDismissalTests {
             statusBar: statusBar,
             keyEventDispatcher: tui.keyEventDispatcher,
             focusManager: focus,
-            paletteManager: ThemeManager(items: [StubTheme()]),
-            appearanceManager: ThemeManager(items: [StubTheme()]),
+            paletteManager: ThemeManager(items: PaletteRegistry.all),
+            appearanceManager: ThemeManager(items: AppearanceRegistry.all),
             keyboardShortcuts: tui.keyboardShortcuts,
             dragAndDropSession: nil,
             onQuit: {},

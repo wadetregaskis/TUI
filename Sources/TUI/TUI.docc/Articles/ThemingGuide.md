@@ -69,26 +69,28 @@ Text("Hello").foregroundStyle(palette.accent)
 
 ## Changing Palettes at Runtime
 
-The environment's palette manager cycles through the built-in palettes, or sets one. It's `nil` outside a running app:
+Read `\.choosePalette` from the environment, and call it with a palette, or go to the next of the built-in ones:
 
 ```swift
 struct PaletteSwitcher: View {
-    @Environment(\.paletteManager) private var paletteManager
+    @Environment(\.palette) private var palette
+    @Environment(\.choosePalette) private var choosePalette
 
     var body: some View {
         VStack {
-            Text("Current: \(paletteManager?.currentName ?? "none")")
-            Button("Next Palette") {
-                paletteManager?.cycleNext()
-            }
+            Text("Current: \(palette.name)")
+            Button("Next Palette") { choosePalette.next() }
+            Button("My Palette") { choosePalette(MyCustomPalette()) }
         }
     }
 }
 ```
 
-A `.palette(_:)` modifier wins over the manager for the views inside it, so an app that switches palettes this way leaves the modifier off its root.
+`\.chooseAppearance` does the same for the border style, and `\.chooseControlStyle` for the control style. The choice holds everywhere until the next one or the end of the run. It isn't saved: to start in it next time, keep it yourself, with `@AppStorage` say, and state it on the scene. Outside a running app, the actions do nothing.
 
-People can choose a palette themselves, too, in any app: the settings panel's View tab (F2) offers the built-in palettes, border styles and control styles through the same managers, as the menu bar's View menu does, and its other tabs the rest of TUI's settings (see <doc:BuiltInSettings>). A palette the app states at the scene can't be overridden there: the choice is disabled, and says why, unless the app hands its own state to ``DisplayCommands`` (`DisplayCommands(palette: $palette)`), which the panel then chooses into as the menu does. To offer no choice at all, and to pass over a palette someone saved for every TUI program, leave the setting out: `.builtInSettings(excluding: [.palette])`.
+A `.palette(_:)` modifier wins over the choice for the views inside it, so an app that switches palettes this way leaves the modifier off its scene and its root view.
+
+People can choose a palette themselves, too, in any app: the settings panel's View tab (F2) makes the same three choices among the built-in ones, as the menu bar's View menu does, and its other tabs the rest of TUI's settings (see <doc:BuiltInSettings>). A palette the app states at the scene can't be overridden there: the choice is disabled, and says why, unless the app hands its own state to ``DisplayCommands`` (`DisplayCommands(palette: $palette)`), which the panel then chooses into as the menu does. To offer no choice at all, and to pass over a palette someone saved for every TUI program, leave the setting out: `.builtInSettings(excluding: [.palette])`.
 
 ## Creating Custom Palettes
 

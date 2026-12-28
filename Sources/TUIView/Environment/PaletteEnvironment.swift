@@ -303,7 +303,7 @@ package struct GroundedPalette: DerivedPalette {
 
 /// Environment key for the palette manager.
 private struct PaletteManagerKey: EnvironmentKey {
-    static var defaultValue: ThemeManager? { nil }
+    static var defaultValue: ThemeManager<any Palette>? { nil }
 }
 
 extension EnvironmentValues {
@@ -312,19 +312,9 @@ extension EnvironmentValues {
     // headless renders / tests to cross-contaminate. Following `focusManager`
     // and `keyEventDispatcher`, runtime services are Optional so absent means
     // absent.
-    /// The palette manager for cycling and switching palettes at runtime.
-    ///
-    /// ```swift
-    /// @Environment(\.paletteManager) private var paletteManager
-    ///
-    /// Button("Next Theme") {
-    ///     paletteManager?.cycleNext()
-    /// }
-    /// ```
-    ///
-    /// `nil` outside a running application (such as in a standalone headless
-    /// render or unit test).
-    public var paletteManager: ThemeManager? {
+    /// The running app's palette manager, or `nil` outside one: what the `t`
+    /// key and an app's `\.choosePalette` choose through.
+    package var paletteManager: ThemeManager<any Palette>? {
         get { self[PaletteManagerKey.self] }
         set { self[PaletteManagerKey.self] = newValue }
     }

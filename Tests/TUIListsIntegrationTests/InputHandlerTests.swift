@@ -51,12 +51,6 @@ struct InputHandlerTests {
         }
     }
 
-    /// A minimal ``Cyclable`` for theme/appearance managers.
-    private struct FakeCyclable: Cyclable {
-        let id: String
-        let name: String
-    }
-
     /// Collects per-layer side effects.
     private final class Probe {
         var statusBarRan = false
@@ -72,8 +66,8 @@ struct InputHandlerTests {
         let statusBar: StatusBarState
         let dispatcher: KeyEventDispatcher
         let focus: FocusManager
-        let palette: ThemeManager
-        let appearance: ThemeManager
+        let palette: ThemeManager<any Palette>
+        let appearance: ThemeManager<Appearance>
         let shortcuts: KeyboardShortcutRegistry
         let probe: Probe
     }
@@ -82,12 +76,8 @@ struct InputHandlerTests {
         let statusBar = StatusBarState()
         let dispatcher = KeyEventDispatcher()
         let focus = FocusManager()
-        let palette = ThemeManager(items: [
-            FakeCyclable(id: "p1", name: "p1"), FakeCyclable(id: "p2", name: "p2"),
-        ])
-        let appearance = ThemeManager(items: [
-            FakeCyclable(id: "a1", name: "a1"), FakeCyclable(id: "a2", name: "a2"),
-        ])
+        let palette = ThemeManager(items: PaletteRegistry.all)
+        let appearance = ThemeManager(items: AppearanceRegistry.all)
         let probe = Probe()
         let shortcuts = KeyboardShortcutRegistry()
         let handler = InputHandler(
@@ -267,7 +257,7 @@ struct InputHandlerTests {
         fixture.handler.handle(KeyEvent(key: .character("t")))
 
         #expect(fixture.palette.current.id != before)
-        #expect(fixture.palette.current.id == "p2")
+        #expect(fixture.palette.current.id == PaletteRegistry.all[1].id)
     }
 
     @Test("Layer 4 'a' cycles the appearance, once the app opts into it")
@@ -279,7 +269,7 @@ struct InputHandlerTests {
         fixture.handler.handle(KeyEvent(key: .character("a")))
 
         #expect(fixture.appearance.current.id != before)
-        #expect(fixture.appearance.current.id == "a2")
+        #expect(fixture.appearance.current.id == AppearanceRegistry.all[1].id)
     }
 
     /// A bare `a` restyling every app was a chrome default nobody asked for, and

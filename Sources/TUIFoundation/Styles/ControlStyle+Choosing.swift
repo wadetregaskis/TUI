@@ -12,7 +12,7 @@ import TUIStrings
 
 // MARK: - A Style to Choose
 
-extension ControlStyle: Cyclable {
+extension ControlStyle {
     /// The style's identifier: its case's name, with a Braille style's
     /// thickness after it where that is more than one dot (`braille2`), as
     /// ``Appearance/braille(thickness:)`` names its appearances.
@@ -39,7 +39,7 @@ extension ControlStyle: Cyclable {
     }
 
     /// The styles a person is offered, in order — View ▸ Control Style ▸
-    /// (`DisplayCommands`) and the app's ``EnvironmentValues/controlStyleManager``:
+    /// (`DisplayCommands`), and ``ChooseControlStyleAction/next()``:
     /// the default, filled faces, lines, Braille dots one to four thick, and
     /// none.
     package static let standardStyles: [ControlStyle] = [
@@ -53,7 +53,7 @@ extension ControlStyle: Cyclable {
 
 /// Environment key for the control style manager.
 private struct ControlStyleManagerKey: EnvironmentKey {
-    static var defaultValue: ThemeManager? { nil }
+    static var defaultValue: ThemeManager<ControlStyle>? { nil }
 }
 
 extension EnvironmentValues {
@@ -61,28 +61,21 @@ extension EnvironmentValues {
     /// root of every frame, as the palette and appearance managers hold its
     /// palette and border appearance.
     ///
-    /// ```swift
-    /// context.environment.controlStyleManager?.setCurrent(ControlStyle.lines)
-    /// ```
-    ///
-    /// View ▸ Control Style ▸ (`DisplayCommands`) chooses through it. A
-    /// `.controlStyle(_:)` or a scene's `.environment(\.controlStyle, …)` wins
-    /// over it where it is written, as a scene's `.palette(_:)` wins over the
-    /// palette manager.
+    /// View ▸ Control Style ▸ (`DisplayCommands`) chooses through it, and an
+    /// app through ``chooseControlStyle``. A `.controlStyle(_:)` or a scene's
+    /// `.environment(\.controlStyle, …)` wins over it where it is written, as a
+    /// scene's `.palette(_:)` wins over the palette manager.
     ///
     /// `nil` outside a running application, as the other two managers are.
-    public var controlStyleManager: ThemeManager? {
+    package var controlStyleManager: ThemeManager<ControlStyle>? {
         get { self[ControlStyleManagerKey.self] }
         set { self[ControlStyleManagerKey.self] = newValue }
     }
 }
 
-extension ThemeManager {
-    /// The current item cast to ``ControlStyle``.
-    ///
-    /// Use this on the control style manager to get a strongly-typed style.
-    /// Returns `nil` if the manager does not hold ``ControlStyle`` items.
-    public var currentControlStyle: ControlStyle? {
-        current as? ControlStyle
+extension ThemeManager where Item == ControlStyle {
+    /// A manager of `items`, control styles.
+    nonisolated package convenience init(items: [ControlStyle], renderTrigger: @escaping @Sendable () -> Void = {}) {
+        self.init(items: items, id: { $0.id }, renderTrigger: renderTrigger)
     }
 }

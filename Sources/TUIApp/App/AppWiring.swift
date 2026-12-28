@@ -25,8 +25,8 @@ import TUIView
 internal struct AppWiring {
     let statusBar: StatusBarState
     let focusManager: FocusManager
-    let paletteManager: ThemeManager
-    let appearanceManager: ThemeManager
+    let paletteManager: ThemeManager<any Palette>
+    let appearanceManager: ThemeManager<Appearance>
     let quitPrompt: QuitPrompt
     let shortcutOverlay: KeyboardShortcutOverlay
     let settingsPanel: SettingsPanel

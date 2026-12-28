@@ -22,15 +22,10 @@ import Testing
 @MainActor
 @Suite("Type select keeps bare keys")
 struct TypeSelectKeepsBareKeysTests {
-    private struct Look: Cyclable {
-        let id: String
-        let name: String
-    }
-
     private final class Fixture {
         let statusBar = StatusBarState()
         let focus = FocusManager()
-        let palette = ThemeManager(items: [Look(id: "p1", name: "p1"), Look(id: "p2", name: "p2")])
+        let palette = ThemeManager(items: PaletteRegistry.all)
         let shortcuts = KeyboardShortcutRegistry()
         let list = ItemListHandler<Int>(
             focusID: "list", itemCount: 3, viewportHeight: 3, selectionMode: .single, canBeFocused: true)
@@ -40,7 +35,7 @@ struct TypeSelectKeepsBareKeysTests {
             keyEventDispatcher: KeyEventDispatcher(),
             focusManager: focus,
             paletteManager: palette,
-            appearanceManager: ThemeManager(items: [Look(id: "a1", name: "a1")]),
+            appearanceManager: ThemeManager(items: AppearanceRegistry.all),
             keyboardShortcuts: shortcuts,
             dragAndDropSession: nil,
             onQuit: { [weak self] in self?.quits += 1 },
