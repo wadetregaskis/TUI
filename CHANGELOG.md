@@ -1,16 +1,6 @@
 # Changelog
 
 Every change a user would notice, newest first. Work not yet in a release sits under `## Unreleased`; cutting a
-
-**In the colour picker's swatch grids, Left and Right stop at the end of a row.** Right from a row's last swatch
-used to go to the first of the next row, and Left from a first swatch to the end of the row before; now neither
-moves, as in the 256-colour grid. Up and Down are as they were.
-
-**A custom `Layout`'s subview that `placeSubviews` never places is drawn, as in SwiftUI.** It used not to exist for
-the frame: nothing drawn, no `onAppear`, no focus stop. Now it is drawn in the middle of the layout's bounds, at the
-size it takes for the proposal the layout itself was given, over the subviews that were placed, which is where
-SwiftUI was measured to put it. A layout that hid a view by not placing it should leave the view out of its content
-instead.
 release (`Tools/Release/release.sh`, see [RELEASING.md](RELEASING.md)) renames that section `## X.Y.Z — YYYY-MM-DD`
 and opens a new, empty `## Unreleased` above it, and the section's text becomes the release's notes word for word.
 
@@ -24,6 +14,16 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 [TUIkit](https://github.com/phranck/TUIkit), the project TUI grew from, and their notes are TUIkit's.
 
 ## Unreleased
+
+**In the colour picker's swatch grids, Left and Right stop at the end of a row.** Right from a row's last swatch
+used to go to the first of the next row, and Left from a first swatch to the end of the row before; now neither
+moves, as in the 256-colour grid. Up and Down are as they were.
+
+**A custom `Layout`'s subview that `placeSubviews` never places is drawn, as in SwiftUI.** It used not to exist for
+the frame: nothing drawn, no `onAppear`, no focus stop. Now it is drawn in the middle of the layout's bounds, at the
+size it takes for the proposal the layout itself was given, over the subviews that were placed, which is where
+SwiftUI was measured to put it. A layout that hid a view by not placing it should leave the view out of its content
+instead.
 
 **A custom `Layout`'s overlapping subviews are drawn in the order of its content, as in SwiftUI.** They used to be drawn in the order
 `placeSubviews` called `place`, so a layout that walked its subviews backwards stacked them the other way round from SwiftUI, and a
