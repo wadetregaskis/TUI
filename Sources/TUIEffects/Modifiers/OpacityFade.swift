@@ -86,6 +86,7 @@ enum OpacityFade {
         var cleared: SGRState?
         line.forEachANSISegment { segment in
             switch segment {
+            // swiftlint:disable:next framework_colour_literal - an ANSI segment of a rendered line, not a colour
             case .ansi(let sequence, let isSGR):
                 if let off = cleared {
                     result += state.rendered(changingFrom: off)

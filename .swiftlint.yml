@@ -517,19 +517,22 @@ custom_rules:
   #   view.
   # - `match_kinds: [identifier]` keeps it out of comments and string
   #   literals, where the framework's docs spell `.rgb(` freely.
-  # - Whole files are excluded only where colours are content (the colour
-  #   pickers and editors and their swatch sets, `AnyGradient`) or spelling and
-  #   arithmetic (the opacity blend, the terminal colour query, the opacity and
-  #   colour-effect modifiers, colour animation). A single line of arithmetic in
-  #   a view, such as the scrollbar's step toward white or black, takes an
-  #   inline `swiftlint:disable` with its reason, rather than excluding the view.
+  # - Whole files are excluded only where most of the file is colours as
+  #   content (the swatch sets, the gradient editor's presets, the curve
+  #   editors' channel inks) or as spelling and arithmetic (the opacity blend's
+  #   SGR state, the opacity modifier). A line or a `switch` of content or
+  #   arithmetic in a view, such as the scrollbar's step toward white or black,
+  #   the colour picker's channel edit or the terminal colour query's contrast,
+  #   takes an inline `swiftlint:disable` with its reason, rather than excluding
+  #   the view.
   #
   # What it cannot see: an implicit member such as `.red` or `.cyan` passed
   # where a `Color` is expected, which is spelled the same as any enum case of
   # that name. `.ansi(` is matched the same way in any file it covers, so a
-  # `case .ansi(...)` over some other enum there would need an inline disable;
-  # today the only such cases, the ANSI segments of a rendered line, are in the
-  # opacity blend and modifier, which are excluded.
+  # `case .ansi(...)` over some other enum there needs an inline disable; today
+  # the only such cases, the ANSI segments of a rendered line, are in the
+  # opacity blend and the opacity fade, which carry one, and the opacity
+  # modifier, which is excluded.
   framework_colour_literal:
     name: "Framework colour literal"
     message: >-
@@ -540,14 +543,10 @@ custom_rules:
       - "Sources/TUI[A-Za-z]*/.*\\.swift$"
     excluded:
       - "Sources/TUI(Core|Styling|Image|AppKit|Macros|MacrosPlugin|WidthCorpus)/"
-      - "Sources/TUIColorPicker/Views/(SwatchPalettes|ColorPickerPanel|_ColorPickerBody|ColorPicker|GradientEditorPanel)\\.swift$"
+      - "Sources/TUIColorPicker/Views/(SwatchPalettes|GradientEditorPanel)\\.swift$"
       - "Sources/TUICurveEditors/Views/(ToneCurveEditorPanel|ChannelCurveEditorPanel)\\.swift$"
-      - "Sources/TUIFoundation/Rendering/OpacityBlend(\\+SGRState)?\\.swift$"
-      - "Sources/TUIApp/Rendering/TerminalColorQuery\\.swift$"
+      - "Sources/TUIFoundation/Rendering/OpacityBlend\\+SGRState\\.swift$"
       - "Sources/TUIFoundation/Modifiers/OpacityModifier\\.swift$"
-      - "Sources/TUIEffects/Modifiers/(ColorEffectModifiers|OpacityFade)\\.swift$"
-      - "Sources/TUIFoundation/Styling/AnyGradient\\.swift$"
-      - "Sources/TUIView/Animation/ColorAnimation\\.swift$"
     regex: '(\bColor)?\.(rgb|hex|hsl|hsb|cmyk|ansi)\(|\bColor\.(black|white|red|green|yellow|blue|magenta|cyan|gray|orange|pink|purple|brown|mint|teal|indigo|bright\w+)\b|\.bright(Black|Red|Green|Yellow|Blue|Magenta|Cyan|White)\b'
     match_kinds:
       - identifier

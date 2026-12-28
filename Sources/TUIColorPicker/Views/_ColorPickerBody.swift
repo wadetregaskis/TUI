@@ -239,6 +239,7 @@ package struct _ColorPickerBody {
                     // Through `colorOnly`: `#RRGGBB` names a colour and says
                     // nothing about opacity, so typing one must not silently
                     // make a half-transparent colour solid.
+                    // swiftlint:disable:next framework_colour_literal - content: parsing the hex a person typed
                     commit: { if let color = Color.hex($0) { colorOnly.wrappedValue = color } })
                 Text(ColorPickerPanel.rgbString(components))
                     .foregroundStyle(.palette.foregroundTertiary)

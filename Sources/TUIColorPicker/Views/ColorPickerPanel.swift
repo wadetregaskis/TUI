@@ -335,6 +335,7 @@ extension ColorPickerPanel: View {}
     /// Pure; unit-tested.
     static func color(from channels: [Double], mode: Mode) -> Color {
         func at(_ i: Int) -> Double { channels.indices.contains(i) ? channels[i] : 0 }
+        // swiftlint:disable framework_colour_literal - content: the colour being edited, from its channels
         switch mode {
         case .rgb:
             let byte = { (v: Double) in v.isFinite ? UInt8.clampedByte(v) : UInt8(0) }
@@ -348,6 +349,7 @@ extension ColorPickerPanel: View {}
         case .semantic, .palette256, .greyscale, .named, .webSafe, .crayons:
             return .rgb(0, 0, 0)  // channelless tabs edit selection directly; unreachable here
         }
+        // swiftlint:enable framework_colour_literal
     }
 
     // MARK: - Read-out formatting

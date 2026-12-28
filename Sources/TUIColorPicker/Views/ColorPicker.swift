@@ -335,6 +335,7 @@ public struct ColorPicker {
                 case .green: components.green = clamped
                 default: components.blue = clamped
                 }
+                // swiftlint:disable:next framework_colour_literal - content: the edited colour, from the channel a person changed
                 var rewritten = Color.rgb(components.red, components.green, components.blue)
                 rewritten.alpha = color.alpha
                 selection.wrappedValue = rewritten

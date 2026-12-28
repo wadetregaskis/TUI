@@ -1017,6 +1017,7 @@ extension FrameBuffer {
         var column = 0
         unsafe line.forEachANSISegmentInPlace { segment in
             switch unsafe segment {
+            // swiftlint:disable:next framework_colour_literal - an ANSI segment of a rendered line, not a colour
             case .ansi(let sequence, let isSGR):
                 unsafe state.apply(utf8: sequence)
                 guard isSGR else { return true }

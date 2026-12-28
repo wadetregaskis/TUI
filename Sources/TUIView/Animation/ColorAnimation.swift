@@ -122,6 +122,7 @@ package enum ColorAnimation {
     /// A colour back from its components, clamped — a spring overshoots, and
     /// 300 is not a channel.
     private static func color(_ data: Data) -> Color {
+        // swiftlint:disable:next framework_colour_literal - arithmetic: an animated colour back from its interpolated channels
         var result = Color.rgb(
             channel(data.first), channel(data.second.first), channel(data.second.second.first))
         result.alpha = channel(data.second.second.second)

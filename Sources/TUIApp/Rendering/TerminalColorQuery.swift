@@ -370,7 +370,9 @@ enum TerminalColorQuery {
     /// Whether `rgb` is a dark background: white contrasts with it at least as
     /// much as black does (WCAG ratio), so a tie is dark.
     private static func isDark(_ rgb: TerminalColors.RGB) -> Bool {
+        // swiftlint:disable:next framework_colour_literal - arithmetic: the terminal's reported background, to measure
         let color = Color.rgb(rgb.red, rgb.green, rgb.blue)
+        // swiftlint:disable:next framework_colour_literal - arithmetic: its contrast against white and against black
         return color.contrastRatio(against: .rgb(255, 255, 255)) >= color.contrastRatio(against: .rgb(0, 0, 0))
     }
 

@@ -131,6 +131,7 @@ public struct AnyGradient: ShapeStyle, Hashable, Sendable {
         // reference's alpha with any faded palette slot, and the lighter end is that
         // same ink re-spelled.
         return Gradient(colors: [
+            // swiftlint:disable:next framework_colour_literal - arithmetic: the resolved colour's own hue, lightened for the gradient's other end
             Color.hsl(hue, saturation, min(100, lightness + 15)).carryingAlpha(of: resolved),
             resolved,
         ])
