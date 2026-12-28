@@ -689,22 +689,15 @@ extension ANSIRenderer {
 
 // MARK: - Private Helpers
 
-/// An SGR introducer being written: `ESC[`, then each parameter, `;` between
-/// them, and an `m` when it is finished — or nothing at all if no parameter was
-/// ever added, which is the `nil` ``ANSIRenderer/styleSequence(for:)`` returns.
+/// An SGR introducer written directly into a caller-supplied stack byte buffer:
+/// `ESC[`, then each parameter separated by `;`, and a closing `m` on `finish()`
+/// — or nothing at all if no parameter was ever added, which is the `nil`
+/// ``ANSIRenderer/styleSequence(for:)`` returns.
 ///
 /// A value with mutating methods rather than a local function capturing the
-/// string and a count: a nested function that captures mutable locals is an
+/// buffer and a count: a nested function that captures mutable locals is an
 /// exclusivity-checked access per call in this codebase's hot paths (the
 /// fragments' nested `flush` shows `swift_beginAccess` under it).
-///
-/// Deliberately NOT `reserveCapacity`d. A bold-only or 16-colour introducer is
-/// a few bytes and stays a small string with no allocation at all; a reserve
-/// would force it onto the heap (the `Table.alignText` lesson: +2.1% on
-/// `table`). A truecolour one outgrows the small form as it is written, which
-/// is the one allocation it needs anyway.
-/// An SGR introducer written directly into a caller-supplied stack byte buffer:
-/// `ESC[`, then each parameter separated by `;`, and a closing `m` on `finish()`.
 @unsafe
 private struct SGRByteWriter {
     private let buffer: UnsafeMutableBufferPointer<UInt8>
