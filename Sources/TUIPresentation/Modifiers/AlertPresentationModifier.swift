@@ -93,7 +93,7 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
     func renderedMessage(context: RenderContext) -> String {
         guard let message else { return "" }
         var messageContext = context.withChildIdentity(type: Message.self, index: 2)
-        messageContext.environment.lineLimit = .unlimited
+        messageContext.environment.lineLimit = nil
         let messageBuffer = renderAtNaturalSize(message, context: messageContext)
         return messageBuffer.lines.joined(separator: "\n").stripped
     }

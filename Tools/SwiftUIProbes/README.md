@@ -288,6 +288,18 @@ messages cite that path), and what cites it.
   `Sources/TUIView/Rendering/StaticViewListCount.swift`;
   `Documentation/Historical/Layout and geometry/README.md`.
 
+### Line limit read back (API-LINELIMIT)
+
+- **Asks:** what `@Environment(\.lineLimit)` reads under each form of `lineLimit(_:)`, and whether a limit written
+  inside `lineLimit(3, reservesSpace: true)`, by the modifier or through the environment, keeps the reserved lines
+  (`linelimit.swift`, `linelimit.out`).
+- **Answers:** the most lines, as they were stated: 0 and -2 read back as themselves, `2...5` reads 5, and `2...`
+  and no limit read `nil`. The reservation is not in the value, and an inner limit does not undo it: the text stays
+  three lines tall. (In TUI an inner limit takes the place of the whole outer one, its reservation with it.)
+- **Ran:** macOS 15.8.5, 2026-12-28.
+- **Cited by:** `Sources/TUIFoundation/Environment/LineLimitEnvironment.swift`,
+  `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
+
 ### List pinned headers and row stripes
 
 - **Asks:** which macOS `List` styles float (pin) their section headers, and what separator style their table view

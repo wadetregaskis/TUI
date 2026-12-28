@@ -1,0 +1,14 @@
+a1 no limit: reads nil
+a2 lineLimit(3): reads 3
+a3 lineLimit(0): reads 0
+a4 lineLimit(-2): reads -2
+a5 lineLimit(nil) in lineLimit(3): reads nil
+a6 lineLimit(3, reservesSpace: true): reads 3
+a7 lineLimit(2...5): reads 5
+a8 lineLimit(2...): reads nil
+a9 lineLimit(...4): reads 4
+b1 no limit: height 16.0
+b2 lineLimit(3, reservesSpace: true): height 48.0
+b3 lineLimit(5) in b2's: height 48.0
+b4 environment(5) in b2's: height 48.0
+b5 environment(nil) in b2's: height 48.0

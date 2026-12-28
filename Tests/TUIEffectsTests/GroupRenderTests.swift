@@ -324,7 +324,7 @@ struct GroupRenderTests {
             HStack(spacing: 1) { Group { Text("A"); Text("B") } }, context: ctx())
         let modified = renderToBuffer(
             HStack(spacing: 1) {
-                Group { Text("A"); Text("B") }.environment(\.lineLimit, .lines(3))
+                Group { Text("A"); Text("B") }.environment(\.lineLimit, 3)
             },
             context: ctx()
         )

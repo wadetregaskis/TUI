@@ -1158,7 +1158,7 @@ EnvironmentValues.labelStyle | var labelStyle: any LabelStyle { get set }
 EnvironmentValues.labelsVisibility | var labelsVisibility: Visibility { get set }
 EnvironmentValues.layoutDirection | var layoutDirection: LayoutDirection { get }
 EnvironmentValues.legibilityWeight | var legibilityWeight: LegibilityWeight? { get set }
-EnvironmentValues.lineLimit | var lineLimit: LineLimit { get set }
+EnvironmentValues.lineLimit | var lineLimit: Int? { get set }
 EnvironmentValues.lineSpacing | var lineSpacing: Int { get set }
 EnvironmentValues.linkActivation | var linkActivation: LinkActivation { get set }
 EnvironmentValues.linkDisplay | var linkDisplay: LinkDisplay { get set }
@@ -2328,19 +2328,6 @@ LegibilityWeight | conforms to Swift.Sendable
 LegibilityWeight | enum LegibilityWeight
 LegibilityWeight.bold | case bold
 LegibilityWeight.regular | case regular
-LineLimit | @frozen enum LineLimit
-LineLimit | conforms to Swift.BitwiseCopyable
-LineLimit | conforms to Swift.Equatable
-LineLimit | conforms to Swift.Sendable
-LineLimit.lines(_:reservesSpace:) | case lines(Int, reservesSpace: Bool = false)
-LineLimit.range(_:) | case range(LineRange)
-LineLimit.unlimited | case unlimited
-LineRange | @frozen struct LineRange
-LineRange | conforms to Swift.BitwiseCopyable
-LineRange | conforms to Swift.Equatable
-LineRange | conforms to Swift.Sendable
-LineRange.maximum | var maximum: Int? { get }
-LineRange.minimum | var minimum: Int { get }
 LinearGradient | conforms to ShapeStyle
 LinearGradient | conforms to Swift.Equatable
 LinearGradient | conforms to Swift.Sendable

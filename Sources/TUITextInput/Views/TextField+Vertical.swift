@@ -83,7 +83,7 @@ extension _TextFieldCore {
             verticalSource(in: context).characters, contentWidth: max(minContentWidth, drawnWidth - capWidth),
             hasDisclosure: drawsDisclosure(isDisabled: isDisabled, context: context))
         let height = Self.verticalRowCount(
-            textRows: layout.rows.count, limit: context.environment.lineLimit,
+            textRows: layout.rows.count, limit: context.environment.lineLimitPolicy,
             available: proposal.height ?? context.availableHeight)
         return ViewSize(width: width, height: height, isWidthFlexible: true, isHeightFlexible: false)
     }
@@ -149,7 +149,7 @@ extension _TextFieldCore {
         // a width nobody sees.
         if !context.isMeasuring { handler.wrapWidth = layout.width }
         let rowCount = Self.verticalRowCount(
-            textRows: layout.rows.count, limit: context.environment.lineLimit,
+            textRows: layout.rows.count, limit: context.environment.lineLimitPolicy,
             available: context.availableHeight)
         let firstRow = Self.firstRow(
             handler: handler, layout: layout, rowCount: rowCount, follows: isFocused && !source.isPrompt)

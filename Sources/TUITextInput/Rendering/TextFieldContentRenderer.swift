@@ -425,7 +425,7 @@ struct TextFieldContentRenderer: FieldTextLayout {
             context.textSpelling = spelling
             return context
         }
-        env.lineLimit = .unlimited
+        env.lineLimit = nil
         env.multilineTextAlignment = .leading
         env.truncationMode = .tail
         env.redactionReasons = []

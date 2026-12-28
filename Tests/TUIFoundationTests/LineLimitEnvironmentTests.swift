@@ -14,6 +14,16 @@ import Testing
 @testable import TUIFoundation
 @testable import TUITestSupport
 
+/// Draws the line limit it reads, as an app's view reads it.
+private struct LimitReader: View {
+    @Environment(\.lineLimit) private var limit
+
+    var body: some View {
+        // One word, on one line under a limit of any kind.
+        Text(verbatim: limit.map { "\($0)" } ?? "nil")
+    }
+}
+
 @MainActor
 @Suite("lineLimit (View)")
 struct LineLimitEnvironmentTests {
@@ -98,7 +108,8 @@ struct LineLimitEnvironmentTests {
 
     @Test("The default is unlimited")
     func defaultIsUnlimited() {
-        #expect(EnvironmentValues().lineLimit == .unlimited)
+        #expect(EnvironmentValues().lineLimit == nil)
+        #expect(EnvironmentValues().lineLimitPolicy == .unlimited)
         #expect(LineLimit.unlimited.rowCount == nil)
     }
 
@@ -114,6 +125,40 @@ struct LineLimitEnvironmentTests {
         #expect(LineLimit(nil) == .unlimited)
         #expect(LineLimit(3) == .lines(3))
         #expect(LineLimit(3).reservedLines == nil, "a plain limit reserves nothing")
+    }
+
+    // MARK: - The public value
+
+    /// What `@Environment(\.lineLimit)` reads in a view under `modified`.
+    private func limitRead(under modified: (LimitReader) -> some View) -> String {
+        rendered(modified(LimitReader()), width: 20).first?.trimmingCharacters(in: .whitespaces) ?? "nothing drawn"
+    }
+
+    // Measured: `Tools/SwiftUIProbes/Line limit read back (API-LINELIMIT)/linelimit.out`.
+    @Test("@Environment(\\.lineLimit) reads SwiftUI's Int?: the cap as it was stated, nil for none")
+    func environmentReadsTheCap() {
+        #expect(limitRead { $0 } == "nil")
+        #expect(limitRead { $0.lineLimit(3) } == "3")
+        #expect(limitRead { $0.lineLimit(0) } == "0")
+        #expect(limitRead { $0.lineLimit(-2) } == "-2")
+        #expect(limitRead { $0.lineLimit(nil).lineLimit(3) } == "nil")
+        #expect(limitRead { $0.lineLimit(3, reservesSpace: true) } == "3")
+        #expect(limitRead { $0.lineLimit(2...5) } == "5")
+        #expect(limitRead { $0.lineLimit(2...) } == "nil")
+        #expect(limitRead { $0.lineLimit(...4) } == "4")
+    }
+
+    @Test("Writing \\.lineLimit is lineLimit(_:) with the same number, nil included")
+    func environmentWriteIsTheModifier() {
+        let free = rendered(VStack { Text(prose) })
+        #expect(rendered(VStack { Text(prose) }.environment(\.lineLimit, 2)).count == 2)
+        #expect(rendered(VStack { Text(prose) }.environment(\.lineLimit, nil).lineLimit(2)).count == free.count)
+        var environment = EnvironmentValues()
+        for limit in [2, 0, -1, nil] as [Int?] {
+            environment.lineLimit = limit
+            #expect(environment.lineLimit == limit)
+            #expect(environment.lineLimitPolicy == LineLimit(limit))
+        }
     }
 
     // MARK: - reservesSpace

@@ -6870,7 +6870,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// lines alike, where each cell's writes copied the table's whole environment.
     private func cellEnvironment(of column: _TableColumnSpec<Value>, context: RenderContext) -> EnvironmentValues {
         func write(_ environment: inout EnvironmentValues) {
-            environment.lineLimit = .lines(column.lineLimit)
+            environment.lineLimitPolicy = .lines(column.lineLimit)
             environment.truncationMode = column.truncationMode
             environment.listRowBackgroundReceiver = .ignoring
             RowContextMenuHost.yieldSecondaryClicks(in: &environment, rowsIdentifiedBy: Value.ID.self)

@@ -8,6 +8,10 @@ import TUICore
 
 // MARK: - LineLimit
 
+// `package`, with `LineRange` and `EnvironmentValues.lineLimitPolicy`: the
+// owner's ruling API-LINELIMIT, 2026-12-28. The public value is SwiftUI's
+// `Int?`. If an app or a library comes to need what that leaves out (a
+// reservation, a range's lower bound), these could be made public.
 /// How many lines a piece of text may occupy — a *decided* answer, which
 /// "unset" is not.
 ///
@@ -19,13 +23,13 @@ import TUICore
 /// meanings therefore get separate spellings: this type says what the limit IS,
 /// and `Optional` around it says whether it was stated.
 ///
-/// The public modifiers still take `Int?`, matching SwiftUI exactly. This is
-/// what they store.
+/// The public modifiers still take `Int?`, matching SwiftUI exactly, and so
+/// does ``EnvironmentValues/lineLimit``. This is what they store.
 ///
-/// `@frozen`, and every byte of a value written, so the per-pass memos' value
-/// hash reads a limit whole — see `Color.ColorValue`, the same bargain.
-@frozen
-public enum LineLimit: Sendable, Equatable {
+/// Every byte of a value is written, so the per-pass memos' value hash reads
+/// a limit whole — see `Color.ColorValue`, the same bargain.
+@usableFromInline
+package enum LineLimit: Sendable, Equatable {
     /// No cap — the text occupies as many lines as it needs (or as its
     /// container allows).
     case unlimited
@@ -47,8 +51,18 @@ public enum LineLimit: Sendable, Equatable {
     /// or exactly its limit, is one of the cases above.
     case range(LineRange)
 
+    /// The limit as SwiftUI's `Int?`, what ``EnvironmentValues/lineLimit``
+    /// reads: the count as it was stated, or `nil` for no cap.
+    package var count: Int? {
+        switch self {
+        case .unlimited: nil
+        case .lines(let count, _): count
+        case .range(let range): range.maximum
+        }
+    }
+
     /// The cap as a row count, or `nil` for ``unlimited`` — the form the
-    /// wrapping code wants.
+    /// wrapping code wants. At least 1, where ``count`` is what was stated.
     package var rowCount: Int? {
         switch self {
         case .unlimited: nil
@@ -97,16 +111,16 @@ public enum LineLimit: Sendable, Equatable {
 /// Its bounds are held as 32-bit counts, which no line limit outgrows, so a
 /// limit is no wider for having a range: a `Text` stores one, and every `Text`
 /// would pay for the extra word.
-@frozen
-public struct LineRange: Sendable, Equatable {
+@usableFromInline
+package struct LineRange: Sendable, Equatable {
     private let storedMinimum: Int32
     private let storedMaximum: Int32
 
     /// The lines occupied however short the text is.
-    public var minimum: Int { Int(storedMinimum) }
+    package var minimum: Int { Int(storedMinimum) }
 
     /// The most lines the text may occupy, or `nil` for no cap.
-    public var maximum: Int? { storedMaximum == .max ? nil : Int(storedMaximum) }
+    package var maximum: Int? { storedMaximum == .max ? nil : Int(storedMaximum) }
 
     /// A range from `minimum` lines to `maximum`, or upward without a cap where
     /// `maximum` is `nil`. Bounds past what 32 bits count are held at the
@@ -130,12 +144,27 @@ struct LineLimitKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// The line limit cascaded by ``View/lineLimit(_:)-(Int?)``, which every ``Text``
-    /// below obeys unless it set its own.
+    // Read back as stated, 0 and a negative count included, as SwiftUI's is
+    // (`Tools/SwiftUIProbes/Line limit read back (API-LINELIMIT)`).
+    /// The most lines a ``Text`` below may occupy unless it sets a limit of
+    /// its own, or `nil`, the default, for no limit. Matches SwiftUI's
+    /// `lineLimit`.
+    ///
+    /// ``View/lineLimit(_:)-(Int?)`` and its other forms set it. Under
+    /// `.lineLimit(2...5)` it reads 5, and under `.lineLimit(2...)` `nil`: it
+    /// says how many lines are the most, not how many are kept free. Writing
+    /// it is `.lineLimit(_:)` with the same number, which keeps none free.
+    public var lineLimit: Int? {
+        get { lineLimitPolicy.count }
+        set { lineLimitPolicy = LineLimit(newValue) }
+    }
+
+    /// The whole of the limit ``lineLimit`` reads the cap of: the lines it
+    /// reserves too. What TUI's own views read.
     ///
     /// Defaults to ``LineLimit/unlimited``.
     @inlinable
-    public var lineLimit: LineLimit {
+    package var lineLimitPolicy: LineLimit {
         get { self[LineLimitKey.self] }
         set { self[LineLimitKey.self] = newValue }
     }
@@ -176,7 +205,7 @@ extension View {
     /// - Parameter number: The maximum number of lines, or `nil` for no limit.
     /// - Returns: A view whose descendant text is capped at `number` lines.
     nonisolated public func lineLimit(_ number: Int?) -> some View {
-        environment(\.lineLimit, LineLimit(number))
+        environment(\.lineLimitPolicy, LineLimit(number))
     }
 
     /// Caps text in this subtree at `limit` lines, and — when `reservesSpace`
@@ -210,7 +239,7 @@ extension View {
     /// - Returns: A view whose descendant text is capped, and optionally
     ///   padded, at `limit` lines.
     nonisolated public func lineLimit(_ limit: Int, reservesSpace: Bool) -> some View {
-        environment(\.lineLimit, LineLimit(limit, reservesSpace: reservesSpace))
+        environment(\.lineLimitPolicy, LineLimit(limit, reservesSpace: reservesSpace))
     }
 
     /// Lets text in this subtree occupy between the range's bounds of lines.
@@ -232,7 +261,7 @@ extension View {
     /// - Parameter limit: The fewest and the most lines.
     /// - Returns: A view whose descendant text occupies that many lines.
     nonisolated public func lineLimit(_ limit: ClosedRange<Int>) -> some View {
-        environment(\.lineLimit, LineLimit(limit))
+        environment(\.lineLimitPolicy, LineLimit(limit))
     }
 
     /// Lets text in this subtree occupy at least `limit`'s lower bound of
@@ -243,7 +272,7 @@ extension View {
     /// - Returns: A view whose descendant text occupies at least that many
     ///   lines.
     nonisolated public func lineLimit(_ limit: PartialRangeFrom<Int>) -> some View {
-        environment(\.lineLimit, LineLimit(limit))
+        environment(\.lineLimitPolicy, LineLimit(limit))
     }
 
     /// Caps text in this subtree at `limit`'s upper bound of lines, reserving
@@ -253,12 +282,12 @@ extension View {
     /// - Parameter limit: The most lines.
     /// - Returns: A view whose descendant text is capped at that many lines.
     nonisolated public func lineLimit(_ limit: PartialRangeThrough<Int>) -> some View {
-        environment(\.lineLimit, LineLimit(limit.upperBound))
+        environment(\.lineLimitPolicy, LineLimit(limit.upperBound))
     }
 }
 
 // MARK: - Value Hash
 
-/// A trivial non-generic enum, frozen: every module builds it knowing its
+/// A trivial non-generic enum: every module builds it knowing its
 /// layout, so every byte of every value is written. See `_AllBytesDefined`.
 extension LineLimit: _AllBytesDefined {}

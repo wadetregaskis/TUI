@@ -74,7 +74,7 @@ func suggestionWords(of label: AnyView, in context: RenderContext) -> String {
 @MainActor
 private func drawnWords(of label: AnyView, in context: RenderContext) -> String {
     var words = context
-    words.environment.lineLimit = .unlimited
+    words.environment.lineLimit = nil
     words.environment.textCase = nil
     words.environment.redactionReasons = []
     words.textSpelling = .asWritten

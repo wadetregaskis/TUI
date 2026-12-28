@@ -423,7 +423,7 @@ struct GridTests {
         let scoped = lines(
             Grid(alignment: .leading) {
                 GridRow { Text("aaa"); Text("b") }
-                GridRow { Text("cc"); Text("dd") }.environment(\.lineLimit, .lines(3))
+                GridRow { Text("cc"); Text("dd") }.environment(\.lineLimit, 3)
             })
         #expect(
             tinted.map { $0.trimmingCharacters(in: .whitespaces) }

@@ -969,7 +969,7 @@ package struct TextStyle: Sendable, Equatable {
     /// into, and one the render padded but the measure did not report spills
     /// past the space it was granted.
     private func resolvedLineLimitPolicy(context: RenderContext) -> LineLimit {
-        style.lineLimit ?? context.environment.lineLimit
+        style.lineLimit ?? context.environment.lineLimitPolicy
     }
 
     /// Blank rows between wrapped lines, from ``View/lineSpacing(_:)``.

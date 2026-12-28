@@ -26,6 +26,10 @@ edge with an arrow that brings the pane back, at its old size and with its state
 
 **An inspector's divider stops at the minimum of the view it's on.** Give that view a `.frame(minWidth:)`, or `minHeight:` with the
 inspector at the top or the bottom, before `.inspector`. It used to be ignored, and the divider could squeeze the view to one cell.
+**`@Environment(\.lineLimit)` is an `Int?`, as in SwiftUI.** It was a type of TUI's own, `LineLimit`, so a SwiftUI view that read or
+wrote it did not compile. Now it reads the most lines text may take, or `nil` for no limit, and `.environment(\.lineLimit, 3)` does
+what `.lineLimit(3)` does. The `lineLimit` modifiers, with their ranges and `reservesSpace:`, draw as before. `LineLimit` and
+`LineRange` are no longer public: code that matched `.lines(3)` or `.unlimited` should compare with `3` or `nil`.
 
 **In the colour picker's swatch grids, Left and Right stop at the end of a row.** Right from a row's last swatch
 used to go to the first of the next row, and Left from a first swatch to the end of the row before; now neither

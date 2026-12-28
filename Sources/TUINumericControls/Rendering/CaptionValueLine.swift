@@ -30,9 +30,9 @@ enum CaptionValueLine {
     /// ellipsis where that is cut, unless the app says how many. Left to wrap,
     /// a long caption filled the first row and lost the rest without a sign.
     static func context(_ context: RenderContext) -> RenderContext {
-        guard context.environment.lineLimit == .unlimited else { return context }
+        guard context.environment.lineLimitPolicy == .unlimited else { return context }
         var context = context
-        context.environment.lineLimit = .lines(1)
+        context.environment.lineLimit = 1
         return context
     }
 

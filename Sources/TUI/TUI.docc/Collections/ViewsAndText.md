@@ -33,7 +33,6 @@ Show text, pictures, shapes and other content, and compose views of your own.
 - ``TextVariantPreference``
 - ``FindContext``
 - ``FixedTextVariant``
-- ``LineRange``
 - ``RedactionReasons``
 - ``SizeDependentTextVariant``
 - ``TextCellAttributes``
@@ -43,7 +42,6 @@ Show text, pictures, shapes and other content, and compose views of your own.
 - ``TimeDataSource``
 - ``DynamicTypeSize``
 - ``LegibilityWeight``
-- ``LineLimit``
 - ``TabWidth``
 - ``TextAlignment``
 - ``TextCase``
