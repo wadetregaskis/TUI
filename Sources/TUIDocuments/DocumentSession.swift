@@ -340,10 +340,15 @@ final class DocumentSession {
 
     /// The document, as it was `edits` edits in, is in the file at `url` as
     /// `type`: that is its file now, and it is edited only by what came since.
-    func noteSaved(to url: URL, as type: UTType, with edits: Int) {
+    ///
+    /// `began` is the document's type when the save began. Where the app has
+    /// set another since (``setContentType(_:)``, while the file was being
+    /// written), that one is kept: the file holds `type`, and the document is
+    /// still converted, and edited, as that call left it.
+    func noteSaved(to url: URL, as type: UTType, with edits: Int, began: UTType) {
         noteSavedFolder(of: url)
         fileURL = url
-        contentType = type
+        if contentType == began { contentType = type }
         diskContentType = type
         isFileWritable = true
         isEdited = editCount != edits

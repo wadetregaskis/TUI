@@ -310,6 +310,27 @@ struct DocumentFormatConversionTests {
         #expect(folder.read("notes.txt") == "hello")
     }
 
+    /// The save's own type was written over the document's when it finished,
+    /// so a conversion made meanwhile was lost while its edit stayed counted.
+    @Test("A conversion made while a save is being written survives the save")
+    func aConversionDuringASaveSurvives() async throws {
+        let folder = try DocumentFolder()
+        let url = try folder.write("hello", "notes.txt")
+        let store = FileDocumentStore(make: { ConvertibleDoc() })
+        let session = DocumentSession(store: store, isViewer: false)
+        try await session.open(url)
+        session.noteEdit()
+        session.save()
+        try #require(session.isWriting, "the write is under way, and has not answered")
+        session.setContentType(.json)
+        await settle(until: { !session.isWriting })
+        #expect(folder.read("notes.txt") == "hello", "the save wrote what it began with, as plain text")
+        #expect(session.diskContentType == .plainText)
+        #expect(session.contentType == .json, "the conversion is kept")
+        #expect(session.isEdited)
+        #expect(session.nameToSaveAs == "notes.json")
+    }
+
     @Test("A new document replacing the converted one drops the question about its old file")
     func aNewDocumentDropsTheOldFileQuestion() async throws {
         let folder = try DocumentFolder()

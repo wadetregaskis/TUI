@@ -316,6 +316,7 @@ extension DocumentSession {
         // written, rather than a stale pre-Save-As `contentType`.
         watch(contentType: type)
         let editsSaved = editCount
+        let typeBegan = contentType
         let saved = documentNumber
         isWriting = true
         let performSave = store.prepareSave(to: url, as: type, existing: existing)
@@ -325,7 +326,7 @@ extension DocumentSession {
             switch result {
             case .success:
                 if documentNumber == saved {
-                    noteSaved(to: url, as: type, with: editsSaved)
+                    noteSaved(to: url, as: type, with: editsSaved, began: typeBegan)
                     if let old = request.leaves, old != url {
                         askAboutOldFile(OldFileQuestion(old: old, new: url), then: next)
                     } else {
