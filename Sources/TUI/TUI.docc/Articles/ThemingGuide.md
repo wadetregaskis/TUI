@@ -49,7 +49,7 @@ profiles, then the terminal's own); ``PaletteRegistry/phosphorPresets``,
 ``PaletteRegistry/appleTerminalProfiles`` and ``PaletteRegistry/terminalPalettes``
 expose the three groups separately.
 
-## Palette Colors in Views
+## Palette Colours in Views
 
 Use ``Color/palette`` to access the current palette's colours:
 
@@ -115,7 +115,7 @@ struct MyCustomPalette: Palette {
 }
 ```
 
-## Palette Color Properties
+## Palette Colour Properties
 
 A ``Palette`` defines 17 colour tokens — 8 required (`background`, `foreground`, `accent`, `border`, `success`, `warning`, `error`, `info`) and 9 optional with defaults derived from them:
 
@@ -200,7 +200,7 @@ These stay literal on purpose:
   colour with no frames.
 - **The frame-dump debug overlay** (`TUI_DEBUG_FRAME_DUMP=1`), a diagnostic.
 
-## Editing Colors at Runtime
+## Editing Colours at Runtime
 
 Two controls edit a `Binding<Color>`, mirroring SwiftUI's `ColorPicker`:
 

@@ -52,7 +52,7 @@ Change how each kind of control looks, with the built-in styles or one of your o
 - ``SquareBorderTextFieldStyle``
 - ``TextEditorStyleConfiguration``
 
-### Label and Labeled Content Styles
+### Label and Labelled Content Styles
 
 - ``LabelStyle``
 - ``LabeledContentStyle``

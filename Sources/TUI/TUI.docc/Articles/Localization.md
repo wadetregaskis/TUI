@@ -4,7 +4,7 @@ Show your app in several languages, with TUI's own words already translated.
 
 ## Overview
 
-TUI provides built-in support for 7 languages: English, German, French, Italian, Spanish, Simplified Chinese, and Japanese. All framework strings use a type-safe, dot-notation based localization system with persistent language preferences and automatic fallback chains.
+TUI provides built-in support for 7 languages: English, German, French, Italian, Spanish, Simplified Chinese, and Japanese. All framework strings use a type-safe, dot-notation based localisation system with persistent language preferences and automatic fallback chains.
 
 ### Key Features
 
@@ -17,9 +17,9 @@ TUI provides built-in support for 7 languages: English, German, French, Italian,
 
 ## Quick Start
 
-### Display Localized Strings
+### Display Localised Strings
 
-Use `LocalizedString` to show localized text:
+Use `LocalizedString` to show localised text:
 
 ```swift
 import TUI
@@ -205,7 +205,7 @@ LocalizationService.shared.setLanguage(.german)
 
 ## Type-Safe Keys
 
-All localized strings are available as `LocalizationKey` enums organised by category. The lists below are examples, not the whole set; the enums grow as the framework draws more text. This provides compile-time safety, IDE autocomplete, and refactoring support.
+All localised strings are available as `LocalizationKey` enums organised by category. The lists below are examples, not the whole set; the enums grow as the framework draws more text. This provides compile-time safety, IDE autocomplete, and refactoring support.
 
 ### Key Categories
 
@@ -300,11 +300,11 @@ register a translation of the key, or put it in your `TUI.strings`.
 A phrase with a count in it has a form for each plural category, `.one` and `.other`, and the count picks the one
 its language uses: "1 weitere Zeile unten" in German, "0 ligne de plus au-dessus" in French, where zero is singular.
 
-## Using Localized Strings
+## Using Localised Strings
 
 ### LocalizedString View
 
-Display a localized string as a View component:
+Display a localised string as a View component:
 
 ```swift
 struct MyView: View {

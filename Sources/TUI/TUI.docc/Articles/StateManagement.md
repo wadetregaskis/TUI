@@ -262,7 +262,7 @@ scene state too.
 ### Your own store
 
 Any ``StorageBackend`` can stand behind `@AppStorage(_:store:)`. A store implements
-four primitives — read an entry, store, remove, synchronize — and hands back the
+four primitives — read an entry, store, remove, synchronise — and hands back the
 key's ``StoredKey`` from each, the same one every time. It also names the store
 `@SceneStorage` keeps scene state in beside it (``StorageBackend/sceneStateStore``):
 another of its kind, made once, which answers itself; the methods everyone else

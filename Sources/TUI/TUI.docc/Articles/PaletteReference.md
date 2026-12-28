@@ -6,7 +6,7 @@ A reference for all built-in colour palettes, their tokens, and their cycling or
 
 This is the reference catalogue for TUI's **17 built-in palettes** and their cycling order: 6 classic-phosphor presets via ``SystemPalette``, 10 ``AppleTerminalPalette`` recreations of the built-in macOS Terminal.app profiles, and ``LiveTerminalPalette``, which states no colour of its own and draws in the user's terminal's.
 
-- To apply, switch or author custom palettes, and to see all 17 semantic ``Palette`` tokens and which controls draw with each, see <doc:ThemingGuide> (<doc:ThemingGuide#Palette-Color-Properties>, <doc:ThemingGuide#What-built-in-controls-draw-with>).
+- To apply, switch or author custom palettes, and to see all 17 semantic ``Palette`` tokens and which controls draw with each, see <doc:ThemingGuide> (<doc:ThemingGuide#Palette-Colour-Properties>, <doc:ThemingGuide#What-built-in-controls-draw-with>).
 - For ``Color`` modes, gradients, opacity, shadows and border appearances, see <doc:AppearanceAndColors>.
 
 People can cycle through these palettes at runtime by pressing `t` once the app turns that on with `statusBarSystemItems(theme: true)`, or pick one in the settings panel (F2; see <doc:BuiltInSettings>).
@@ -25,7 +25,7 @@ Inspired by P1 phosphor CRT monitors (IBM 5151, Apple II). This is the default p
 
 **Preset:** ``SystemPalette/Preset/green`` · **ID:** `"green"`
 
-#### Core Colors
+#### Core Colours
 
 | Token | Description |
 |-------|-------------|
@@ -35,7 +35,7 @@ Inspired by P1 phosphor CRT monitors (IBM 5151, Apple II). This is the default p
 | `foregroundTertiary` | Subtle green |
 | `accent` | Bright green highlight |
 
-#### Semantic Colors
+#### Semantic Colours
 
 | Token | Description |
 |-------|-------------|
@@ -57,7 +57,7 @@ Inspired by P3 phosphor CRT monitors (IBM 3278, Wyse 50). Warm amber tones remin
 
 **Preset:** ``SystemPalette/Preset/amber`` · **ID:** `"amber"`
 
-#### Core Colors
+#### Core Colours
 
 | Token | Description |
 |-------|-------------|
@@ -67,7 +67,7 @@ Inspired by P3 phosphor CRT monitors (IBM 3278, Wyse 50). Warm amber tones remin
 | `foregroundTertiary` | Subtle amber |
 | `accent` | Bright amber highlight |
 
-#### Semantic Colors
+#### Semantic Colours
 
 | Token | Description |
 |-------|-------------|
@@ -82,7 +82,7 @@ Inspired by P4 phosphor CRT monitors (DEC VT100, VT220). Clean monochrome with c
 
 **Preset:** ``SystemPalette/Preset/white`` · **ID:** `"white"`
 
-#### Core Colors
+#### Core Colours
 
 | Token | Description |
 |-------|-------------|
@@ -92,7 +92,7 @@ Inspired by P4 phosphor CRT monitors (DEC VT100, VT220). Clean monochrome with c
 | `foregroundTertiary` | Medium grey |
 | `accent` | Pure white highlight |
 
-#### Semantic Colors
+#### Semantic Colours
 
 | Token | Description |
 |-------|-------------|
@@ -107,7 +107,7 @@ Inspired by military and night-vision-friendly displays. Preserves scotopic (nig
 
 **Preset:** ``SystemPalette/Preset/red`` · **ID:** `"red"`
 
-#### Core Colors
+#### Core Colours
 
 | Token | Description |
 |-------|-------------|
@@ -117,7 +117,7 @@ Inspired by military and night-vision-friendly displays. Preserves scotopic (nig
 | `foregroundTertiary` | Subtle red |
 | `accent` | Light red highlight |
 
-#### Semantic Colors
+#### Semantic Colours
 
 | Token | Description |
 |-------|-------------|
@@ -163,7 +163,7 @@ Inspired by vintage vacuum fluorescent displays (VFDs). The characteristic brigh
 
 **Preset:** ``SystemPalette/Preset/blue`` · **ID:** `"blue"`
 
-#### Core Colors
+#### Core Colours
 
 | Token | Description |
 |-------|-------------|
@@ -173,7 +173,7 @@ Inspired by vintage vacuum fluorescent displays (VFDs). The characteristic brigh
 | `foregroundTertiary` | Dim blue |
 | `accent` | Lighter blue highlight |
 
-#### Semantic Colors
+#### Semantic Colours
 
 | Token | Description |
 |-------|-------------|
@@ -276,7 +276,7 @@ When pressing `t` to cycle themes (opt-in — see above), palettes rotate in thi
 - ``AppleTerminalPalette``
 - ``LiveTerminalPalette``
 
-### Color System
+### Colour System
 
 - ``Color``
 - ``StyleAttributes``

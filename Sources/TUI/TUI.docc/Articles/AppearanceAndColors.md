@@ -1,4 +1,4 @@
-# Appearance and Colors
+# Appearance and Colours
 
 Control border styles, visual appearances, and the colour system.
 
@@ -70,11 +70,11 @@ Its initialiser takes the four corners, `horizontal` and `vertical`; the T-junct
 
 Built-in styles: `.line`, `.rounded`, `.doubleLine`, `.heavy`, `.braille(thickness:)`, `.block`, `.none`.
 
-## The Color System
+## The Colour System
 
 TUI's ``Color`` type supports multiple colour modes:
 
-### Named Colors
+### Named Colours
 
 SwiftUI's named colours are the colours they read as: the values Apple's system
 palette has, in the light or the dark appearance by the colour scheme in force
@@ -101,7 +101,7 @@ none. So `.red` is SGR 91 by xterm's table and on Terminal.app's default
 profile, and 31 on iTerm2's. For the red the user's terminal profile defines,
 use `Color.ansi(.red)`.
 
-### Terminal Colors (ANSI)
+### Terminal Colours (ANSI)
 
 ``Color/ansi(_:)`` names one of the terminal's sixteen colour slots:
 
@@ -133,7 +133,7 @@ leaves it as asked, and a focus breath in it holds still.
 `Color.palette256(1)` is the same slot spelled by its index, stays `38;5;1`
 where the terminal has 256 colours, and measures the same way.
 
-### 256-Color Palette
+### 256-Colour Palette
 
 ```swift
 Color.palette256(202)  // orange
@@ -151,7 +151,7 @@ Color.cmyk(0, 50, 100, 0)    // orange via CMYK
 Color.oklch(0.73, 0.18, 52)  // orange via OKLCh
 ```
 
-### Perceptual Color
+### Perceptual Colour
 
 OKLab and its polar form, OKLCh, are spaces in which equal steps look equal, which
 HSL's are not: at one HSL lightness, yellow looks far lighter than blue. Build a ramp
@@ -170,7 +170,7 @@ for black against white, and about 0.02 for the least difference most people can
 see. Use it to check that two series in a chart can be told apart. It is `nil` for a
 colour with no RGB to measure, such as a terminal slot the terminal hasn't reported.
 
-### Color Manipulation
+### Colour Manipulation
 
 ```swift
 let lighter = color.lighter(by: 0.2)  // 20% lighter
@@ -387,7 +387,7 @@ near-black page a black shadow is barely there, and a light panel behind the
 view, or a coloured shadow — `.shadow(color: .palette.accent.opacity(0.5),
 radius: 2)` reads as a glow — shows it.
 
-## Semantic Colors
+## Semantic Colours
 
 `SemanticColor` provides palette-aware colour tokens that resolve at render time. This is the bridge between the colour system and the theming system.
 
@@ -418,7 +418,7 @@ Available semantic tokens include:
 A ``Palette`` also defines `focusBackground`, `cursorColor` and `fieldBackground`, which the built-in controls draw with. They have no token: set them in a custom palette (<doc:ThemingGuide>).
 
 
-## Colors in Custom Rendering
+## Colours in Custom Rendering
 
 This section is advanced: it's for a view that draws its own cells, as <doc:CustomViews> describes. A view built from other views never needs it.
 
