@@ -510,7 +510,7 @@ final class StackWindowState {
 
 @MainActor extension _VStackCore {
     func uniformWindowState(context: RenderContext) -> StackWindowState {
-        let stateStorage = context.stateStorage ?? StateStorage()
+        let stateStorage = context.requiredStateStorage
         let key = StateStorage.StateKey(
             identity: context.identity, propertyIndex: VStackStateIndex.uniformWindow)
         let box: StateBox<StackWindowState> = stateStorage.storage(

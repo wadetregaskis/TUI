@@ -325,8 +325,7 @@ extension _TableCore {
 
     /// What a pulled table of multi-line rows keeps between frames.
     private func pulledRows(context: RenderContext) -> PulledRows {
-        guard let storage = context.stateStorage else { return PulledRows() }
         let key = StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.pulledRows)
-        return storage.storage(for: key, default: PulledRows()).value
+        return context.requiredStateStorage.storage(for: key, default: PulledRows()).value
     }
 }

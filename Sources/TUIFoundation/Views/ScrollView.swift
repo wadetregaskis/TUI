@@ -456,7 +456,7 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
             identity: context.identity,
             propertyIndex: StateIndex.handler
         )
-        let handlerBox: StateBox<ScrollViewHandler> = (context.stateStorage ?? StateStorage()).storage(
+        let handlerBox: StateBox<ScrollViewHandler> = context.requiredStateStorage.storage(
             for: handlerKey,
             default: newHandler(persistedFocusID: persistedFocusID, context: context)
         )

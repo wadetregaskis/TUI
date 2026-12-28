@@ -170,7 +170,7 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let isDisabled = self.isDisabled || !context.environment.isEnabled
         let palette = context.environment.palette
-        let stateStorage = context.stateStorage ?? StateStorage()
+        let stateStorage = context.requiredStateStorage
 
         // Create type-erased selection binding and item values. A choice a
         // person makes is a step in the app's undo manager.

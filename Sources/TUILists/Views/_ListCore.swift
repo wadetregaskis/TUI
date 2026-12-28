@@ -1334,7 +1334,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // draws, once they are at hand (`_ListCore+Pulled.swift`).
         var context = drawingContext
         let style = context.environment.listStyle
-        let stateStorage = context.stateStorage ?? StateStorage()
+        let stateStorage = context.requiredStateStorage
         // Started as the rows are extracted (`armSelectionGathering`), ended
         // whatever the rows came to.
         defer { endSelectionGathering(context: context) }

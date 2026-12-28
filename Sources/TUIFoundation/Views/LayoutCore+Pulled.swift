@@ -189,7 +189,7 @@ package enum LayoutPull {
     /// The pulled container's positions, kept at its own identity, at
     /// `stateIndex`.
     private static func state(_ stateIndex: Int, context: RenderContext) -> PulledParallelState {
-        let stateStorage = context.stateStorage ?? StateStorage()
+        let stateStorage = context.requiredStateStorage
         let key = StateStorage.StateKey(identity: context.identity, propertyIndex: stateIndex)
         let box: StateBox<PulledParallelState> = stateStorage.storage(for: key, default: PulledParallelState())
         // Nothing else marks the container's own identity active.

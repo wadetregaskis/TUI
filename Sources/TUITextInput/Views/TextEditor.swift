@@ -566,7 +566,7 @@ struct _TextEditorCore: View, Renderable, Layoutable {
         let context = context.placingScrollIndicators(explicitFocusID: focusID, focusIDIndex: StateIndex.focusID)
         let isDisabled = self.isDisabled || !context.environment.isEnabled
         let palette = context.environment.palette
-        let stateStorage = context.stateStorage!
+        let stateStorage = context.requiredStateStorage
         let width = max(1, context.availableWidth)
         let height = max(1, context.availableHeight)
 

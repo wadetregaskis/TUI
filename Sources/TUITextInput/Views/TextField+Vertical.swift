@@ -112,7 +112,7 @@ extension _TextFieldCore {
     /// caps, the `▾` of a combo box on the first.
     func renderVertical(context: RenderContext) -> FrameBuffer {
         let isDisabled = self.isDisabled || !context.environment.isEnabled
-        let stateStorage = context.stateStorage!
+        let stateStorage = context.requiredStateStorage
         let palette = context.environment.palette
         let chrome = FieldChrome(isHovered: false, in: context.environment)
         let contentWidth = max(minContentWidth, context.availableWidth - chrome.width)

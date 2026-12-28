@@ -447,6 +447,11 @@ package func evaluateCompositeBody<V: View>(of view: V, context: RenderContext) 
         onChange: observedChange(
             of: context, kind: context.isMeasuring ? .bodyMeasure : .bodyRender, reader: V.self,
             sentinel: sentinel))
+    // Optional on purpose, here and in the kept-body paths above: a context
+    // with no storage (a bare `RenderContext(availableWidth:availableHeight:)`)
+    // draws a composite with each `@State` at its initial value and keeps
+    // nothing, which `BareRenderContextViewTests` holds. A control that must
+    // keep something asks for `requiredStateStorage` instead, and stops.
     context.stateStorage?.markActive(context.identity)
     BodyChangeReport.noteBodyEvaluated(view, context: context)
     return body

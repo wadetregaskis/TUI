@@ -660,7 +660,7 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         let isDisabled = !context.environment.isEnabled
 
         // Focus handler (arrow-key tab switching).
-        let stateStorage = context.stateStorage ?? StateStorage()
+        let stateStorage = context.requiredStateStorage
         let persistedFocusID = FocusRegistration.persistFocusID(
             context: context, explicitFocusID: nil, defaultPrefix: "tabview",
             propertyIndex: StateIndex.focusID)
@@ -1118,7 +1118,7 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
 
     /// The persistent "which tab is the pointer over" box.
     func hoveredTabBox(context: RenderContext) -> StateBox<Int?> {
-        (context.stateStorage ?? StateStorage()).storage(
+        context.requiredStateStorage.storage(
             for: StateStorage.StateKey(
                 identity: context.identity, propertyIndex: StateIndex.hoveredTab),
             default: nil)

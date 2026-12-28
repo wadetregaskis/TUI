@@ -81,6 +81,24 @@ public struct RenderContext {
     /// lookup, all of it hash, `Any` unbox and `swift_dynamicCast`.
     @usableFromInline package var stateStorage: StateStorage?
 
+    /// The pass's state storage, for a control that keeps something between
+    /// frames (a handler, a focus id, a hover box, a decoded picture) and
+    /// cannot draw rightly without it.
+    ///
+    /// Every context a running app or `TestApp` makes has one. A bare
+    /// `RenderContext(availableWidth:availableHeight:)` does not, and a
+    /// stateful control drawn in one stops here, naming the view: a storage
+    /// made for the one call would take what the control keeps and drop it at
+    /// the end of the call, and the frame would be wrong with nothing to show
+    /// why. (A composite's own `@State` is the one case with a behaviour for
+    /// no storage: see `evaluateCompositeBody`.)
+    @usableFromInline package var requiredStateStorage: StateStorage {
+        guard let stateStorage else {
+            preconditionFailure("\(identity.path): this RenderContext has no StateStorage")
+        }
+        return stateStorage
+    }
+
     /// Re-derives every mirrored service from ``environment``.
     ///
     /// The mirrors are a cache of the environment, so this is the one place

@@ -61,7 +61,7 @@ package enum FocusRegistration {
         defaultPrefix: String,
         propertyIndex: Int
     ) -> String {
-        let stateStorage = context.stateStorage ?? StateStorage()
+        let stateStorage = context.requiredStateStorage
         // A `.focused($binding, equals:)` modifier offers its id to the FIRST
         // focusable below it (see `AssignedFocusID`); it ranks below an explicit
         // `.focusID(_:)` but above the auto-generated path id. Claimed on the
@@ -214,7 +214,7 @@ package enum FocusRegistration {
             context: context, handler: handler, focusID: focusID, sectionID: sectionID,
             carriesOfferedDeclaration: carriesOfferedDeclaration)
         // markActive is unrelated to focus (state GC) and always runs.
-        context.stateStorage?.markActive(context.identity)
+        context.requiredStateStorage.markActive(context.identity)
         publishHelpText(context: context, focusID: focusID)
     }
 

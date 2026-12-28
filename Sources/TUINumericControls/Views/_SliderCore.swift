@@ -177,7 +177,7 @@ struct _SliderCore: View, Renderable, Layoutable {
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let isDisabled = self.isDisabled || !context.environment.isEnabled
-        let stateStorage = context.stateStorage ?? StateStorage()
+        let stateStorage = context.requiredStateStorage
         let palette = context.environment.palette
 
         // Slider expands to fill available width. `sizeThatFits` REQUESTS at

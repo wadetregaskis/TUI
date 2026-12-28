@@ -52,4 +52,24 @@ struct BareRenderContextViewTests {
         let buffer = renderToBuffer(CompositeParent(), context: context)
         #expect(buffer.lines.map(\.stripped) == ["hello world"])
     }
+
+    @Test("A context with a storage answers it when a control requires one")
+    func requiredStorageIsTheContextsOwn() {
+        let storage = StateStorage()
+        var environment = EnvironmentValues()
+        environment.stateStorage = storage
+        let context = RenderContext(availableWidth: 40, availableHeight: 10, environment: environment)
+        #expect(context.requiredStateStorage === storage)
+    }
+
+    #if !os(WASI)  // An exit test needs a child process, which WASI cannot start.
+        @Test("Requiring a storage of a bare context stops the program, and makes none to throw away")
+        func requiredStorageOfABareContextStops() async {
+            await #expect(processExitsWith: .failure) {
+                await MainActor.run {
+                    _ = RenderContext(availableWidth: 40, availableHeight: 10).requiredStateStorage
+                }
+            }
+        }
+    #endif
 }

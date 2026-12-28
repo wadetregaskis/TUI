@@ -814,7 +814,7 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
         if let read = withLivePromptRead(in: context, measuring: false) { return read.renderToBuffer(context: context) }
         if axis == .vertical { return renderVertical(context: context) }
         let isDisabled = self.isDisabled || !context.environment.isEnabled
-        let stateStorage = context.stateStorage!
+        let stateStorage = context.requiredStateStorage
         let palette = context.environment.palette
         let cursorStyle = context.environment.textCursorStyle
 

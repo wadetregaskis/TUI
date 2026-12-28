@@ -562,7 +562,7 @@ extension _NavigationSplitViewCore {
     /// render pass (a changed `.navigationSplitViewColumnWidthReset(_:)` releases
     /// the user-pinned widths; a measure pass never mutates persisted state).
     func resolvePersistedWidths(context: RenderContext) -> SplitViewWidths {
-        let stateStorage = context.stateStorage!
+        let stateStorage = context.requiredStateStorage
         let widths = stateStorage.storage(
             for: StateStorage.StateKey(identity: context.identity, propertyIndex: SplitViewStateIndex.widths),
             default: SplitViewWidths()

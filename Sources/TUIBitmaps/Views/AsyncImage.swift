@@ -506,7 +506,7 @@ private struct _AsyncImageCore<Content: View>: View, Renderable, Layoutable {
 
     private func manageLoad(box: StateBox<Stored>, lifecycle: LifecycleManager, context: RenderContext) {
         let token = "async-image-\(context.identity.path)"
-        let lastURLBox: StateBox<URL?> = (context.stateStorage ?? StateStorage()).storage(
+        let lastURLBox: StateBox<URL?> = context.requiredStateStorage.storage(
             for: StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.lastURL),
             default: nil)
         let changes = lastURLBox.value != url

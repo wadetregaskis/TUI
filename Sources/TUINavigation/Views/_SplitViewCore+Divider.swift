@@ -43,7 +43,7 @@ extension _SplitViewCore {
     func registerDivider(
         index: Int, panes: SplitPaneSizes, length: Int, hides: PanelToggle?, context: RenderContext
     ) -> SplitDividerMark {
-        let stateStorage = context.stateStorage!
+        let stateStorage = context.requiredStateStorage
         let focusID = FocusRegistration.persistFocusID(
             context: context, explicitFocusID: nil, defaultPrefix: "split-divider-\(index)",
             propertyIndex: StateIndex.dividerFocusIDBase + index)

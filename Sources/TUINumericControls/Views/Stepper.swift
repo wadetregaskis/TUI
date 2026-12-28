@@ -514,7 +514,7 @@ private struct _StepperCore: View, Renderable, Layoutable {
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let isDisabled = self.isDisabled || !context.environment.isEnabled
-        let stateStorage = context.stateStorage ?? StateStorage()
+        let stateStorage = context.requiredStateStorage
         let palette = context.environment.palette
 
         let persistedFocusID = FocusRegistration.persistFocusID(

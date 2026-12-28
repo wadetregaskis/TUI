@@ -302,7 +302,7 @@ struct _Color256GridCore: View, Renderable {
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let isDisabled = !context.environment.isEnabled
-        let stateStorage = context.stateStorage ?? StateStorage()
+        let stateStorage = context.requiredStateStorage
 
         let persistedFocusID = FocusRegistration.persistFocusID(
             context: context,

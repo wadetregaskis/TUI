@@ -703,7 +703,7 @@ private struct _ButtonCore: View, Renderable, Layoutable {
         // synthesised by the hover state machine. Disabled
         // buttons never show the affordance, so clamp to false
         // when isDisabled regardless of the stored value.
-        let stateStorage = context.stateStorage ?? StateStorage()
+        let stateStorage = context.requiredStateStorage
         let hoverKey = StateStorage.StateKey(
             identity: context.identity,
             propertyIndex: StateIndex.isHovered
