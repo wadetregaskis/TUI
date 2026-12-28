@@ -79,7 +79,7 @@ extension _SliderCore {
         guard !ticks.isEmpty else { return [] }
         let palette = context.environment.palette
         var ink = palette.foregroundTertiary
-        if isDisabled { ink = ink.opacity(ViewConstants.disabledForeground, over: palette.background) }
+        if isDisabled { ink = palette.disabled(ink) }
         let width = context.availableWidth
         let trackLeft = Self.trackLeft(gap: Self.arrowGap(in: context.environment))
 

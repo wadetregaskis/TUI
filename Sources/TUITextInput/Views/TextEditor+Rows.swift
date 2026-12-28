@@ -314,7 +314,7 @@ extension _TextEditorCore {
                 run.mappingColors {
                     let stated = $0.resolve(with: palette)
                     if !drawsAsLive, stated.disabledFadeDrawsAsItself(over: ground) { drawsAsLive = true }
-                    return stated.opacity(ViewConstants.disabledForeground, over: ground)
+                    return palette.disabled(stated, over: ground)
                 }
             }
         }

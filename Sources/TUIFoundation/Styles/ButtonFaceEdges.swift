@@ -647,8 +647,7 @@ extension _ButtonStyleBody {
     /// and faded with the label while disabled.
     static func outlineInk(palette: any Palette, surface: Color, hovered: Bool, disabled: Bool) -> Color {
         if disabled {
-            return palette.foregroundTertiary
-                .opacity(ViewConstants.disabledForeground, over: palette.background)
+            return palette.disabledInk
                 .spendingAlpha(over: surface)
         }
         let resting = palette.border.resolve(with: palette).spendingAlpha(over: surface)

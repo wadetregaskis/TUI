@@ -75,8 +75,7 @@ private struct _NavigationCrumbLabel: View, Renderable, Layoutable {
         let resting: Color =
             configuration.isEnabled
             ? palette.foregroundSecondary
-            : palette.foregroundTertiary.opacity(
-                ViewConstants.disabledForeground, over: palette.background)
+            : palette.disabledInk
 
         // Still: nothing replays these cells, so the colour CARRIES its alpha — the
         // bytes state its opaque spelling and the alpha travels as a claim over

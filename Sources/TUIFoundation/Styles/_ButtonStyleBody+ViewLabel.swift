@@ -52,8 +52,7 @@ extension _ButtonStyleBody {
             // plain button has no face, so its label sits on the page
             // background and flooring it against `buttonBg` — a fill that is
             // never drawn — would brighten it against nothing.
-            let faded = palette.foregroundTertiary
-                .opacity(ViewConstants.disabledForeground, over: palette.background)
+            let faded = palette.disabledInk
             labelFg = appearance.isPlain
                 ? faded
                 : faded.ensuringRenderedContrast(

@@ -268,7 +268,7 @@ extension _ButtonStyleBody {
         guard appearance.isPlain, configuration.labelView == nil else { return ink.label }
         let palette = ink.palette
         guard configuration.isEnabled else {
-            return palette.foregroundTertiary.opacity(ViewConstants.disabledForeground, over: palette.background)
+            return palette.disabledInk
         }
         if ink.authored { return ink.label }
         let base: Color? = configuration.role == .destructive ? Color.palette.error : appearance.foregroundColor
@@ -337,7 +337,7 @@ extension RenderContext {
     package var arrowFocusDrawsAsResting: Bool {
         let palette = environment.palette
         return accentBreathDrawsAsResting(
-            on: palette.foregroundTertiary.opacity(ViewConstants.disabledForeground, over: palette.background))
+            on: palette.disabledInk)
     }
 
     /// Whether a disabled control says so in faint rather than by its grey: wherever

@@ -492,7 +492,7 @@ private struct _StatusBarCore: View, Renderable {
         /// A disabled item's, over `palette`'s page: both its key and its label
         /// in the label's ink, dimmed as a disabled menu item is.
         func disabled(on palette: any Palette) -> Self {
-            let ink = label.opacity(ViewConstants.disabledForeground, over: palette.background)
+            let ink = palette.disabled(label)
             return Self(highlight: ink, label: ink)
         }
     }

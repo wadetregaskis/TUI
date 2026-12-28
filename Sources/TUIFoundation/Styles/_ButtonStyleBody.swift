@@ -164,8 +164,7 @@ struct _ButtonStyleBody: View, Renderable {
             // the button's accent tint, and unfloored the two land 1.0–1.6:1
             // apart on every built-in palette. Five of them then quantise to
             // the same 256-colour entry and the label disappears completely.
-            labelFg = palette.foregroundTertiary
-                .opacity(ViewConstants.disabledForeground, over: palette.background)
+            labelFg = palette.disabledInk
                 .ensuringRenderedContrast(
                     atLeast: ViewConstants.disabledLabelContrastFloor, against: buttonBg)
         } else if let cascadeForeground {
@@ -416,8 +415,7 @@ struct _ButtonStyleBody: View, Renderable {
 
         let restingColor: Color =
             isDisabled
-            ? palette.foregroundTertiary.opacity(
-                ViewConstants.disabledForeground, over: palette.background)
+            ? palette.disabledInk
             : (cascadeForeground?.resolve(with: palette)
                 ?? baseForeground?.resolve(with: palette) ?? palette.accent)
         // A plain button has no face to light up — no caps, no fill, it

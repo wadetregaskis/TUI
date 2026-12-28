@@ -228,8 +228,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         let palette = context.environment.palette
         let resting: Color
         if isDisabled {
-            resting = palette.foregroundTertiary.opacity(
-                ViewConstants.disabledForeground, over: palette.background)
+            resting = palette.disabledInk
         } else if isHovered {
             resting = palette.hoveredForeground(palette.foreground)
         } else {
@@ -314,8 +313,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
     ) -> Color {
         let palette = context.environment.palette
         if isDisabled {
-            return palette.foregroundTertiary.opacity(
-                ViewConstants.disabledForeground, over: palette.background)
+            return palette.disabledInk
         }
         let base = isOnValue ? palette.accent : palette.foreground
         return isHovered ? palette.hoveredForeground(base) : base
@@ -388,8 +386,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
             // greyed-out / inactive on dark AND light palettes (a fade toward
             // black turned the disabled track *more* prominent than "off" on
             // light backgrounds), while staying distinct from the off track.
-            trackColor = SwitchTrackBreath.offTrack(in: palette).opacity(
-                ViewConstants.disabledForeground, over: palette.background)
+            trackColor = palette.disabled(SwitchTrackBreath.offTrack(in: palette))
             knobColor = palette.background
         } else if isOnValue {
             trackColor = palette.accent
@@ -455,7 +452,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         let palette = context.environment.palette
         var knobInk: Color
         if isDisabled {
-            knobInk = palette.foregroundTertiary.opacity(ViewConstants.disabledForeground, over: palette.background)
+            knobInk = palette.disabledInk
         } else {
             knobInk = isOnValue ? palette.accent : palette.foregroundTertiary
             if isHovered { knobInk = palette.hoveredForeground(knobInk) }
@@ -756,8 +753,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
                 \.foregroundStyle,
                 to: labelContext.environment.foregroundStyle.keepingShadows(
                     on: .color(
-                        palette.foregroundTertiary.opacity(
-                            ViewConstants.disabledForeground, over: palette.background))), paint: true)
+                        palette.disabledInk)), paint: true)
         }
         // The subtitle is no click target, so it takes no lift: it draws
         // from the label's context as it was before the hover's.

@@ -671,6 +671,21 @@ extension Palette {
     }
 
     // Opacity as composition §82: a hover with no fill to show it.
+    /// The ink of a disabled control's own glyphs and label: the tertiary tier
+    /// at ``ViewConstants/disabledForeground`` over the page. One name for it,
+    /// so that every control that draws disabled draws the same grey.
+    package var disabledInk: Color {
+        foregroundTertiary.opacity(ViewConstants.disabledForeground, over: background)
+    }
+
+    /// `color` as a disabled control draws it, for a part that keeps its own
+    /// hue (a slider's fill, a tick, an editor's run, a menu row's text): faded
+    /// by ``ViewConstants/disabledForeground`` toward `ground`, the page when
+    /// none is given.
+    package func disabled(_ color: Color, over ground: Color? = nil) -> Color {
+        color.opacity(ViewConstants.disabledForeground, over: ground ?? background)
+    }
+
     /// A glyph's ink under the pointer, where the hover draws the glyph in the
     /// accent tint over the page: a Stepper's or a Slider's arrows.
     ///

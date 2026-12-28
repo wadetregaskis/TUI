@@ -372,8 +372,7 @@ extension _MenuBarCore {
             // Under a modal the bar takes no key and no click: drawn as a
             // disabled control is, in the faint ink on its own ground, rather
             // than looking ready to use (the owner, 2026-10-28).
-            chunk.foregroundStyle(
-                palette.foreground.opacity(ViewConstants.disabledForeground, over: palette.appHeaderBackground))
+            chunk.foregroundStyle(palette.disabled(palette.foreground, over: palette.appHeaderBackground))
         } else {
             chunk
         }

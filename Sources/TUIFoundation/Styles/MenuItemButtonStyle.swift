@@ -274,7 +274,10 @@ private struct _MenuItemRow: View {
     /// what the `Picker` drop-down and `List`'s focused row do as well.
     private var foreground: Color {
         if !configuration.isEnabled {
-            return palette.foreground.opacity(ViewConstants.disabledForeground, over: palette.background)
+            // From the primary tier, as the menu bar's titles are under a
+            // modal, where other controls grey from the tertiary one
+            // (`Palette.disabledInk`).
+            return palette.disabled(palette.foreground)
         }
         let ink = configuration.role == .destructive ? palette.error : palette.foreground
         // Under the pointer the row's wash is an accent tint, which is the page where it

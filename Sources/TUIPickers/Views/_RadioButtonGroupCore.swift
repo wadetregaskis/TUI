@@ -85,8 +85,7 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
                     \.foregroundStyle,
                     to: labelContext.environment.foregroundStyle.keepingShadows(
                         on: .color(
-                            palette.foregroundTertiary.opacity(
-                                ViewConstants.disabledForeground, over: palette.background))), paint: true)
+                            palette.disabledInk)), paint: true)
             } else if hoveredIndex == index {
                 let base =
                     labelContext.environment.foregroundStyle?.representative
@@ -493,8 +492,7 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
         // indicator moves, and at most one item in a group is ever focused.
         var indicatorRun: AnimatedCellRun?
         if isDisabled {
-            indicatorColor = palette.foregroundTertiary.opacity(
-                ViewConstants.disabledForeground, over: palette.background)
+            indicatorColor = palette.disabledInk
         } else if isFocused {
             // Focused: pulsing accent (whether selected or not) — taken as a
             // whole cycle rather than a phase, so the bullet can be handed to
@@ -523,12 +521,10 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
             // hovering an unselected item changed `#005f00` to `#005f00`, which
             // is to say it did nothing at all.
             indicatorColor = palette.hoveredForeground(
-                palette.foregroundTertiary.opacity(
-                    ViewConstants.disabledForeground, over: palette.background))
+                palette.disabledInk)
         } else {
             // Unselected, unfocused, unhovered: dimmed.
-            indicatorColor = palette.foregroundTertiary.opacity(
-                ViewConstants.disabledForeground, over: palette.background)
+            indicatorColor = palette.disabledInk
         }
 
         let styledIndicator = ANSIRenderer.colorize(
@@ -570,8 +566,7 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
                 \.foregroundStyle,
                 to: labelContext.environment.foregroundStyle.keepingShadows(
                     on: .color(
-                        palette.foregroundTertiary.opacity(
-                            ViewConstants.disabledForeground, over: palette.background))), paint: true)
+                        palette.disabledInk)), paint: true)
         } else if isHovered {
             // The whole row is the click target, so the whole row answers the
             // pointer — indicator and label together, the way a `Toggle` does.

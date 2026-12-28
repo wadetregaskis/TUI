@@ -864,8 +864,7 @@ private struct _StepperCore: View, Renderable, Layoutable {
         //     Focus wins on these cells, as it does on a Slider's arrows and for
         //     the same reason — a hover must not freeze the pulse.
         //   - Otherwise: dimmed
-        let dimmedArrow = palette.foregroundTertiary.opacity(
-            ViewConstants.disabledForeground, over: palette.background)
+        let dimmedArrow = palette.disabledInk
         let arrowColor: Color
         let valueColor: Color
         if isDisabled {

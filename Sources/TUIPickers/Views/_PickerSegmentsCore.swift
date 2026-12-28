@@ -413,8 +413,7 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
     ) -> Color? {
         let palette = context.environment.palette
         if segment.isDisabled {
-            return palette.foregroundTertiary
-                .opacity(ViewConstants.disabledForeground, over: palette.background)
+            return palette.disabledInk
                 .ensuringRenderedContrast(atLeast: ViewConstants.disabledLabelContrastFloor, against: face)
         }
         if segment.isCursor { return palette.foreground }

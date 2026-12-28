@@ -745,8 +745,7 @@ extension _SliderCore {
         //     must not freeze the pulse. The hover still shows elsewhere on the
         //     control.
         //   - Otherwise: dimmed foregroundTertiary
-        let dimmedArrow = palette.foregroundTertiary.opacity(
-            ViewConstants.disabledForeground, over: palette.background)
+        let dimmedArrow = palette.disabledInk
         let arrowColor: Color
         if isDisabled {
             arrowColor = dimmedArrow
@@ -769,7 +768,7 @@ extension _SliderCore {
         // from a live one and only its label said otherwise.
         func forState(_ color: Color) -> Color {
             guard isDisabled else { return color }
-            return color.opacity(ViewConstants.disabledForeground, over: palette.background)
+            return palette.disabled(color)
         }
         // A neutral value or enabled bounds draw the track in pieces, which a
         // picture cannot be cut into, so the cells are drawn instead.
@@ -796,7 +795,7 @@ extension _SliderCore {
             // The values that cannot be selected, drawn as a disabled slider
             // draws its whole track.
             let outside = drawTrack(
-                { $0.opacity(ViewConstants.disabledForeground, over: palette.background) }, graphics: nil)
+                { palette.disabled($0) }, graphics: nil)
             track = Self.splice(track, outside: outside, enabled: enabled)
         }
 

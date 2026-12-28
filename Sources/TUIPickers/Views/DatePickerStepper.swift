@@ -71,7 +71,7 @@ extension _DatePickerCore {
         context: RenderContext
     ) {
         let palette = context.environment.palette
-        let dimmed = palette.foregroundTertiary.opacity(ViewConstants.disabledForeground, over: palette.background)
+        let dimmed = palette.disabledInk
         var hovered = -1
         if !isDisabled, let storage = context.stateStorage {
             let box: StateBox<Int> = storage.storage(

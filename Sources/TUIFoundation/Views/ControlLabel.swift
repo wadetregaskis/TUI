@@ -72,7 +72,7 @@ enum _ControlLabel {
     private static func dimmed<Label: View>(_ label: Label, context: RenderContext) -> some View {
         let palette = context.environment.palette
         return label.foregroundStyle(
-            palette.foregroundTertiary.opacity(ViewConstants.disabledForeground, over: palette.background))
+            palette.disabledInk)
     }
 
     /// `buffer`, a label drawn through ``dimmingWhenDisabled(_:context:controlDisabled:)``,
