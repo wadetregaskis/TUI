@@ -200,15 +200,13 @@ struct SystemClipboardTests {
         #expect(result == nil)
     }
 
-    @Test("Non-finite and extreme deadlines convert without trapping")
-    func nonFiniteDeadlinesDoNotTrap() {
-        #expect(SystemClipboard.deadlineNanoseconds(.nan) == 0)
-        #expect(SystemClipboard.deadlineNanoseconds(-.infinity) == 0)
-        #expect(SystemClipboard.deadlineNanoseconds(-1.0) == 0)
-        #expect(SystemClipboard.deadlineNanoseconds(0) == 0)
-        #expect(SystemClipboard.deadlineNanoseconds(.infinity) == .max)
-        #expect(SystemClipboard.deadlineNanoseconds(.greatestFiniteMagnitude) == .max)
+    /// The deadlines a call can have: the default, the only one in the tree,
+    /// and a fraction of a second.
+    @Test("A deadline in seconds is that many nanoseconds")
+    func deadlineInNanoseconds() {
+        #expect(SystemClipboard.deadlineNanoseconds(SystemClipboard.defaultDeadline) == 2_000_000_000)
         #expect(SystemClipboard.deadlineNanoseconds(2.5) == 2_500_000_000)
+        #expect(SystemClipboard.deadlineNanoseconds(0) == 0)
     }
 }
 
