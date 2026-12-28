@@ -1377,8 +1377,13 @@ answers:
 
 Stage 6 needed no protocol change, so §10's falsification criterion held.
 One honest limit: `LayoutPlacing` has exactly one conformer, `_VStackCore`
-(`StackLayoutPlacing.swift:80`) — TUI's only windowing stack — not
-`_HStackCore`, `List` or `Section`. **Left:** Stage 2 (§5c's locate visitor and
+(`StackLayoutPlacing.swift`) — TUI's only windowing stack — not
+`_HStackCore`, `List` or `Section`, and no caller outside
+`LayoutPlacingTests`: the windows, the reveal and the focus ring that shipped
+since read the stack's slot walk (`naturalRowSlots`) and the fill engine
+directly. Its `uniformExtent` requirement (§5i), which nothing implemented or
+called, was removed on 2026-12-27; the uniform fast path lives in
+`StackUniformWindow`. **Left:** Stage 2 (§5c's locate visitor and
 reveal generation; neither a `LocateResult` nor a reveal generation exists yet)
 and Stage 5's hoist of locate above `renderedContent`, which waits on it.
 `.scrollPosition` arrived separately in `663156c5` (2026-08-09), and

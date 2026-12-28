@@ -1,13 +1,20 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  LayoutPlacing.swift
 //
-//  The one-traversal-many-visitors foundation of "Locating things without
-//  drawing them" (§5b): a container that can enumerate its children's
-//  placements — child + identity + rect, computed from measurement, not
-//  rendering — answers every question the framework otherwise answered by
-//  drawing. Locate ("where is X?"), window ("what meets the viewport?"),
-//  enumerate ("what can be focused?"), and extent ("how tall is it all?")
-//  are visitors over this single enumeration, so they cannot disagree.
+//  The first stage of "Locating things without drawing them" (§5b): a
+//  container that can enumerate its children's placements (child + identity +
+//  rect, computed from measurement, not rendering). The design meant locate
+//  ("where is X?"), window ("what meets the viewport?"), enumerate ("what can
+//  be focused?") and extent ("how tall is it all?") to be visitors over this
+//  one enumeration.
+//
+//  That is not where the code is. The protocol has one conformer,
+//  `_VStackCore` (`StackLayoutPlacing.swift`), and no caller outside its
+//  tests: the stacks' windows, the reveal and the focus ring each walk the
+//  rows themselves (`naturalRowSlots`, `StackUniformWindow`,
+//  `StackAnchoredWindow`, `ScrollContentWindow`), and are held in agreement
+//  by their own tests, not by sharing this. Read those for how a window or a
+//  reveal is answered today.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -83,10 +90,10 @@ package struct Placement {
 /// callbacks, and filling a viewport upward from an anchor has no direction
 /// at all.)
 ///
-/// Conformers are the framework's Tier-1 multi-child containers (the stacks,
-/// `List`, `Section`, `ViewThatFits`); single-content containers forward with
-/// an offset; app-level views never implement this — their `body` composes
-/// containers that do.
+/// The one conformer is `_VStackCore`. The design's others (the remaining
+/// stacks, `List`, `Section`, `ViewThatFits`, and single-content containers
+/// forwarding with an offset) were not written; app-level views would never
+/// implement this, since their `body` composes containers that do.
 @MainActor
 package protocol LayoutPlacing {
     /// The number of placements (children) this container lays out.
@@ -103,17 +110,4 @@ package protocol LayoutPlacing {
     ///
     /// O(1) chain inspection plus a child lookup; never measures or renders.
     func ordinal(of target: ViewIdentity, context: RenderContext) -> Int?
-
-    // The uniform fast path: "Locating things without drawing them" §5i.
-    /// Non-`nil` when every placement provably has exactly this extent along
-    /// the container's primary axis under `proposal`: placement
-    /// arithmetic, scrollbars, and viewport mapping become exact and O(1).
-    func uniformExtent(proposal: ProposedViewSize, context: RenderContext) -> Int?
-}
-
-extension LayoutPlacing {
-    // The `measured` source of "Locating things without drawing them" §5i.
-    /// Containers without a provable uniform extent are variable: estimates +
-    /// the layout cache serve them.
-    package func uniformExtent(proposal: ProposedViewSize, context: RenderContext) -> Int? { nil }
 }
