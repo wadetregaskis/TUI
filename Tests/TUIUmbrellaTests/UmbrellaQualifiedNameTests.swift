@@ -502,7 +502,7 @@ struct UmbrellaQualifiedNameTests {
         #expect(String(reflecting: type(of: table)).hasPrefix("TUITables.Table<"))
         #expect(String(reflecting: type(of: tabs)).hasPrefix("TUITabs.TabView<"))
         #expect(String(reflecting: type(of: grid)).hasPrefix("TUIGrid.Grid<"))
-        #expect(String(reflecting: TUI.EditMode.self) == "TUILists.EditMode")
+        #expect(String(reflecting: TUI.SidebarListStyle.self) == "TUILists.SidebarListStyle")
         #expect(String(reflecting: TUI.TabViewCustomization.self) == "TUITabs.TabViewCustomization")
         #expect(String(reflecting: TUI.GridItem.self) == "TUIGrid.GridItem")
     }
