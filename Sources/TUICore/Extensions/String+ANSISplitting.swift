@@ -153,8 +153,7 @@ extension String {
         }
         // Raw bytes rather than the `UTF8View`'s element machinery — see
         // ``asciiStrippedLength(bounded:limit:)``.
-        if let contiguous = utf8.withContiguousStorageIfAvailable(scan) { return contiguous }
-        return Array(utf8).withUnsafeBufferPointer(scan)
+        return withUTF8Buffer(scan)
     }
 
     /// Like ``ansiAwarePrefix(visibleCount:)`` but also returns the visible cell
@@ -261,10 +260,7 @@ extension String {
     ) -> (prefix: String, visibleWidth: Int)? {
         // Raw bytes rather than the `UTF8View`'s element machinery — see
         // ``asciiStrippedLength(bounded:limit:)``, whose loop this mirrors.
-        if let contiguous = utf8.withContiguousStorageIfAvailable({ unsafe scan($0, visibleCount, closingStyling) }) {
-            return contiguous
-        }
-        return Array(utf8).withUnsafeBufferPointer { unsafe scan($0, visibleCount, closingStyling) }
+        withUTF8Buffer { unsafe scan($0, visibleCount, closingStyling) }
     }
 
     /// ``asciiPrefixWithWidth(visibleCount:)``'s loop, over bytes that are

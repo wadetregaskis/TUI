@@ -19,4 +19,15 @@ extension String {
         // swiftlint:disable:next optional_data_string_conversion
         String(decoding: bytes, as: UTF8.self)
     }
+
+    /// Calls `body` with this string's UTF-8 and returns what it returns: in place where the string's storage
+    /// is contiguous, as a native string's is, and from a copy where it is not (a lazily bridged `NSString`).
+    ///
+    /// The one way a byte-level scan gets its bytes, so that it has one answer for every string, and no second
+    /// piece of code for the string that is not contiguous.
+    @inlinable
+    package func withUTF8Buffer<Result>(_ body: (UnsafeBufferPointer<UInt8>) throws -> Result) rethrows -> Result {
+        if let result = try unsafe utf8.withContiguousStorageIfAvailable(body) { return result }
+        return try unsafe Array(utf8).withUnsafeBufferPointer(body)
+    }
 }

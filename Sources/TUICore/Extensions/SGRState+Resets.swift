@@ -66,8 +66,7 @@ extension SGRState {
             guard after < parameters.count else { return "" }
             return unsafe String.utf8Decoded(UnsafeBufferPointer(rebasing: parameters[after...]))
         }
-        if let contiguous = sequence.utf8.withContiguousStorageIfAvailable({ unsafe read($0) }) { return contiguous }
-        return Array(sequence.utf8).withUnsafeBufferPointer { unsafe read($0) }
+        return sequence.withUTF8Buffer { unsafe read($0) }
     }
 
     /// The parameter starting at `start`: its value as ``apply(_:)`` reads it —

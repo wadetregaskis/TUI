@@ -408,10 +408,7 @@ extension ANSIRenderer {
             }
             return String(bytes: output, encoding: .utf8) ?? string
         }
-        if let contiguous = string.utf8.withContiguousStorageIfAvailable({ unsafe scan($0) }) {
-            return contiguous
-        }
-        return Array(string.utf8).withUnsafeBufferPointer { unsafe scan($0) }
+        return string.withUTF8Buffer { unsafe scan($0) }
     }
 
     /// The SGR parameters of `parameters` that are not colours.
