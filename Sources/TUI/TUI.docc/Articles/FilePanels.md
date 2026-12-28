@@ -239,7 +239,9 @@ the document doesn't list in `writableContentTypes` is ignored.
 
 The `fileDialog` modifiers below dress a document app's Open and Save panels
 too, written on the `DocumentGroup` scene. On a scene they are TUI's own;
-SwiftUI has them on a view only.
+SwiftUI has them on a view only. Written inside the document's view they
+dress the panels that view presents, an importer of its own say, and leave
+the document's Open and Save panels alone.
 
 ```swift
 DocumentGroup(newDocument: TextFile()) { file in

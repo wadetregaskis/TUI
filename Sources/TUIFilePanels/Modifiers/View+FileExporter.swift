@@ -28,7 +28,7 @@ extension View {
     nonisolated public func fileExporterFilenameLabel(_ label: Text?) -> some View {
         let source = label?.localization
         let resolved = label?.content
-        return customizingFileDialog {
+        return transformEnvironment(\.fileDialogCustomization) {
             $0.filenameLabel = resolved
             $0.filenameLabelSource = source
         }
@@ -40,7 +40,7 @@ extension View {
     /// - Parameter labelKey: The key of the localised label.
     nonisolated public func fileExporterFilenameLabel(_ labelKey: LocalizedStringKey) -> some View {
         let resolved = labelKey.resolvedLocalizedTitle
-        return customizingFileDialog {
+        return transformEnvironment(\.fileDialogCustomization) {
             $0.filenameLabel = resolved.plain
             $0.filenameLabelSource = resolved.source
         }
@@ -53,7 +53,7 @@ extension View {
     @_disfavoredOverload
     nonisolated public func fileExporterFilenameLabel<S: StringProtocol>(_ label: S) -> some View {
         let label = String(label)
-        return customizingFileDialog {
+        return transformEnvironment(\.fileDialogCustomization) {
             $0.filenameLabel = label
             $0.filenameLabelSource = nil
         }

@@ -17,7 +17,10 @@ extension Scene {
     ///
     /// This and the scene's other `fileDialog…` modifiers are TUI's own:
     /// SwiftUI has them on a view only. Each does what the view modifier of
-    /// the same name does, for every panel the scene shows.
+    /// the same name does, for every panel the scene shows. They are the only
+    /// way to dress a ``DocumentGroup``'s own Open and Save panels: a
+    /// `fileDialog…` modifier inside the document's view reaches the panels
+    /// that view presents, and not the group's.
     public func fileDialogMessage(_ message: Text?) -> some Scene {
         let source = message?.localization
         let resolved = message?.content

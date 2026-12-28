@@ -32,10 +32,6 @@ final class DocumentWindowKeeper {
     /// a window's first content, needs no telling.
     var focusChosenForDocument = 0
 
-    /// Captures `fileDialog*` modifiers written on the document content view
-    /// so `DocumentWindow.panels(_:_:)` applies them to Open and Save panels.
-    private(set) lazy var dialogCustomizationSink = FileDialogCustomizationSink()
-
     /// The session, made with `make` the first time.
     func session(make: () -> DocumentSession) -> DocumentSession {
         if let session { return session }
@@ -181,7 +177,6 @@ struct DocumentWindow<Content: View>: View {
         .environment(\.newDocument, NewDocumentAction(session: session))
         .environment(\.openDocument, OpenDocumentAction(session: session))
         .environment(\.dismiss, DismissAction(box: dismissal))
-        .environment(\.fileDialogCustomizationSink, keeper.dialogCustomizationSink)
         .navigationTitle(session.title)
         .focusedSceneValue(\.documentSession, session)
     }
@@ -197,10 +192,11 @@ struct DocumentWindow<Content: View>: View {
     }
 
     /// `page` with the open and save panels on it, opening where the last file
-    /// was, when there has been one.
+    /// was, when there has been one. The panels are outside the document's
+    /// content, so they are dressed by the `fileDialog…` modifiers on the
+    /// scene and by none written in the content, as SwiftUI's are.
     private func panels(_ page: some View, _ session: DocumentSession) -> some View {
-        let sink = keeper.dialogCustomizationSink
-        return page
+        page
             .fileImporter(
                 isPresented: Self.binding(session, \.isOpenPanelShown),
                 allowedContentTypes: session.store.readableContentTypes
@@ -216,9 +212,6 @@ struct DocumentWindow<Content: View>: View {
                 onChoose: { session.savePanelChose($0) },
                 onCancel: { session.savePanelCancelled() }
             )
-            .transformEnvironment(\.fileDialogCustomization) { customization in
-                if let captured = sink.latest { customization = captured }
-            }
             .documentPanelFolder(session.lastFolder)
     }
 
