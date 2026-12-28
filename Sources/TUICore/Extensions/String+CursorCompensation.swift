@@ -58,10 +58,12 @@ extension String {
     /// Every scalar any model reads is either **above the BMP** (skin tones,
     /// regional indicators, bare pictographs, Plane-16 PUA, tag scalars, the
     /// Unicode 16.0 additions — all 4-byte UTF-8, lead `0xF0`–`0xF4`) or one
-    /// of exactly four BMP scalars: U+FE0E and U+FE0F (the variation
-    /// selectors, lead `0xEF`) and U+200C and U+200D (the joiners, `E2 80`)
-    /// plus U+20E3 (the keycap, `E2 83`). So the test is: any byte ≥ `0xEF`,
-    /// or an `E2` followed by `80` or `83`.
+    /// of exactly five BMP scalars: U+FE0E and U+FE0F (the variation
+    /// selectors, `EF B8 8E` and `EF B8 8F`), U+200C and U+200D (the joiners,
+    /// `E2 80 8C` and `E2 80 8D`) and U+20E3 (the keycap, `E2 83 A3`). So the
+    /// test is exact: any byte ≥ `0xF0`, or one of those five three-byte
+    /// sequences, or a chrome-overhang glyph (below). A sequence cut short by
+    /// the end of the string counts as a match.
     ///
     /// Box drawing and block elements are `E2 94`–`E2 96`, and CJK is `E3`–
     /// `E9`; none of them match, which is the point.
@@ -78,13 +80,16 @@ extension String {
     /// glyph does not overhang on THIS host costs a walk that changes nothing;
     /// skipping one that does shears the row.
     ///
-    /// This is an over-approximation on purpose — `0xEF` admits all of
-    /// U+F000–U+FFFF and the joiner pair admits U+2000–U+20FF — because a
-    /// gate that is too eager only costs a walk that finds nothing, while one
-    /// that is too clever silently skips a cluster that needed repair. That
-    /// direction is pinned by `CompensationGateTests`, which sweeps the
-    /// corpus and a generated range and fails if any string the walks
-    /// actually change is one this gate would have skipped.
+    /// Within the BMP the gate admits nothing else: the rest of U+F000–U+FFFF
+    /// and of U+2000–U+20FF is skipped, like box drawing and CJK. So the list
+    /// above is an invariant, not a convenience: **every scalar any host's
+    /// claim or walk can change must be in it.** A gate that skips a cluster
+    /// which needed repair shears the row without a sound, so a new claim for
+    /// a BMP scalar outside the list adds that scalar here in the same change.
+    /// `CompensationGateTests` holds the built-in hosts to it: it sweeps the
+    /// width corpus and lone scalars of U+2000–U+2FFF and U+F000–U+FFFF, and
+    /// fails if any string the walks change is one this gate would have
+    /// skipped. It does not cover a `TerminalQuirks` built by hand.
     ///
     /// Byte-at-a-time rather than 8-at-a-time (the SWAR "any byte ≥ N" trick
     /// needs N ≤ 128) — but it only runs on lines the first gate already
