@@ -346,19 +346,9 @@ extension Terminal {
             // a pseudo console's terminal is asked in its own way, where at all.
             return TerminalHost.program == .windowsConsole ? ConsoleWindow.cell()?.pixels : nil
         #else
-        var windowSize = winsize()
-        #if canImport(Glibc) || canImport(Musl)
-            let result = unsafe ioctl(outputDescriptor, UInt(TIOCGWINSZ), &windowSize)
-        #else
-            let result = unsafe ioctl(outputDescriptor, TIOCGWINSZ, &windowSize)
-        #endif
-        guard result == 0,
-            windowSize.ws_col > 0, windowSize.ws_row > 0,
-            windowSize.ws_xpixel > 0, windowSize.ws_ypixel > 0
-        else { return nil }
+        guard let report = driverWindowReport(), report.pixelWidth > 0, report.pixelHeight > 0 else { return nil }
         return TerminalCellPixels(
-            width: Int(windowSize.ws_xpixel) / Int(windowSize.ws_col),
-            height: Int(windowSize.ws_ypixel) / Int(windowSize.ws_row))
+            width: report.pixelWidth / report.columns, height: report.pixelHeight / report.rows)
         #endif
     }
 

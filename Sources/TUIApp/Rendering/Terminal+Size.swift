@@ -95,18 +95,28 @@ extension Terminal {
         #elseif os(Windows)
             return StandardHandle.windowSize()
         #else
-            var windowSize = winsize()
+            guard let report = driverWindowReport() else { return nil }
+            return (report.columns, report.rows)
+        #endif
+    }
 
+    #if !canImport(WASILibc) && !os(Windows)
+        /// What the terminal's driver says of its window (`TIOCGWINSZ`): its cells, more than 0 each way, and
+        /// its drawable area in pixels, 0 where the terminal does not report it. `nil` where the call fails or
+        /// the grid is empty. The one place the call is made, for its Glibc and Musl spelling.
+        func driverWindowReport() -> (columns: Int, rows: Int, pixelWidth: Int, pixelHeight: Int)? {
+            var windowSize = winsize()
             #if canImport(Glibc) || canImport(Musl)
                 let result = unsafe ioctl(outputDescriptor, UInt(TIOCGWINSZ), &windowSize)
             #else
                 let result = unsafe ioctl(outputDescriptor, TIOCGWINSZ, &windowSize)
             #endif
-
             guard result == 0 && windowSize.ws_col > 0 && windowSize.ws_row > 0 else { return nil }
-            return (Int(windowSize.ws_col), Int(windowSize.ws_row))
-        #endif
-    }
+            return (
+                Int(windowSize.ws_col), Int(windowSize.ws_row), Int(windowSize.ws_xpixel), Int(windowSize.ws_ypixel)
+            )
+        }
+    #endif
 
     /// An environment variable of the process's as a terminal dimension. By `getenv`,
     /// which walks the environment, where `ProcessInfo` would build a dictionary of
@@ -170,19 +180,11 @@ extension Terminal {
             let aspect = Double(cell.height) / Double(cell.width)
             return (aspect >= 1.0 && aspect <= 4.0) ? aspect : nil
         #else
-        var windowSize = winsize()
-        #if canImport(Glibc) || canImport(Musl)
-            let result = unsafe ioctl(outputDescriptor, UInt(TIOCGWINSZ), &windowSize)
-        #else
-            let result = unsafe ioctl(outputDescriptor, TIOCGWINSZ, &windowSize)
-        #endif
-        guard result == 0,
-            windowSize.ws_col > 0, windowSize.ws_row > 0,
-            windowSize.ws_xpixel > 0, windowSize.ws_ypixel > 0
-        else { return nil }
+        guard let report = driverWindowReport(), report.pixelWidth > 0, report.pixelHeight > 0 else { return nil }
 
-        let cellWidth = Double(windowSize.ws_xpixel) / Double(windowSize.ws_col)
-        let cellHeight = Double(windowSize.ws_ypixel) / Double(windowSize.ws_row)
+        // In fractions, not `cellPixelSize()`'s whole pixels: a cell of 8.4 × 17 device pixels is not 8 × 17's shape.
+        let cellWidth = Double(report.pixelWidth) / Double(report.columns)
+        let cellHeight = Double(report.pixelHeight) / Double(report.rows)
         guard cellWidth > 0 else { return nil }
         let aspect = cellHeight / cellWidth
         // Guard against nonsense (a cell that's wider than tall, or absurdly
