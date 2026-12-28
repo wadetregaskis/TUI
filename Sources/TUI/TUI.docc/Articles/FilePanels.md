@@ -217,6 +217,38 @@ saved as it is, and what it can be saved as instead; the person then replaces
 the file, saves a separate one, or cancels. An app that writes every type it
 reads is never asked.
 
+An editor that converts its document, a property list to JSON say, tells TUI
+by setting the configuration's `contentType`, a binding TUI adds beside
+SwiftUI's `document`, `fileURL` and `isEditable`:
+
+```swift
+DocumentGroup(newDocument: SettingsFile()) { file in
+    SettingsEditor(document: file.$document)
+        .toolbar {
+            Button("Convert to JSON") {
+                file.document.convertToJSON()
+                file.contentType = .json
+            }
+        }
+}
+```
+
+The document is then edited. Save asks the same question before it replaces
+the file in the new format, and Save As… proposes the new extension. A type
+the document doesn't list in `writableContentTypes` is ignored.
+
+The `fileDialog` modifiers below reach a document app's Open and Save panels
+too, written on the document's own view or on the `DocumentGroup` scene. On
+a scene they are TUI's own; SwiftUI has them on a view only.
+
+```swift
+DocumentGroup(newDocument: TextFile()) { file in
+    TextEditor(text: file.$document.text)
+}
+.fileDialogMessage("Choose a note")
+.fileDialogCustomizationID("notes")
+```
+
 A save that fails says why, and offers Save As…, so the changes can go to
 another file. Cancel leaves the document open, still edited.
 

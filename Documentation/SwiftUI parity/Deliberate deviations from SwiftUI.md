@@ -3591,6 +3591,29 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   `writableContentTypes` what it writes back as it was read.
 - **Decided:** SAVE-LOOSE, the owner's ruling of 2026-12-22. **Owner.**
 
+### W20. A file dialog modifier on a document's view reaches `DocumentGroup`'s own panels
+
+- **SwiftUI:** `fileDialogMessage(_:)`, `fileDialogConfirmationLabel(_:)`,
+  `fileDialogDefaultDirectory(_:)` and the rest are declared on `View` only
+  (the macOS SDK's `SwiftUI.swiftinterface`) and documented as configuring the
+  panels the modified view presents. Whether one written on a
+  `DocumentGroup`'s editor view changes the Open and Save panels the scene
+  itself shows: not measured.
+- **TUI:** it does. The customisations written on the document's root view
+  are passed up to the document window, which gives them to its Open and Save
+  panels; a panel a view inside presents with its own modifiers is not
+  affected by them, nor they by it (`FileDialogCustomizationSink`,
+  `DocumentGroupFileDialogCustomizationTests`). The same fifteen modifiers
+  can also be written on the scene, which SwiftUI doesn't offer: an addition,
+  listed in the compatibility guide's §4c.
+- **Why:** a document app's Open and Save panels are presented by no view of
+  the app, so without this nothing an app could write would reach them: no
+  message, no starting folder, no remembered place.
+- **Decided:** the scene modifiers were kept by the owner's ruling of
+  2026-12-27. That the view's modifiers reach the scene's panels came with
+  them and has no ruling of its own; SwiftUI's side is still to be measured
+  (a probe in `Tools/SwiftUIProbes/`). **Recorded.**
+
 ## Lifecycle
 
 ### F1. A row windowed out of a lazy container keeps its state

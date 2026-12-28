@@ -9,9 +9,15 @@ import TUIApp
 import TUIFilePanels
 import TUIFoundation
 
+// SwiftUI declares the `fileDialog…` modifiers and `fileExporterFilenameLabel` on `View` only. Offering
+// them on `Scene` as well is TUI's own, kept by the owner's ruling of 2026-12-27 (compatibility guide, §4c).
 extension Scene {
     /// Gives the file panels presented by this scene (including a
     /// ``DocumentGroup``'s Open and Save panels) a message above their folder.
+    ///
+    /// This and the scene's other `fileDialog…` modifiers are TUI's own:
+    /// SwiftUI has them on a view only. Each does what the view modifier of
+    /// the same name does, for every panel the scene shows.
     public func fileDialogMessage(_ message: Text?) -> some Scene {
         let source = message?.localization
         let resolved = message?.content

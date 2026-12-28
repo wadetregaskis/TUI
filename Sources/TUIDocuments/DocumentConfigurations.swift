@@ -36,12 +36,16 @@ public struct FileDocumentConfiguration<Document: FileDocument> {
     /// that cannot be written.
     public var isEditable: Bool
 
-    /// The document's current content type (TUI-specific).
+    /// The format the document is in, which an editor that converts the
+    /// document sets. It is TUI's own: SwiftUI's configuration has no such
+    /// property.
     ///
     /// Setting this to another type in ``FileDocument/writableContentTypes``
     /// marks the document as edited, causes Save to ask before replacing a
     /// file saved in another format (Save As…, Replace File, or Cancel), and
-    /// makes Save As… propose the new type's filename extension.
+    /// makes Save As… propose the new type's filename extension. A type the
+    /// document can't write is ignored, and so is any type in a document
+    /// that can't be edited.
     @Binding public var contentType: UTType
 
     /// Module-made, as SwiftUI's has no public initializer.
@@ -77,12 +81,16 @@ public struct ReferenceFileDocumentConfiguration<Document: ReferenceFileDocument
     /// that cannot be written.
     public var isEditable: Bool
 
-    /// The document's current content type (TUI-specific).
+    /// The format the document is in, which an editor that converts the
+    /// document sets. It is TUI's own: SwiftUI's configuration has no such
+    /// property.
     ///
     /// Setting this to another type in ``ReferenceFileDocument/writableContentTypes``
     /// marks the document as edited, causes Save to ask before replacing a
     /// file saved in another format (Save As…, Replace File, or Cancel), and
-    /// makes Save As… propose the new type's filename extension.
+    /// makes Save As… propose the new type's filename extension. A type the
+    /// document can't write is ignored, and so is any type in a document
+    /// that can't be edited.
     @Binding public var contentType: UTType
 
     /// Module-made, as SwiftUI's has no public initializer.
@@ -144,7 +152,9 @@ public struct DocumentConfiguration: Sendable, Equatable {
     /// Where the document is saved, or `nil` if it has never been saved.
     public let fileURL: URL?
 
-    /// The document's current content type (TUI-specific).
+    /// The format the document is in: the type it was read as or last saved
+    /// as, or the one its editor has since set. It is TUI's own: SwiftUI's
+    /// configuration has no such property.
     public let contentType: UTType
 }
 

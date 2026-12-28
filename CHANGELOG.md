@@ -17,6 +17,26 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **Two rows whose unequal ids hash alike keep their own state however many ids an app has shown.** After 65,536 different ids of a
 type of the app's own (not a string, an integer or a UUID), two such rows could swap their `@State`, focus and animations.
+**A text editor can say which lines it shows, and be scrolled to one.** `.textEditorScrollPosition($position)` binds a
+`TextEditorScrollPosition`: read `visibleLines` for the lines on screen, and call `scrollTo(line:)` to bring a line to the top without
+moving the caret. `scrollTo(line:allowsOverscroll: true)` lets a line of the last screenful reach the top row too. Lines count from 0.
+SwiftUI has no such type; it's TUI's own.
+
+**A document app can dress its Open and Save panels.** `fileDialogMessage`, `fileDialogConfirmationLabel`, `fileDialogDefaultDirectory`,
+`fileDialogBrowserOptions`, `fileExporterFilenameLabel` and the other `fileDialog` modifiers can now be written on a `DocumentGroup` scene,
+and the ones written on the document's own view reach the panels `DocumentGroup` shows. Before, they reached only the panels a view
+presented itself. SwiftUI has these modifiers on a view only.
+
+**A document can change its format where it is.** `FileDocumentConfiguration` and `ReferenceFileDocumentConfiguration` have a
+`contentType` binding, and `DocumentConfiguration` a read-only one. Set it when your editor converts the document, a property list to JSON
+say: the document becomes edited, Save asks whether to replace the file, save a separate one or cancel, and Save As… proposes the new
+extension. A type your document can't write is ignored. SwiftUI's configurations have no such property.
+
+**`TestApp.wait(for:timeout:)` and `wait(until:timeout:)` give up after 15 seconds by default, not 60.** A test that leaned on the default
+on a slow machine may now fail sooner; pass `timeout:` to give it longer.
+
+**`ViewSize.isNaturalSize` is no longer public.** It was a hint between TUI's own containers. Nothing replaces it: a custom `Layout`
+measures its subviews with `sizeThatFits(_:)` as before.
 
 **`Image(_:)` and `Color(_:)` no longer keep a record of every name that isn't in an asset catalogue.** An app that shows many files by
 path, a file browser say, used a little more memory for each one, for good.

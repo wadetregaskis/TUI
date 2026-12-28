@@ -101,6 +101,21 @@ TextEditor(text: $source)
 
 SwiftUI has no such setting: it's TUI's own.
 
+### Scrolling an editor from code
+
+``View/textEditorScrollPosition(_:)`` binds a ``TextEditorScrollPosition``, which says which lines an editor shows and lets your code scroll it. Lines count from 0. Read `visibleLines` for the lines on screen, as an outline or a minimap beside the editor would. Call `scrollTo(line:)` to bring a line to the top row; the caret stays where it is.
+
+```swift
+@State private var scroll = TextEditorScrollPosition()
+
+TextEditor(text: $source)
+    .textEditorScrollPosition($scroll)
+
+Button("Go to line 120") { scroll.scrollTo(line: 119) }
+```
+
+An editor stops at its last screenful, so a line near the end can't reach the top row. `scrollTo(line:allowsOverscroll: true)` lets it, with blank rows below the text. Both values are `nil` until the editor has been drawn once. This is TUI's own too: SwiftUI's `TextEditor` has no scroll position to bind.
+
 ### Marking ranges of the text
 
 A ``TextEditorMark`` is a range of an editor's text drawn in attributes of its own: a parse error's curly underline, a diagnostic, a search result. ``View/textEditorMarks(_:in:)`` gives marks to the editors in a view, with the text their ranges were found in. They are drawn over the text and never written into it, so the bound value stays as the person typed it.
