@@ -242,7 +242,7 @@ extension Character {
         // the emoji-corpus list shows U+1F3FB…U+1F3FF), so it is 2 cells wide —
         // NOT zero. (Returning 0 here was a bug: it shifted everything after a
         // lone modifier left by 2 cells and dropped the enclosing border.)
-        if (0x1F3FB...0x1F3FF).contains(first.value) { return 2 }  // standalone Fitzpatrick skin-tone swatch
+        if first.isSkinToneModifier { return 2 }  // standalone Fitzpatrick skin-tone swatch
 
         // Multi-scalar grapheme clusters (emoji sequences with ZWJ, skin tones,
         // flag sequences, keycap sequences) are typically 2 cells wide.
@@ -311,7 +311,7 @@ extension Character {
         // EMOJI cluster — testing two scalar ranges is cheaper than asking
         // the traits about decomposition for every other cluster.
         let mayDecompose = scalars.contains { scalar in
-            scalar.value == 0x200D || (0x1F3FB...0x1F3FF).contains(scalar.value)
+            scalar.value == 0x200D || scalar.isSkinToneModifier
         }
         // A PLAIN flag — a regional-indicator pair, carrying nothing that could
         // decompose — is two cells on every host and no trait widens it, so it
@@ -374,7 +374,7 @@ extension Character {
     /// its lookup for them — a change to every path, which is why it waits.
     static func perCodePointWidth(_ scalars: String.UnicodeScalarView) -> Int? {
         guard let first = scalars.first, !first.properties.isEmoji,
-            !scalars.contains(where: { (0x1F3FB...0x1F3FF).contains($0.value) })
+            !scalars.contains(where: { $0.isSkinToneModifier })
         else { return nil }
         var width = first.loneTerminalWidth
         for scalar in scalars.dropFirst() where !isConjoiningVowelOrTrailingJamo(scalar.value) {
@@ -510,7 +510,7 @@ extension Character {
     ) -> Int? {
         guard traits.skinTone != .merged,
             let first = scalars.first,
-            scalars.contains(where: { (0x1F3FB...0x1F3FF).contains($0.value) })
+            scalars.contains(where: { $0.isSkinToneModifier })
         else { return nil }
         // iTerm2 and tmux merge an SMP base and detach only a BMP one.
         if traits.skinTone == .detachedOnBMPBases, first.value > 0xFFFF { return nil }
@@ -528,7 +528,7 @@ extension Character {
         }
         var base = String.UnicodeScalarView()
         for scalar in scalars
-        where !(0x1F3FB...0x1F3FF).contains(scalar.value) && scalar.value != 0x200C {
+        where !scalar.isSkinToneModifier && scalar.value != 0x200C {
             // The detached claims price the normalized emission — the walk
             // strips a redundant VS-16 before the host sees the cluster — so
             // the selector is excluded here too. The separated claim keeps
@@ -564,7 +564,7 @@ extension Character {
         // equals the emission's own arithmetic by construction, so the walk
         // emits it with no cursor moves at all.
         let swatch = traits.skinTone == .separated ? 3 : 2
-        let modifiers = scalars.count { (0x1F3FB...0x1F3FF).contains($0.value) }
+        let modifiers = scalars.count { $0.isSkinToneModifier }
         return Character(String(base)).terminalWidth + swatch * modifiers
     }
 }

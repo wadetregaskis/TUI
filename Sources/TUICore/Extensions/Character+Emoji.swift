@@ -7,6 +7,32 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+extension Unicode.Scalar {
+    /// One of the five Fitzpatrick skin-tone modifiers, U+1F3FB…U+1F3FF.
+    package var isSkinToneModifier: Bool { (0x1F3FB...0x1F3FF).contains(value) }
+}
+
+extension Character {
+    /// How far a host that detaches every skin tone moves the cursor for this cluster: however far the bare
+    /// base advances (`baseAdvance`, the host's own answer for the cluster without its tones), plus 2 for each
+    /// swatch.
+    ///
+    /// For a cluster that leads with something other than a tone, which every caller has found (a modifier
+    /// base comes first): a cluster of tones alone has no base to ask about.
+    package func detachedToneAdvance(baseAdvance: (Character) -> Int) -> Int {
+        var base = String.UnicodeScalarView()
+        var modifiers = 0
+        for scalar in unicodeScalars {
+            if scalar.isSkinToneModifier {
+                modifiers += 1
+            } else {
+                base.append(scalar)
+            }
+        }
+        return baseAdvance(Character(String(base))) + 2 * modifiers
+    }
+}
+
 extension Character {
     /// Whether this character asks to be drawn as an emoji: one that is an
     /// emoji by default (`🎉`, `✅`, a flag), one whose emoji presentation
@@ -35,7 +61,7 @@ extension Character {
         return first.properties.isEmojiPresentation
             || (first.properties.isEmoji && scalars.contains("\u{FE0F}"))
             || (first.properties.isEmojiModifierBase
-                && scalars.dropFirst().contains { (0x1F3FB...0x1F3FF).contains($0.value) })
+                && scalars.dropFirst().contains { $0.isSkinToneModifier })
     }
 
     /// Whether a terminal draws this character in colours of its own, which no

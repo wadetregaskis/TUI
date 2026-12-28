@@ -588,13 +588,13 @@ extension String {
             // (CJK+VS, NFD text) have no modifier at all.
             let isModifiedCluster =
                 scalars.count > 1
-                && scalars.contains { (0x1F3FB...0x1F3FF).contains($0.value) }
+                && scalars.contains { $0.isSkinToneModifier }
                 && scalars.first!.properties.isEmojiModifierBase
                 && (scope == .all
                     || !Character.tmuxMergedToneBases.contains(scalars.first!.value))
             if isModifiedCluster {
                 var keptVS16 = false
-                for scalar in scalars where !(0x1F3FB...0x1F3FF).contains(scalar.value) {
+                for scalar in scalars where !scalar.isSkinToneModifier {
                     if scalar.value == 0xFE0F { keptVS16 = true }
                     result.unicodeScalars.append(scalar)
                 }

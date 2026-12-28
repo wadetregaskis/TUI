@@ -159,7 +159,7 @@ extension Character {
         // The split tracks the bare-base width: emoji-presentation bases
         // are 2-cell bare and over-advance by 2; text-presentation bases
         // are 1-cell bare and over-advance by 2 from that baseline → 3.
-        let hasSkinTone = scalars.contains { (0x1F3FB...0x1F3FF).contains($0.value) }
+        let hasSkinTone = scalars.contains { $0.isSkinToneModifier }
         if hasSkinTone && first.properties.isEmojiModifierBase {
             return first.properties.isEmojiPresentation ? 4 : 3
         }
@@ -328,7 +328,7 @@ extension Character {
         let scalars = unicodeScalars
         guard scalars.count > 1, let first = scalars.first,
             first.properties.isEmojiModifierBase,
-            scalars.contains(where: { (0x1F3FB...0x1F3FF).contains($0.value) }),
+            scalars.contains(where: { $0.isSkinToneModifier }),
             // A ZWJ sequence carrying a tone (👩🏽‍🚀) is not a plain tone
             // cluster: separating it whole would splice the ZWNJ into the
             // middle of the sequence. It decomposes first where decomposition
@@ -338,7 +338,7 @@ extension Character {
         var base = String.UnicodeScalarView()
         var modifiers = String.UnicodeScalarView()
         for scalar in scalars {
-            if (0x1F3FB...0x1F3FF).contains(scalar.value) {
+            if scalar.isSkinToneModifier {
                 modifiers.append(scalar)
             } else if scalar.value != 0x200C {
                 base.append(scalar)
@@ -400,7 +400,7 @@ extension Character {
         let scalars = unicodeScalars
         guard scalars.count > 1, let first = scalars.first,
             first.properties.isEmojiModifierBase,
-            scalars.contains(where: { (0x1F3FB...0x1F3FF).contains($0.value) }),
+            scalars.contains(where: { $0.isSkinToneModifier }),
             scalars.contains(where: { $0.value == 0xFE0F }),
             !scalars.contains(where: { $0.value == 0x200D || $0.value == 0x200C })
         else { return nil }
@@ -498,7 +498,7 @@ extension Character {
         //   (☝🏽), which detaches at 3, exactly the widened claim, and so
         //   falls through below. Claimed 2 (`.detachedOnBMPBases` widens
         //   only BMP bases), so the ordinary ECH(2)+CUF(1) closes it.
-        if scalars.contains(where: { (0x1F3FB...0x1F3FF).contains($0.value) }),
+        if scalars.contains(where: { $0.isSkinToneModifier }),
             let first = scalars.first, first.properties.isEmojiModifierBase,
             !first.properties.isEmojiPresentation,
             !scalars.contains(where: { $0.value == 0x200D || $0.value == 0x200C })
@@ -555,7 +555,7 @@ extension Character {
         // and no text-presentation-base toned sequence has been measured, so
         // one falls through to the claim like any other assumed-correct
         // cluster.
-        if unicodeScalars.contains(where: { (0x1F3FB...0x1F3FF).contains($0.value) }),
+        if unicodeScalars.contains(where: { $0.isSkinToneModifier }),
             !unicodeScalars.contains(where: { $0.value == 0x200D }),
             let base = unicodeScalars.first, base.properties.isEmojiModifierBase,
             !base.properties.isEmojiPresentation
@@ -658,20 +658,11 @@ extension Character {
         // Warp sees it. Stating the composition instead of falling through to
         // `terminalWidth` is what keeps this raw truth out of the claim's
         // trait-coupling.
-        if unicodeScalars.contains(where: { (0x1F3FB...0x1F3FF).contains($0.value) }),
+        if unicodeScalars.contains(where: { $0.isSkinToneModifier }),
             let first = unicodeScalars.first, first.properties.isEmojiModifierBase,
             !unicodeScalars.contains(where: { $0.value == 0x200D || $0.value == 0x200C })
         {
-            var base = String.UnicodeScalarView()
-            var modifiers = 0
-            for scalar in unicodeScalars {
-                if (0x1F3FB...0x1F3FF).contains(scalar.value) {
-                    modifiers += 1
-                } else {
-                    base.append(scalar)
-                }
-            }
-            return Character(String(base)).warpCursorAdvance + 2 * modifiers
+            return detachedToneAdvance { $0.warpCursorAdvance }
         }
         return terminalWidth
     }
@@ -713,20 +704,11 @@ extension Character {
         {
             return 1
         }
-        if unicodeScalars.contains(where: { (0x1F3FB...0x1F3FF).contains($0.value) }),
+        if unicodeScalars.contains(where: { $0.isSkinToneModifier }),
             let first = unicodeScalars.first, first.properties.isEmojiModifierBase,
             !unicodeScalars.contains(where: { $0.value == 0x200D || $0.value == 0x200C })
         {
-            var base = String.UnicodeScalarView()
-            var modifiers = 0
-            for scalar in unicodeScalars {
-                if (0x1F3FB...0x1F3FF).contains(scalar.value) {
-                    modifiers += 1
-                } else {
-                    base.append(scalar)
-                }
-            }
-            return Character(String(base)).gnomeTerminalCursorAdvance + 2 * modifiers
+            return detachedToneAdvance { $0.gnomeTerminalCursorAdvance }
         }
         return terminalWidth
     }
@@ -846,7 +828,7 @@ extension Character {
         // per codepoint, the full modifier-base sweep (2026-08-28). The
         // detaching ones are stripped before tmux ever sees them; this raw
         // truth is for the oracles and the record-conformance test.
-        if scalars.contains(where: { (0x1F3FB...0x1F3FF).contains($0.value) }),
+        if scalars.contains(where: { $0.isSkinToneModifier }),
             let first = scalars.first, first.properties.isEmojiModifierBase,
             !scalars.contains(where: { $0.value == 0x200D || $0.value == 0x200C })
         {

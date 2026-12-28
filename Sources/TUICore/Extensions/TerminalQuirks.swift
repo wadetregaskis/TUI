@@ -440,7 +440,7 @@ public struct TerminalQuirks: Sendable, Equatable, Codable {
             if tags > 0 { return 2 + tags }
         }
         guard let first = scalars.first, first.properties.isEmojiModifierBase,
-            scalars.contains(where: { (0x1F3FB...0x1F3FF).contains($0.value) })
+            scalars.contains(where: { $0.isSkinToneModifier })
         else { return nil }
         switch skinTones {
         case .pullBack, .separate:
@@ -501,17 +501,8 @@ public struct TerminalQuirks: Sendable, Equatable, Codable {
     /// the claim follows the emitted form, which for the spelled clusters is
     /// the selector-stripped one.
     private func detachedToneAdvance(of cluster: Character) -> Int {
-        var base = String.UnicodeScalarView()
-        var modifiers = 0
-        for scalar in cluster.unicodeScalars {
-            if (0x1F3FB...0x1F3FF).contains(scalar.value) {
-                modifiers += 1
-            } else {
-                base.append(scalar)
-            }
-        }
         // Terminates: the base carries no modifier, so it cannot re-enter here.
-        return cursorAdvance(of: Character(String(base))) + 2 * modifiers
+        cluster.detachedToneAdvance { cursorAdvance(of: $0) }
     }
 
     /// A flag: exactly two regional indicators.
