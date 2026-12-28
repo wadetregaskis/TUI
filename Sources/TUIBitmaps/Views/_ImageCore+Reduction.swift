@@ -129,17 +129,7 @@ extension _ImageCore {
         else { return nil }
         let environment = context.environment
         let state = fileDecodeState(context: context)?.value
-        let characterSet = environment.imageCharacterSet
-        let shapeAware = environment.imageShapeAware
-        let supersampling = environment.imageSupersampling
-        var perCell =
-            state?.samplesPerCell(characterSet: characterSet, shapeAware: shapeAware, supersampling: supersampling)
-            ?? ASCIIConverter(characterSet: characterSet, shapeAware: shapeAware, supersampling: supersampling)
-            .samplesPerCell
-        if !isTemplate, KittyGraphics.isSupported, environment.terminalGraphics, environment.terminalImageStore != nil {
-            let cell = Self.boundedCellPixels(environment.imageCellPixels)
-            perCell = (max(perCell.x, cell.width), max(perCell.y, cell.height))
-        }
+        let perCell = Self.sourcePixelsPerCell(environment: environment, isTemplate: isTemplate, state: state)
         let naturalCellPoints =
             resizing == nil && environment.imageFitTarget == .naturalSize
             ? environment.imageCellPoints : nil
@@ -149,7 +139,6 @@ extension _ImageCore {
         let cellAspect = environment.imageCellAspect
         let unboundedWidth = isNaturalExtentBudget(space.width)
         let unboundedHeight = isNaturalExtentBudget(space.height)
-        let finalPerCell = perCell
         return { size in
             let cells: (width: Int, height: Int)
             if let cell = naturalCellPoints, size.width > 0, size.height > 0 {
@@ -166,14 +155,7 @@ extension _ImageCore {
                     stretches: stretches, contentMode: contentMode, aspectRatio: aspectRatio, cellAspect: cellAspect,
                     unbounded: (unboundedWidth, unboundedHeight))
             }
-            let neededWidth = cells.width.multipliedReportingOverflow(by: finalPerCell.x)
-            let neededHeight = cells.height.multipliedReportingOverflow(by: finalPerCell.y)
-            return PlatformImageLoader.reduction(
-                of: size,
-                covering: (
-                    neededWidth.overflow ? .max : neededWidth.partialValue,
-                    neededHeight.overflow ? .max : neededHeight.partialValue
-                ))
+            return Self.reduction(of: size, covering: cells, perCell: perCell)
         }
     }
 
@@ -201,6 +183,20 @@ extension _ImageCore {
     ) -> Int {
         guard canReduceSource, effectiveResizing(in: environment)?.slices != true else { return 1 }
         let cells = wholeCells(ofPixels: size, in: space, zoom: zoom, environment: environment)
+        let perCell = Self.sourcePixelsPerCell(environment: environment, isTemplate: isTemplate, state: state)
+        return Self.reduction(of: size, covering: cells, perCell: perCell)
+    }
+
+    /// What one cell reads of a picture: the converter's sample grid for the environment's character set, shape
+    /// matching and supersampling (from `state`, which remembers it, where there is one), or the terminal's
+    /// cell in pixels where that is more and the terminal may be sent the picture itself.
+    ///
+    /// "May be sent the picture itself" is `KittyGraphics.isSupported`, which is set for a terminal that draws
+    /// pictures by whichever protocol, with graphics on in the environment and a store to send through; never
+    /// for a template image, which is drawn in glyphs.
+    static func sourcePixelsPerCell(
+        environment: EnvironmentValues, isTemplate: Bool, state: FileDecodeState? = nil
+    ) -> (x: Int, y: Int) {
         let characterSet = environment.imageCharacterSet
         let shapeAware = environment.imageShapeAware
         let supersampling = environment.imageSupersampling
@@ -212,6 +208,14 @@ extension _ImageCore {
             let cell = Self.boundedCellPixels(environment.imageCellPixels)
             perCell = (max(perCell.x, cell.width), max(perCell.y, cell.height))
         }
+        return perCell
+    }
+
+    /// The power-of-two reduction (``PlatformImageLoader/reduction(of:covering:)``) that still leaves a picture
+    /// of `size` pixels `cells` × `perCell` of them: a product past `Int` asks for as many as there can be.
+    nonisolated static func reduction(
+        of size: (width: Int, height: Int), covering cells: (width: Int, height: Int), perCell: (x: Int, y: Int)
+    ) -> Int {
         let neededWidth = cells.width.multipliedReportingOverflow(by: perCell.x)
         let neededHeight = cells.height.multipliedReportingOverflow(by: perCell.y)
         return PlatformImageLoader.reduction(

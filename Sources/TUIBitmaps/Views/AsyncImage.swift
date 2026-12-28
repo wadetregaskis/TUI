@@ -586,29 +586,16 @@ private struct _AsyncImageCore<Content: View>: View, Renderable, Layoutable {
         guard width > 0, height > 0, !isNaturalExtentBudget(width), !isNaturalExtentBudget(height),
             env.imageCellPoints == nil
         else { return nil }
-        var perCell = ASCIIConverter(
-            characterSet: env.imageCharacterSet, shapeAware: env.imageShapeAware,
-            supersampling: env.imageSupersampling
-        ).samplesPerCell
-        if KittyGraphics.isSupported, env.terminalGraphics, env.terminalImageStore != nil {
-            let cell = _ImageCore.boundedCellPixels(env.imageCellPixels)
-            perCell = (max(perCell.x, cell.width), max(perCell.y, cell.height))
-        }
+        // Not a template: an `AsyncImage`'s picture is drawn as `Image` draws a plain one, until the app's
+        // own `Image` says otherwise, and then `_ImageCore` decodes again where it needs finer.
+        let perCell = _ImageCore.sourcePixelsPerCell(environment: env, isTemplate: false)
         let cellAspect = env.imageCellAspect
-        let finalPerCell = perCell
         return { size in
             let cells = _ImageCore.cellBox(
                 imageSize: size, maxSize: (width, height),
                 stretches: false, contentMode: .fit, aspectRatio: nil, cellAspect: cellAspect,
                 unbounded: (false, false))
-            let neededWidth = cells.width.multipliedReportingOverflow(by: finalPerCell.x)
-            let neededHeight = cells.height.multipliedReportingOverflow(by: finalPerCell.y)
-            return PlatformImageLoader.reduction(
-                of: size,
-                covering: (
-                    neededWidth.overflow ? .max : neededWidth.partialValue,
-                    neededHeight.overflow ? .max : neededHeight.partialValue
-                ))
+            return _ImageCore.reduction(of: size, covering: cells, perCell: perCell)
         }
     }
 }
