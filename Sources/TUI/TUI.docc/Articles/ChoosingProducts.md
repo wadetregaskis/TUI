@@ -45,7 +45,7 @@ the quit keys ask with, and `TUIForms` and `TUIPickers`, for the settings panel 
 | Product | What it has | Brings with it |
 |---|---|---|
 | `TUIChrome` | the status bar, the toolbars, notifications and their toasts, `.help`. `TUIApp` brings it, so list it only in a library that uses these without `TUIApp` | |
-| `TUILists` | `List`, `OutlineGroup`, `EditMode`, the list styles | `TUIGestures` |
+| `TUILists` | `List`, `OutlineGroup`, `EditButton`, the list styles | `TUIGestures` |
 | `TUITables` | `Table`, its columns and rows, the table styles | `TUILists` |
 | `TUITabs` | `TabView`, `Tab`, `TabSection`, the tab styles | `TUILists`, `TUIPresentation` |
 | `TUIGrid` | `Grid`, `GridRow`, `LazyVGrid`, `LazyHGrid` | |

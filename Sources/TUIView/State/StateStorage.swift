@@ -87,6 +87,7 @@ import TUICore
     /// | -280… | `_NavigationStackCore`: the box its pushed screens' `\.dismiss` runs (`navigationStackDismissIndex`) |
     /// | -290… | an inline menu's column: its scroller's position, kept while a size drops the scroller (`keptScrollPositionIndex`) |
     /// | -300… | a layout windowed as a lazy stack of its lines: where its last item asked about lies (-300), and whether its lines fit its scroll view (-301) (`LayoutLineWindowing.swift`) |
+    /// | -310… | a window's root: the `EditMode` its `\.editMode` binding reads and writes (`windowEditModeIndex`) |
     ///
     /// Taking a new range: claim the next free ten here, in this table.
     /// (Leaf `Renderable` views whose slots can never share an identity with
@@ -176,6 +177,11 @@ import TUICore
         /// above: kept at the menu's own identity, where its rows draw, and
         /// never below it, where the scroller's own state is dropped.
         package static let keptScrollPositionIndex = -290
+
+        /// Where a window keeps the edit mode it supplies as `\.editMode`
+        /// (`ScenePresenter`, in TUIApp). From the table above: kept at the
+        /// window's root identity, where its scene's content draws.
+        package static let windowEditModeIndex = -310
 
         /// The fields folded into one word before `Hasher` sees any — see
         /// ``mixHashWord(_:_:)``, and ``RenderCache/MeasureKey`` for why a

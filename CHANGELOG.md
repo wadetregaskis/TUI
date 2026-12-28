@@ -26,6 +26,12 @@ the rest are set again as they were handed over, when `handOffTerminal { … }` 
 program ended. Before, only a program started by `handOffTerminal(running:)` and killed by a signal was covered, so a closure whose editor
 crashed in raw mode still left the shell without echo once the app quit. A change made on purpose meanwhile, an `stty` in a shell your
 closure ran say, now lasts only until the hand-off ends.
+**An `EditButton` works with no `\.editMode` binding of the app's.** Every window now keeps an `EditMode` of its own and supplies its
+binding in the environment, as the system's containers do on iOS: the button is enabled, a press flips Edit and Done, and a view's
+`@Environment(\.editMode)` reads the mode. Before, the button was disabled and the value `nil` unless the app wrote
+`.environment(\.editMode, $mode)` itself; that still works, and goes over the window's. An app that tested `editMode` for `nil` now finds
+a binding. TUI's `List` and `Table` still ignore the mode: their rows are always editable, as on macOS.
+
 **A `Stepper` with no callback for a direction has that side disabled, as SwiftUI's is.** `Stepper("Page", onIncrement: next,
 onDecrement: nil)` draws its decrement arrow as a disabled stepper's, and the Left and minus keys, the wheel and a press on that arrow do
 nothing. Before, each of them stepped a value nobody saw: `onEditingChanged` was called, and Undo was enabled for a step that undid

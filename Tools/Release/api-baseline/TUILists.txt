@@ -31,17 +31,8 @@ EditButton | conforms to View
 EditButton | struct EditButton
 EditButton.body | @MainActor var body: some View { get }
 EditButton.init() | init()
-EditMode | conforms to Swift.Equatable
-EditMode | conforms to Swift.Hashable
-EditMode | conforms to Swift.Sendable
-EditMode | enum EditMode
-EditMode.active | case active
-EditMode.inactive | case inactive
-EditMode.isEditing | var isEditing: Bool { get }
-EditMode.transient | case transient
 EnvironmentValues.defaultMinListHeaderHeight | var defaultMinListHeaderHeight: Int? { get set }
 EnvironmentValues.defaultMinListRowHeight | var defaultMinListRowHeight: Int { get set }
-EnvironmentValues.editMode | var editMode: Binding<EditMode>? { get set }
 EnvironmentValues.listSeparatorStyle | var listSeparatorStyle: ListSeparatorStyle { get set }
 EnvironmentValues.rowReorderFeedback | var rowReorderFeedback: RowReorderFeedback { get set }
 EnvironmentValues.rowShortcuts | var rowShortcuts: RowShortcuts { get set }

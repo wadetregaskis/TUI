@@ -70,7 +70,9 @@ struct EditModeTests {
         #expect(text().contains("Fertig"), "active → Fertig: \(text())")
     }
 
-    @Test("EditButton cannot take focus without an editMode in scope (it is disabled)")
+    // A window supplies the binding (`WindowEditModeTests`); a view drawn by
+    // itself, as here, has none.
+    @Test("EditButton cannot take focus outside a window, with no editMode in scope (it is disabled)")
     func disabledWithoutEditMode() {
         let manager = FocusManager()
         renderFrame(EditButton(), TUIContext(), manager)

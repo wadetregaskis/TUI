@@ -57,6 +57,7 @@ extension ScenePresenter {
         context.environment.dismiss = DismissAction(box: window.dismissBox)
         context.environment.dismissWindow = DismissWindowAction(handler: actions, window: window.serial)
         context.environment.presentedWindow = window.presented
+        context.environment.windowEditMode = editMode(at: context)
         context.environment.sceneStorageNamespace = window.storageNamespace
         // Its views' posts are the window's (`NotificationLayer`): under what is
         // presented over it, and drawn while it is in front.
@@ -66,6 +67,22 @@ extension ScenePresenter {
             context.environment.windowBuildsItsContent = true
         }
         return context
+    }
+
+    /// The mode a window supplies as `\.editMode`, kept in state at the
+    /// window's root identity, `context`'s: each window has its own, it lasts
+    /// as long as the window, and a write asks for a frame as any state's
+    /// does. iOS's containers supply one likewise, which is why a SwiftUI
+    /// program's `EditButton` works with no binding of the app's. One the app
+    /// writes beneath, with `.environment(\.editMode, $mode)`, goes over it.
+    private func editMode(at context: RenderContext) -> WindowEditMode {
+        let storage = context.requiredStateStorage
+        let box: StateBox<EditMode> = storage.storage(
+            for: StateStorage.StateKey(
+                identity: context.identity, propertyIndex: StateStorage.StateKey.windowEditModeIndex),
+            default: .inactive)
+        storage.markActive(context.identity)
+        return WindowEditMode(box: box)
     }
 
     /// Draws `window`, held behind the one in front, into nothing.

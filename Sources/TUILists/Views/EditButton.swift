@@ -9,36 +9,36 @@ import TUIFoundation
 /// A button that toggles the environment's edit mode. Mirrors SwiftUI's
 /// `EditButton`.
 ///
-/// It reads and drives the `\.editMode` binding, so it must be placed where that
-/// binding is in scope:
+/// It reads and drives the `\.editMode` binding. Every window supplies one,
+/// so the button works wherever it is put, and your own views read the mode
+/// it sets:
 ///
 /// ```swift
-/// @State private var editMode = EditMode.inactive
+/// @Environment(\.editMode) private var editMode
 ///
 /// var body: some View {
 ///     VStack {
 ///         EditButton()
-///         if editMode.isEditing { Text("Editing") }   // your own UI reads the mode
+///         if editMode?.wrappedValue.isEditing == true { Text("Editing") }
 ///         List { … }
 ///     }
-///     .environment(\.editMode, $editMode)
 /// }
 /// ```
 ///
-/// When no `\.editMode` binding is in scope it renders as a disabled button, like
-/// SwiftUI (whose `EditButton` is inert outside an edit-mode-providing container).
+/// To keep the mode in state of your own, write its binding above the button
+/// and what reads it: `.environment(\.editMode, $editMode)`.
 ///
 /// Its title is TUI's own Edit or Done (`button.edit`, `button.done`), in the
 /// app's language and in a subtree's `\.locale`, as SwiftUI's is the system's.
-/// > Important: This does **nothing** in TUI, and is not expected to. It is
-/// > here so that code ported from SwiftUI compiles and reads the same.
+/// > Important: TUI's own views do **nothing** with the mode. The button is
+/// > here so that code ported from SwiftUI compiles and behaves the same.
 /// >
 /// > TUI's `List` and `Table` follow the macOS style: they are not modal.
 /// > Rows drag to reorder, <kbd>Delete</kbd> removes one and the keyboard move
 /// > works whenever `onMove`/`onDelete` are present — there is no mode to enter
 /// > first, and nothing in the framework reads this value. (SwiftUI agrees
 /// > about the platform: it marks `EditMode` and `EditButton` unavailable on
-/// > macOS.) An app may still drive and read it for editing UI of its own.
+/// > macOS.) It is the app's to read, for editing UI of its own.
 public struct EditButton {
     @Environment(\.editMode) private var editMode
 
@@ -52,6 +52,8 @@ public struct EditButton {
             guard let editMode else { return }
             editMode.wrappedValue = editMode.wrappedValue.isEditing ? .inactive : .active
         }
+        // Only outside a window, which is where the binding comes from when
+        // the app writes none: a view drawn by itself, in a test.
         .disabled(editMode == nil)
     }
 }

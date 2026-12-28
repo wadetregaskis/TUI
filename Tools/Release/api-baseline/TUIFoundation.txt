@@ -1049,6 +1049,14 @@ EdgeInsets.init(top:leading:bottom:trailing:) | init(top: Int = 0, leading: Int 
 EdgeInsets.leading | var leading: Int
 EdgeInsets.top | var top: Int
 EdgeInsets.trailing | var trailing: Int
+EditMode | conforms to Swift.Equatable
+EditMode | conforms to Swift.Hashable
+EditMode | conforms to Swift.Sendable
+EditMode | enum EditMode
+EditMode.active | case active
+EditMode.inactive | case inactive
+EditMode.isEditing | var isEditing: Bool { get }
+EditMode.transient | case transient
 Ellipse | conforms to Animatable
 Ellipse | conforms to InsettableShape
 Ellipse | conforms to Shape
@@ -1113,6 +1121,7 @@ EnvironmentValues.displayScale | var displayScale: CGFloat { get set }
 EnvironmentValues.dragAutoScrollDelay | var dragAutoScrollDelay: Duration { get set }
 EnvironmentValues.drawsSFSymbols | var drawsSFSymbols: Bool { get set }
 EnvironmentValues.dynamicTypeSize | var dynamicTypeSize: DynamicTypeSize { get set }
+EnvironmentValues.editMode | var editMode: Binding<EditMode>? { get set }
 EnvironmentValues.effectiveToggleCharacterSet | var effectiveToggleCharacterSet: ToggleCharacterSet { get }
 EnvironmentValues.eventClock | var eventClock: EventClock { get }
 EnvironmentValues.focusBreathes | var focusBreathes: Bool { get set }
