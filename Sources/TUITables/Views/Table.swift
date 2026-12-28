@@ -5715,78 +5715,41 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                     // Pick up the row for a possible reorder (only when the table
                     // is reorderable). Claim the press either way so the matching
                     // drag / release routes back here.
-                    if captureHandler.onMove != nil, contentColumns.contains(event.x),
-                        let index = rowAt(y: event.y)
-                    {
-                        captureHandler.beginReorder(grabbing: index)
-                        // Which control the gesture belongs to is the session's
-                        // to know from here on — see the twin in `_ListCore`.
-                        captureHandler.armReorderSession(
-                            dragSession, focusID: captureFocusID)
-                        // Focus follows the gesture, so the keyboard reaches
-                        // this list for the length of it — that is what lets the
-                        // navigators scroll a list that was not focused before
-                        // the drag began.
-                        focusManager?.focus(id: captureFocusID)
+                    RowReorderGesture.pressed(
+                        handler: captureHandler, focusID: captureFocusID, session: dragSession,
+                        focusManager: focusManager, grab: grab,
                         // Relative to the ROW LINE, which is what the preview
                         // is — not to the first clickable column.
-                        grab.x = max(0, event.x - rowContentLeft)
-                        grab.y = 0  // one line per row on every reorderable path
-                    }
+                        grabX: max(0, event.x - rowContentLeft),
+                        reorderableRow: { contentColumns.contains(event.x) ? rowAt(y: event.y) : nil },
+                        grabLine: { _ in 0 })  // one line per row on every reorderable path
                     return true
 
                 case .dragged:
-                    // Edge auto-scroll, armed on the first MOTION rather than
-                    // at the press — see the twin in `_ListCore` for why (a
-                    // motionless long-press near an edge must not scroll).
-                    dragSession?.armReorderAutoScrollOnMotion(owner: captureHandler)
-                    // Any motion during a grab is a reorder, not a click. What it
-                    // looks like is the feedback mode's business — and `.cursor`'s
-                    // reaches outside the table: its row rides the pointer above
-                    // every other view, which only the drag session can draw.
-                    // Tracked through the session — see the twin in `_ListCore`
-                    // for why, and for what the session-less fallback is.
-                    let activeHandler = dragSession?.reorderHandler ?? captureHandler
-                    let wasActive = activeHandler.isReordering
-                    if let dragSession {
-                        dragSession.trackReorder()
-                    } else {
-                        captureHandler.dragReorder(toContentY: dragContentY)
-                    }
-                    floatCarriedRows(
-                        session: dragSession, handler: activeHandler,
-                        wasActive: wasActive, grabX: grab.x, previewLine: previewLine)
-                    dispatcher.suppressFrameForCurrentDrag(unless: wasActive || activeHandler.isReordering)
+                    // What a reorder looks like is the feedback mode's business
+                    // — and `.cursor`'s reaches outside the table: its row rides
+                    // the pointer above every other view, which only the drag
+                    // session can draw.
+                    RowReorderGesture.dragged(
+                        handler: captureHandler, session: dragSession, dispatcher: dispatcher,
+                        contentY: { dragContentY },
+                        float: { current, wasActive in
+                            floatCarriedRows(
+                                session: dragSession, handler: current,
+                                wasActive: wasActive, grabX: grab.x, previewLine: previewLine)
+                        })
                     return true
 
                 case .released:
-                    // Whatever this turns out to be — a drop, or a click that
-                    // never moved — the gesture is over, so let go of the edge
-                    // auto-scroll. (`end()` below only runs for a real drop.)
-                    dragSession?.disarmAutoScroll()
-                    // A cancel already put the rows back and ended the drag; the
-                    // release that follows is the tail of a cancelled gesture,
-                    // not a click on whatever is under the pointer. Session
-                    // first, for the adopted-handler reason the List twin
-                    // documents (`DragAndDropSession.cancelReorder`).
-                    if dragSession?.consumeReorderCancellation() == true { return true }
-                    let releasing = dragSession?.reorderHandler ?? captureHandler
-                    if releasing.reorderCancelled {
-                        releasing.noteReorderCancelled(false)
+                    if RowReorderGesture.released(
+                        handler: captureHandler, focusID: captureFocusID, session: dragSession,
+                        focusManager: focusManager, contentY: { dragContentY })
+                    {
                         return true
                     }
 
                 default:
                     return false
-                }
-
-                // A reorder drop, if this gesture was one. Committed through
-                // the session — see the twin in `_ListCore`.
-                if dragSession?.performReorderDrop()
-                    ?? captureHandler.dropReorder(atContentY: dragContentY)
-                {
-                    focusManager?.focus(id: captureFocusID)
-                    return true
                 }
 
                 // Border columns are chrome: a click there shares a row's y but

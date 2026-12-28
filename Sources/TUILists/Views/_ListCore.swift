@@ -4566,6 +4566,59 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         return min(max(0, lineY - (band?.yStart ?? 0)), max(1, contentLines ?? .max) - 1)
     }
 
+    /// Starts the floating picture of the rows a `.cursor` drag carries on its
+    /// first movement, or advances it on every movement after that.
+    private static func floatCarriedRows(
+        of current: any RowReorderHosting, wasActive: Bool, session dragSession: DragAndDropSession?,
+        rows capturedRows: [(index: Int, row: SelectableListRow<SelectionValue>)], grab: RowReorderGrabPoint
+    ) {
+        let floating = current.reorderFloatingRows
+        guard let dragSession, !floating.isEmpty else { return }
+        // Without their separators' lines: a floating copy has no
+        // row below it to be separated from.
+        let carried = floating.compactMap { index in
+            capturedRows.first { $0.index == index }?.row.content.bufferWithoutSeparator
+        }
+        if !wasActive, !carried.isEmpty {
+            // Hand the rows' own buffers to the session, which
+            // floats them at the cursor above everything else —
+            // what they draw, their fades included: the lines
+            // alone lifted a faded label at full strength (§106).
+            // Their hit regions go — a copy of a row riding the
+            // pointer must not also be clickable — and so do their
+            // layers and runs, which a floating copy does not
+            // replay; what a run said about alpha stays behind
+            // (§69.4).
+            var preview = carried.reduce(into: FrameBuffer()) { $0.appendVertically($1) }
+            preview.opacityRegions += preview.animatedCells.flatMap(\.alphaLeftBehind)
+            preview.animatedCells = []
+            preview.overlays = []
+            preview.hitTestRegions = []
+            // The whole block travels, so the grab point moves
+            // down it by however much of the block was above the
+            // row the pointer took hold of — otherwise a block
+            // grabbed by its last row hangs from its first.
+            let above = current.reorderHeldRowsAboveGrab.reduce(0) { sum, index in
+                sum + (capturedRows.first { $0.index == index }?.row.content.bufferWithoutSeparator.height ?? 1)
+            }
+            // `begin` trims the preview's padding and clamps
+            // the grab point into what survives, so a press
+            // past the end of a short row still anchors the
+            // floating copy under the pointer.
+            dragSession.begin(
+                payload: RowReorderPayload(), preview: preview,
+                grabX: grab.x, grabY: grab.y + above, allowedOperations: [.move])
+        } else {
+            // …and advance it on every later movement. `begin`
+            // samples the cursor once; only `dragMoved` tracks
+            // it, and a reorder drag reaches this closure rather
+            // than the `.draggable` modifier that normally calls
+            // it — which is why the row once sat at the position
+            // the drag began for the whole gesture.
+            dragSession.dragMoved()
+        }
+    }
+
     /// Builds the closure that the container-wide hit-test
     /// region invokes. Routes wheel to the handler's scroll
     /// position (never the selection), left-release to row hit-
@@ -4635,133 +4688,37 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
                     // Pick up the row for a possible reorder (only when the
                     // ForEach is reorderable). Claim the press either way so the
                     // matching drag / release routes back here.
-                    if captureHandler.onMove != nil, let hit = rowAt(event.x, event.y),
-                        case .content = hit.type
-                    {
-                        captureHandler.beginReorder(grabbing: hit.rowIndex)
-                        // Which control the gesture belongs to is the session's
-                        // to know from here on: every event after this one is
-                        // answered by whichever list is on screen under that
-                        // focus identity, not by the one this closure captured.
-                        captureHandler.armReorderSession(
-                            dragSession, focusID: captureFocusID)
-                        // Focus follows the gesture, so the keyboard reaches
-                        // this list for the length of it — that is what lets the
-                        // navigators scroll a list that was not focused before
-                        // the drag began.
-                        focusManager?.focus(id: captureFocusID)
-                        grab.x = max(0, event.x - rowContentLeft)
-                        grab.y = Self.grabLine(
-                            of: hit.rowIndex, pressedAt: event.y - topInset, in: captureHandler, rows: capturedRows)
-                    }
+                    RowReorderGesture.pressed(
+                        handler: captureHandler, focusID: captureFocusID, session: dragSession,
+                        focusManager: focusManager, grab: grab, grabX: max(0, event.x - rowContentLeft),
+                        reorderableRow: {
+                            guard let hit = rowAt(event.x, event.y), case .content = hit.type else { return nil }
+                            return hit.rowIndex
+                        },
+                        grabLine: {
+                            Self.grabLine(of: $0, pressedAt: event.y - topInset, in: captureHandler, rows: capturedRows)
+                        })
                     return true
 
                 case .dragged:
-                    // Edge auto-scroll applies to reordering too, and the two
-                    // feedback modes that open no drag session (`.live`,
-                    // `.dimmed`) have to say so explicitly. Armed on the first
-                    // MOTION rather than at the press: arming a motionless
-                    // long-press near an edge started scrolling the list out
-                    // from under a click once the dwell elapsed, with nothing
-                    // in hand. Gated on the grab actually having begun — this
-                    // closure claims every press, including ones that missed
-                    // the reorderable rows.
-                    dragSession?.armReorderAutoScrollOnMotion(owner: captureHandler)
-                    // Any motion during a grab is a reorder, not a click. What
-                    // that looks like is the feedback mode's business — and
-                    // `.cursor`'s business reaches outside the list: its row is
-                    // carried on the pointer, above every other view, which only
-                    // the drag session can draw.
-                    // Tracked through the session, which resolves the gesture
-                    // against the list rendering NOW and localises the cursor
-                    // by that list's rectangle — the captured coordinates
-                    // describe the press frame, which is a different place the
-                    // moment anything moves. Without a session (a headless
-                    // harness) there is only ever one list, so the captured
-                    // handler and coordinates are the same answer.
-                    let held = dragSession?.reorderHandler ?? captureHandler
-                    let wasActive = held.isReordering
-                    if let dragSession {
-                        dragSession.trackReorder()
-                    } else {
-                        captureHandler.dragReorder(toContentY: dragContentY)
-                    }
-                    let current = dragSession?.reorderHandler ?? captureHandler
-                    let floating = current.reorderFloatingRows
-                    if let dragSession, !floating.isEmpty {
-                        // Without their separators' lines: a floating copy has no
-                        // row below it to be separated from.
-                        let carried = floating.compactMap { index in
-                            capturedRows.first { $0.index == index }?.row.content.bufferWithoutSeparator
-                        }
-                        if !wasActive, !carried.isEmpty {
-                            // Hand the rows' own buffers to the session, which
-                            // floats them at the cursor above everything else —
-                            // what they draw, their fades included: the lines
-                            // alone lifted a faded label at full strength (§106).
-                            // Their hit regions go — a copy of a row riding the
-                            // pointer must not also be clickable — and so do their
-                            // layers and runs, which a floating copy does not
-                            // replay; what a run said about alpha stays behind
-                            // (§69.4).
-                            var preview = carried.reduce(into: FrameBuffer()) { $0.appendVertically($1) }
-                            preview.opacityRegions += preview.animatedCells.flatMap(\.alphaLeftBehind)
-                            preview.animatedCells = []
-                            preview.overlays = []
-                            preview.hitTestRegions = []
-                            // The whole block travels, so the grab point moves
-                            // down it by however much of the block was above the
-                            // row the pointer took hold of — otherwise a block
-                            // grabbed by its last row hangs from its first.
-                            let above = current.reorderHeldRowsAboveGrab.reduce(0) { sum, index in
-                                sum + (capturedRows.first { $0.index == index }?.row.content.bufferWithoutSeparator.height ?? 1)
-                            }
-                            // `begin` trims the preview's padding and clamps
-                            // the grab point into what survives, so a press
-                            // past the end of a short row still anchors the
-                            // floating copy under the pointer.
-                            dragSession.begin(
-                                payload: RowReorderPayload(), preview: preview,
-                                grabX: grab.x, grabY: grab.y + above, allowedOperations: [.move])
-                        } else {
-                            // …and advance it on every later movement. `begin`
-                            // samples the cursor once; only `dragMoved` tracks
-                            // it, and a reorder drag reaches this closure rather
-                            // than the `.draggable` modifier that normally calls
-                            // it — which is why the row once sat at the position
-                            // the drag began for the whole gesture.
-                            dragSession.dragMoved()
-                        }
-                    }
-                    dispatcher.suppressFrameForCurrentDrag(unless: wasActive || current.isReordering)
+                    // What a reorder looks like is the feedback mode's business
+                    // — and `.cursor`'s business reaches outside the list: its
+                    // row is carried on the pointer, above every other view,
+                    // which only the drag session can draw.
+                    RowReorderGesture.dragged(
+                        handler: captureHandler, session: dragSession, dispatcher: dispatcher,
+                        contentY: { dragContentY },
+                        float: { current, wasActive in
+                            Self.floatCarriedRows(
+                                of: current, wasActive: wasActive, session: dragSession, rows: capturedRows, grab: grab)
+                        })
                     return true
 
                 case .released:
-                    // Whatever this turns out to be — a drop, or a click that
-                    // never moved — the gesture is over, so let go of the edge
-                    // auto-scroll. (`end()` below only runs for a real drop.)
-                    dragSession?.disarmAutoScroll()
-                    // A cancel already put the rows back and ended the drag; the
-                    // release that follows is the tail of a cancelled gesture,
-                    // not a click on whatever is under the pointer. The SESSION
-                    // is asked first: after a page round-trip the handler latch
-                    // sits on the adopted replacement, which the fallback below
-                    // is not (see `DragAndDropSession.cancelReorder`).
-                    if dragSession?.consumeReorderCancellation() == true { return true }
-                    let releasing = dragSession?.reorderHandler ?? captureHandler
-                    if releasing.reorderCancelled {
-                        releasing.noteReorderCancelled(false)
-                        return true
-                    }
-                    // A reorder drop, if this gesture was one. `.live` has
-                    // already moved the rows; the other modes move them exactly
-                    // there. Committed through the session for the same reason
-                    // the drag is tracked through it — and it is the same shape
-                    // as `performDrop`, deliberately.
-                    if dragSession?.performReorderDrop()
-                        ?? captureHandler.dropReorder(atContentY: dragContentY)
+                    if RowReorderGesture.released(
+                        handler: captureHandler, focusID: captureFocusID, session: dragSession,
+                        focusManager: focusManager, contentY: { dragContentY })
                     {
-                        focusManager?.focus(id: captureFocusID)
                         return true
                     }
 
