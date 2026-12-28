@@ -389,9 +389,9 @@ final class RowFillRule {
         // A preference, not a gate: no F frame within one JND of S. F's dim end steps
         // toward the page (still 5 off it and 6 off S), else F's top up (leaving B's
         // peak room for 10 over it), else down (still 8 L* past S).
-        func jnd(_ dim: Swatch, _ top: Swatch) -> Bool {
-            frames(dim, top).map { near($0, selection) }.min().map { $0 < 1.2 } ?? false
-        }
+        // `frames` maps the fixed `Self.phases`, which has members: no frame
+        // at all is a broken rule, and stops here.
+        func jnd(_ dim: Swatch, _ top: Swatch) -> Bool { frames(dim, top).map { near($0, selection) }.min()! < 1.2 }
         iFd = walk(iFd, -1, 1) { index in
             let below = dimAlong(index - 1)
             return jnd(dimAlong(index), along(iFt)) && near(below, page) >= 5 && sure(below, page) >= floor

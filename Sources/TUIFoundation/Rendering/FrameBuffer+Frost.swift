@@ -172,7 +172,6 @@ extension FrameBuffer {
             guard left < right, top < bottom else { continue }
             boxes.append((left..<right, top..<bottom, Int(reachX), Int(reachY)))
         }
-        guard !boxes.isEmpty else { return nil }
         // The larger box last, so it is the one a doubly covered cell keeps.
         boxes.sort { ($0.reachX * 2 + 1) * ($0.reachY * 2 + 1) < ($1.reachX * 2 + 1) * ($1.reachY * 2 + 1) }
         guard let first = boxes.first else { return nil }

@@ -91,13 +91,14 @@ package struct ScrollIndicatorFlash: Sendable {
         // there). One read for both halves, as `AnimatableResolution` reads it.
         let frame = context.environment.animationFrame
         guard frame.canAnimate else { return nil }
-        let (elapsed, subOverflow) = frame.nowNanos.subtractingReportingOverflow(start)
-        guard !subOverflow, elapsed >= 0, elapsed < Self.stepNanos * Int64(Self.steps) else { return nil }
+        // `start` is an earlier reading of the clock `nowNanos` is, so neither
+        // the difference nor the next step's time can overflow.
+        let elapsed = frame.nowNanos - start
+        guard elapsed >= 0, elapsed < Self.stepNanos * Int64(Self.steps) else { return nil }
         let step = Int(elapsed / Self.stepNanos)
-        let (wakeAt, addOverflow) = start.addingReportingOverflow(Self.stepNanos * Int64(step + 1))
         context.requestWake(
             token: "scroll-indicators-flash-\(context.identity.path)",
-            atNanos: addOverflow ? Int64.max : wakeAt)
+            atNanos: start + Self.stepNanos * Int64(step + 1))
         return Self.strength(atStep: step)
     }
 

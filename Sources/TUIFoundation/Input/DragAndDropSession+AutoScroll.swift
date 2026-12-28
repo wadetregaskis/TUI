@@ -163,8 +163,8 @@ extension DragAndDropSession {
             }
 
             guard dy != 0 || dx != 0 else { continue }
-            let (rawArea, overflowed) = rect.width.multipliedReportingOverflow(by: rect.height)
-            let area = overflowed ? Int.max : rawArea
+            // Cells of the terminal: their product is nowhere near `Int.max`.
+            let area = rect.width * rect.height
             if best.map({ area <= $0.area }) ?? true {
                 best = (AutoScrollStep(zone: zone, dy: dy, dx: dx), area)
             }

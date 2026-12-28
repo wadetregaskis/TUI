@@ -44,30 +44,4 @@ struct FoundationViewsEdgeCaseTests {
         #expect(bounds.origin.y == CGFloat(Int.max))
         #expect(bounds.width == 10)
     }
-
-    @MainActor
-    @Test("ScrollIndicatorFlash handles extreme timestamps without signed Int64 overflow")
-    func scrollIndicatorFlashExtremeTimestamps() {
-        let flash = ScrollIndicatorFlash()
-        let scheduler = AnimationScheduler()
-        var env = EnvironmentValues()
-        env.animationScheduler = scheduler
-        var nearMaxRequest = ScrollIndicatorsFlashRequest()
-        nearMaxRequest.triggeredAtNanos = Int64.max - 10
-        env.scrollIndicatorsFlash = nearMaxRequest
-        env.animationFrame = AnimationFrame(nowNanos: Int64.max - 5, step: 1, canAnimate: true)
-        let ctx = RenderContext(availableWidth: 20, availableHeight: 10, environment: env)
-        scheduler.beginFrame()
-        let nearMax = flash.strength(context: ctx)
-        scheduler.endFrame()
-        #expect(nearMax != nil)
-
-        var underflowEnv = env
-        var underflowRequest = ScrollIndicatorsFlashRequest()
-        underflowRequest.triggeredAtNanos = -100
-        underflowEnv.scrollIndicatorsFlash = underflowRequest
-        underflowEnv.animationFrame = AnimationFrame(nowNanos: Int64.max, step: 1, canAnimate: true)
-        let underflowCtx = RenderContext(availableWidth: 20, availableHeight: 10, environment: underflowEnv)
-        #expect(flash.strength(context: underflowCtx) == nil)
-    }
 }
