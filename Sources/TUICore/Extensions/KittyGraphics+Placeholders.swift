@@ -63,13 +63,7 @@ extension KittyGraphics {
             (placement ?? 1) >= 1, (placement ?? 1) <= 255
         else { return [] }
 
-        // The id, in the foreground colour. A direct-colour triple rather than
-        // the 256-colour form (both are read as numbers, and both were
-        // measured to work) because one spelling carries the whole 24-bit
-        // range, and one spelling is one thing to get right.
-        let prefix =
-            "\u{1B}[38;2;\((id >> 16) & 0xFF);\((id >> 8) & 0xFF);\(id & 0xFF)m"
-            + (placement.map { "\u{1B}[58;5;\($0)m" } ?? "")
+        let prefix = idForeground(id) + (placement.map { "\u{1B}[58;5;\($0)m" } ?? "")
 
         return (0..<rows).map { row in
             var line = prefix
@@ -203,13 +197,26 @@ extension KittyGraphics {
         /// direct-colour foreground, then the placeholder and its three marks,
         /// the foreground left in force.
         public var spelled: String {
-            var cell = "\u{1B}[38;2;\((id >> 16) & 0xFF);\((id >> 8) & 0xFF);\(id & 0xFF)m"
+            var cell = KittyGraphics.idForeground(id)
             cell.unicodeScalars.append(.terminalImagePlaceholder)
             cell.unicodeScalars.append(diacritic(row))
             cell.unicodeScalars.append(diacritic(column))
             cell.unicodeScalars.append(diacritic(0))
             return cell
         }
+    }
+
+    /// The foreground that names image `id` to a placeholder cell: the id's low 24 bits, as a direct colour.
+    /// What ``placeholderCell(_:foreground:)`` reads back.
+    ///
+    /// An id TUI gives out is no more than ``maximumImageID``, 24 bits, so this carries all of it and a
+    /// cell's third mark, the id's high byte, is always the mark for zero.
+    package static func idForeground(_ id: ImageID) -> String {
+        // The id, in the foreground colour. A direct-colour triple rather than
+        // the 256-colour form (both are read as numbers, and both were
+        // measured to work) because one spelling carries the whole 24-bit
+        // range, and one spelling is one thing to get right.
+        "\u{1B}[38;2;\((id >> 16) & 0xFF);\((id >> 8) & 0xFF);\(id & 0xFF)m"
     }
 
     /// The image cell `character` names, drawn in `foreground` — the

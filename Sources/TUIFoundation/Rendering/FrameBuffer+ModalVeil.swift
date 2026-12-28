@@ -165,8 +165,9 @@ extension FrameBuffer {
                         } else if let copyID = Self.veiledPictureCopyID(
                             character, ink: foreground, transform: pictureTransform, store: images)
                         {
-                            result +=
-                                "\u{1B}[38;2;\((copyID >> 16) & 0xFF);\((copyID >> 8) & 0xFF);\(copyID & 0xFF)m"
+                            // The store's own id: 24 bits, as the cell's foreground can name.
+                            assert(copyID <= KittyGraphics.maximumImageID, "a veiled copy's id is past 24 bits")
+                            result += KittyGraphics.idForeground(copyID)
                             result.append(character)
                             activePictureSource = foreground
                         } else {

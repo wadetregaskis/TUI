@@ -49,6 +49,17 @@ struct DerivedImageTests {
         #expect(KittyGraphics.placeholderCell("a", foreground: (0, 0, 7)) == nil)
     }
 
+    @Test(
+        "The foreground that names an image reads back as its id, across the 24 bits an id has",
+        arguments: [1, 0xFF, 0x100, 0x0A_0B0C, KittyGraphics.maximumImageID] as [KittyGraphics.ImageID])
+    func idForegroundRoundTrip(id: KittyGraphics.ImageID) {
+        let cell = KittyGraphics.PlaceholderCell(id: id, row: 0, column: 0)
+        #expect(KittyGraphics.idForeground(id) == "\u{1B}[38;2;\(id >> 16);\((id >> 8) & 0xFF);\(id & 0xFF)m")
+        #expect(pictureCells(cell.spelled) == [cell])
+        #expect(cell.spelled.hasPrefix(KittyGraphics.idForeground(id)))
+        #expect(KittyGraphics.placeholderRows(id: id, columns: 1, rows: 1).first?.hasPrefix(KittyGraphics.idForeground(id)) == true)
+    }
+
     @Test("A copy has an id of its own, at the same cell, and is made once")
     func copyMadeOnce() throws {
         let (store, rows) = storeWithPicture()
