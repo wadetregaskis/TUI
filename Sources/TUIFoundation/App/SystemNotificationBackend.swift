@@ -32,7 +32,7 @@ package final class InMemorySystemNotifier: SystemNotificationBackend {
     private let messages = Mutex<[String]>([])
 
     /// A notifier that has been handed nothing. Spelled out because the
-    /// implicit initializer is internal, and every context TUIFoundation makes
+    /// implicit initialiser is internal, and every context TUIFoundation makes
     /// holds one.
     package init() {}
 

@@ -29,7 +29,7 @@ import TUIView
 ///
 /// Every gesture sees every event, so it is ready the moment the ones ahead of
 /// it give up, but only the first undecided one may report: the ones after it
-/// are held back. When a gesture recognizes, the ones after it are cancelled;
+/// are held back. When a gesture recognises, the ones after it are cancelled;
 /// when it fails, the next is released — fed the event that released it, then
 /// given what it held back, which is its end alone if it had already ended (as
 /// macOS reports a drag that a button held up until its release). One that
@@ -41,7 +41,7 @@ import TUIView
 ///
 /// The arena outlives the release while a gesture is under way: undecided, a
 /// double tap waiting for its second click, which a clock tick settles; or
-/// recognized and not yet ended, a tap and a double tap together waiting out
+/// recognised and not yet ended, a tap and a double tap together waiting out
 /// the double tap's interval, or a sequence waiting for its second gesture,
 /// which nothing but that gesture settles (all measured on macOS 15.8) — or
 /// its view leaving.
@@ -118,12 +118,12 @@ final class GestureArena {
     /// hit-testing: the arena is done.
     private(set) var handedOff = false
 
-    /// The control ranked here whose press is a recognizer
+    /// The control ranked here whose press is a recogniser
     /// (``ClickRecognizer``), while it is undecided: given the press at once,
     /// and waiting for its release, or for what is ahead of it to give up.
     private var recognizing: Recognizing?
 
-    /// A control's press that its click recognizer took — what it is
+    /// A control's press that its click recogniser took — what it is
     /// waiting on.
     private struct Recognizing {
         /// Its place in ``ranked``.
@@ -143,7 +143,7 @@ final class GestureArena {
     /// takes the dispatcher's place for one.
     private var undecidedDragHandle: Recognizing?
 
-    /// A control whose press is a recognizer recognized: its release over
+    /// A control whose press is a recogniser recognized: its release over
     /// it was given to it, and everything after it was cancelled.
     private var controlRecognized = false
 
@@ -163,7 +163,7 @@ final class GestureArena {
     // MARK: A press while an arena waits
 
     /// Whether a ranked gesture is still under way — a double tap waiting for
-    /// its next click, or one that has recognized and not yet ended — so that
+    /// its next click, or one that has recognised and not yet ended — so that
     /// a press now continues what this arena began instead of starting its
     /// gestures afresh.
     ///
@@ -346,7 +346,7 @@ final class GestureArena {
     /// first click when the second click gives the double tap up (held too
     /// long, or strayed), and does not run again for that second click: what
     /// macOS 15.8 does. Fed the second press, it started over, and the click
-    /// it had recognized was lost.
+    /// it had recognised was lost.
     ///
     /// A gesture in several arenas is released once none of them holds it
     /// back, and only the latest feeds it.
@@ -502,8 +502,8 @@ final class GestureArena {
         }
     }
 
-    /// One turn of the control whose press its click recognizer took: a drag
-    /// goes to it, the release decides it — over the control, recognized once
+    /// One turn of the control whose press its click recogniser took: a drag
+    /// goes to it, the release decides it — over the control, recognised once
     /// everything ahead of it has given up; off it, failed — and a release
     /// held back is given to it once they have.
     private func advanceRecognizing(
@@ -609,7 +609,7 @@ final class GestureArena {
     }
 
     /// Cancels every entry ranked after `index` — a gesture ahead of them has
-    /// recognized, or a control has taken the press — and, for an `index` of
+    /// recognised, or a control has taken the press — and, for an `index` of
     /// `-1`, every simultaneous gesture too.
     private func cancel(after index: Int, dispatcher: MouseEventDispatcher) {
         for later in ranked.indices where later > index {
@@ -685,7 +685,7 @@ final class GestureArena {
     }
 
     /// Whether `contender` has won its press: a ranked gesture that nothing
-    /// holds back and that has recognized, so it cancelled what was ranked
+    /// holds back and that has recognised, so it cancelled what was ranked
     /// after it. A simultaneous gesture holds nothing, and never has.
     private func hasWon(_ contender: Contender) -> Bool {
         guard ranked.contains(where: { $0.contender === contender }),

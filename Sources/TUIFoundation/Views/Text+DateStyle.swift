@@ -148,7 +148,7 @@ private enum DateStyleFormatMemo {
         public static let timer = Self(storage: .timer)
     }
 
-    /// Creates an instance that displays localized dates and times using a
+    /// Creates an instance that displays localised dates and times using a
     /// specific style — mirrors SwiftUI's `init(_:style:)`.
     ///
     /// ```swift

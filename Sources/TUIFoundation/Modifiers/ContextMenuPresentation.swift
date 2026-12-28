@@ -51,7 +51,7 @@ package final class ContextMenuState {
     private var _contentWasDisabled = false
     private var _contentHasOwnStops = false
 
-    /// No arguments, spelled out because the implicit initializer is internal
+    /// No arguments, spelled out because the implicit initialiser is internal
     /// and TUIMenus makes these, for `contextMenu(menuItems:)`, TUILists,
     /// for the lists' row menus, and TUITabs, for a tab's menu.
     package init() {}

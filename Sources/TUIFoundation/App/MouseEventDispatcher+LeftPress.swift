@@ -57,7 +57,7 @@ extension MouseEventDispatcher {
 
     /// Ends the left press before this one, if its release was lost: the
     /// control holding it is told, and a click it was waiting to be is given
-    /// up. A capture with no recognizer stays, and is ended by the next
+    /// up. A capture with no recogniser stays, and is ended by the next
     /// release unless another control takes the press.
     @MainActor
     func endLostLeftPress() {

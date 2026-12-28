@@ -220,7 +220,7 @@ public struct KeyboardShortcut: Hashable, Sendable {
     /// decided where the shortcut registers (see ``CommandKeyBinding``).
     public var modifiers: EventModifiers
 
-    /// How the shortcut takes part in keyboard localization. Recorded and
+    /// How the shortcut takes part in keyboard localisation. Recorded and
     /// compared; it changes nothing a terminal does — see ``Localization``.
     public var localization: Localization
 
@@ -253,13 +253,13 @@ public struct KeyboardShortcut: Hashable, Sendable {
         self.init(key, modifiers: modifiers, localization: .automatic)
     }
 
-    /// A key equivalent with a localization strategy, à la SwiftUI's
+    /// A key equivalent with a localisation strategy, à la SwiftUI's
     /// `KeyboardShortcut(_:modifiers:localization:)`.
     ///
     /// - Parameters:
     ///   - key: The key, as for ``init(_:modifiers:)``.
     ///   - modifiers: The modifiers, as for ``init(_:modifiers:)``.
-    ///   - localization: How the shortcut takes part in keyboard localization;
+    ///   - localization: How the shortcut takes part in keyboard localisation;
     ///     see ``Localization`` for what that means in a terminal.
     public init(_ key: KeyEquivalent, modifiers: EventModifiers = .command, localization: Localization) {
         self.key = key
@@ -648,7 +648,7 @@ extension KeyboardShortcut {
 // MARK: - Localization
 
 extension KeyboardShortcut {
-    /// How a shortcut takes part in keyboard localization — SwiftUI's
+    /// How a shortcut takes part in keyboard localisation — SwiftUI's
     /// `KeyboardShortcut.Localization`.
     ///
     /// On macOS, ``automatic`` remaps a shortcut whose character is hard to
@@ -680,7 +680,7 @@ extension KeyboardShortcut {
         /// such as aligning text to the right.
         public static let withoutMirroring = Self(style: .withoutMirroring)
 
-        /// Neither remap nor mirror: the app localizes the shortcut itself.
+        /// Neither remap nor mirror: the app localises the shortcut itself.
         public static let custom = Self(style: .custom)
     }
 }
@@ -799,7 +799,7 @@ extension View {
         keyboardShortcut(KeyboardShortcut(key, modifiers: modifiers))
     }
 
-    /// Assigns a key-equivalent shortcut with a localization strategy to the
+    /// Assigns a key-equivalent shortcut with a localisation strategy to the
     /// wrapped control — SwiftUI's `keyboardShortcut(_:modifiers:localization:)`.
     ///
     /// The strategy is recorded on the shortcut; a terminal remaps and mirrors

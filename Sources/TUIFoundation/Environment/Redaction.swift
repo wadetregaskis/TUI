@@ -197,7 +197,7 @@ extension View {
 /// view's own body, and then deferring to the ordinary
 /// `EnvironmentModifier` keeps the render cache's environment-change tracking
 /// intact; writing `environment.setting(_:to:)` by hand would skip
-/// `noteAppliedEnvironment`, and a memoized subtree would never learn the
+/// `noteAppliedEnvironment`, and a memoised subtree would never learn the
 /// redaction had changed.
 private struct RedactionScope<Content: View> {
     @Environment(\.redactionReasons) private var inherited

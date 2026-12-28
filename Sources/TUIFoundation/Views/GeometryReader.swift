@@ -361,7 +361,7 @@ private struct _GeometryReaderCore<Content: View>: View, Renderable, Layoutable,
     ///
     /// The content is a function of that size, and the size is moved by
     /// layout, which no memo below keys on: a `ForEach` row that prints
-    /// `proxy.size.width` is memoized by its element and offered whatever its
+    /// `proxy.size.width` is memoised by its element and offered whatever its
     /// own container offers it, so when a sidebar's `@State` narrowed the
     /// reader — a write that clears the sidebar and what contains it, and
     /// nothing inside the reader — the row was served as it was drawn at the

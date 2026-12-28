@@ -288,8 +288,8 @@ extension EnvironmentValues {
     /// style's ``Toggle/init(_:)`` then draws with.
     ///
     /// The render cache compares this value between frames to decide whether
-    /// what it memoized below is still good, so a style that is not `Equatable`
-    /// turns memoization off in its subtree — see ``ToggleStyle``.
+    /// what it memoised below is still good, so a style that is not `Equatable`
+    /// turns memoisation off in its subtree — see ``ToggleStyle``.
     public var toggleStyle: any ToggleStyle {
         get { self[ToggleStyleKey.self].style }
         set { self[ToggleStyleKey.self] = self[ToggleStyleKey.self].pushing(newValue) }
@@ -470,7 +470,7 @@ extension Toggle where Label == ToggleStyleConfiguration.Label {
 // MARK: - Toggle Initializers (String Label)
 
 extension Toggle where Label == Text {
-    /// Creates a toggle with a localized label.
+    /// Creates a toggle with a localised label.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.

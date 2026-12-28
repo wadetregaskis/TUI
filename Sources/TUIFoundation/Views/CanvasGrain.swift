@@ -74,7 +74,7 @@ public struct CanvasGrain: Equatable, Sendable {
     public static let cells = Self(kind: .cells)
 
     /// Two pixels a cell, one above the other, each its own colour: `▀ ▄`. What
-    /// a ``Shape`` is rasterized at.
+    /// a ``Shape`` is rasterised at.
     public static let halfBlocks = Self(kind: .halfBlocks)
 
     /// Two pixels by two: `▘ ▝ ▖ ▗ ▚ ▞ ▙ ▛ ▜ ▟`.

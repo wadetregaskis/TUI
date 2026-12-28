@@ -122,7 +122,7 @@ nonisolated package struct ThemeModifier<Content: View>: View {
     ///
     /// The type alone used to be the whole answer, and that was the bug: two
     /// styles of one type then compared equal however differently they draw, so
-    /// a style that HOLDS what it draws changed under a memoized subtree with
+    /// a style that HOLDS what it draws changed under a memoised subtree with
     /// nothing to notice, and the buffer painted by the one before was served.
     /// The justification for that read "the built-in styles are stateless
     /// singletons distinguished only by their type, so the type IS the value",

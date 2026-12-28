@@ -19,7 +19,7 @@ import TUIView
 ///
 /// **The surface** is the shape filled with ``Glass``'s surface colour, as
 /// `background(_:in:)` fills one: the rectangle family in whole cells with
-/// quadrant corners, anything else rasterized.
+/// quadrant corners, anything else rasterised.
 ///
 /// **The rim** is the shape's outline, in the glass's highlighted ink, drawn
 /// in the family of the ``Appearance`` in force — the family a bordered button
@@ -27,9 +27,9 @@ import TUIView
 ///
 /// | family | the rectangle family | any other shape |
 /// |---|---|---|
-/// | lines (`.rounded`, `.line`, `.heavy`, `.doubleLine`) | a box of the style's lines; a light style's corners `╭` where the shape is rounded and `┌` where not; one row, the ends `( … )` or `[ … ]` | its rasterized border, a column wide |
+/// | lines (`.rounded`, `.line`, `.heavy`, `.doubleLine`) | a box of the style's lines; a light style's corners `╭` where the shape is rounded and `┌` where not; one row, the ends `( … )` or `[ … ]` | its rasterised border, a column wide |
 /// | Braille | a dotted outline of the shape | the same |
-/// | solid (`.block`) | a band: the surface's outermost cells in the rim's colour; one row, its ends | its rasterized border |
+/// | solid (`.block`) | a band: the surface's outermost cells in the rim's colour; one row, its ends | its rasterised border |
 /// | blank | none | none |
 ///
 /// On a terminal with no colour there is no surface to show; the rim is
@@ -160,7 +160,7 @@ enum GlassCells {
         return cells
     }
 
-    /// The rasterized border of `shape`: its outline inset by half a column
+    /// The rasterised border of `shape`: its outline inset by half a column
     /// where the shape insets, traced a column wide — what
     /// `strokeBorder(lineWidth: 1)` draws — or, where it cannot be inset,
     /// traced on the outline itself.

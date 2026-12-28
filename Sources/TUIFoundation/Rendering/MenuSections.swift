@@ -325,7 +325,7 @@ extension EnvironmentValues {
 nonisolated package struct _MenuSectionHeader: View, Renderable, Layoutable {
     let header: any View
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUIPickers makes these.
     package init(header: any View) {
         self.header = header

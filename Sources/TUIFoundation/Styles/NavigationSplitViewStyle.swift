@@ -104,7 +104,7 @@ public struct NavigationSplitViewStyleConfiguration {
     /// environment.
     package let columns: AnyView
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and `NavigationSplitView` (TUINavigation) makes these.
     package init(columns: AnyView) {
         self.columns = columns

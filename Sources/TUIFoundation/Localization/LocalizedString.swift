@@ -6,9 +6,9 @@
 
 // MARK: - Localized String View
 
-/// A view that displays a localized string using a dot-notation key.
+/// A view that displays a localised string using a dot-notation key.
 ///
-/// The string is looked up in the current language from the localization
+/// The string is looked up in the current language from the localisation
 /// service in the environment, which is the shared one: the render loop
 /// republishes it every frame, so this shows the app's language and follows a
 /// change to it.
@@ -29,7 +29,7 @@
 /// }
 /// ```
 ///
-/// Use this for all UI strings that need localization.
+/// Use this for all UI strings that need localisation.
 public struct LocalizedString {
     /// The dot-notation key for the string to display.
     private let key: String
@@ -54,7 +54,7 @@ public struct LocalizedString {
     /// (`Text+Locale.swift`).
     @Environment(\.stringLanguage) private var language
 
-    /// Creates a localized string view.
+    /// Creates a localised string view.
     ///
     /// - Parameter key: The dot-notation key (e.g., "button.ok", "error.invalid_input")
     public init(_ key: String) {
@@ -68,7 +68,7 @@ public struct LocalizedString {
         self.isFrameworkKey = true
     }
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor @ViewBuilder public var body: some View {
         Text(
             verbatim: isFrameworkKey

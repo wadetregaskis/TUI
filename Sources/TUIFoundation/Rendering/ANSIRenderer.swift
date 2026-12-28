@@ -203,11 +203,11 @@ extension ANSIRenderer {
         }
     }
 
-    /// Generates the ANSI escape sequence for a background color.
+    /// Generates the ANSI escape sequence for a background colour.
     ///
-    /// Use this to set only the background color without other styles.
+    /// Use this to set only the background colour without other styles.
     ///
-    /// - Parameter color: The background color.
+    /// - Parameter color: The background colour.
     /// - Returns: The ANSI escape sequence.
     package static func backgroundCode(for color: Color) -> String {
         checkOpaque(color)
@@ -220,15 +220,15 @@ extension ANSIRenderer {
         }
     }
 
-    /// Applies foreground color to a string using `TextStyle` + `render()`.
+    /// Applies foreground colour to a string using `TextStyle` + `render()`.
     ///
     /// This is the centralized replacement for the many per-file
     /// `colorize` / `colorizeBorder` / `colorizeWithForeground` helpers.
     ///
     /// - Parameters:
-    ///   - string: The text to colorize.
-    ///   - foreground: Optional foreground color.
-    ///   - background: Optional background color.
+    ///   - string: The text to colourise.
+    ///   - foreground: Optional foreground colour.
+    ///   - background: Optional background colour.
     ///   - bold: Whether to apply bold.
     ///   - underline: Whether to apply underline.
     ///   - faint: Whether to draw it faint (SGR 2).
@@ -260,7 +260,7 @@ extension ANSIRenderer {
         return render(string, with: style)
     }
 
-    /// Wraps a string in a background color that persists across ANSI resets.
+    /// Wraps a string in a background colour that persists across ANSI resets.
     ///
     /// Every reset inside `string` — however it is spelled, see
     /// ``restating(_:afterResetsIn:)`` — is followed by `bgCode`, so the
@@ -270,7 +270,7 @@ extension ANSIRenderer {
     ///
     /// - Parameters:
     ///   - string: The text to wrap.
-    ///   - color: The background color.
+    ///   - color: The background colour.
     ///   - padding: Spaces to append inside the background — what wrapping
     ///     `string` padded by that many spaces draws, without the padded copy.
     /// - Returns: The string with persistent background applied.

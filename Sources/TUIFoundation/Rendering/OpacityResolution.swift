@@ -339,7 +339,7 @@ extension FrameBuffer {
     }
 
     /// Rebuilds every covered row of `rewritten`, reusing cached rows when
-    /// `kept` is provided and the resolution has no frost neighbor blur.
+    /// `kept` is provided and the resolution has no frost neighbour blur.
     private static func resolveRows(
         _ rewritten: inout [String], destination: Self, yShift: Int,
         translucent: [OpacityRegion], inputs: OpacityRowReuse.Inputs,

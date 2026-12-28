@@ -141,7 +141,7 @@ nonisolated public struct Button: View {
     ///
     /// Roles affect button ordering in alerts/dialogs and can trigger
     /// automatic styling. Cancel buttons appear on the left; destructive
-    /// buttons use error coloring.
+    /// buttons use error colouring.
     package let role: ButtonRole?
 
     /// The unique focus identifier.
@@ -165,7 +165,7 @@ nonisolated public struct Button: View {
     /// Set with the ``disabled(_:)`` modifier.
     package var isDisabled: Bool
 
-    /// Creates a button with a localized label and an action.
+    /// Creates a button with a localised label and an action.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``. A `String` you computed binds to
@@ -220,7 +220,7 @@ nonisolated public struct Button: View {
 
     /// A key's title and an action kept as it is. The action comes first so
     /// that a trailing closure can never bind to it, as it would otherwise beat
-    /// the public initializers for a caller in this module.
+    /// the public initialisers for a caller in this module.
     init(storedAction: @escaping () -> Void, titleKey: LocalizedStringKey, role: ButtonRole?) {
         // A key whose Markdown styles it is drawn as its `Text`, as SwiftUI's
         // is; the plain words stay the title.
@@ -364,9 +364,9 @@ nonisolated public struct Button: View {
     /// confirmation's buttons (`DismissalConfirmation.swift`, TUIPresentation)
     /// run the pending dismissal after their own action.
     ///
-    /// Here, not beside its caller, because an initializer in an extension
+    /// Here, not beside its caller, because an initialiser in an extension
     /// declared in another module may not assign a struct's stored properties
-    /// one by one (it has to delegate to an initializer of the type's own
+    /// one by one (it has to delegate to an initialiser of the type's own
     /// module), and this one copies them all.
     package init(_ button: Self, action: @escaping () -> Void) {
         self.label = button.label

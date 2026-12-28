@@ -170,7 +170,7 @@ package final class DragAndDropSession {
         /// was.
         package var token: Int?
 
-        /// The memberwise initializer, spelled out because the synthesized one
+        /// The memberwise initialiser, spelled out because the synthesized one
         /// is internal and TUILists makes these, for the lists, and
         /// TUITables, for the tables.
         package init(
@@ -254,7 +254,7 @@ package final class DragAndDropSession {
         /// served unscrolled. See ``HandlerDrawing``.
         var drawing: HandlerDrawing?
 
-        /// The memberwise initializer, spelled out because the synthesized one
+        /// The memberwise initialiser, spelled out because the synthesized one
         /// is internal and TUILists makes these, for the lists, and
         /// TUITables, for the tables.
         package init(
@@ -418,7 +418,7 @@ package final class DragAndDropSession {
     ///
     /// A view drawn as gone while it is carried reads that answer as it
     /// renders, and it is session state no memo keys on and no `@State` write
-    /// reports. So a `.draggable` card in a memoized `ForEach` row went on
+    /// reports. So a `.draggable` card in a memoised `ForEach` row went on
     /// drawing itself beside its own floating preview — and a row stored
     /// blank while the drag lasted would have gone on drawing nothing once
     /// the card was home. Every change of the view drawn as gone now drops
@@ -541,7 +541,7 @@ package final class DragAndDropSession {
     /// render before the view tree renders (and re-registers).
     ///
     /// "Renders" includes a subtree the render cache SERVES: a memo replays the
-    /// registrations its stored subtree made, which is what keeps a memoized
+    /// registrations its stored subtree made, which is what keeps a memoised
     /// drop destination, auto-scroll zone or reorder host in these three lists
     /// on a frame that ran none of their bodies.
     ///

@@ -19,7 +19,7 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
     /// What to fill with.
     package let style: S
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUILists makes these, for a list's surface.
     package init(style: S) {
         self.style = style
@@ -497,7 +497,7 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
         return painted
     }
 
-    /// Applies background color to a string, preserving existing formatting.
+    /// Applies background colour to a string, preserving existing formatting.
     ///
     /// Uses a *persistent* background (re-applied after every interior reset)
     /// so child content that emits its own ANSI resets — Text, a Slider's track,

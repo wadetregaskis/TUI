@@ -254,7 +254,7 @@ extension EnvironmentValues {
     /// instead would be a second copy of the host allowlist, and wrong under tmux —
     /// there it depends on the attached CLIENT and changes on re-attach, which only
     /// `RenderLoop`'s per-frame client probe sees. Reading this follows a re-attach
-    /// for free, and a mid-run flip re-renders memoized subtrees because
+    /// for free, and a mid-run flip re-renders memoised subtrees because
     /// `EnvironmentSnapshot` already carries the resolved answer.
     ///
     /// Where text is spelled in ASCII (`TUI_PLAIN_TEXT`), a set whose marks are

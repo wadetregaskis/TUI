@@ -6,7 +6,7 @@
 
 // MARK: - Localization Service
 
-/// EnvironmentKey for the localization service.
+/// EnvironmentKey for the localisation service.
 private struct LocalizationServiceKey: EnvironmentKey {
     static let defaultValue = LocalizationService.shared
 }
@@ -147,7 +147,7 @@ private struct AppScopedObjectsKey: EnvironmentKey {
 
 extension EnvironmentValues {
 
-    /// The localization service for retrieving translated strings.
+    /// The localisation service for retrieving translated strings.
     package var localizationService: LocalizationService {
         get { self[LocalizationServiceKey.self] }
         set { self[LocalizationServiceKey.self] = newValue }

@@ -148,7 +148,7 @@ package struct ResolvedScrollIndicators: Sendable {
     // Module split step A3.
     /// Spelled out, and `@inlinable`, for the `@inlinable`
     /// `EnvironmentValues.verticalScrollIndicators(overflowing:)`:
-    /// an implicit memberwise initializer cannot be.
+    /// an implicit memberwise initialiser cannot be.
     @inlinable
     init(bar: Bool, text: Bool) {
         self.bar = bar
@@ -533,7 +533,7 @@ package struct ScrollbarColors {
         return colors
     }
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUILists and TUITables make these, for the lists'
     /// and tables' scrollbars.
     package init(thumb: Color, track: Color, arrow: Color, hover: (cell: Int, color: Color)? = nil) {

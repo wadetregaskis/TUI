@@ -170,7 +170,7 @@ package enum TextWrapping {
 
     /// The `TerminalWidthTraits.generation` both memos were filled under.
     ///
-    /// Starts at zero instead of reading the counter, so its initializer is a
+    /// Starts at zero instead of reading the counter, so its initialiser is a
     /// constant rather than a cross-module read: if startup's traits publish
     /// has already bumped the counter, the first lookup just empties two
     /// memos that are still empty.

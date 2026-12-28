@@ -39,7 +39,7 @@ public struct QuitShortcut: Sendable {
     /// The label displayed next to the shortcut symbol (e.g., `"quit"`).
     public let label: String
 
-    /// Creates a custom quit shortcut with a localized label.
+    /// Creates a custom quit shortcut with a localised label.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``. Only `label` is: `shortcutSymbol` is the key

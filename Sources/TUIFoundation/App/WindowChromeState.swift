@@ -81,13 +81,13 @@ package final class WindowChromeState {
         /// view that declared it: the item is shown while a text input inside
         /// that view has the focus. `nil` for every other item.
         package var keyboardScope: ViewIdentity?
-        /// The customizable item it draws — a `ToolbarItem(id:)` of a
+        /// The customisable item it draws — a `ToolbarItem(id:)` of a
         /// `toolbar(id:content:)` — or `nil` for any other item: while its
-        /// toolbar is customized, the bar's item is dragged to move it or
+        /// toolbar is customised, the bar's item is dragged to move it or
         /// take it out, and is no control.
         package var customizableItem: CustomizableToolbarDeclaration.ItemKey?
 
-        /// The memberwise initializer, spelled out because the synthesized one is internal and the
+        /// The memberwise initialiser, spelled out because the synthesized one is internal and the
         /// toolbars (TUIChrome) declare these.
         package init(
             placement: ToolbarItemPlacement, view: AnyView, environment: EnvironmentValues, identity: ViewIdentity,
@@ -161,7 +161,7 @@ package final class WindowChromeState {
     static let pinNanos: Int64 = 1_000_000_000
 
     /// A window with no toolbar reserved yet. Spelled out because the implicit
-    /// initializer is internal, and the run loop (TUIApp) makes one.
+    /// initialiser is internal, and the run loop (TUIApp) makes one.
     package init() {}
 
     /// The top toolbar's reservation.
@@ -238,7 +238,7 @@ package final class WindowChromeState {
     /// ``Visibility/automatic``.
     private var declaredBackgroundVisibility: [BarKey: Visibility] = [:]
 
-    /// The customizable toolbars this walk declared, the first of each
+    /// The customisable toolbars this walk declared, the first of each
     /// identifier (``declare(_:)-(CustomizableToolbarDeclaration)``).
     private var customizableToolbarDeclarations: [CustomizableToolbarDeclaration] = []
 
@@ -692,12 +692,12 @@ package final class WindowChromeState {
         panelToggleOffers.removeAll(keepingCapacity: true)
     }
 
-    /// The window's dismiss behavior as the walk declared it
+    /// The window's dismiss behaviour as the walk declared it
     /// (`windowDismissBehavior(_:)`): ``WindowInteractionBehavior/automatic``
     /// until a view in it says otherwise.
     package private(set) var dismissBehavior = WindowInteractionBehavior.automatic
 
-    /// Records the dismiss behavior a view in the window declared; the last
+    /// Records the dismiss behaviour a view in the window declared; the last
     /// declaration wins, the one closest to the content.
     package func declareDismissBehavior(_ behavior: WindowInteractionBehavior) {
         dismissBehavior = behavior
@@ -780,18 +780,18 @@ package final class WindowChromeState {
 
     // MARK: Customization
 
-    /// Records a customizable toolbar the walk declared — the first of each
+    /// Records a customisable toolbar the walk declared — the first of each
     /// identifier.
     package func declare(_ toolbar: CustomizableToolbarDeclaration) {
         guard !customizableToolbarDeclarations.contains(where: { $0.id == toolbar.id }) else { return }
         customizableToolbarDeclarations.append(toolbar)
     }
 
-    /// The customizable toolbars this walk declared, in the order it declared
+    /// The customisable toolbars this walk declared, in the order it declared
     /// them.
     package var customizableToolbars: [CustomizableToolbarDeclaration] { customizableToolbarDeclarations }
 
-    /// The identifier of the toolbar the customization panel is open on, or
+    /// The identifier of the toolbar the customisation panel is open on, or
     /// `nil` while it is closed. The person's, held from frame to frame until
     /// they close it.
     package var customizingToolbarID: String? {
@@ -803,12 +803,12 @@ package final class WindowChromeState {
     /// accessor (CONTRIBUTING.md, "Crossing a module boundary").
     private var _customizingToolbarID: String?
 
-    /// The person's gestures on the customized toolbar's items in the bar:
+    /// The person's gestures on the customised toolbar's items in the bar:
     /// the items drawn to be dragged, the drag under way, the puff an item
     /// dragged off the bar goes in.
     package let toolbarCustomization = ToolbarCustomizationGestures()
 
-    /// Opens the customization panel on the first customizable toolbar
+    /// Opens the customisation panel on the first customisable toolbar
     /// declared: what the menu bar's View ▸ Customize Toolbar… does. Nothing,
     /// with none.
     package func beginCustomizingToolbar() {
@@ -817,7 +817,7 @@ package final class WindowChromeState {
 
     /// Sets the window's toolbar label style, where the scene bound it
     /// (`Scene.windowToolbarLabelStyle(_:)`, TUIApp) — the person's choice
-    /// in the customization panel — handed the style as a `ToolbarLabelStyle`
+    /// in the customisation panel — handed the style as a `ToolbarLabelStyle`
     /// (TUIChrome); `nil` where the scene's style is fixed or unstated.
     package var choosesToolbarLabelStyle: (@MainActor (Any) -> Void)? {
         get { _choosesToolbarLabelStyle }

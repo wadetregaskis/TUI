@@ -18,8 +18,8 @@ extension RenderContext {
     ///
     /// > Note: Services that live on `RenderLoop` rather than on
     ///   `TUIContext` (the focus manager, palette manager,
-    ///   appearance manager, notification service, localization
-    ///   service) are NOT set up by this initializer — callers
+    ///   appearance manager, notification service, localisation
+    ///   service) are NOT set up by this initialiser — callers
     ///   that need them must populate them on `environment`
     ///   beforehand. The full production setup lives in
     ///   ``RenderLoop/makeRenderContext``. Tests using this init

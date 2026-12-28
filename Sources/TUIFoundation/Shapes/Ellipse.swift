@@ -14,7 +14,7 @@ import Foundation
 /// An ellipse aligned inside the frame of the view containing it — mirrors
 /// SwiftUI's `Ellipse`.
 ///
-/// Drawn by the rasterizer, its rim blended into what is behind.
+/// Drawn by the rasteriser, its rim blended into what is behind.
 nonisolated public struct Ellipse: Shape {
     /// How far this ellipse is inset inside its frame, by ``inset(by:)``.
     var insetAmount: CGFloat = 0

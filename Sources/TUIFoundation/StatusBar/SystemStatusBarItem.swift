@@ -19,7 +19,7 @@ public enum SystemStatusBarItem {
     /// The quit item (`⌃Q quit`).
     ///
     /// This item is always present and exits the application. The label is
-    /// localized via the shared ``LocalizationService`` (key `statusbar.quit`),
+    /// localised via the shared ``LocalizationService`` (key `statusbar.quit`),
     /// so it reads in the app's current language.
     public static var quit: StatusBarItem {
         StatusBarItem(
@@ -32,7 +32,7 @@ public enum SystemStatusBarItem {
     /// The appearance item (`a appearance`).
     ///
     /// Cycles through available appearances (border styles).
-    /// Action must be set by the framework. The label is localized via the
+    /// Action must be set by the framework. The label is localised via the
     /// shared ``LocalizationService`` (key `statusbar.appearance`).
     public static var appearance: StatusBarItem {
         StatusBarItem(
@@ -45,7 +45,7 @@ public enum SystemStatusBarItem {
     /// The theme item (`t theme`).
     ///
     /// Cycles through available themes. Action must be set by the framework.
-    /// The label is localized via the shared ``LocalizationService`` (key
+    /// The label is localised via the shared ``LocalizationService`` (key
     /// `statusbar.theme`).
     public static var theme: StatusBarItem {
         StatusBarItem(

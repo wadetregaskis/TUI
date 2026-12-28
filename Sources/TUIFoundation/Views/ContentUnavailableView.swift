@@ -111,7 +111,7 @@ extension ContentUnavailableView where Actions == EmptyView {
 }
 
 extension ContentUnavailableView where Label == Text, Description == EmptyView, Actions == EmptyView {
-    /// Creates a content unavailable view with a localized title.
+    /// Creates a content unavailable view with a localised title.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.
@@ -139,7 +139,7 @@ extension ContentUnavailableView where Label == Text, Description == EmptyView, 
 }
 
 extension ContentUnavailableView where Label == Text, Description == Text, Actions == EmptyView {
-    /// Creates a content unavailable view with a localized title and description.
+    /// Creates a content unavailable view with a localised title and description.
     ///
     /// Both are keys — an empty state is prose the reader is meant to
     /// understand, so the sentence under the title needs translating as much as
@@ -224,7 +224,7 @@ public struct SearchUnavailableContent: Sendable {
         /// The language a subtree's `\.locale` names, if any.
         @Environment(\.stringLanguage) private var stringLanguage
 
-        /// The content and behavior of this view.
+        /// The views that make up this one.
         @MainActor @ViewBuilder public var body: some View {
             // The query goes in through `%@` rather than Swift interpolation,
             // so a translation chooses both the wording AND its own quotation
@@ -285,7 +285,7 @@ extension EnvironmentValues {
 /// Internal view that handles the actual rendering of ContentUnavailableView.
 ///
 /// Renders label, description, and actions as a vertically stacked layout,
-/// centered horizontally in the available width.
+/// centred horizontally in the available width.
 private struct _ContentUnavailableViewCore<Label: View, Description: View, Actions: View>: View, Renderable, Layoutable {
     let label: Label
     let description: Description

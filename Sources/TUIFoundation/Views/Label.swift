@@ -63,7 +63,7 @@ public struct Label<Title: View, Icon: View> {
         self.iconIsVisible = true
     }
 
-    /// Internal designated initializer; lets ``init(_:systemImage:)-(LocalizedStringKey,_)`` suppress
+    /// Internal designated initialiser; lets ``init(_:systemImage:)-(LocalizedStringKey,_)`` suppress
     /// the icon when the symbol can't be resolved.
     package init(title: Title, icon: Icon, iconIsVisible: Bool) {
         self.title = title
@@ -71,7 +71,7 @@ public struct Label<Title: View, Icon: View> {
         self.iconIsVisible = iconIsVisible
     }
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor public var body: some View {
         // The arrangement itself lives in the style — ``DefaultLabelStyle`` is
         // the icon-gap-title composition this used to inline, including the

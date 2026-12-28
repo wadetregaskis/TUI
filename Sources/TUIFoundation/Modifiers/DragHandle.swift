@@ -15,8 +15,8 @@
 package enum _DragHandle {
     /// Registers the handle's handler and appends its whole-buffer region
     /// (innermost, so it claims presses ahead of the children it forwards
-    /// to). Callback events are localized to the buffer's origin; a drag's
-    /// events stay localized to the ORIGINAL press region even when content
+    /// to). Callback events are localised to the buffer's origin; a drag's
+    /// events stay localised to the ORIGINAL press region even when content
     /// re-renders mid-drag (the dispatcher's press capture).
     ///
     /// - Parameter focusID: The focus stop the handle's region carries: a

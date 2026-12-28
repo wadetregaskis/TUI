@@ -66,7 +66,7 @@ public struct RequestAttentionAction {
     }
 
     /// Asks for the person's attention with `message`, a key looked up in the
-    /// app's localizations as a `Text` literal's is: posted as a notification
+    /// app's localisations as a `Text` literal's is: posted as a notification
     /// where the terminal posts one, and otherwise ringing the bell.
     ///
     /// The message goes to the terminal as text: its control characters are

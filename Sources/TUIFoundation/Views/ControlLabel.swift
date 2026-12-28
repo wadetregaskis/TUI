@@ -137,9 +137,9 @@ nonisolated package struct _CollapsingLabel<Label: View>: View, Renderable, Layo
     /// the face's text row: a pop-up picker's.
     let besideControlFace: Bool
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUINumericControls' sliders and steppers, TUIPickers'
-    /// pickers and date pickers, and TUIForms' labeled content make these.
+    /// pickers and date pickers, and TUIForms' labelled content make these.
     package init(label: Label?, controlDisabled: Bool, besideControlFace: Bool = false) {
         self.label = label
         self.controlDisabled = controlDisabled

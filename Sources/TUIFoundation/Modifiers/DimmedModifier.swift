@@ -5,11 +5,11 @@
 //  License: MIT
 
 /// A modifier that strips all styling from content and replaces it with
-/// a uniform dimmed appearance using only two colors.
+/// a uniform dimmed appearance using only two colours.
 ///
 /// When showing overlays, alerts, or dialogs, the background content
 /// should visually recede. This modifier removes all ANSI formatting
-/// (borders, backgrounds, colors) and all decorative characters
+/// (borders, backgrounds, colours) and all decorative characters
 /// (box-drawing, indicators) — then re-renders each line
 /// with a dimmed foreground on `palette.overlayBackground`.
 /// The result is a flat, de-emphasized text layer with no visual ornaments.

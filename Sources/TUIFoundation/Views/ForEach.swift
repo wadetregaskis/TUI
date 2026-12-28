@@ -99,11 +99,11 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
     var dropInsertion: (accepts: (Any) -> Bool, perform: (Int, [Any]) -> Void)?
 
     // Module split step A3: `@inlinable`, so it is specialised across modules.
-    /// Stores the loop. Every kind of content's own initializers delegate here;
-    /// declared so that no memberwise initializer exists beside them.
+    /// Stores the loop. Every kind of content's own initialisers delegate here;
+    /// declared so that no memberwise initialiser exists beside them.
     ///
     /// `@inlinable`, not only `@usableFromInline`, because it is generic: the
-    /// public initializers inlined into another module would otherwise call it
+    /// public initialisers inlined into another module would otherwise call it
     /// unspecialised.
     @inlinable
     package init(

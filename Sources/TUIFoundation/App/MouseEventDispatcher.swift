@@ -116,7 +116,7 @@ package final class MouseEventDispatcher {
         /// the dispatcher holds itself (``HeldPress``).
         var handlerID: HitTestRegion.HandlerID?
 
-        /// The control's click recognizer, as filed at the press — captured
+        /// The control's click recogniser, as filed at the press — captured
         /// with the closure, for the same reason — or `nil` for a control
         /// that files none (``ClickRecognizer``).
         var recognizer: ClickRecognizer?
@@ -472,7 +472,7 @@ package final class MouseEventDispatcher {
     /// (and every memo replay) that registers them.
     var pressRoles: [HitTestRegion.HandlerID: PressRole] = [:]
 
-    /// The controls whose press is a recognizer, by handler id — see
+    /// The controls whose press is a recogniser, by handler id — see
     /// ``ClickRecognizer``. Cleared with the handler table, refiled by every
     /// walk (and every memo replay) that registers them.
     var clickRecognizers: [HitTestRegion.HandlerID: ClickRecognizer] = [:]
@@ -636,7 +636,7 @@ extension MouseEventDispatcher {
     /// The request is per-frame state exactly as the handler table is — emptied
     /// before every walk, refilled by whatever renders — so a control served
     /// from a value memo would stop asking. A page whose only control that
-    /// lifts under the pointer is memoized would then be told nothing about
+    /// lifts under the pointer is memoised would then be told nothing about
     /// where the pointer is, and its hover would die on the first frame the
     /// cache answered. So this declares a replayable effect and records the
     /// request beside the handler registration it accompanies.
@@ -1108,7 +1108,7 @@ extension MouseEventDispatcher {
     /// frame that gathers a list's selection, which drops first
     /// (``DragAndDropSession/supersedeLostRelease()``). The press that began the drag is given up, as a
     /// gesture arena gives up a press a new one supersedes: its click
-    /// recognizer cancelled and its capture let go, so the new press is routed
+    /// recogniser cancelled and its capture let go, so the new press is routed
     /// as any other.
     ///
     /// Not for a carry, which the keyboard holds and a click does not end.

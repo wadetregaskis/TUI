@@ -7,7 +7,7 @@
 // MARK: - Convenient Localization Extensions
 
 extension LocalizedString {
-    /// Creates a localized string view from a typed localization key.
+    /// Creates a localised string view from a typed localisation key.
     ///
     /// # Example
     ///
@@ -19,44 +19,44 @@ extension LocalizedString {
         self.init(frameworkKey: key.rawValue)
     }
 
-    /// Creates a localized string view from a label key.
+    /// Creates a localised string view from a label key.
     public init(_ key: LocalizationKey.Label) {
         self.init(frameworkKey: key.rawValue)
     }
 
-    /// Creates a localized string view from an error key.
+    /// Creates a localised string view from an error key.
     public init(_ key: LocalizationKey.Error) {
         self.init(frameworkKey: key.rawValue)
     }
 
-    /// Creates a localized string view from a placeholder key.
+    /// Creates a localised string view from a placeholder key.
     public init(_ key: LocalizationKey.Placeholder) {
         self.init(frameworkKey: key.rawValue)
     }
 
-    /// Creates a localized string view from a menu key.
+    /// Creates a localised string view from a menu key.
     public init(_ key: LocalizationKey.Menu) {
         self.init(frameworkKey: key.rawValue)
     }
 
-    /// Creates a localized string view from a dialog key.
+    /// Creates a localised string view from a dialog key.
     public init(_ key: LocalizationKey.Dialog) {
         self.init(frameworkKey: key.rawValue)
     }
 
-    /// Creates a localized string view from a validation key.
+    /// Creates a localised string view from a validation key.
     public init(_ key: LocalizationKey.Validation) {
         self.init(frameworkKey: key.rawValue)
     }
 
-    /// Creates a localized string view from a status bar key.
+    /// Creates a localised string view from a status bar key.
     public init(_ key: LocalizationKey.StatusBar) {
         self.init(frameworkKey: key.rawValue)
     }
 }
 
 extension Text {
-    /// Creates a text view with a localized string using a typed localization key.
+    /// Creates a text view with a localised string using a typed localisation key.
     ///
     /// # Example
     ///
@@ -68,37 +68,37 @@ extension Text {
         self.init(frameworkKey: key.rawValue, language: nil)
     }
 
-    /// Creates a text view with a localized string from a label key.
+    /// Creates a text view with a localised string from a label key.
     public init(localized key: LocalizationKey.Label) {
         self.init(frameworkKey: key.rawValue, language: nil)
     }
 
-    /// Creates a text view with a localized string from an error key.
+    /// Creates a text view with a localised string from an error key.
     public init(localized key: LocalizationKey.Error) {
         self.init(frameworkKey: key.rawValue, language: nil)
     }
 
-    /// Creates a text view with a localized string from a placeholder key.
+    /// Creates a text view with a localised string from a placeholder key.
     public init(localized key: LocalizationKey.Placeholder) {
         self.init(frameworkKey: key.rawValue, language: nil)
     }
 
-    /// Creates a text view with a localized string from a menu key.
+    /// Creates a text view with a localised string from a menu key.
     public init(localized key: LocalizationKey.Menu) {
         self.init(frameworkKey: key.rawValue, language: nil)
     }
 
-    /// Creates a text view with a localized string from a dialog key.
+    /// Creates a text view with a localised string from a dialog key.
     public init(localized key: LocalizationKey.Dialog) {
         self.init(frameworkKey: key.rawValue, language: nil)
     }
 
-    /// Creates a text view with a localized string from a validation key.
+    /// Creates a text view with a localised string from a validation key.
     public init(localized key: LocalizationKey.Validation) {
         self.init(frameworkKey: key.rawValue, language: nil)
     }
 
-    /// Creates a text view with a localized string from a status bar key.
+    /// Creates a text view with a localised string from a status bar key.
     public init(localized key: LocalizationKey.StatusBar) {
         self.init(frameworkKey: key.rawValue, language: nil)
     }

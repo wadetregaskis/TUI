@@ -57,12 +57,12 @@ enum JapaneseReading {
     }
 
     /// `string` with each Japanese word in romaji, a space between two words
-    /// that had none, and everything the tokenizer has no reading for — a word
+    /// that had none, and everything the tokeniser has no reading for — a word
     /// it doesn't know, punctuation, other scripts — as it was, for ICU after.
     ///
     /// The space because Japanese is written without them and romaji with
     /// them: `nippongo` and `toukyouheikimasu` are hard to read. The
-    /// tokenizer's words are finer than a dictionary's (`iki masu`), which
+    /// tokeniser's words are finer than a dictionary's (`iki masu`), which
     /// reads better than none.
     static func romanized(_ string: String) -> String {
         #if canImport(Darwin)

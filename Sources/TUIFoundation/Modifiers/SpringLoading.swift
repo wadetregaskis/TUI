@@ -35,7 +35,7 @@ public struct SpringLoadingBehavior: Hashable, Sendable {
     public static let disabled = Self(kind: .disabled)
 
     /// Whether a view that spring-loads by default when `byDefault` says so
-    /// spring-loads under this behavior.
+    /// spring-loads under this behaviour.
     package func allows(byDefault: Bool) -> Bool {
         switch kind {
         case .automatic: byDefault

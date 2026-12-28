@@ -41,11 +41,11 @@ public struct Group<Content> {
     }
 
     /// A group of `content`, already built: `Group(grouping:)` for the
-    /// initializers other modules declare in extensions (the table columns'
+    /// initialisers other modules declare in extensions (the table columns'
     /// and table rows', TUITables', and the tabs', TUILists'), which may
-    /// not assign `content` themselves, as an initializer in an extension in
+    /// not assign `content` themselves, as an initialiser in an extension in
     /// another module may not assign a struct's stored properties. A static
-    /// function, not a `package` initializer, for the reason the initializer
+    /// function, not a `package` initialiser, for the reason the initialiser
     /// above is `fileprivate`: a trailing closure could bind to one.
     package static func grouping(_ content: Content) -> Self {
         Self(grouping: content)

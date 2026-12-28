@@ -25,7 +25,7 @@ import TUICore
 /// `@usableFromInline` (the module split's tier 2): TUILists asks
 /// ``tint(_:)``, ``claimableFill``, ``stepNow`` and ``pulseTiming`` of every row
 /// it draws, and an `@inlinable` member of a type that is only `package` is not
-/// serialized for another module to inline, whatever it says. `Sendable` stated
+/// serialised for another module to inline, whatever it says. `Sendable` stated
 /// (here and on ``Paint``), as it was inferred while the type was not usable
 /// from inline code: the compiler infers it only for types that are not, and a
 /// list row stores one.

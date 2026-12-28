@@ -19,7 +19,7 @@ import Synchronization
 /// (`removeAllActions(withTarget:)`), which a manager offers no other way to
 /// do.
 package final class TextUndoMark: Sendable {
-    /// No arguments, spelled out because the implicit initializer is internal
+    /// No arguments, spelled out because the implicit initialiser is internal
     /// and TUITextInput's undo histories make these.
     package init() {}
 }

@@ -62,8 +62,8 @@ extension EnvironmentValues {
     /// ``View/pickerStyle(_:)`` modifier. Default: ``DefaultPickerStyle``.
     ///
     /// The render cache compares this value between frames to decide whether
-    /// what it memoized below is still good, so a style that is not `Equatable`
-    /// turns memoization off in its subtree — see ``PickerStyle``.
+    /// what it memoised below is still good, so a style that is not `Equatable`
+    /// turns memoisation off in its subtree — see ``PickerStyle``.
     public var pickerStyle: any PickerStyle {
         get { self[PickerStyleKey.self] }
         set { self[PickerStyleKey.self] = newValue }

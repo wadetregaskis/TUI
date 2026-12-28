@@ -58,7 +58,7 @@ extension EnvironmentValues {
     /// Set by the stack cores on the context they hand their children, and
     /// read by ``Divider`` to choose its orientation. The value is constant
     /// for a given call site — an `HStack` always publishes `.horizontal` —
-    /// so writing it directly on a child context cannot leave a memoized
+    /// so writing it directly on a child context cannot leave a memoised
     /// subtree holding a stale one, which is the hazard that makes
     /// `environment(_:_:)` the right tool for values that change.
     ///
@@ -117,7 +117,7 @@ extension RenderContext {
     ///
     /// Written directly rather than through `environment(_:_:)` because the
     /// value is a property of the call site, not of any state: an `HStack` is
-    /// horizontal on every frame it ever renders, so no memoized subtree can
+    /// horizontal on every frame it ever renders, so no memoised subtree can
     /// be holding a value that has since changed.
     ///
     /// A new container's walk takes its sections apart, whatever the walk that

@@ -14,7 +14,7 @@ import TUICore
 package struct DismissMenuAction {
     let action: () -> Void
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and an alert (TUIPresentation) makes these.
     package init(action: @escaping () -> Void) {
         self.action = action

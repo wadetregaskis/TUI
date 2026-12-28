@@ -81,7 +81,7 @@
 /// `@usableFromInline`, with its fields, so that ``slices`` and ``filling``
 /// inline into TUIBitmaps, whose `_ImageCore` asks
 /// them of every image it draws, every frame: each is less work than the call.
-/// An `@inlinable` member of a type that is only `package` is not serialized
+/// An `@inlinable` member of a type that is only `package` is not serialised
 /// for another module to inline.
 @usableFromInline
 package struct _ImageResizing: Equatable, Sendable {
@@ -95,7 +95,7 @@ package struct _ImageResizing: Equatable, Sendable {
     /// for another.
     @usableFromInline package var sliceBox: SliceBox?
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal, and ``filling`` makes one inline.
     @inlinable
     package init(capInsets: EdgeInsets, mode: Image.ResizingMode) {

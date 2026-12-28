@@ -359,7 +359,7 @@ nonisolated struct FocusableModifier<Content: View>: View {
     /// `isFocusSuppressed` is.
     ///
     /// Noted on every pass, `true` and `false` alike, and not assigned: a
-    /// memoized button below is compared by its own value, which a flip of
+    /// memoised button below is compared by its own value, which a flip of
     /// `isFocusable` up here leaves as it was, so only the note tells its memo
     /// that its width moved.
     fileprivate func declining(_ context: RenderContext) -> RenderContext {

@@ -118,7 +118,7 @@ final class TextLinkSpans {
 
 @MainActor extension Text {
     /// Whether this text could register a focus stop (`TextLinkStops`): a
-    /// localized text may expand to markdown links, and a multi-run text may
+    /// localised text may expand to markdown links, and a multi-run text may
     /// carry link or live runs. A plain text with none of those never
     /// registers focus and can skip layout/wrapping/escaping during a focus
     /// walk probe.

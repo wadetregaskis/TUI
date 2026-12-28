@@ -25,10 +25,10 @@ package struct ContainerConfig: Sendable, Equatable {
     /// The border style (nil uses appearance default).
     package var borderStyle: BorderStyle?
 
-    /// The border color (nil uses theme default).
+    /// The border colour (nil uses theme default).
     package var borderColor: Color?
 
-    /// The title color (nil uses theme accent).
+    /// The title colour (nil uses theme accent).
     package var titleColor: Color?
 
     /// The inner padding for the body content.
@@ -72,8 +72,8 @@ package struct ContainerConfig: Sendable, Equatable {
     ///
     /// - Parameters:
     ///   - borderStyle: The border style (default: appearance default).
-    ///   - borderColor: The border color (default: theme border).
-    ///   - titleColor: The title color (default: theme accent).
+    ///   - borderColor: The border colour (default: theme border).
+    ///   - titleColor: The title colour (default: theme accent).
     ///   - padding: The inner padding (default: horizontal 1, vertical 0).
     ///   - showFooterSeparator: Show separator before footer (default: true).
     ///   - footerAlignment: How to align the footer (default: leading).
@@ -152,7 +152,7 @@ package struct ContainerStyle: Sendable, Equatable {
     ///   - showHeaderSeparator: Show separator after header (default: true).
     ///   - showFooterSeparator: Show separator before footer (default: true).
     ///   - borderStyle: The border style (default: appearance default).
-    ///   - borderColor: The border color (default: theme border).
+    ///   - borderColor: The border colour (default: theme border).
     ///   - footerAlignment: How to align the footer (default: leading).
     ///   - hasBorder: Whether to draw a border at all (default: true).
     ///   - scrollsOverflowingBody: Whether a too-tall body scrolls (default: false).
@@ -228,7 +228,7 @@ package func renderContainer<Content: View, Footer: View>(
 /// `ContainerView` and measures it (reaching the `Layoutable`
 /// `_ContainerViewCore.sizeThatFits`) instead of rendering it. Container cores
 /// (`_PanelCore`, `_CardCore`, `_AlertPanelCore`, `_DialogCore`) delegate their
-/// `sizeThatFits` here so a labeled container measures analytically instead of
+/// `sizeThatFits` here so a labelled container measures analytically instead of
 /// falling through `measureChild`'s render-to-measure fallback — the same win
 /// `.border()` got when `_ContainerViewCore` became `Layoutable`. Because both
 /// functions construct the same `ContainerView`, the two passes cannot disagree.
@@ -324,7 +324,7 @@ nonisolated package struct ContainerView<Content: View, Footer: View>: View {
     /// The container title (rendered in border or header section).
     let title: String?
 
-    /// The title color.
+    /// The title colour.
     let titleColor: Color?
 
     /// The main content.
@@ -343,7 +343,7 @@ nonisolated package struct ContainerView<Content: View, Footer: View>: View {
     ///
     /// - Parameters:
     ///   - title: The title (optional).
-    ///   - titleColor: The title color (default: theme accent).
+    ///   - titleColor: The title colour (default: theme accent).
     ///   - style: The container style configuration.
     ///   - padding: Inner padding for body content.
     ///   - content: The main content.
@@ -479,7 +479,7 @@ extension ContainerView where Footer == EmptyView {
     ///
     /// - Parameters:
     ///   - title: The title (optional).
-    ///   - titleColor: The title color (default: theme accent).
+    ///   - titleColor: The title colour (default: theme accent).
     ///   - style: The container style configuration.
     ///   - padding: Inner padding for body content.
     ///   - content: The main content.

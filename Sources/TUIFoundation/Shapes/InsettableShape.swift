@@ -37,7 +37,7 @@ extension InsettableShape {
     ///   - content: The style to trace with — the foreground style unless
     ///     given.
     ///   - lineWidth: The line's width, in columns.
-    ///   - antialiased: Whether the rasterized line's edges blend.
+    ///   - antialiased: Whether the rasterised line's edges blend.
     /// - Returns: The shape's border.
     public func strokeBorder<S: ShapeStyle>(
         _ content: S = .foreground, lineWidth: CGFloat = 1, antialiased: Bool = true
@@ -54,7 +54,7 @@ extension InsettableShape {
     ///   - content: The style to trace with — the foreground style unless
     ///     given.
     ///   - style: The stroke's characteristics.
-    ///   - antialiased: Whether the rasterized line's edges blend.
+    ///   - antialiased: Whether the rasterised line's edges blend.
     /// - Returns: The shape's border.
     public func strokeBorder<S: ShapeStyle>(
         _ content: S = .foreground, style: StrokeStyle, antialiased: Bool = true

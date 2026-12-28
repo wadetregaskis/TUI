@@ -19,7 +19,7 @@ import TUIView
 /// view inserted inside `withAnimation`, or a glass that was ``Glass/identity``
 /// becoming one — materializes: its surface fades in with the animation, and
 /// its rim's lines are drawn from half-way (a glyph is drawn or not), as
-/// SwiftUI's materialize transition fades the glass in. It arrives by itself,
+/// SwiftUI's materialise transition fades the glass in. It arrives by itself,
 /// and joins the glass beside it once it has arrived.
 /// ``matchedGeometry``, SwiftUI's default, is drawn as ``materialize``: its
 /// growing out of the nearest glass is not drawn.
@@ -27,7 +27,7 @@ import TUIView
 /// own transition plays its glass out with it.
 ///
 /// `Equatable`, unlike SwiftUI's: an environment value the render memo cannot
-/// compare turns memoization off below it.
+/// compare turns memoisation off below it.
 public struct GlassEffectTransition: Sendable, Equatable {
     private enum Kind: UInt8, Sendable, Equatable {
         case matchedGeometry
@@ -40,11 +40,11 @@ public struct GlassEffectTransition: Sendable, Equatable {
     /// Returns the matched geometry glass effect transition.
     ///
     /// SwiftUI derives a newly appearing glass's geometry from a nearby glass
-    /// in the container and grows it out of that one. Here it materializes, as
+    /// in the container and grows it out of that one. Here it materialises, as
     /// ``materialize`` does.
     public static var matchedGeometry: Self { Self(kind: .matchedGeometry) }
 
-    /// The materialize glass effect transition, which fades the glass in with
+    /// The materialise glass effect transition, which fades the glass in with
     /// the animation, and does not match the geometry of any other glass
     /// effect.
     public static var materialize: Self { Self(kind: .materialize) }
@@ -77,7 +77,7 @@ extension View {
     /// In a ``GlassEffectContainer``, glass with an id is the same glass
     /// wherever it is drawn: one that moves from one view to another — two
     /// branches of an `if`, two places in a stack — under an animation does not
-    /// arrive again, where glass without one would materialize in its new
+    /// arrive again, where glass without one would materialise in its new
     /// place. SwiftUI also animates its geometry from the old place to the new;
     /// that is not drawn here.
     ///

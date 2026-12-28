@@ -16,7 +16,7 @@ import TUIView
 ///
 /// `@usableFromInline`, with its fields (the module split's tier 2): TUILists
 /// makes one for every row that draws a separator, and an `@inlinable` member of
-/// a type that is only `package` is not serialized for another module to
+/// a type that is only `package` is not serialised for another module to
 /// inline, whatever it says. `Sendable` stated, as it was inferred while the
 /// type was not usable from inline code: the compiler infers it only for types
 /// that are not.
@@ -37,7 +37,7 @@ package struct ListRowSeparatorLine: Equatable, Sendable {
     /// rule on a line of its own below the row (``takesRow``).
     @usableFromInline package var isHairline: Bool
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUILists makes these, for its lists.
     @inlinable
     package init(tint: Color? = nil, leading: Int = 0, trailing: Int? = nil, isHairline: Bool = false) {

@@ -13,7 +13,7 @@ import TUICore
 
 // MARK: - Phase
 
-/// Where a recognizer is in one gesture.
+/// Where a recogniser is in one gesture.
 package enum GesturePhase: Equatable {
     /// Not engaged: no press has started it, or it finished and nothing new
     /// has begun.
@@ -21,8 +21,8 @@ package enum GesturePhase: Equatable {
 
     /// Engaged and undecided. It may already have a value to report —
     /// a long press is `true` from the moment the button goes down — but it
-    /// has not recognized, so it does not yet keep another gesture from
-    /// recognizing.
+    /// has not recognised, so it does not yet keep another gesture from
+    /// recognising.
     case possible
 
     /// Recognized and still going: a drag past its minimum distance. It
@@ -38,7 +38,7 @@ package enum GesturePhase: Equatable {
     /// Whether the gesture is over, one way or the other.
     package var isTerminal: Bool { self == .ended || self == .failed }
 
-    /// Whether the gesture has recognized, which is what takes the pointer
+    /// Whether the gesture has recognised, which is what takes the pointer
     /// away from every gesture it takes precedence over.
     package var hasRecognized: Bool { self == .active || self == .ended }
 }
@@ -121,7 +121,7 @@ package struct GesturePointer {
     /// The location in the requested coordinate space, as a gesture reports it
     /// to the app: in the view's own units for `.local` — a canvas's are
     /// square — and in cells for every other space, each another view's. A
-    /// recognizer's own decisions go by cells (``location(in:)``,
+    /// recogniser's own decisions go by cells (``location(in:)``,
     /// ``preciseCellLocation(in:)``).
     package func preciseLocation(in space: CoordinateSpace) -> CGPoint {
         let cells = preciseCellLocation(in: space)
@@ -137,7 +137,7 @@ package struct GesturePointer {
     }
 }
 
-/// What a recognizer is fed: a pointer report, or the passing of time.
+/// What a recogniser is fed: a pointer report, or the passing of time.
 package enum GestureInput {
     case pointer(GesturePointer)
 
@@ -148,25 +148,25 @@ package enum GestureInput {
 
 // MARK: - What the arena arbitrates
 
-/// A recognizer as the arena sees it: everything the arbitration between
+/// A recogniser as the arena sees it: everything the arbitration between
 /// gestures needs, none of which depends on the gesture or its value. The
-/// recognizers themselves are the gestures' (`GestureNodeBase`).
+/// recognisers themselves are the gestures' (`GestureNodeBase`).
 @MainActor
 package protocol GestureRecognizing: AnyObject {
     /// Where the gesture is.
     var phase: GesturePhase { get }
 
-    /// The next instant the recognizer has to be told about, if any — a long
+    /// The next instant the recogniser has to be told about, if any — a long
     /// press's minimum duration, a tap's wait for its next click.
     var deadline: Int64? { get }
 
-    /// Feeds one input to the recognizer.
+    /// Feeds one input to the recogniser.
     ///
     /// - Parameters:
     ///   - input: The pointer report or clock tick.
     ///   - deliver: Whether the gesture's callbacks may run. `false` while a
     ///     gesture that takes precedence over this one is still undecided:
-    ///     the recognizer keeps up, and holds what it would have reported
+    ///     the recogniser keeps up, and holds what it would have reported
     ///     until ``flush()``.
     func receive(_ input: GestureInput, deliver: Bool)
 
@@ -174,17 +174,17 @@ package protocol GestureRecognizing: AnyObject {
     /// state: the value it has now, or its end.
     func flush()
 
-    /// Ends the gesture without success: another gesture recognized ahead of
+    /// Ends the gesture without success: another gesture recognised ahead of
     /// it, its view went away, or its press was given to something else. A
     /// `@GestureState` it updated resets.
     func cancel()
 }
 
 /// One attached gesture as the arena sees it: who it is from frame to frame
-/// (its identity as an object), and the recognizer it reports through.
+/// (its identity as an object), and the recogniser it reports through.
 @MainActor
 package protocol GestureParticipating: AnyObject {
-    /// The recognizer for the gesture as of the last frame that rendered it.
+    /// The recogniser for the gesture as of the last frame that rendered it.
     var root: (any GestureRecognizing)? { get }
 
     /// Where the gesture's view is in the named spaces it reports locations

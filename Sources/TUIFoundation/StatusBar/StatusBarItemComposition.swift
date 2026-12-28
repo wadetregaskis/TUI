@@ -41,7 +41,7 @@ public enum StatusBarItemComposition: Sendable {
     /// If a child declares the same shortcut as a parent, the child's item
     /// takes priority (child wins on conflict).
     ///
-    /// This is the default behavior and the most common case.
+    /// This is the default behaviour and the most common case.
     case merge
 
     /// Replaces all parent items.

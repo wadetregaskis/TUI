@@ -288,7 +288,7 @@ extension SpinnerStyle {
         return positions
     }
 
-    /// Renders a single bouncing frame with its colored afterglow.
+    /// Renders a single bouncing frame with its coloured afterglow.
     ///
     /// The trail is the highlight's own recent HISTORY: a cell is lit if the
     /// highlight stood on it within the last ``trailOpacities`` frames, and its
@@ -309,8 +309,8 @@ extension SpinnerStyle {
     ///
     /// - Parameters:
     ///   - frameIndex: The current frame index in the bounce sequence.
-    ///   - color: The resolved highlight color for the leading dot.
-    ///   - trackColor: The color for inactive track positions.
+    ///   - color: The resolved highlight colour for the leading dot.
+    ///   - trackColor: The colour for inactive track positions.
     /// - Returns: An ANSI-colored string representing the track.
     ///   - ascii: Whether to draw in ASCII: `.` for the track, `O` for the
     ///     highlight and `o` for its trail, where every cell was a `●` that
@@ -428,7 +428,7 @@ nonisolated public struct Spinner: View {
     /// The animation style.
     let style: SpinnerStyle
 
-    /// The spinner color (uses theme accent if nil).
+    /// The spinner colour (uses theme accent if nil).
     let color: Color?
 
     /// Creates a spinner with a localised label.

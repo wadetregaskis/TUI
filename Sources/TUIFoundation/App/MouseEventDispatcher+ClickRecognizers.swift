@@ -16,7 +16,7 @@ import TUIView
 
 // A control that files nothing is given its press as before: decisions B89.
 /// What a control that acts on its click files beside its region, so its press
-/// is a recognizer, as a plain-style SwiftUI button's is on macOS.
+/// is a recogniser, as a plain-style SwiftUI button's is on macOS.
 ///
 /// **The contract a filing states:** the control's press shows only that it is
 /// pressed (or nothing), and its release acts — whatever the release's
@@ -24,10 +24,10 @@ import TUIView
 ///
 /// - **Over the control** (any region the control filed under the id, in the
 ///   frame on screen) the release is delivered, and the control acts:
-///   recognized.
+///   recognised.
 /// - **Off it**, the release is not delivered: ``cancel`` runs instead, and
 ///   nothing acts — failed, as macOS's plain button fails a release off it.
-/// - **Cancelled**: a gesture ranked ahead of it recognized (a
+/// - **Cancelled**: a gesture ranked ahead of it recognised (a
 ///   `highPriorityGesture` drag that moved), or the arena it was in was given
 ///   up. ``cancel`` runs, and nothing of the press reaches the control again.
 ///
@@ -89,7 +89,7 @@ extension MouseEventDispatcher {
             })
     }
 
-    /// The journal kind of a click recognizer's filing.
+    /// The journal kind of a click recogniser's filing.
     static let clickRecognizerKind = EffectJournal.Kind("clickRecognizer")
 
     /// Files the region whose handler `id` names as one a drag starts from, for
@@ -97,7 +97,7 @@ extension MouseEventDispatcher {
     /// moves, and a release without a move leaves the click to what is behind
     /// it, a tap gesture on the same view included.
     ///
-    /// Recorded for a value memo, as a click recognizer is.
+    /// Recorded for a value memo, as a click recogniser is.
     @MainActor
     func fileDragHandle(_ id: HitTestRegion.HandlerID, in context: RenderContext) {
         guard !context.isMeasuring else { return }
@@ -121,7 +121,7 @@ extension MouseEventDispatcher {
         regions.contains { $0.handlerID == id && !$0.isGeometryMarker && $0.contains(x: event.x, y: event.y) }
     }
 
-    /// Delivers a drag or release of a press a click recognizer took: a drag
+    /// Delivers a drag or release of a press a click recogniser took: a drag
     /// goes to the control, which hears whether it is over itself; a release
     /// over it goes to it, and one off it cancels it instead.
     @MainActor
@@ -145,8 +145,8 @@ extension MouseEventDispatcher {
         _ = StateRegistration.dispatching(from: capture.handlerID.flatMap(owner(of:))) { capture.handler(localized) }
     }
 
-    /// Gives up the press a click recognizer took, if its capture is still
-    /// the button's: the recognizer is cancelled, and the rest of the press
+    /// Gives up the press a click recogniser took, if its capture is still
+    /// the button's: the recogniser is cancelled, and the rest of the press
     /// reaches no one through it.
     @MainActor
     func cancelRecognizedClick(_ id: HitTestRegion.HandlerID) {

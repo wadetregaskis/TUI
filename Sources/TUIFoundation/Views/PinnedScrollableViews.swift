@@ -240,7 +240,7 @@ extension PinningStackCore {
     /// pins (``PinnedSectionScope``) — the one place every render path takes
     /// its rows' context from.
     ///
-    /// The scope changes what a section row draws, and a memoized row is
+    /// The scope changes what a section row draws, and a memoised row is
     /// served by its view value, which the scope is not part of: so a change
     /// of it — `pinnedViews:` toggled — drops what was kept below this stack,
     /// as an `.environment(_:_:)` modifier's change does, through the same

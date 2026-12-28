@@ -9,11 +9,11 @@ import TUICore
 // MARK: - Persistent Background
 
 extension String {
-    /// Applies a persistent background color that survives inner ANSI resets.
+    /// Applies a persistent background colour that survives inner ANSI resets.
     ///
     /// If `color` is `nil`, the string is returned unchanged.
     ///
-    /// - Parameter color: The background color, or `nil` for no change.
+    /// - Parameter color: The background colour, or `nil` for no change.
     /// - Returns: The string with persistent background applied, or unchanged if `color` is `nil`.
     package func withPersistentBackground(_ color: Color?) -> String {
         guard let color else { return self }

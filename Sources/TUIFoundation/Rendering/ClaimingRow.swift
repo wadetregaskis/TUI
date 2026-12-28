@@ -59,11 +59,11 @@ package struct ClaimingRow: Sendable {
     /// first cell this row draws, whatever the caller puts to its left.
     ///
     /// No default value, unlike its neighbours: ``init()`` assigns it. A
-    /// default is a stored-property initializer, a function of its own that
-    /// every initializer runs, and an `@inlinable` initializer inlined into
+    /// default is a stored-property initialiser, a function of its own that
+    /// every initialiser runs, and an `@inlinable` initialiser inlined into
     /// another module called this one out of line (the empty array's; `""` and
     /// `0` were inlined), on every row the feature modules assemble. Assigning
-    /// it in the initializer while keeping the default would not remove the
+    /// it in the initialiser while keeping the default would not remove the
     /// call: the default runs first either way.
     @usableFromInline package var claims: [OpacityRegion]
 
@@ -74,7 +74,7 @@ package struct ClaimingRow: Sendable {
     @usableFromInline package var cells = 0
 
     /// An empty row. Spelled out so that it can be `@inlinable`, which an
-    /// implicit initializer cannot be, and so that it can assign ``claims``.
+    /// implicit initialiser cannot be, and so that it can assign ``claims``.
     @inlinable
     package init() { claims = [] }
 
@@ -234,7 +234,7 @@ package struct ClaimingColumn {
     package let width: Int
 
     /// An empty column `width` cells wide — one by default. Spelled out because
-    /// the implicit initializer is internal and TUITables makes these, for a
+    /// the implicit initialiser is internal and TUITables makes these, for a
     /// table.
     package init(width: Int = 1) {
         self.width = max(1, width)

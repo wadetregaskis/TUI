@@ -18,7 +18,7 @@ import Foundation
 /// ``ShapeView/stroke(_:lineWidth:antialiased:)`` return: the outline traced,
 /// centred on the shape's edge, drawn over `background`. A line one column wide
 /// or less, undashed, round a shape of the rectangle family is a box of line
-/// glyphs; any other is rasterized, and its outer half past the frame is not
+/// glyphs; any other is rasterised, and its outer half past the frame is not
 /// drawn.
 nonisolated public struct StrokeShapeView<Content: Shape, Style: ShapeStyle, Background: View>: ShapeView {
     /// The shape drawn here, which a further `fill` or `stroke` chained after
@@ -44,7 +44,7 @@ nonisolated public struct StrokeShapeView<Content: Shape, Style: ShapeStyle, Bac
     ///   - shape: The shape.
     ///   - style: The style that strokes it.
     ///   - strokeStyle: The stroke's width, caps, joins and dashes.
-    ///   - isAntialiased: Whether the rasterized line's edges blend.
+    ///   - isAntialiased: Whether the rasterised line's edges blend.
     ///   - background: The drawing beneath.
     public init(shape: Content, style: Style, strokeStyle: StrokeStyle, isAntialiased: Bool, background: Background) {
         self.shape = shape

@@ -629,7 +629,7 @@ package final class TUIContext {
     /// Persistent `@State` value storage indexed by `ViewIdentity`.
     package let stateStorage: StateStorage
 
-    /// Cache for memoized subtree rendering results.
+    /// Cache for memoised subtree rendering results.
     ///
     /// Stores rendered ``FrameBuffer`` output for ``EquatableView`` instances,
     /// keyed by `ViewIdentity`. Cleared on every `@State` change; entries

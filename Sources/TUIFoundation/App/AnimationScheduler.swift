@@ -42,7 +42,7 @@ package final class AnimationScheduler {
     private var wakes: [String: Wake] = [:]
 
     /// A scheduler with nothing live. Spelled out because the implicit
-    /// initializer is internal, and the run loop (TUIApp) makes one.
+    /// initialiser is internal, and the run loop (TUIApp) makes one.
     /// Nonisolated, as the implicit one was: a render context made off the
     /// main actor makes one too (`RenderContext+TUIContext.swift`).
     package nonisolated init() {}

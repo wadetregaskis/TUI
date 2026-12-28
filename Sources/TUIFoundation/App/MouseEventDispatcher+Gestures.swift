@@ -306,7 +306,7 @@ extension MouseEventDispatcher {
     ///
     /// A gesture under two presses is in both their arenas, and may report
     /// only once neither holds it back; whichever releases it last reports
-    /// its end, and a decision in one — a double tap that recognized ahead of
+    /// its end, and a decision in one — a double tap that recognised ahead of
     /// a held single tap — cancels what comes after it in each. Every arena
     /// is settled again without new input once per arena, so a decision
     /// travels the whole chain. With one arena, the usual case, there is

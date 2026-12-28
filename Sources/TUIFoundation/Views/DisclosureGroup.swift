@@ -121,7 +121,7 @@ public struct DisclosureGroup<Label: View, Content: View> {
         externalIsExpanded ?? $localIsExpanded
     }
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor @ViewBuilder public var body: some View {
         // Drawn through the style in force; the automatic one is the triangle
         // header and indented content this group has always drawn. The content
@@ -241,7 +241,7 @@ package enum DisclosureMetrics {
 // MARK: - DisclosureGroup Initializers (Text Label)
 
 extension DisclosureGroup where Label == Text {
-    /// Creates a disclosure group with a localized title.
+    /// Creates a disclosure group with a localised title.
     ///
     /// A string *literal* binds here and is looked up, exactly as it is in
     /// ``Text/init(_:tableName:bundle:comment:)``.
@@ -256,7 +256,7 @@ extension DisclosureGroup where Label == Text {
         self.init(content: content, label: { Text(titleKey) })
     }
 
-    /// Creates a disclosure group with a localized title, whose expansion the
+    /// Creates a disclosure group with a localised title, whose expansion the
     /// caller owns.
     ///
     /// - Parameters:

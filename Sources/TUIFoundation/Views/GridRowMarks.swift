@@ -25,7 +25,7 @@ package struct GridRowMark: Equatable {
     /// The row's vertical alignment override, if it set one.
     package let alignment: VerticalAlignment?
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUIGrid makes these, for `Grid`.
     package init(startsRow: Bool, alignment: VerticalAlignment?) {
         self.startsRow = startsRow
@@ -48,7 +48,7 @@ nonisolated package struct _GridRowMarkView<Content: View>: View {
     let mark: GridRowMark
     let content: Content
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUIGrid makes these, for `Grid`.
     package init(mark: GridRowMark, content: Content) {
         self.mark = mark

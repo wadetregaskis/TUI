@@ -51,7 +51,7 @@ import TUIStyling
 /// ```
 ///
 /// `Equatable`, as SwiftUI's is not: an environment value or a style the
-/// render memo cannot compare turns memoization off below it.
+/// render memo cannot compare turns memoisation off below it.
 public struct Material: Sendable, Equatable, Hashable {
     /// How much of the surface it is: the opacity of its fill while it
     /// appears active.

@@ -56,7 +56,7 @@ nonisolated package struct FocusPathModifier<Content: View>: View {
     /// took the key.
     let bind: (RenderContext) -> (KeyEvent) -> Bool
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUITabs makes these, for a tab view's menu openers.
     package init(
         content: Content,

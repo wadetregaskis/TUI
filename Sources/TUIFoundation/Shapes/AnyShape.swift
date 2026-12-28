@@ -14,7 +14,7 @@ import Foundation
 /// A type-erased shape value — mirrors SwiftUI's `AnyShape`.
 ///
 /// It draws as the shape it holds would: a rectangle-family shape in box
-/// glyphs, any other rasterized, and one that stands for another — the
+/// glyphs, any other rasterised, and one that stands for another — the
 /// `.buttonBorder` in force, a container's shape — as the one it stands for.
 nonisolated public struct AnyShape: Shape {
     /// The shape this stands for.

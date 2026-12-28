@@ -18,7 +18,7 @@ public struct MenuStyleConfiguration {
     nonisolated public struct Label: View {
         package let content: AnyView
 
-        /// The memberwise initializer, spelled out because the synthesized one is internal and
+        /// The memberwise initialiser, spelled out because the synthesized one is internal and
         /// ``Menu`` (TUIMenus) makes these.
         package init(content: AnyView) {
             self.content = content
@@ -37,7 +37,7 @@ public struct MenuStyleConfiguration {
         /// ``Menu`` where the items' concrete type is still known.
         package let children: @MainActor (RenderContext) -> [ChildView]
 
-        /// The memberwise initializer, spelled out because the synthesized one is internal and
+        /// The memberwise initialiser, spelled out because the synthesized one is internal and
         /// ``Menu`` (TUIMenus) makes these.
         package init(content: AnyView, children: @escaping @MainActor (RenderContext) -> [ChildView]) {
             self.content = content
@@ -67,7 +67,7 @@ public struct MenuStyleConfiguration {
     /// submenu among its items included, can read it.
     package var isPresented: Binding<Bool>?
 
-    /// The memberwise initializer, spelled out because the synthesized one is internal and ``Menu``
+    /// The memberwise initialiser, spelled out because the synthesized one is internal and ``Menu``
     /// (TUIMenus) makes these.
     package init(
         label: Label, content: Content, primaryAction: (() -> Void)? = nil, isPresented: Binding<Bool>? = nil

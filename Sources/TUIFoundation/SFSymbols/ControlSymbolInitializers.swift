@@ -35,7 +35,7 @@ import TUIView
 // MARK: - Button
 
 extension Button {
-    /// Creates a button with an SF Symbol beside a localized title.
+    /// Creates a button with an SF Symbol beside a localised title.
     ///
     /// A string **literal** binds here, so the title is a lookup key — see
     /// ``LocalizedStringKey``. The `systemImage` is a symbol name rather than
@@ -68,7 +68,7 @@ extension Button {
         self.init(title, systemImage: systemImage, role: nil, action: action)
     }
 
-    /// Creates a button with a role and an SF Symbol beside a localized title.
+    /// Creates a button with a role and an SF Symbol beside a localised title.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the button's label.
@@ -115,7 +115,7 @@ extension Button {
 // MARK: - Toggle
 
 extension Toggle where Label == TUIFoundation.Label<Text, _SymbolIcon> {
-    /// Creates a toggle with an SF Symbol beside a localized label.
+    /// Creates a toggle with an SF Symbol beside a localised label.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the toggle's label.
@@ -153,7 +153,7 @@ extension Toggle where Label == TUIFoundation.Label<Text, _SymbolIcon> {
 
 extension ContentUnavailableView
 where Label == TUIFoundation.Label<Text, _SymbolIcon>, Description == Text?, Actions == EmptyView {
-    /// Creates an empty-state view with an SF Symbol beside a localized title.
+    /// Creates an empty-state view with an SF Symbol beside a localised title.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the title text.

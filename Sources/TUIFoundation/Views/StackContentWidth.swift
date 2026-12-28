@@ -501,7 +501,7 @@ struct ContentWidthRecord {
     /// walk. They cost a band of row measures on the frames a write moved the
     /// sizes, and nothing on the others.
     ///
-    /// The row is MEASURED, not remembered: its own memoized sizes are
+    /// The row is MEASURED, not remembered: its own memoised sizes are
     /// forgotten first (``RenderCache/forgetSizes(of:measureGeneration:)``).
     /// That memo compares only the row's element, and survives any clear that
     /// is not about the row — a row measured but never drawn, of a type no

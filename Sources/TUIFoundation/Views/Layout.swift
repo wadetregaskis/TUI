@@ -305,7 +305,7 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
     let layout: L
     let content: Content
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUIGrid makes these, for the lazy grids.
     package init(layout: L, content: Content) {
         self.layout = layout

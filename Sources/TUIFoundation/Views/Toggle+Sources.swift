@@ -55,7 +55,7 @@ extension Toggle {
 }
 
 extension Toggle where Label == Text {
-    /// Creates a toggle representing a collection of values with a localized
+    /// Creates a toggle representing a collection of values with a localised
     /// title.
     ///
     /// - Parameters:
@@ -85,7 +85,7 @@ extension Toggle where Label == Text {
 
 extension Toggle where Label == TUIFoundation.Label<Text, _SymbolIcon> {
     /// Creates a toggle representing a collection of values, labelled with a
-    /// localized title and an SF Symbol.
+    /// localised title and an SF Symbol.
     ///
     /// - Parameters:
     ///   - titleKey: The key for the toggle's title.

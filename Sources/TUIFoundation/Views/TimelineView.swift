@@ -206,7 +206,7 @@ private struct _TimelineViewCore<Schedule: TimelineSchedule, Content: View>: Vie
     /// NOTED at this identity, as an environment modifier notes the value it
     /// injects, and a moved entry drops what the cache holds below it: a
     /// `ForEach` row reading `timeline.date` — a list of "5 min ago" stamps
-    /// under `.everyMinute` — is memoized by its element, which the clock does
+    /// under `.everyMinute` — is memoised by its element, which the clock does
     /// not move, and was served as the first entry drew it for as long as the
     /// list was on screen. Whichever walk sees the move first clears, once —
     /// and the note answers the later walks without comparing, which is sound

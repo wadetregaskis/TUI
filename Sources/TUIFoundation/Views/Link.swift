@@ -90,7 +90,7 @@ nonisolated public struct Link<Label: View>: View {
 // MARK: - String-titled convenience
 
 extension Link where Label == Text {
-    /// Creates a link with a localized title.
+    /// Creates a link with a localised title.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``.
@@ -543,7 +543,7 @@ private struct _Link<Label: View>: View {
     /// `.popover` leaves the caller's label alone — the destination lives in
     /// the popover, and in the OSC 8 escape where the host honours one. The
     /// two URL modes rewrite it, and rewrite it with `Text(verbatim:)`: a URL
-    /// is content, and a plain `Text(_:)` would treat it as a localization
+    /// is content, and a plain `Text(_:)` would treat it as a localisation
     /// key.
     @ViewBuilder
     private var resolvedLabel: some View {

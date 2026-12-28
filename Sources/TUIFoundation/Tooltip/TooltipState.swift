@@ -55,7 +55,7 @@ public final class TooltipState {
 
     /// A tooltip that could be shown.
     struct Candidate {
-        /// The help text, already localized.
+        /// The help text, already localised.
         var text: String
         /// The view's hit region this frame, for a popover to anchor to. The
         /// RECT is not stored: only the dispatcher knows where the compositor
@@ -299,7 +299,7 @@ public final class TooltipState {
     /// Records that the pointer has entered a view carrying help text.
     ///
     /// - Parameters:
-    ///   - text: The localized help text.
+    ///   - text: The localised help text.
     ///   - owner: The view's identity, across frames (``Candidate/owner``).
     ///   - handlerID: The view's hit region, for a popover to anchor to.
     ///   - nowNanos: The frame's monotonic clock, which the hover delay is

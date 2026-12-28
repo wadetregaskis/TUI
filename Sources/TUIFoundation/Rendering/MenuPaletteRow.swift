@@ -30,7 +30,7 @@ import TUICore
 nonisolated package struct _MenuPaletteRow<Content: View>: View, Renderable, Layoutable {
     let content: Content
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUIMenus makes these, for a `ControlGroup`, and
     /// TUIPickers, for a `Picker`.
     package init(content: Content) {

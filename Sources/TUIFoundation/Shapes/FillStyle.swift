@@ -13,9 +13,9 @@ import Foundation
 
 // MARK: - FillStyle
 
-/// A style for rasterizing vector shapes — mirrors SwiftUI's `FillStyle`.
+/// A style for rasterising vector shapes — mirrors SwiftUI's `FillStyle`.
 ///
-/// A shape drawn by the rasterizer covers each cell's halves by some fraction,
+/// A shape drawn by the rasteriser covers each cell's halves by some fraction,
 /// and that fraction is drawn as alpha: the edge of a circle blends into what
 /// is behind it, which is antialiasing on a cell grid. Without antialiasing the
 /// fraction is held to whole — a half that is at least half covered is drawn,

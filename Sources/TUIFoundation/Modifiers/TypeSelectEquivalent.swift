@@ -199,7 +199,7 @@ extension View {
         _TypeSelectEquivalentModifier(content: self, equivalent: text?.content)
     }
 
-    /// Sets an explicit type select equivalent text from a localized key.
+    /// Sets an explicit type select equivalent text from a localised key.
     ///
     /// - Parameter stringKey: The key for the text — a literal is looked up,
     ///   see ``LocalizedStringKey``.

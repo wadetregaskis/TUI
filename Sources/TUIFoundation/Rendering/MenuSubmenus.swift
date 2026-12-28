@@ -65,7 +65,7 @@ nonisolated package struct _MenuSubmenuRow<Label: View, Items: View>: View, Rend
     /// `nil` for a submenu written in a menu, whose items are that menu's.
     let commandMenu: String?
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUIMenus makes these, for a `Menu`, TUIPickers, for a
     /// `Picker`, and TUICommands, for a menu its bar has no room for.
     package init(label: Label, items: Items, commandMenu: String? = nil) {

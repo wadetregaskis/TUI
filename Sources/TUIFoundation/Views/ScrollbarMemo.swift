@@ -82,7 +82,7 @@ package struct ScrollbarMemo<Bar> {
         /// terminal, which can change under a running app — a tmux attach.
         package let cornerTriangles: Bool
 
-        /// The memberwise initializer, spelled out because the synthesized one
+        /// The memberwise initialiser, spelled out because the synthesized one
         /// is internal and TUILists makes these, for the lists' scrollbars.
         package init(
             length: Int,
@@ -134,7 +134,7 @@ package struct ScrollbarMemo<Bar> {
     package let frames: [Bar]
     package let runs: [AnimatedCellRun]
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUILists makes these, for the lists' scrollbars.
     package init(key: Key, bar: Bar, frames: [Bar] = [], runs: [AnimatedCellRun]) {
         self.key = key

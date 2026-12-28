@@ -22,7 +22,7 @@ struct _ContainerViewCore<Content: View, Footer: View>: View, Renderable, Layout
     /// only for ``spelled(in:)``.
     var title: String?
 
-    /// The title color.
+    /// The title colour.
     let titleColor: Color?
 
     /// The main content.

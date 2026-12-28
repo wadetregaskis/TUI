@@ -8,7 +8,7 @@
 /// A minimal bordered container with 1-character inner padding.
 ///
 /// `Box` wraps content in a border with 1 character of horizontal padding
-/// on each side. It has no title, footer, or background color.
+/// on each side. It has no title, footer, or background colour.
 ///
 /// ## How Box Differs from Card and Panel
 ///
@@ -16,7 +16,7 @@
 /// |---------|-----|------|-------|
 /// | Border | Yes | Yes | Yes |
 /// | Padding | Horizontal 1 | Yes (default: 1 all sides) | Yes (default: horizontal 1) |
-/// | Background color | **No** | Optional | No |
+/// | Background colour | **No** | Optional | No |
 /// | Title | **No** | Optional | **Required** |
 /// | Footer | **No** | Optional | Optional |
 /// | Rendering | Composite (`body`) | Primitive (`Renderable`) | Primitive (`Renderable`) |
@@ -35,7 +35,7 @@
 /// ## Appearance Integration
 ///
 /// `Box` respects the current ``Appearance`` style. By default it uses the
-/// theme's border color and the active appearance (rounded, doubleLine, etc.):
+/// theme's border colour and the active appearance (rounded, doubleLine, etc.):
 ///
 /// ```swift
 /// Box {
@@ -100,14 +100,14 @@ nonisolated package struct Box<Content: View>: View {
     /// The border style (nil uses appearance default).
     let borderStyle: BorderStyle?
 
-    /// The border color.
+    /// The border colour.
     let borderColor: Color?
 
     /// Creates a box with the specified border.
     ///
     /// - Parameters:
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - color: The border color (default: theme border).
+    ///   - color: The border colour (default: theme border).
     ///   - content: The content of the box.
     package init(
         _ borderStyle: BorderStyle? = nil,
@@ -132,13 +132,13 @@ extension Box where Content == BufferView {
     ///
     /// SDK-internal convenience for cases where the box content is built
     /// as an array of pre-styled strings (e.g. notifications with word-wrap
-    /// and ANSI coloring applied). Avoids the need for wrapper views when
+    /// and ANSI colouring applied). Avoids the need for wrapper views when
     /// the content is already rendered.
     ///
     /// - Parameters:
     ///   - lines: Pre-styled content lines (may contain ANSI escape sequences).
     ///   - borderStyle: The border style (default: appearance borderStyle).
-    ///   - color: The border color (default: theme border).
+    ///   - color: The border colour (default: theme border).
     package init(
         lines: [String],
         _ borderStyle: BorderStyle? = nil,
@@ -160,7 +160,7 @@ nonisolated package struct BufferView: View, Renderable, Layoutable {
     /// The pre-built buffer to return during rendering.
     package let buffer: FrameBuffer
 
-    /// The memberwise initializer, spelled out because the synthesized one is internal and the effects
+    /// The memberwise initialiser, spelled out because the synthesized one is internal and the effects
     /// (TUIEffects) make these.
     package init(buffer: FrameBuffer) {
         self.buffer = buffer

@@ -246,7 +246,7 @@ extension ScrollbarRenderer {
     /// Builds the mouse handler for a scrollbar `length` cells long that drives
     /// `state`: the arrows step by one, a track click pages or jumps per `behavior`,
     /// and a press on the thumb begins a drag that the dispatcher routes here until
-    /// release. `vertical` picks which localized coordinate is the bar position —
+    /// release. `vertical` picks which localised coordinate is the bar position —
     /// `event.y` for a vertical bar, `event.x` for a horizontal one. Returns `true`
     /// for any left-button event on the bar so it is consumed.
     ///

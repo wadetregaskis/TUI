@@ -71,7 +71,7 @@ nonisolated package struct PopoverPresentationModifier<Content: View, Popover: V
     /// a popover declares, which keeps it out of every memo.
     var ownsPresentation = false
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUITabs makes these, for a tab's popovers, and
     /// TUIPickers, for a date picker's calendar.
     package init(

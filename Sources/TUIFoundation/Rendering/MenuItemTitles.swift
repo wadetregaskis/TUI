@@ -107,7 +107,7 @@ private enum MenuItemTitlesID {}
 nonisolated package struct _MenuItemTitlesLabel<Content: View>: View, Renderable, Layoutable {
     let content: Content
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUIMenus makes these, for a `ControlGroup`.
     package init(content: Content) {
         self.content = content

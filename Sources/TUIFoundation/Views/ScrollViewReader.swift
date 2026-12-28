@@ -104,7 +104,7 @@ public struct ScrollViewReader<Content: View> {
         self.content = content
     }
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor @ViewBuilder public var body: some View {
         // A reader in a scroll view's content scrolls that scroll view, as in
         // SwiftUI (`ScrollView { ScrollViewReader { proxy in … } }`), as well

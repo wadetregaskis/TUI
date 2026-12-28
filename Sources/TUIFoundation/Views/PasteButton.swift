@@ -46,7 +46,7 @@ public struct PasteButton {
         }
     }
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor public var body: some View {
         // Read off the wrappers when the button is drawn, for the press: an
         // event closure sees no environment of its own.

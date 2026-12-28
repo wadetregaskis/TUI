@@ -10,16 +10,16 @@
 
 // MARK: - A Declared Customizable Toolbar
 
-/// A customizable toolbar a walk declared (`toolbar(id:content:)`,
-/// TUIChrome): its identifier, each of its customizable items — the ones
+/// A customisable toolbar a walk declared (`toolbar(id:content:)`,
+/// TUIChrome): its identifier, each of its customisable items — the ones
 /// in the bar and the ones the person or the app took out of it — and how to
 /// change what the person chose.
 ///
 /// Walk-scoped, in ``WindowChromeState``: the toolbar's module records it
-/// there, so the bar's customization panel and the menu bar's View ▸ Customize
+/// there, so the bar's customisation panel and the menu bar's View ▸ Customize
 /// Toolbar… (TUICommands) can find it.
 package struct CustomizableToolbarDeclaration {
-    /// Names one customizable item of one customizable toolbar: what a bar's
+    /// Names one customisable item of one customisable toolbar: what a bar's
     /// entry carries for the item it draws (`ToolbarEntry.customizableItem`).
     package struct ItemKey: Hashable {
         /// The toolbar's identifier.
@@ -33,7 +33,7 @@ package struct CustomizableToolbarDeclaration {
         }
     }
 
-    /// One customizable item: a `ToolbarItem(id:)` in the toolbar.
+    /// One customisable item: a `ToolbarItem(id:)` in the toolbar.
     package struct Item {
         /// Its identifier, unique in the toolbar.
         package let id: String
@@ -72,7 +72,7 @@ package struct CustomizableToolbarDeclaration {
     /// The toolbar's identifier.
     package let id: String
 
-    /// Its customizable items, in the order the bars draw them.
+    /// Its customisable items, in the order the bars draw them.
     package let items: [Item]
 
     /// The environment of the view that declared it, for the panel to draw

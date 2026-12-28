@@ -515,7 +515,7 @@ extension MouseEventDispatcher {
     /// changed something, so the AppRunner re-renders the view
     /// tree to show it: an `.entered` on a new region, an
     /// `.exited` on the previous one, or, for motion inside the
-    /// region already hovered, a localized `.moved`. A handler
+    /// region already hovered, a localised `.moved`. A handler
     /// that declines asks for no frame: most regions, a tappable
     /// row's or a list's, look the same with the pointer over
     /// them, and a frame at each edge the pointer crossed drew

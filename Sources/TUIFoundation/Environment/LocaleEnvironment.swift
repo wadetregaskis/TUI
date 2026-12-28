@@ -51,7 +51,7 @@ extension EnvironmentValues {
     /// The locale for the view subtree.
     ///
     /// Matches SwiftUI's `\.locale`. It is populated each frame from the app's
-    /// localization service (`applyRuntimeServices(from:)`), so by default it
+    /// localisation service (`applyRuntimeServices(from:)`), so by default it
     /// is the user's locale, as SwiftUI's is (`LocalizationService`'s
     /// `currentLocale`): their language and region, `pt_BR` under
     /// `LANG=pt_BR.UTF-8` whether or not TUI ships Portuguese, or, once the

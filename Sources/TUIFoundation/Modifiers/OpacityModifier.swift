@@ -218,7 +218,7 @@ extension _OpacityView {
 /// here, so they transform rather than snapping back to full strength).
 ///
 /// Everything that changes how a subtree *looks* without changing what it draws
-/// goes through here — opacity, brightness, contrast, saturation, grayscale,
+/// goes through here — opacity, brightness, contrast, saturation, greyscale,
 /// inversion, hue rotation, transitions' fades. Each is a function from colour
 /// to colour; none of them has to learn ANSI.
 package enum SGRColorRewrite {

@@ -123,7 +123,7 @@ enum ShapeBoxCells {
     ///   - halves: The paint at half cell (`x`, `y`), `y` counting half rows,
     ///     for a paint that changes down a column on a terminal whose Block
     ///     Elements fill the line: a cell the shape covers whole is then its
-    ///     two halves, as a rasterized shape's is
+    ///     two halves, as a rasterised shape's is
     ///     (``ShapeHalfBlocks/cell(upper:lower:)``). `nil` for
     ///     one sample a cell.
     ///   - spellsASCII: Whether text is spelled in ASCII (`TUI_PLAIN_TEXT`): a

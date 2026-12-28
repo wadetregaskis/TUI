@@ -63,7 +63,7 @@ package enum GradientRaster {
         /// Always opaque: a ramp has no alpha to send.
         package var format: KittyGraphics.PixelFormat { .rgb }
 
-        /// The memberwise initializer, spelled out because the synthesized one
+        /// The memberwise initialiser, spelled out because the synthesized one
         /// is internal and TUINumericControls' track and indeterminate rasters
         /// make these.
         package init(bytes: [UInt8], width: Int, height: Int) {

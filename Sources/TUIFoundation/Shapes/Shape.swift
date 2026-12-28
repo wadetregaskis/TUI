@@ -145,12 +145,12 @@ extension Shape {
     /// Traces the outline of this shape with a style.
     ///
     /// A line one column wide or less, undashed, round a shape of the
-    /// rectangle family is a box of line glyphs; any other is rasterized.
+    /// rectangle family is a box of line glyphs; any other is rasterised.
     ///
     /// - Parameters:
     ///   - content: The style to trace with.
     ///   - lineWidth: The line's width, in columns.
-    ///   - antialiased: Whether the rasterized line's edges blend.
+    ///   - antialiased: Whether the rasterised line's edges blend.
     /// - Returns: The shape, stroked.
     public func stroke<S: ShapeStyle>(
         _ content: S, lineWidth: CGFloat = 1, antialiased: Bool = true
@@ -166,7 +166,7 @@ extension Shape {
     /// - Parameters:
     ///   - content: The style to trace with.
     ///   - style: The stroke's characteristics.
-    ///   - antialiased: Whether the rasterized line's edges blend.
+    ///   - antialiased: Whether the rasterised line's edges blend.
     /// - Returns: The shape, stroked.
     public func stroke<S: ShapeStyle>(
         _ content: S, style: StrokeStyle, antialiased: Bool = true

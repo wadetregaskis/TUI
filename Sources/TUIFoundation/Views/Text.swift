@@ -78,7 +78,7 @@ nonisolated public struct Text: View, Equatable, Sendable {
     /// one (``LocalizedTextSource/source(_:tableName:bundle:language:locale:words:)``).
     package var localization: LocalizedTextSource?
 
-    /// The style of the text (color, formatting, etc.).
+    /// The style of the text (colour, formatting, etc.).
     ///
     /// For a text of several runs this is the *base* beneath every run's own
     /// attributes — see `Text.Run`.
@@ -98,7 +98,7 @@ nonisolated public struct Text: View, Equatable, Sendable {
         runs == nil && style == TextStyle()
     }
 
-    /// Creates a text view displaying a localized string.
+    /// Creates a text view displaying a localised string.
     ///
     /// A string **literal** binds here, so it is treated as a lookup key and
     /// resolved through ``LocalizationService`` — falling back to English and
@@ -144,7 +144,7 @@ nonisolated public struct Text: View, Equatable, Sendable {
     /// not read: `foregroundColor`, `backgroundColor`, `underlineStyle`,
     /// `underlineColor`, `strikethroughStyle`, `strikethroughColor`, `font`,
     /// `fontWeight`, `dim`, `blink`, `inverse` and `textScale`, each applying
-    /// its value as the modifier it names does. *Appearance and Colors* lists
+    /// its value as the modifier it names does. *Appearance and Colours* lists
     /// the values.
     ///
     /// ```swift
@@ -654,7 +654,7 @@ package struct TextStyle: Sendable, Equatable {
     }
     private var statedLineLimit = StatedLineLimit.unstated
 
-    /// The foreground color of the text: `nil` when it stated none, or stated
+    /// The foreground colour of the text: `nil` when it stated none, or stated
     /// a content level (``foregroundInk``), which is no colour until it is
     /// drawn.
     package var foregroundColor: Color? {
@@ -665,7 +665,7 @@ package struct TextStyle: Sendable, Equatable {
     /// What the text stated for its ink: a colour, a content level, or nothing.
     var foregroundInk = StatedInk.unstated
 
-    /// The background color of the text.
+    /// The background colour of the text.
     package var backgroundColor: Color? {
         get { statedBackgroundColor.value }
         set { statedBackgroundColor = StatedColor(newValue) }
@@ -779,7 +779,7 @@ package struct TextStyle: Sendable, Equatable {
     /// Whether the text blinks.
     var isBlink: Bool = false
 
-    /// Whether foreground and background colors are inverted.
+    /// Whether foreground and background colours are inverted.
     package var isInverted: Bool = false
 
     /// How the text is shortened when it cannot fit its available space, or

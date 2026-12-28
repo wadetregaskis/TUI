@@ -12,8 +12,8 @@
 import TUICore
 
 // The owner, 2026-10-28, afternoon list #41.
-/// The person's gestures on a customizable toolbar's items in the bar, while
-/// its customization panel is open: as on macOS, an item dragged sideways moves among the others of its
+/// The person's gestures on a customisable toolbar's items in the bar, while
+/// its customisation panel is open: as on macOS, an item dragged sideways moves among the others of its
 /// place, and one dragged off the bar is taken out of it, in a puff of smoke.
 ///
 /// Kept in ``WindowChromeState``, which the bars draw from and the run loop
@@ -94,7 +94,7 @@ package final class ToolbarCustomizationGestures {
     package init() {}
 
     /// Whether the bars drew any item to be dragged this walk: while no
-    /// toolbar is customized, none.
+    /// toolbar is customised, none.
     package var hasDraggables: Bool { !draggables.isEmpty }
 
     /// Records `item`, drawn `width` cells across, as the one to drag through

@@ -162,13 +162,13 @@ public struct GaugeStyleConfiguration {
 
     /// Whether the gauge's bounds reach below zero, so its value may come with
     /// a minus, which a built-in style keeps a cell for. TUI's, not SwiftUI's:
-    /// a style sees only the normalized ``value``.
+    /// a style sees only the normalised ``value``.
     package let goesBelowZero: Bool
 
     // `Gauge` was TUITextInput's from module split step B7 until step C7.
-    /// The memberwise initializer. Configurations are produced by ``Gauge``
+    /// The memberwise initialiser. Configurations are produced by ``Gauge``
     /// during rendering, never by client code, so this is `package`, not
-    /// public, as SwiftUI's `GaugeStyleConfiguration` publishes no initializer
+    /// public, as SwiftUI's `GaugeStyleConfiguration` publishes no initialiser
     /// either; spelled out because the synthesized one is internal and `Gauge`
     /// is TUINumericControls'.
     package init(

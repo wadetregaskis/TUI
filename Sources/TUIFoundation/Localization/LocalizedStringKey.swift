@@ -8,7 +8,7 @@ import Foundation
 
 // MARK: - LocalizedStringKey
 
-/// The key for a localized string. Matches SwiftUI's type of the same name.
+/// The key for a localised string. Matches SwiftUI's type of the same name.
 ///
 /// ```swift
 /// Text("button.save")            // looked up; falls back to "button.save"
@@ -120,7 +120,7 @@ public struct LocalizedStringKey: Equatable, Hashable, Sendable {
         self.styledArguments = styledArguments
     }
 
-    /// The localized text: the key resolved against `service`, with any
+    /// The localised text: the key resolved against `service`, with any
     /// interpolated values substituted into it.
     ///
     /// - Parameter service: Where to look the key up.
@@ -156,7 +156,7 @@ public struct LocalizedStringKey: Equatable, Hashable, Sendable {
     }
 
     // How the concrete spelling broke: `Documentation/Historical/Localization/Why a title's String twin is generic.md`.
-    /// The localized text, resolved through the shared service.
+    /// The localised text, resolved through the shared service.
     ///
     /// Every control that takes a title resolves **eagerly**, at construction,
     /// exactly as ``Text/init(_:tableName:bundle:comment:)`` does — which is what

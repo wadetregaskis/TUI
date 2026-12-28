@@ -100,13 +100,13 @@ import TUICore
         }
 
         /// Options for drawing a line, a run or a glyph — mirrors SwiftUI's
-        /// `Text.Layout.DrawingOptions`. A cell has no subpixels to quantize, so
+        /// `Text.Layout.DrawingOptions`. A cell has no subpixels to quantise, so
         /// the one option changes nothing here.
         @frozen public struct DrawingOptions: OptionSet, Sendable {
             public let rawValue: UInt32
             public init(rawValue: UInt32) { self.rawValue = rawValue }
 
-            /// Turns off subpixel quantization of the glyphs' positions:
+            /// Turns off subpixel quantisation of the glyphs' positions:
             /// nothing to turn off on a terminal.
             public static var disablesSubpixelQuantization: Self { Self(rawValue: 1 << 0) }
         }

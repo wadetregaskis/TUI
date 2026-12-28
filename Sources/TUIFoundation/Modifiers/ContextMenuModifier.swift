@@ -60,7 +60,7 @@ nonisolated package struct ContextMenuModifier<Content: View, MenuItems: View>: 
         case contentStopRegions
     }
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUIMenus makes these, for `.contextMenu(menuItems:)`.
     package init(
         content: Content, menuItems: MenuItems, keyboardRoute: KeyboardRoute = .ownStop,

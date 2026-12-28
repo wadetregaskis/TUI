@@ -36,7 +36,7 @@ package final class ListRowRamp {
     private var _frame: GradientFrame?
     private var _pitch = 1
 
-    /// No arguments, spelled out because the implicit initializer is internal
+    /// No arguments, spelled out because the implicit initialiser is internal
     /// and TUILists makes these, for its lists.
     package init() {}
 
@@ -427,7 +427,7 @@ package final class LazyListRowContent {
     }
 
     /// The text a typed prefix matches `row` by when the row is a plain `Text` —
-    /// no style, styled runs or localization of its own, and nothing redacted —
+    /// no style, styled runs or localisation of its own, and nothing redacted —
     /// read off the text rather than drawn as a measure, as a table's plain
     /// `Text` cell is read: its first line, spelled as `context` spells, without
     /// the spaces around it. `nil` for any other row, which is drawn to be read.
@@ -475,7 +475,7 @@ package final class LazyListRowContent {
     /// which their sections hand over drawn, and for a reorder's landing slot.
     ///
     /// `nonisolated` so the (nonisolated) `SelectableListRow` / `ListRow`
-    /// buffer initializers can wrap an already-rendered buffer without hopping
+    /// buffer initialisers can wrap an already-rendered buffer without hopping
     /// to the main actor — it only stores a `Sendable` tuple, runs no pipeline.
     package nonisolated init(buffer: FrameBuffer, rowBadge: ListRowBadge?) {
         self.rowIdentity = nil

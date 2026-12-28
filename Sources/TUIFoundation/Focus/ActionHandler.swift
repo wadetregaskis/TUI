@@ -34,7 +34,7 @@
 ///
 /// ## Trigger Keys
 ///
-/// By default, the action is triggered on Enter or Space. You can customize
+/// By default, the action is triggered on Enter or Space. You can customise
 /// this by providing a different set of trigger keys:
 ///
 /// ```swift

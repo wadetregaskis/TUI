@@ -77,7 +77,7 @@ nonisolated public struct Section<Parent, Content, Footer> {
     /// (`Section(isExpanded:…)`), or `nil` for one that always shows it.
     package let isExpanded: Binding<Bool>?
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUITables makes these, for a table's sections.
     package init(header: Parent, content: Content, footer: Footer, isExpanded: Binding<Bool>?) {
         self.header = header
@@ -302,7 +302,7 @@ package struct _SectionHeader<Header: View> {
     /// (``SectionHeaderDecoration``).
     @Environment(\.sectionHeaderDecoration) private var decoration
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUITables makes these, for a table's sections, and
     /// TUIForms, for a form's collapsible sections.
     package init(header: Header, isExpanded: Binding<Bool>?) {
@@ -564,7 +564,7 @@ package struct SectionInfo {
     /// the section's environment has it, written on the section or on the list.
     package var spacingBelow = 0
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUILists makes these, for its lists.
     package init(
         headerBuffer: FrameBuffer?,

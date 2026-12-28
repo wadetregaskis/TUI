@@ -51,7 +51,7 @@ extension LocalizedTextSource {
     }
 }
 
-/// Plain text paired with its optional localization source, so eager callers
+/// Plain text paired with its optional localisation source, so eager callers
 /// (help modifiers, list titles, empty placeholders) re-localise inside
 /// subtrees that override `\.locale`.
 package struct _LocalizedPlainText: Equatable, Sendable {

@@ -8,7 +8,7 @@
 ///
 /// Badges are typically used with List rows to show counts, status,
 /// or other labels. The badge is rendered right-aligned and styled
-/// with a dimmed foreground color.
+/// with a dimmed foreground colour.
 ///
 /// The badge value is stored in the environment and propagates to
 /// child views. Badges automatically hide when:

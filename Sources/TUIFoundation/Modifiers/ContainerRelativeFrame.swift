@@ -44,7 +44,7 @@ extension RenderContext {
     /// Noted with the render cache as an applied environment value, the way
     /// `GeometryReader` notes its size: unlike a stack's axis, a container's
     /// size changes between frames (a resize, a divider dragged), and a
-    /// memoized subtree below that read the old one has to be dropped.
+    /// memoised subtree below that read the old one has to be dropped.
     ///
     /// Noted only by a render that draws (`noting`), for `GeometryReader`'s
     /// reason: the cache answers a slot once per pass, so a measure offered

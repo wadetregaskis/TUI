@@ -29,8 +29,8 @@ extension ControlStyle: Cyclable {
     /// The style's name in the app's language: "Lines", "Braille, 2 Dots".
     ///
     /// Localized, where ``Appearance/name`` is not, because this type is in a
-    /// module that can see the localization service (``Appearance`` is below
-    /// it, so its localized name is ``Appearance/localizedName``). A thickness
+    /// module that can see the localisation service (``Appearance`` is below
+    /// it, so its localised name is ``Appearance/localizedName``). A thickness
     /// TUI names none for falls back to the identifier.
     public var name: String {
         let key = "controlStyle.\(id)"

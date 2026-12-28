@@ -16,7 +16,7 @@
 /// token the claim was made with.
 ///
 /// The token is what makes a claim a surface's OWN. Two claims can carry one
-/// label — a popover presented inside a popover writes the same localized
+/// label — a popover presented inside a popover writes the same localised
 /// "close popover" as the one around it — so a label says nothing about who
 /// wrote it, and an outer popover that renamed "its" claim once its content
 /// had drawn renamed the inner one's.

@@ -20,7 +20,7 @@ import TUIStyling
 /// each cell the mean of a few samples of it.
 ///
 /// Laid out in square units, a column wide, as a shape is: a row is
-/// `cellAspect` of them tall, so the half-cell sampler a shape's rasterizer
+/// `cellAspect` of them tall, so the half-cell sampler a shape's rasteriser
 /// asks (half the aspect, twice the rows) sees the same picture at twice the
 /// height resolution. The tile is its size in points over the cell's width in
 /// points; where the cell's size is not known, one tile spans the extent

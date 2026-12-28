@@ -208,7 +208,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
             brackets.claims { colour in Self.claims(visiting: { runs(colour, $0) }) })
     }
 
-    /// Bracket color for the two-tone bracketed indicators (checkbox `[x]` and
+    /// Bracket colour for the two-tone bracketed indicators (checkbox `[x]` and
     /// switch `[o ]`): pulsing accent when focused, the normal foreground when
     /// simply unfocused, and dimmed only when actually disabled.
     /// (An unfocused-but-enabled control must stay readable — dimming it
@@ -305,7 +305,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
         }
     }
 
-    /// Mark color for the two-tone bracketed indicators: accent when on, plain
+    /// Mark colour for the two-tone bracketed indicators: accent when on, plain
     /// foreground when off, dimmed when disabled — the state channel the
     /// brackets (focus channel) don't carry.
     private func indicatorMarkColor(

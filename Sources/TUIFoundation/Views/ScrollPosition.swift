@@ -121,7 +121,7 @@ public struct ScrollPosition: Equatable {
     /// `scrollTo` of a copy makes it unequal to the copy (measured).
     ///
     /// The token is half of what tells requests apart, not all of it: every
-    /// initializer starts it at 1, so two positions made with different
+    /// initialiser starts it at 1, so two positions made with different
     /// targets carry the same token, and only the target tells them apart
     /// (``request``).
     var requestToken: Int = 0

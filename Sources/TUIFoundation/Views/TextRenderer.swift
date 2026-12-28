@@ -56,7 +56,7 @@ public protocol TextRenderer: Animatable {
     func sizeThatFits(proposal: ProposedViewSize, text: TextProxy) -> ViewSize
 
     /// How far past the text's frame the renderer draws, on each edge. The
-    /// default is none. A cell has no rasterizing layer for padding to size:
+    /// default is none. A cell has no rasterising layer for padding to size:
     /// what is drawn past the frame is drawn wherever it lands.
     var displayPadding: EdgeInsets { get }
 }

@@ -91,7 +91,7 @@ extension BorderRenderer {
     ///   - isFocused: Whether the element is currently focused.
     ///   - color: This frame's colour, from
     ///     ``focusIndicatorEnds(palette:on:)`` through the cycle.
-    /// - Returns: A 2-character string: `"● "` (colored) when focused, `"  "` when not.
+    /// - Returns: A 2-character string: `"● "` (coloured) when focused, `"  "` when not.
     static func focusIndicatorPrefix(isFocused: Bool, color: Color) -> String {
         guard isFocused else {
             return "  "  // 2 spaces for alignment (matches focusIndicatorWidth)
@@ -371,10 +371,10 @@ extension BorderRenderer {
     /// - Parameters:
     ///   - style: The border style providing corner and edge characters.
     ///   - innerWidth: The width of the content area (excluding borders).
-    ///   - color: The foreground color for the border.
+    ///   - color: The foreground colour for the border.
     ///   - focusIndicatorColor: If non-nil, renders a ● after the top-left corner
-    ///     in this color. Used for the breathing focus section indicator.
-    /// - Returns: A colorized top border string.
+    ///     in this colour. Used for the breathing focus section indicator.
+    /// - Returns: A colourised top border string.
     package static func standardTopBorder(
         style: BorderStyle,
         innerWidth: Int,
@@ -419,12 +419,12 @@ extension BorderRenderer {
     /// - Parameters:
     ///   - style: The border style.
     ///   - innerWidth: The content width.
-    ///   - color: The border color.
+    ///   - color: The border colour.
     ///   - title: The title text.
-    ///   - titleColor: The title foreground color.
+    ///   - titleColor: The title foreground colour.
     ///   - focusIndicatorColor: If non-nil, renders a ● between the corner
     ///     and the title. Used for the breathing focus section indicator.
-    /// - Returns: A colorized top border string with embedded title.
+    /// - Returns: A colourised top border string with embedded title.
     static func standardTopBorder(
         style: BorderStyle,
         innerWidth: Int,
@@ -480,8 +480,8 @@ extension BorderRenderer {
     /// - Parameters:
     ///   - style: The border style.
     ///   - innerWidth: The content width.
-    ///   - color: The border color.
-    /// - Returns: A colorized bottom border string.
+    ///   - color: The border colour.
+    /// - Returns: A colourised bottom border string.
     package static func standardBottomBorder(
         style: BorderStyle,
         innerWidth: Int,
@@ -502,8 +502,8 @@ extension BorderRenderer {
     /// - Parameters:
     ///   - style: The border style (uses leftT, horizontal, rightT).
     ///   - innerWidth: The content width.
-    ///   - color: The border color.
-    /// - Returns: A colorized divider string.
+    ///   - color: The border colour.
+    /// - Returns: A colourised divider string.
     static func standardDivider(
         style: BorderStyle,
         innerWidth: Int,
@@ -528,7 +528,7 @@ extension BorderRenderer {
     ///   - content: The content string (will be padded to `innerWidth`).
     ///   - innerWidth: The target content width.
     ///   - style: The border style (for the vertical character).
-    ///   - color: The border color.
+    ///   - color: The border colour.
     ///   - backgroundColor: Optional background applied to the content area.
     /// - Returns: The bordered content line.
     package static func standardContentLine(

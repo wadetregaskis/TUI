@@ -18,7 +18,7 @@ import TUICore
 /// that decides a picture is still a typed, `Equatable` field on a type that
 /// says what it is for.
 ///
-/// `@usableFromInline`, with its fields, and its initializer `@inlinable`:
+/// `@usableFromInline`, with its fields, and its initialiser `@inlinable`:
 /// ``TerminalImageStore/placeholderRows(token:signature:columns:rows:pixels:)``
 /// erases its caller's signature into one of these in the caller's module,
 /// where the signature's type is known (see that method), and no module but
@@ -121,7 +121,7 @@ package protocol ImageStoreSignature: Equatable {
 /// one at a resolution its new box needs — gets it under a FRESH id, and its
 /// old image is deleted only after the frame's cells stop naming it
 /// (``takeDeletes()``, which the run loop writes inside the frame's
-/// synchronized-update hold). Were the old image deleted first and the new
+/// synchronised-update hold). Were the old image deleted first and the new
 /// one sent on the same id, ahead of the hold, the picture would be blank
 /// for as long as the new bytes took to travel — 2.5 s for a 720×550 photo
 /// while a split view's divider was dragged — and then the new picture
@@ -329,7 +329,7 @@ package final class TerminalImageStore {
     /// unspecialised, the erasure through the signature's metadata. The class,
     /// ``AnyImageSignature`` and ``ImageStoreSignature`` are
     /// `@usableFromInline` for it: an `@inlinable` member of a type that is
-    /// only `package` is not serialized for another module to inline.
+    /// only `package` is not serialised for another module to inline.
     @inlinable
     package func placeholderRows<Signature: ImageStoreSignature>(
         token: String, signature: Signature,
@@ -996,7 +996,7 @@ package final class TerminalImageStore {
     /// The deletes owed to the terminal for the images this frame let go of,
     /// and clears them.
     ///
-    /// Written AFTER the frame's cells, inside its synchronized-update hold
+    /// Written AFTER the frame's cells, inside its synchronised-update hold
     /// (`RenderLoop.writeFrame`): the cells that stop naming an image replace
     /// it on screen in the same held update that deletes it, so a picture
     /// swapped for another is never blank in between. A delete written with

@@ -47,7 +47,7 @@ extension MouseEventDispatcher {
     /// the click to what is inside it: a tap gesture on the view runs, and the
     /// view takes the focus. The view's own region lies behind its content's
     /// (`FocusableModifier`), so it hears a press only when nothing inside it
-    /// took the press; a tap gesture inside it that recognized, or a mouse
+    /// took the press; a tap gesture inside it that recognised, or a mouse
     /// handler that claimed the press, would keep the focus from it. So the
     /// focusing is done here, apart from who takes the press.
     ///

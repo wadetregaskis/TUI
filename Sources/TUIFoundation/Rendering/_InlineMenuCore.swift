@@ -32,7 +32,7 @@ nonisolated package struct _InlineMenuCore: View, Renderable, Layoutable {
     let label: MenuStyleConfiguration.Label
     let content: MenuStyleConfiguration.Content
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and ``InlineMenuStyle`` (TUIMenus) makes these.
     package init(label: MenuStyleConfiguration.Label, content: MenuStyleConfiguration.Content) {
         self.label = label

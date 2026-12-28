@@ -13,7 +13,7 @@ import TUIStyling
 ///
 /// When set via `.foregroundStyle(_:)` on any View, this value propagates
 /// down through the view hierarchy. Child views can read it from the
-/// render context to apply the color.
+/// render context to apply the colour.
 ///
 /// `@usableFromInline`, so internal rather than `private`, with its default: the
 /// `@inlinable` accessor reads it.
@@ -147,7 +147,7 @@ extension EnvironmentValues {
     /// ``foregroundStyle`` is one, and it is a correctness reason, not a
     /// performance one: the only publisher of either
     /// slot matches `.changed` alone, so a value the render memo cannot
-    /// compare does not turn memoization off below — it deadens the slot, and
+    /// compare does not turn memoisation off below — it deadens the slot, and
     /// the subtree keeps the ink it was painted with. See ``Paint``.
     public var backgroundStyle: Paint? {
         get { self[BackgroundStyleKey.self] }

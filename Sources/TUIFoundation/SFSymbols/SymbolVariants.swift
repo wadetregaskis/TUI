@@ -214,7 +214,7 @@ public struct _SymbolIcon {
         @Environment(\.symbolGlyphEffect) private var effect
     #endif
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor public var body: some View {
         // Nothing at all where the symbol would not really draw. ``Label`` never
         // reaches this — it drops the icon *and* its gap up front — but

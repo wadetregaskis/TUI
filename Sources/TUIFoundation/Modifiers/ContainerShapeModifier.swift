@@ -163,7 +163,7 @@ extension RenderContext {
     /// `container`, noted with the render cache as an applied environment
     /// value, as ``publishingContainerSize(_:noting:)`` notes a container's
     /// size: a container's size and place change between frames, and a
-    /// memoized subtree below that read the old ones has to be dropped.
+    /// memoised subtree below that read the old ones has to be dropped.
     func publishingContainerShape(_ container: ContainerShapeContext) -> Self {
         var copy = self
         copy.environment.containerShapeContext = container
@@ -184,7 +184,7 @@ extension RenderContext {
 extension ErasedInsettableShape {
     /// The shape's corner radii in a frame of `size` square units: a rounded
     /// rectangular shape's corners, or the box-drawing tier's; `nil` for a shape
-    /// with neither, a circle drawn by the rasterizer.
+    /// with neither, a circle drawn by the rasteriser.
     func cornerRadii(in size: CGSize) -> RectangleCornerRadii? {
         if let rounded = base as? any RoundedRectangularShape, let corners = rounded.corners(in: size) {
             return corners.radii(container: nil, inset: 0)

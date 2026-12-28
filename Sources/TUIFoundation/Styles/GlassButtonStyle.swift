@@ -30,7 +30,7 @@
 /// ```
 ///
 /// `Equatable`, unlike SwiftUI's: a style the render memo cannot compare turns
-/// memoization off below it (see ``ButtonStyle``).
+/// memoisation off below it (see ``ButtonStyle``).
 ///
 /// You can also use ``PrimitiveButtonStyle/glass`` to construct this style.
 nonisolated public struct GlassButtonStyle: PrimitiveButtonStyle, Equatable, Sendable {

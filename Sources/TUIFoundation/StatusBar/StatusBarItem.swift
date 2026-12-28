@@ -19,7 +19,7 @@ public enum StatusBarAlignment: Sendable {
     /// Items are aligned to the right (trailing edge).
     case trailing
 
-    /// Items are centered horizontally.
+    /// Items are centred horizontally.
     case center
 
     /// Items are evenly distributed across the full width.
@@ -261,7 +261,7 @@ public struct StatusBarItem: StatusBarItemProtocol, Identifiable {
     /// Whether a key can fire the item: `false` for one that only names a
     /// key bound elsewhere in the input chain (see
     /// ``init(id:naming:label:order:action:)``), and `true` for every item
-    /// made through the public initializers.
+    /// made through the public initialisers.
     let matchesKeys: Bool
 
     /// Whether a held key's repeats run the action again: `true` unless the
@@ -271,7 +271,7 @@ public struct StatusBarItem: StatusBarItemProtocol, Identifiable {
     /// still taken, as the keyboard-shortcut registry takes one.
     package var repeats = true
 
-    /// Creates a status bar item with a localized label and an action.
+    /// Creates a status bar item with a localised label and an action.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
     /// ``LocalizedStringKey``. Only `label` is: `shortcut` is the key *glyph*
@@ -368,7 +368,7 @@ public struct StatusBarItem: StatusBarItemProtocol, Identifiable {
         }
     }
 
-    /// Creates a status bar item that is on or off, with a localized label.
+    /// Creates a status bar item that is on or off, with a localised label.
     ///
     /// The bar draws the item's state between its key and its label, with the
     /// marks a toggle has in a menu (``View/toggleCharacterSet(_:)``): `W ■ wrap`
@@ -436,7 +436,7 @@ public struct StatusBarItem: StatusBarItemProtocol, Identifiable {
         self.repeats = false
     }
 
-    /// Creates an informational status bar item (no action) with a localized
+    /// Creates an informational status bar item (no action) with a localised
     /// label.
     ///
     /// A string **literal** binds here, so it is a lookup key — see
@@ -617,7 +617,7 @@ extension StatusBarItem {
     /// Maps common shortcut symbols to Key values.
     ///
     /// The space bar's name is a word in the app's language (``Shortcut/space``),
-    /// so telling it apart is a lookup in the localization tables, under their
+    /// so telling it apart is a lookup in the localisation tables, under their
     /// lock — and every item is built afresh each frame. So it is asked last,
     /// of a shortcut no fixed spelling claimed, and never of one printable
     /// ASCII character, which is that key whatever the space bar is called:

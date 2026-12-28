@@ -66,7 +66,7 @@ public struct RefreshAction: Equatable, Sendable {
             /// The `.refreshable`'s action as of the last render that drew it.
             /// Kept here, in the box its modifier keeps across frames, rather than
             /// in each ``RefreshAction``: a handle made by an earlier render — one
-            /// a memoized row captured in its handler, or that a re-checked row
+            /// a memoised row captured in its handler, or that a re-checked row
             /// was drawn with — runs the CURRENT closure, with what it captures
             /// now, which is what makes two handles of one run state equal for real.
             var action: (@Sendable () async -> Void)?

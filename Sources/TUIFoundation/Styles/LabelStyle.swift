@@ -210,7 +210,7 @@ nonisolated public struct TitleOnlyLabelStyle: LabelStyle, Equatable, Sendable {
 ///
 /// `Equatable` on the same terms as ``DefaultLabelStyle``. The fallback below
 /// does not weaken the conformance: `iconIsVisible` is the ``Label``'s own
-/// stored property, so it travels in the memoized view's value rather than in
+/// stored property, so it travels in the memoised view's value rather than in
 /// this environment value, and the style's equality neither answers for it nor
 /// has to.
 ///
@@ -284,8 +284,8 @@ extension EnvironmentValues {
     /// Default: ``DefaultLabelStyle``.
     ///
     /// The render cache compares this value between frames to decide whether
-    /// what it memoized below is still good, so a style that is not `Equatable`
-    /// turns memoization off in its subtree — see ``LabelStyle``.
+    /// what it memoised below is still good, so a style that is not `Equatable`
+    /// turns memoisation off in its subtree — see ``LabelStyle``.
     public var labelStyle: any LabelStyle {
         get { self[LabelStyleKey.self].style }
         set { self[LabelStyleKey.self] = self[LabelStyleKey.self].pushing(newValue) }

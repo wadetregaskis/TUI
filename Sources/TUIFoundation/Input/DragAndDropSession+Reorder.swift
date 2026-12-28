@@ -42,7 +42,7 @@ extension DragAndDropSession {
         /// The control's reorder state machine.
         package let handler: any RowReorderHosting
 
-        /// The memberwise initializer, spelled out because the synthesized one
+        /// The memberwise initialiser, spelled out because the synthesized one
         /// is internal and TUILists makes these, for the lists, and
         /// TUITables, for the tables.
         package init(

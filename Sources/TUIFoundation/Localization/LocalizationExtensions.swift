@@ -9,7 +9,7 @@
 extension Text {
     // SwiftUI measured on macOS 15, 2026-11-23:
     // `Tools/SwiftUIProbes/Small parity items (PARITYMISC)/locale-scripts/`.
-    /// Creates a text view with a localized string using a dot-notation key.
+    /// Creates a text view with a localised string using a dot-notation key.
     ///
     /// # Example
     ///
@@ -26,7 +26,7 @@ extension Text {
     /// Markdown drawn — matching SwiftUI's `Text(_:)` of a
     /// `LocalizedStringResource`.
     ///
-    /// - Parameter key: The dot-notation key for the localized string.
+    /// - Parameter key: The dot-notation key for the localised string.
     public init(localized key: String) {
         self.init(LocalizedStringKey(key))
     }
@@ -64,11 +64,11 @@ extension LocalizationService {
     /// Registers additional translations supplied by the host application.
     ///
     /// The framework only bundles translations for its own strings; an app uses
-    /// this to localize its own UI through the same service. The outer dictionary
+    /// this to localise its own UI through the same service. The outer dictionary
     /// is keyed by language (`Language.rawValue` — e.g. `"en"`, `"de"`,
     /// `"zh"` — or any language tag or locale name, with its script and region:
     /// `"zh-Hant"`, `"pt-BR"`, `"pt_PT"`); the inner dictionary maps dot-notation
-    /// keys to localized strings. A user is read the strings of their full tag
+    /// keys to localised strings. A user is read the strings of their full tag
     /// first and then their language's: `pt-BR`, then `pt`. A script other
     /// than the language's own is a language of its own: Traditional Chinese
     /// (`zh-Hant`, `zh_TW`) never reads `"zh"`'s, which is Simplified.
@@ -105,7 +105,7 @@ extension Appearance {
     /// settings screen, where it appeared verbatim in every language.
     ///
     /// Here rather than on ``Appearance`` itself because the type lives in
-    /// `TUIStyling`, below the localization service; this module can see
+    /// `TUIStyling`, below the localisation service; this module can see
     /// both. Falls back to ``name`` for an appearance an app added, unless the
     /// app's own strings name it: TUI has no translation of its key, so the
     /// app's are read (see ``LocalizationService``).

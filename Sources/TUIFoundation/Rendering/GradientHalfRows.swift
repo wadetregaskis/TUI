@@ -14,7 +14,7 @@ import TUIStyling
 // Terminal compatibility survey, "Apple Terminal draws Block Elements short of the line".
 /// A `.background` ramp's rows at half-row resolution: each BARE cell of the
 /// content — a space with no styling in force — drawn as
-/// ``ShapeHalfBlocks/cell(upper:lower:)`` draws a rasterized shape's cell
+/// ``ShapeHalfBlocks/cell(upper:lower:)`` draws a rasterised shape's cell
 /// (`▄` in the bottom half's colour over the top half's, or a space where they
 /// agree), and every other cell on the one sample it had.
 ///

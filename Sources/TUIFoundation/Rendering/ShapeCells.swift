@@ -15,7 +15,7 @@ import TUIView
 /// A rectangle of cells a shape drew, and the one place they become bytes.
 ///
 /// Both of a shape's render paths end here — the box-drawing one, whose cells
-/// are line glyphs and quadrant corners, and the rasterizer, whose cells are
+/// are line glyphs and quadrant corners, and the rasteriser, whose cells are
 /// half blocks — so a gradient paints per cell and a translucent or partly
 /// covered cell composites over what is behind it the same way whichever path
 /// drew it.

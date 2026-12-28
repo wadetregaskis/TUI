@@ -42,7 +42,7 @@ extension View {
     /// lines; under `.braille`, a dotted outline of the shape; under `.block`, a
     /// band of the rim's colour round the surface; under `.blank`, none. A
     /// shape outside the rectangle family — a circle, a path of your own — is
-    /// rimmed by its rasterized border (`strokeBorder(lineWidth: 1)`), or in
+    /// rimmed by its rasterised border (`strokeBorder(lineWidth: 1)`), or in
     /// dots under `.braille`.
     ///
     /// No blur: a cell has nothing below it to blur, so what is behind shows
@@ -187,7 +187,7 @@ nonisolated struct _GlassEffect<Content: View, S: Shape>: View {
     /// surface as what its ink lands on (``EnvironmentValues/enclosingSurface``),
     /// so a control inside floors its contrast against the glass and a field
     /// steps off it. Noted with the render cache as an applied environment
-    /// value, so a memoized subtree that drew on another tint is dropped.
+    /// value, so a memoised subtree that drew on another tint is dropped.
     fileprivate func contentContext(_ context: RenderContext) -> RenderContext {
         guard let surface = glass.tintedSurface(in: context.environment) else { return context }
         var copy = context

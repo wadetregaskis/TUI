@@ -294,7 +294,7 @@ extension TerminalImageStore {
 
     /// The edits owed to the terminal, and clears them.
     ///
-    /// Written WITH the frame's cells, inside its synchronized-update hold
+    /// Written WITH the frame's cells, inside its synchronised-update hold
     /// (`RenderLoop.writeFrame`), after ``takePending()`` and before ``takeDeletes()``. An edit
     /// shows as the terminal reads it, where a new image waits for the cells that name it:
     /// ahead of the hold, a picture would change before the text around it, and one tile of it

@@ -40,7 +40,7 @@ package final class SelectionContextMenu {
     /// (CONTRIBUTING.md, "Crossing a module boundary").
     private var _primaryAction: (([AnyHashable]) -> Void)?
 
-    /// No arguments, spelled out because the implicit initializer is internal
+    /// No arguments, spelled out because the implicit initialiser is internal
     /// and TUILists makes these, for its lists.
     nonisolated package init() {}
 
@@ -85,7 +85,7 @@ package struct SelectionContextMenuReference: Equatable, Sendable {
     package let menu: SelectionContextMenu
     package let hasPrimaryAction: Bool
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUILists makes these, for its lists.
     package init(menu: SelectionContextMenu, hasPrimaryAction: Bool) {
         self.menu = menu

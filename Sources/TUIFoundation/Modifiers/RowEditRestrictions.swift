@@ -409,7 +409,7 @@ package final class RowEditRestrictions {
     private var _sectionsInUse: (cursorRow: Int?, hoveredSectionRow: Int?) = (nil, nil)
     private var _sectionActionSpans: [Range<Int>] = []
 
-    /// No arguments, spelled out because the implicit initializer is internal
+    /// No arguments, spelled out because the implicit initialiser is internal
     /// and TUILists makes these, for its lists.
     package init() {}
 

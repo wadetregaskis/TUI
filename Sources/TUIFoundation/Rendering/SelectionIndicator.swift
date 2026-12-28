@@ -314,7 +314,7 @@ public struct SelectionEmphasisClock {
     // Made `@inlinable` in module split step A3.
     /// Spelled out, and `@inlinable`, for the `@inlinable`
     /// ``EnvironmentValues/selectionEmphasis``: an implicit memberwise
-    /// initializer cannot be.
+    /// initialiser cannot be.
     @inlinable
     init(environment: EnvironmentValues) {
         self.environment = environment

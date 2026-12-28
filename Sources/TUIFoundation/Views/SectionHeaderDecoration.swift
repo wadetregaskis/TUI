@@ -32,7 +32,7 @@ package struct SectionHeaderDecoration: Equatable, Sendable {
     /// The section it is drawn for, in the decorator's own numbering.
     package let section: Int
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUILists makes these.
     package init(decorator: any SectionHeaderDecorating, section: Int) {
         self.decorator = decorator
@@ -52,7 +52,7 @@ private struct SectionHeaderDecorationKey: EnvironmentKey {
 extension EnvironmentValues {
     /// What a list draws around the header of the section this is written on
     /// (``SectionHeaderDecoration``), or `nil` — every section but a tab view
-    /// sidebar's that a customization can reorder.
+    /// sidebar's that a customisation can reorder.
     package var sectionHeaderDecoration: SectionHeaderDecoration? {
         get { self[SectionHeaderDecorationKey.self] }
         set { self[SectionHeaderDecorationKey.self] = newValue }

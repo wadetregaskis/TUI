@@ -34,7 +34,7 @@ nonisolated package struct OnChangeModifier<Content: View, V: Equatable>: View {
     /// claims a slot at its own identity instead.
     var anchor: ViewIdentity?
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and `Scene.onChange(of:initial:_:)` (TUIApp) makes these.
     package init(content: Content, value: V, initial: Bool, action: @escaping (V, V) -> Void) {
         self.content = content

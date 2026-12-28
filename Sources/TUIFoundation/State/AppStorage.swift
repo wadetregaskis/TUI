@@ -168,7 +168,7 @@ extension AppStorage where Value: Codable {
     /// in its view's default store when that is `nil`.
     ///
     /// Spelled with labels no public form shares, so the forms TUI's other
-    /// modules add (a tab view's customization, a table's columns) can reach
+    /// modules add (a tab view's customisation, a table's columns) can reach
     /// it without resolving back to themselves.
     package init(key: String, defaultValue: Value, store: (any StorageBackend)?) {
         self.init(key: key, defaultValue: defaultValue, store: store, codec: CodableStorageCodec<Value>())

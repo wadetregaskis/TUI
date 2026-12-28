@@ -74,7 +74,7 @@ extension DropdownMenu {
         /// keyboard opened (``Configuration/pointerStillSince``).
         package var pointerStillSince: Int?
 
-        /// The memberwise initializer, spelled out because the synthesized one
+        /// The memberwise initialiser, spelled out because the synthesized one
         /// is internal and TUIPickers makes these, for a `Picker`'s menu,
         /// and TUITextInput, for a text field's suggestions.
         package init(

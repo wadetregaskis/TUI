@@ -62,7 +62,7 @@ extension View {
     }
 }
 
-/// Declares the window's dismiss behavior into its chrome as `content`
+/// Declares the window's dismiss behaviour into its chrome as `content`
 /// renders, as `.toolbarVisibility` declares a bar's visibility: afresh every
 /// walk, the declaration closest to the content winning.
 nonisolated struct _WindowDismissBehaviorModifier<Content: View>: View, Renderable, Layoutable {

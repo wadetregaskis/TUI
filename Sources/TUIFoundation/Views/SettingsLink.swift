@@ -29,7 +29,7 @@ public struct SettingsLink<Label: View> {
 
     @Environment(\.openSettings) private var openSettings
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor @ViewBuilder public var body: some View {
         Button {
             openSettings()

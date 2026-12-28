@@ -96,7 +96,7 @@ package struct DividerDrag<Base> {
     /// What the current gesture moves from, or `nil` when none is under way.
     private(set) var base: Base?
 
-    /// No gesture under way. Spelled out because the implicit initializer is
+    /// No gesture under way. Spelled out because the implicit initialiser is
     /// internal, and the split views (TUINavigation) and the sheet's
     /// grabber (TUIPresentation) make these.
     package init() {}

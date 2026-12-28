@@ -31,7 +31,7 @@ enum ShapeDrawing: Equatable, Sendable {
 
 // The table is Documentation/Colour and styling/Opacity as composition.md §42.2's.
 // The ½ rule is §6a's of the shapes notes.
-/// The rasterizer tier of a shape: any path, at half-block resolution.
+/// The rasteriser tier of a shape: any path, at half-block resolution.
 ///
 /// A cell is two pixels, its top half and its bottom half — one column across
 /// and half a row down, which at the usual cell aspect of 2 is one square unit
@@ -115,7 +115,7 @@ enum ShapeHalfBlocks {
     /// (the table's last row above).
     ///
     /// The one spelling of a two-sample cell, so whatever draws one — a shape
-    /// rasterized here, a box-drawn fill, a gradient behind blank cells — draws
+    /// rasterised here, a box-drawn fill, a gradient behind blank cells — draws
     /// it alike.
     static func cell(upper: Color, lower: Color) -> ShapeCells.Cell {
         upper == lower

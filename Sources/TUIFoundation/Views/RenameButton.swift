@@ -96,7 +96,7 @@ public struct RenameButton<Label: View> {
 
     @Environment(\.rename) private var rename
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor @ViewBuilder public var body: some View {
         Button {
             rename?()

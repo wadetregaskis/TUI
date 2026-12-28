@@ -9,7 +9,7 @@
 
 /// `action`, as the plain closure a ``Button`` keeps.
 ///
-/// A cast rather than a conversion only because a nonisolated initializer may
+/// A cast rather than a conversion only because a nonisolated initialiser may
 /// not write the conversion. `@MainActor` is no part of a synchronous closure's
 /// representation: in a `@MainActor` context the compiler converts one with
 /// `convert_function`, no thunk and no allocation (read in the SIL of Swift

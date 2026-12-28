@@ -11,7 +11,7 @@
 import Foundation
 import TUICore
 
-/// A number that a localized string interpolates through a printf conversion —
+/// A number that a localised string interpolates through a printf conversion —
 /// mirrors SwiftUI's `_FormatSpecifiable`.
 ///
 /// Public only because `LocalizedStringKey.StringInterpolation`'s

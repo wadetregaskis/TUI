@@ -48,7 +48,7 @@ public struct HelpLink {
         self.destination = destination
     }
 
-    /// The content and behavior of this view.
+    /// The views that make up this one.
     @MainActor @ViewBuilder public var body: some View {
         Button {
             if let action {

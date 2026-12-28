@@ -22,7 +22,7 @@ package struct MenuPresentationLabels {
     /// What Escape does while the menu is up.
     package let close: String
 
-    /// Composes the pair from the localized verb and the localized noun.
+    /// Composes the pair from the localised verb and the localised noun.
     ///
     /// A verb template with `%@` rather than two whole phrases per menu kind,
     /// which keeps the pairing this type exists for AND lets a translation put

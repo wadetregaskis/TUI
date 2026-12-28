@@ -74,7 +74,7 @@ package struct ContentMargins: Equatable, Sendable {
     var scrollContent = Edges()
     var scrollIndicators = Edges()
 
-    /// No margins stated, spelled out because the implicit initializer is
+    /// No margins stated, spelled out because the implicit initialiser is
     /// internal and TUIForms makes these: a `Form` hands its rows a clean
     /// slate once it has applied its own.
     package init() {}

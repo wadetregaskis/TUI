@@ -76,7 +76,7 @@ public struct IndicatorAnimationSpeed: Hashable, Sendable, ExpressibleByFloatLit
 
     /// Creates a speed, reporting a value it cannot use through `report`.
     ///
-    /// The public initializer reports through a soft trap. The parameter exists
+    /// The public initialiser reports through a soft trap. The parameter exists
     /// so a test can see what is rejected without a debug build stopping.
     init(_ rate: Double, tolerance: Double, onRejection report: (String) -> Void) {
         guard rate.isFinite, rate > 0 else {
@@ -202,7 +202,7 @@ extension IndicatorAnimationSpeed {
         /// lattice.
         package let frameTicks: Int
 
-        /// The memberwise initializer, spelled out because the synthesized one is
+        /// The memberwise initialiser, spelled out because the synthesized one is
         /// internal and TUINumericControls' indeterminate progress bar makes these.
         package init(frameCount: Int, frameTicks: Int) {
             self.frameCount = frameCount

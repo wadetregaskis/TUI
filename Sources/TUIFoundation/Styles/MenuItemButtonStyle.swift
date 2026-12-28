@@ -20,7 +20,7 @@
 /// picks it up without the caller styling anything.
 ///
 /// `Equatable` because it is injected into the environment around every menu
-/// column, inline and pop-up alike: the render cache refuses to memoize
+/// column, inline and pop-up alike: the render cache refuses to memoise
 /// anything below a value it cannot compare, so while this style could not be
 /// compared, no subtree inside a menu could be stored or served however
 /// comparable everything else in force was. It holds nothing, so every instance

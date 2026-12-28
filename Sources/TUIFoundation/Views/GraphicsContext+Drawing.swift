@@ -100,7 +100,7 @@ extension GraphicsContext {
     }
 
     /// Curves straight to within a twentieth of a pixel of the grid, as a
-    /// rasterized shape's are: finer than a pixel's samples.
+    /// rasterised shape's are: finer than a pixel's samples.
     static var flattening: CGFloat { 0.05 }
 
     // MARK: Painting

@@ -117,11 +117,11 @@ func resolvedDrawing(
 ///
 /// - **Box drawing** (``ShapeBoxCells``) for the rectangle family: always a
 ///   fill, and a stroke no wider than a column and undashed.
-/// - **The rasterizer** (``ShapeHalfBlocks``) for everything else.
+/// - **The rasteriser** (``ShapeHalfBlocks``) for everything else.
 ///
 /// The paint is the style resolved in the environment, through the animator so
 /// a colour changed inside `withAnimation` fades; a gradient is sampled per
-/// cell for the box tier and per half cell for the rasterizer, over the view's
+/// cell for the box tier and per half cell for the rasteriser, over the view's
 /// own box or the rectangle a `.gradientExtent(.subtree)` names. A shadowed
 /// style's shadows are cast from the cells drawn.
 struct _ShapeCore<Content: Shape, Style: ShapeStyle>: View, Renderable, Layoutable {
@@ -181,7 +181,7 @@ struct _ShapeCore<Content: Shape, Style: ShapeStyle>: View, Renderable, Layoutab
 
 extension ShapeCells {
     /// `shape` drawn as `drawing` in `frame`, by whichever tier it qualifies
-    /// for: the box-drawing one for the rectangle family, the rasterizer for
+    /// for: the box-drawing one for the rectangle family, the rasteriser for
     /// everything else. Where text is spelled in ASCII (`spellsASCII`), a
     /// one-row fill's rounded ends are `(` `)` (``ShapeBoxCells``). Where
     /// `blocks` draws no quadrants, a fill's corners are cut in whole cells.

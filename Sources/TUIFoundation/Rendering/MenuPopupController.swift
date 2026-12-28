@@ -25,7 +25,7 @@ import TUICore
 /// highlight survives the frames between key presses.
 @MainActor
 package final class MenuPopupController {
-    /// No arguments: spelled out because the implicit initializer is internal and a
+    /// No arguments: spelled out because the implicit initialiser is internal and a
     /// menu's popup (TUIMenus) makes these, as does the screen selection's Copy
     /// menu (TUIChrome).
     package init() {}

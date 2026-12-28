@@ -235,7 +235,7 @@ public struct DismissWindowAction: Sendable, Equatable {
         handler?.dismissWindow(.target(WindowTarget(id: id, value: AnyHashable(value), valueType: D.self)), Self.behavior)
     }
 
-    /// The behavior of a dismissal made now: the transaction's in force.
+    /// The behaviour of a dismissal made now: the transaction's in force.
     private static var behavior: DismissBehavior {
         Transaction.ambient?.dismissBehavior ?? .interactive
     }

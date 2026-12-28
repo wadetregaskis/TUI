@@ -142,7 +142,7 @@ open class UndoManager {
     /// The complete title of the Redo menu command.
     open var redoMenuItemTitle: String { redoMenuTitle(forUndoActionName: redoActionName) }
 
-    /// The complete, localized title of the Undo menu command for the action
+    /// The complete, localised title of the Undo menu command for the action
     /// identified by `actionName`: joined as macOS's Foundation joins it in
     /// the app's language ("Undo Delete", "Löschen widerrufen"), from its own
     /// formats; the verb alone where `actionName` is empty.
@@ -150,7 +150,7 @@ open class UndoManager {
         LocalizationService.shared.undoMenuTitle(forUndoActionName: actionName)
     }
 
-    /// The complete, localized title of the Redo menu command for the action
+    /// The complete, localised title of the Redo menu command for the action
     /// identified by `actionName`, joined as ``undoMenuTitle(forUndoActionName:)``
     /// joins Undo's.
     open func redoMenuTitle(forUndoActionName actionName: String) -> String {

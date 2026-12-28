@@ -15,7 +15,7 @@ import Foundation
 /// `RotatedShape`.
 ///
 /// A path is coordinates, so turning one is arithmetic before it is drawn: the
-/// rotated shape is rasterized like any other, at any angle. Positive angles
+/// rotated shape is rasterised like any other, at any angle. Positive angles
 /// turn clockwise on screen.
 nonisolated public struct RotatedShape<Content: Shape>: Shape {
     /// The shape.

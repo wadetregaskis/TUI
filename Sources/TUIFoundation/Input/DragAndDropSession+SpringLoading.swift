@@ -39,7 +39,7 @@ extension DragAndDropSession {
         /// context; `nil` for a bare registration.
         var drawing: HandlerDrawing?
 
-        /// The memberwise initializer, spelled out because the synthesized one
+        /// The memberwise initialiser, spelled out because the synthesized one
         /// is internal and TUITabs makes these, for a tab bar's tabs and a
         /// sidebar's tab rows, and TUIPickers, for a segmented picker's
         /// segments.

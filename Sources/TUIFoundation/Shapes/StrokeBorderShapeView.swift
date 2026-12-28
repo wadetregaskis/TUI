@@ -45,7 +45,7 @@ nonisolated public struct StrokeBorderShapeView<Content: InsettableShape, Style:
     ///   - shape: The shape.
     ///   - style: The style that strokes it.
     ///   - strokeStyle: The stroke's width, caps, joins and dashes.
-    ///   - isAntialiased: Whether the rasterized line's edges blend.
+    ///   - isAntialiased: Whether the rasterised line's edges blend.
     ///   - background: The drawing beneath.
     public init(shape: Content, style: Style, strokeStyle: StrokeStyle, isAntialiased: Bool, background: Background) {
         self.shape = shape

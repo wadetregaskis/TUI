@@ -9,13 +9,13 @@
 import Foundation
 
 extension TextStyle {
-    /// Resolves any semantic colors in this style against the given palette.
+    /// Resolves any semantic colours in this style against the given palette.
     ///
-    /// Non-semantic colors are left unchanged. Call this before passing
+    /// Non-semantic colours are left unchanged. Call this before passing
     /// the style to `ANSIRenderer`.
     ///
-    /// - Parameter palette: The palette to resolve semantic colors against.
-    /// - Returns: A copy with all colors resolved to concrete values.
+    /// - Parameter palette: The palette to resolve semantic colours against.
+    /// - Returns: A copy with all colours resolved to concrete values.
     package func resolved(with palette: any Palette) -> TextStyle {
         var copy = self
         // A content level is resolved against the style in force, not the

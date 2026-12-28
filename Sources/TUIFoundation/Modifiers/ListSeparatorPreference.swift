@@ -38,7 +38,7 @@ import TUIView
 ///
 /// `@usableFromInline`, with its fields (the module split's tier 2): TUILists
 /// asks ``overridden(by:)`` of every row's preference, and an `@inlinable`
-/// member of a type that is only `package` is not serialized for another module
+/// member of a type that is only `package` is not serialised for another module
 /// to inline, whatever it says.
 @usableFromInline
 package struct ListSeparatorPreference: Equatable, Sendable {
@@ -51,7 +51,7 @@ package struct ListSeparatorPreference: Equatable, Sendable {
     /// The line below's ink, or `nil` for the style's.
     @usableFromInline package var bottomTint: Color?
 
-    /// The memberwise initializer, spelled out because the synthesized one is
+    /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUILists makes these, for its lists.
     package init(top: Visibility = .automatic, bottom: Visibility = .automatic, topTint: Color? = nil, bottomTint: Color? = nil) {
         self.top = top
