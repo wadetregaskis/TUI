@@ -183,8 +183,8 @@ struct _SwatchGridCore: View, Renderable {
                 guard index < entries.count else { break }
                 let isCursor = markerVisible && index == handler.cursor
                 for h in sublines.indices {
-                    sublines[h] += cellText(
-                        entries[index], cellWidth: cellWidth, palette: palette,
+                    sublines[h] += Self.cellText(
+                        entries[index], cellWidth: cellWidth,
                         mark: isCursor && h == markRow ? cursorMarkNow : nil, markGlyph: markGlyph)
                 }
             }
@@ -217,8 +217,8 @@ struct _SwatchGridCore: View, Renderable {
                     // `frames.map { cellText(indicator: $0) }` built one per
                     // frame.
                     frames: cycle.colors(dim: ends.dim, bright: ends.bright).map {
-                        cellText(
-                            entries[handler.cursor], cellWidth: cellWidth, palette: palette,
+                        Self.cellText(
+                            entries[handler.cursor], cellWidth: cellWidth,
                             mark: (color: $0, isBold: cycle.isFocused), markGlyph: markGlyph)
                     },
                     frameTicks: cycle.frameTicks, clock: cycle.clock)
@@ -305,7 +305,7 @@ struct _SwatchGridCore: View, Renderable {
     /// The two ends the cursor swatch's mark breathes between: the swatch's own
     /// colour, and the tone that reads on it.
     ///
-    /// Named apart from ``cellText(_:cellWidth:palette:mark:)`` so a caller
+    /// Named apart from ``cellText(_:cellWidth:mark:markGlyph:)`` so a caller
     /// drawing the whole cycle can hand them to
     /// `SelectionEmphasisCycle.colors(dim:bright:)` ONCE. `cellText` used to
     /// take a `SelectionEmphasis` and resolve the mark itself, which rebuilt
@@ -339,13 +339,6 @@ struct _SwatchGridCore: View, Renderable {
         return ANSIRenderer.colorize(
             Self.centred(markGlyph, in: cellWidth),
             foreground: mark.color, background: color, bold: mark.isBold)
-    }
-
-    private func cellText(
-        _ color: Color, cellWidth: Int, palette: any Palette,
-        mark: (color: Color, isBold: Bool)?, markGlyph: String = Self.selectionMark
-    ) -> String {
-        Self.cellText(color, cellWidth: cellWidth, mark: mark, markGlyph: markGlyph)
     }
 
     /// Centres `text` within `width` cells (a trailing-biased split for odd gaps).

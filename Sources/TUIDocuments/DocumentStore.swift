@@ -255,19 +255,17 @@ final class ReferenceDocumentStore<Document: ReferenceFileDocument>: DocumentSto
         } onChange: { [weak self] in
             if MainActorCheck.isCurrent {
                 MainActor.assumeIsolated {
-                    self?.noteObservedEdit(generation: generation, contentType: contentType, edited: edited)
+                    self?.noteObservedEdit(generation: generation, edited: edited)
                 }
             } else {
                 Task { @MainActor [weak self] in
-                    self?.noteObservedEdit(generation: generation, contentType: contentType, edited: edited)
+                    self?.noteObservedEdit(generation: generation, edited: edited)
                 }
             }
         }
     }
 
-    private func noteObservedEdit(
-        generation: UInt64, contentType: UTType, edited: @escaping @MainActor @Sendable () -> Void
-    ) {
+    private func noteObservedEdit(generation: UInt64, edited: @escaping @MainActor @Sendable () -> Void) {
         guard watchGeneration == generation else { return }
         edited()
     }

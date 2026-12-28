@@ -671,11 +671,11 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     var dropInsertion: _TableDropInsertion?
 
     /// The table's rows as a tree, when it is hierarchical; ``data`` is empty
-    /// until ``resolveRows(_:)`` flattens it.
+    /// until ``resolveRows(outline:)`` flattens it.
     let rowTree: _TableRowBranch<Value>?
 
     /// This frame's flattening of ``rowTree``: the rows that show and where
-    /// each sits. Set only on the copy ``prepared(_:)`` makes (``resolveRows(_:)``).
+    /// each sits. Set only on the copy ``prepared(_:)`` makes (``resolveRows(outline:)``).
     var outline: _TableOutline<Value>?
 
     /// What the row modifiers said about each row, parallel to ``data``, or
@@ -698,17 +698,17 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     var onOutlineExpansionChange: ((Value.ID, Bool) -> Void)?
 
     /// Where those headers fall among this frame's rows, when there are any.
-    /// Filled in by ``resolveRows(_:)``.
+    /// Filled in by ``resolveRows(outline:)``.
     var sections: _TableSectionLayout?
 
     /// The rows a `.selectionDisabled()` reached, by their index in ``data``.
     /// Precomputed when `Table` is built, or filled from `outline` in
-    /// ``resolveRows(_:outline:)``.
+    /// ``resolveRows(outline:)``.
     var selectionDisabledRows: Set<Int> = []
 
     /// Whether any row has a menu of its own (`TableRow.contextMenu`).
     /// Precomputed when `Table` is built, or filled from `outline` in
-    /// ``resolveRows(_:outline:)``.
+    /// ``resolveRows(outline:)``.
     var hasRowMenus = false
 
     /// Whether this copy is the one a pass laid out (``prepared(_:)``): its
@@ -785,9 +785,10 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     ///
     /// Done at the entry points rather than when the table is built, because
     /// a tree's open branches are state, kept at this table's identity, which
-    /// only a pass's context can reach. Everything past the entry points then
-    /// reads an ordinary table of rows.
-    private mutating func resolveRows(_ context: RenderContext, outline: _TableOutline<Value>?) {
+    /// only a pass's context can reach: the caller's, which hands the outline
+    /// it found there in. Everything past the entry points then reads an
+    /// ordinary table of rows.
+    private mutating func resolveRows(outline: _TableOutline<Value>?) {
         if let outline {
             outline.onExpansionChange = onOutlineExpansionChange
             data = outline.values
@@ -881,7 +882,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// This table as a pass lays it out, when that is not this copy: its row
     /// heights sized (``sizeRows(_:)``), the widths it keeps for its columns
     /// applied (``applyKeptWidths(_:)``), its rows resolved
-    /// (``resolveRows(_:)``) and ``cascadesCellText`` answered — `nil` for the
+    /// (``resolveRows(outline:)``) and ``cascadesCellText`` answered — `nil` for the
     /// copy that already is. `context` is the one the entry points prepare,
     /// its text claimed for `.control(.table)` (``claimCellText(in:)``).
     ///
@@ -897,7 +898,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         table.readLiveHeaders(context, measuring: measuring)
         table.sizeRows(context.environment)
         table.applyKeptWidths(context)
-        if table.needsResolution { table.resolveRows(context, outline: outline) }
+        if table.needsResolution { table.resolveRows(outline: outline) }
         table.cascadesCellText = Self.cellTextAttributes(context.environment) != StyleAttributes()
         // Headers spelled in ASCII once here, where `TUI_PLAIN_TEXT=transliterate`
         // asks, so the width they're measured at is the width they're drawn at;
@@ -1074,7 +1075,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// the rows drawing the cells there themselves (`TableRowInset`,
     /// `TableTrailingInset`) — ``trailingPadding(_:showsBar:)`` of them after
     /// each line.
-    private func drawnPadding(_ environment: EnvironmentValues, showsBar: Bool) -> EdgeInsets {
+    private var drawnPadding: EdgeInsets {
         var padding = Self.drawnContainerPadding
         padding.trailing = 0
         return padding
@@ -1530,7 +1531,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let container = ContainerView(
             title: nil,
             style: containerStyle(context.environment),
-            padding: drawnPadding(context.environment, showsBar: showsBar)
+            padding: drawnPadding
         ) {
             VStack(alignment: .leading, spacing: 0) {
                 // The header's SIZE, not its line: what `_TableHeaderView` draws,
@@ -1773,7 +1774,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let container = ContainerView(
             title: nil,
             style: containerStyle(context.environment),
-            padding: drawnPadding(context.environment, showsBar: wantsScrollbar)
+            padding: drawnPadding
         ) {
             // `.leading`: the header sits left, over its columns. A focused/selected
             // row or a scroll indicator must never be wider than the other lines, or
@@ -7771,7 +7772,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         func atParity(_ kept: TableRowMemoLine, isStriped: Bool) -> TableRowDrawnLine? {
             if let drawn = kept.drawn(striped: isStriped) { return drawn }
             let again = renderRowUncached(
-                cells: kept.cells, item: item, paint: paint, columnWidths: columnWidths,
+                cells: kept.cells, paint: paint, columnWidths: columnWidths,
                 isFocused: isFocused, isSelected: isSelected, context: context, palette: palette)
             guard again.pulseFrames == nil else { return nil }
             context.renderCache?.rowWork.repainted &+= 1
@@ -7791,7 +7792,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             // ``RenderCache/RowWork``.
             context.renderCache?.rowWork.rendered &+= 1
             let row = renderRowUncached(
-                cells: cells, item: item, paint: paint.withBackground(rowBackground), columnWidths: columnWidths,
+                cells: cells, paint: paint.withBackground(rowBackground), columnWidths: columnWidths,
                 isFocused: isFocused, isSelected: isSelected, isReturningHome: isReturningHome,
                 context: context, palette: palette)
             // A row walking home draws a blank, and a blank has nothing to click.
@@ -7911,7 +7912,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             for: item, rowIndex: paint.row, columnWidths: columnWidths, context: context, payload: &unused,
             rowBackground: &rowBackground)
         let fresh = renderRowUncached(
-            cells: cells, item: item, paint: paint.withBackground(rowBackground), columnWidths: columnWidths,
+            cells: cells, paint: paint.withBackground(rowBackground), columnWidths: columnWidths,
             isFocused: isFocused,
             isSelected: isSelected, isReturningHome: false, context: context, palette: palette)
         guard fresh.line != servedLine else { return }
@@ -8004,7 +8005,6 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
 
     private func renderRowUncached(
         cells: [String],
-        item: Value,
         paint: RowPaint,
         columnWidths: [Int],
         isFocused: Bool,

@@ -227,7 +227,7 @@ extension _ButtonStyleBody {
         let accent = ink.palette.accent.spendingAlpha(over: ink.face)
         if appearance.isPlain {
             guard appearance.indicatesFocusInLabel else { return false }
-            let label = drawnLabel(ink, context: context)
+            let label = drawnLabel(ink)
             let ends = BorderRenderer.breathEnds(from: label, on: ink.surface)
             return context.breathDrawsAsResting(dim: ends.dim, bright: ends.bright, resting: label)
         }
@@ -257,14 +257,14 @@ extension _ButtonStyleBody {
                 keyboardShortcut: configuration.keyboardShortcut),
             appearance: appearance, isSized: isSized)
         return context.drawsAsResting(
-            drawnLabel(viewLabelInk(context: context), context: context),
-            enabled.drawnLabel(enabled.viewLabelInk(context: context), context: context))
+            drawnLabel(viewLabelInk(context: context)),
+            enabled.drawnLabel(enabled.viewLabelInk(context: context)))
     }
 
     /// The colour the label is drawn in: `ink`'s, but for a plain button's string
     /// label, which `renderPlainStringLabel(context:_:)` rests in the accent where a
     /// view label rests in the secondary tier, and greys unfloored.
-    private func drawnLabel(_ ink: ViewLabelInk, context: RenderContext) -> Color {
+    private func drawnLabel(_ ink: ViewLabelInk) -> Color {
         guard appearance.isPlain, configuration.labelView == nil else { return ink.label }
         let palette = ink.palette
         guard configuration.isEnabled else {

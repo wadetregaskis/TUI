@@ -126,8 +126,7 @@ extension _ScrollViewCore {
         if shouldSnap, !suppressed,
            let focusedID = currentFocusedID,
            let target = revealTarget(
-               focusedID, in: fullBuffer, arriving: focusJustChanged, viewportHeight: viewportHeight,
-               context: context)
+               focusedID, in: fullBuffer, arriving: focusJustChanged, viewportHeight: viewportHeight)
         {
             // Where it is drawn: a control in a pinned section header is at
             // the edge it is pinned to, not where the flow drew it. Anything
@@ -285,8 +284,7 @@ extension _ScrollViewCore {
     /// cursor is on. A control that fits is still shown whole, border and
     /// header included.
     private func revealTarget(
-        _ focusedID: String, in fullBuffer: FrameBuffer, arriving: Bool, viewportHeight: Int,
-        context: RenderContext
+        _ focusedID: String, in fullBuffer: FrameBuffer, arriving: Bool, viewportHeight: Int
     ) -> (top: Int, height: Int)? {
         let target = fullBuffer.revealTarget(focusID: focusedID, wholeControl: arriving)
         guard arriving, let target, target.height > viewportHeight

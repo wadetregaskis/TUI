@@ -265,8 +265,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         frame: AnchoredWindowFrame, state: StackWindowState,
         window: ScrollContentWindow, designated: Int, letGo: Bool
     ) {
-        let line = adoptedHeldLine(
-            frame: frame, state: state, window: window, designated: designated, letGo: letGo)
+        let line = adoptedHeldLine(frame: frame, window: window, designated: designated, letGo: letGo)
         frame.anchor.ordinal = designated
         frame.anchor.within = -line
     }
@@ -295,8 +294,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
     /// the row let go (`letGoOfHeldRow`), or another row designated in the same
     /// change.
     private func adoptedHeldLine(
-        frame: AnchoredWindowFrame, state: StackWindowState,
-        window: ScrollContentWindow, designated: Int, letGo: Bool
+        frame: AnchoredWindowFrame, window: ScrollContentWindow, designated: Int, letGo: Bool
     ) -> Int {
         let anchor = min(max(0, frame.anchor.ordinal), frame.children.count - 1)
         func lastLine() -> Int {
@@ -353,7 +351,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
     private func clampDesignatedHold(
         frame: AnchoredWindowFrame, state: StackWindowState, window: inout ScrollContentWindow
     ) -> Int? {
-        sinkDesignatedHold(frame: frame, state: state, window: window)
+        sinkDesignatedHold(frame: frame, window: window)
         let heldLine = -frame.anchor.within
         var available = 0
         var ordinal = frame.anchor.ordinal - 1
@@ -389,9 +387,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
     /// pulled the offset back and drew the band from its first line: a row
     /// designated within a screen of the end, from near the top, was drawn off
     /// its line over blank lines, with nothing to scroll.
-    private func sinkDesignatedHold(
-        frame: AnchoredWindowFrame, state: StackWindowState, window: ScrollContentWindow
-    ) {
+    private func sinkDesignatedHold(frame: AnchoredWindowFrame, window: ScrollContentWindow) {
         let needed = window.viewportHeight + frame.anchor.within
         let below = window.linesBelow + frame.lines(from: frame.anchor.ordinal, until: needed - window.linesBelow)
         if below < needed { frame.anchor.within = below - window.viewportHeight }
@@ -431,8 +427,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         // teleported the view (and the scrollbar) for a plainly on-screen row.
         if seek.anchor == nil,
             let near = nilAnchorSeekOffset(
-                target: ordinal, frame: frame, state: state,
-                window: window, seek: seek, count: children.count)
+                target: ordinal, frame: frame, window: window, seek: seek, count: children.count)
         {
             // A move pins the anchor to the target, as a far seek does, so the
             // walk to the offset after the seek (`advanceAnchor`) starts from
@@ -444,8 +439,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
             // frame the list grew onto this path, rows 226 to 229 were.
             if anchorFollowsOffset, near.offset != window.offset {
                 anchorSeekTarget(
-                    ordinal, top: near.targetTop, offset: near.offset, frame: frame,
-                    state: state, children: children)
+                    ordinal, top: near.targetTop, offset: near.offset, frame: frame, children: children)
             }
             window.offset = near.offset
             return near.offset
@@ -484,7 +478,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         // (`clampDesignatedHold`), and the target stands at its top as before.
         anchorSeekTarget(
             ordinal, top: targetY, offset: anchorFollowsOffset ? newOffset : targetY, frame: frame,
-            state: state, children: children)
+            children: children)
         window.offset = newOffset
         return newOffset
     }
@@ -522,7 +516,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
             ).saturatingSubtracting(spacing))
         anchorSeekTarget(
             target.ordinal, top: rowTop, offset: anchorFollowsOffset ? newOffset : rowTop, frame: frame,
-            state: state, children: children)
+            children: children)
         window.offset = newOffset
         return newOffset
     }
@@ -598,8 +592,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
     /// ``scrollWalkableDelta`` lines), by estimate beyond, as any jump that
     /// far is.
     private func anchorSeekTarget(
-        _ ordinal: Int, top: Int, offset: Int, frame: AnchoredWindowFrame,
-        state: StackWindowState, children: ChildViewCollection
+        _ ordinal: Int, top: Int, offset: Int, frame: AnchoredWindowFrame, children: ChildViewCollection
     ) {
         let within = max(0, offset - top)
         let pitch = frame.pitch(of: ordinal)
@@ -1033,8 +1026,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
     /// Returns the offset, and the target's top in the same lines, which the
     /// seek pins the anchor at (`anchorSeekTarget`).
     private func nilAnchorSeekOffset(
-        target: Int, frame: AnchoredWindowFrame, state: StackWindowState,
-        window: ScrollContentWindow, seek: ScrollToRequest, count: Int
+        target: Int, frame: AnchoredWindowFrame, window: ScrollContentWindow, seek: ScrollToRequest, count: Int
     ) -> (offset: Int, targetTop: Int)? {
         let anchor = frame.anchor.ordinal
         guard abs(target - anchor) <= window.viewportHeight * 2 + 4 else { return nil }

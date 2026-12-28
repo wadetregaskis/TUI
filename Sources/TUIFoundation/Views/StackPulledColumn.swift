@@ -380,8 +380,7 @@ private enum PulledPlace {
         // viewport's lines; begun at the row, it was drawn from the viewport's
         // top, a gap's lines too high.
         let bandTop = first.ordinal > 0 ? min(first.top, window.offset) : first.top
-        var result = assemblePulled(
-            drawn, from: bandTop, frame: frame, window: window, width: width, context: childContext)
+        var result = assemblePulled(drawn, from: bandTop)
         var memo: [String: Int] = [:]
         for piece in drawn { if let key = children.key(at: piece.ordinal) { memo[key] = piece.ordinal } }
         state.rowOrdinalMemo = memo
@@ -633,10 +632,7 @@ private enum PulledPlace {
     /// another. A piece placed above the end of the one before — an extent a
     /// child refined while it drew — is moved down to it, as the anchored
     /// window moves a row.
-    private func assemblePulled(
-        _ drawn: [PulledPiece], from top: Int, frame: PulledColumnFrame, window: ScrollContentWindow, width: Int,
-        context: RenderContext
-    ) -> FrameBuffer {
+    private func assemblePulled(_ drawn: [PulledPiece], from top: Int) -> FrameBuffer {
         var result = FrameBuffer()
         guard !drawn.isEmpty else { return result }
         var cursor = top
