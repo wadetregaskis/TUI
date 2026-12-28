@@ -371,6 +371,7 @@ struct DocumentFormatConversionTests {
     #endif
 }
 
+#if !os(Windows) && !canImport(WASILibc)
 @Suite("The Trash a converted document's old file goes to")
 struct DocumentTrashTests {
     @Test("A file moved to a FreeDesktop trash is under files, with a record of where it was")
@@ -413,3 +414,4 @@ struct DocumentTrashTests {
         #expect(DocumentTrash.stamp(Date(timeIntervalSince1970: 1_800_000_000), in: zone) == "2027-01-15T09:00:00")
     }
 }
+#endif
