@@ -780,25 +780,12 @@ private struct _StepperCore: View, Renderable, Layoutable {
         focusID: String,
         action: @escaping @MainActor () -> Void
     ) -> @MainActor (MouseEvent) -> Bool {
-        { event in
-            guard event.button == .left else { return false }
-            switch event.phase {
-            case .pressed:
-                focusManager?.focus(id: focusID)
-                // SwiftUI: "the user may touch and hold the increment or
-                // decrement button" — that hold IS the edit, so it begins here
-                // and ends with the release, exactly as the auto-repeat does.
-                handler.beginEditingIfNeeded()
-                timer.start(lost: { handler.endEditingIfNeeded() }, action: action)
-                return true
-            case .released, .dragged:
-                timer.stop()
-                handler.endEditingIfNeeded()
-                return true
-            default:
-                return false
-            }
-        }
+        // SwiftUI: "the user may touch and hold the increment or decrement
+        // button" — that hold IS the edit, so it begins with the press and
+        // ends with the release, exactly as the auto-repeat does.
+        timer.heldPress(
+            focus: { focusManager?.focus(id: focusID) }, began: { handler.beginEditingIfNeeded() },
+            ended: { handler.endEditingIfNeeded() }, action: action)
     }
 
     /// The runs that breathe the two arrows, so the loop can advance them

@@ -111,20 +111,11 @@ extension _DatePickerCore {
         var column = fieldWidth + Self.gap
         for (index, arrow) in Self.arrows.enumerated() {
             let delta = arrow.delta
-            let id = dispatcher.register(in: context, hoveredPart: hoverBox, part: index) { event in
-                guard event.button == .left else { return false }
-                switch event.phase {
-                case .pressed:
-                    focusManager?.focus(id: focusID)
-                    timer.start { handler.adjust(by: delta) }
-                    return true
-                case .released, .dragged:
-                    timer.stop()
-                    return true
-                default:
-                    return false
-                }
-            }
+            // The date field has no editing state for the hold to begin or end.
+            let id = dispatcher.register(
+                in: context, hoveredPart: hoverBox, part: index,
+                timer.heldPress(
+                    focus: { focusManager?.focus(id: focusID) }, action: { handler.adjust(by: delta) }))
             let width = arrow.glyph.strippedLength
             buffer.hitTestRegions.append(
                 HitTestRegion(offsetX: column, offsetY: 0, width: width, height: 1, handlerID: id))

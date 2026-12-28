@@ -205,6 +205,45 @@ package final class AutoRepeatTimer {
         task = nil
     }
 
+    /// A region's mouse handler for "press, and repeat while held": a left
+    /// press runs `focus`, then `began`, then `action`, and repeats `action`
+    /// while the button is down; the release, or a drag off the region, stops
+    /// the repeat and runs `ended`. Any other button is not its own, and is
+    /// passed on.
+    ///
+    /// One spelling of the gesture for every control with arrows to hold (a
+    /// `Stepper`'s, a date field's), since each part of it is a way to go
+    /// wrong when written again: no stop on a drag off, or nothing done when
+    /// the release never comes.
+    ///
+    /// - Parameters:
+    ///   - focus: Gives the control the focus, before anything else.
+    ///   - began: What the press begins besides the repeat (an edit).
+    ///   - ended: What the release ends. Also run when the release is lost
+    ///     (``start(lost:action:)``).
+    ///   - action: The step, run once on the press and then on each repeat.
+    package func heldPress(
+        focus: @escaping @MainActor () -> Void, began: @escaping @MainActor () -> Void = {},
+        ended: @escaping @MainActor () -> Void = {}, action: @escaping @MainActor () -> Void
+    ) -> @MainActor (MouseEvent) -> Bool {
+        { event in
+            guard event.button == .left else { return false }
+            switch event.phase {
+            case .pressed:
+                focus()
+                began()
+                self.start(lost: ended, action: action)
+                return true
+            case .released, .dragged:
+                self.stop()
+                ended()
+                return true
+            default:
+                return false
+            }
+        }
+    }
+
     deinit {
         task?.cancel()
     }
