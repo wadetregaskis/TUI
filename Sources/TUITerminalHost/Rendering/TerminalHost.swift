@@ -786,31 +786,6 @@ package enum TerminalHost {
     }
     #endif
 
-    /// Asks tmux what each attached client is, or `nil` when it cannot be asked.
-    ///
-    /// There is no in-band way to learn this: tmux overwrites `TERM_PROGRAM`
-    /// with its own name, and the leaked per-terminal variables
-    /// (`LC_TERMINAL`, `GHOSTTY_*`, …) are frozen at the environment of the
-    /// client that STARTED the server — measured to still name Apple Terminal
-    /// after iTerm2 attaches to the same session. Only tmux itself knows, and
-    /// only by being asked. Hence a subprocess.
-    ///
-    /// **Cost:** one `fork`/`exec` per call, so callers MUST cache. It is not
-    /// safe to call per frame, let alone per view. `RenderLoop` calls it once
-    /// at startup (via ``ClientCapabilityRefresher``) and again — asynchronously,
-    /// off the render path — only when a SIGWINCH says something changed: a
-    /// real resize, or the synthetic one the client-change hooks send (see
-    /// ``installTmuxClientChangeHooks()``). Steady state runs no probes.
-    ///
-    /// Fails closed: not under tmux, tmux missing from `PATH`, a non-zero exit
-    /// or a hang all yield `nil`, which ``emojiChromeSupported(tmuxClients:)``
-    /// reads as "unknown" and so as the safe non-emoji glyphs.
-    ///
-    /// The wait is BOUNDED. `list-clients` answers in a few milliseconds, but a
-    /// tmux whose server is wedged — `SIGSTOP`, a stuck socket, a machine under
-    /// load — could otherwise block the render loop forever on the unbounded
-    /// `readDataToEndOfFile`/`waitUntilExit` this used to call. Past the deadline
-    /// the child is killed and the probe fails closed.
     /// The format string `list-clients -F` uses to describe each attached
     /// client in one line: pid, session pane ids run together (`%0%1%2`),
     /// comma-separated `client_termfeatures`, and `client_termtype` (spaces and
@@ -907,6 +882,33 @@ package enum TerminalHost {
         #endif
     }
 
+    /// Asks tmux what each attached client is, or `nil` when it cannot be asked.
+    ///
+    /// There is no in-band way to learn this: tmux overwrites `TERM_PROGRAM`
+    /// with its own name, and the leaked per-terminal variables
+    /// (`LC_TERMINAL`, `GHOSTTY_*`, …) are frozen at the environment of the
+    /// client that STARTED the server — measured to still name Apple Terminal
+    /// after iTerm2 attaches to the same session. Only tmux itself knows, and
+    /// only by being asked. Hence a subprocess.
+    ///
+    /// **Cost:** one `fork`/`exec` per call, so callers MUST cache. It is not
+    /// safe to call per frame, let alone per view. The render loop does not
+    /// call this: at launch, and again when a SIGWINCH says something changed
+    /// (a real resize, or the synthetic one the client-change hooks send, see
+    /// ``installTmuxClientChangeHooks()``), it asks ``probeTmux()``, which
+    /// gets the clients and the variation-selector option from one
+    /// subprocess, off the main actor. This one is for a caller that wants
+    /// the clients alone: `SessionLocality.tmuxClients()`, asked when a copy
+    /// is made. Steady state runs no probes.
+    ///
+    /// Fails closed: not under tmux, tmux missing from `PATH`, a non-zero exit
+    /// or a hang all yield `nil`, which ``emojiChromeSupported(tmuxClients:)``
+    /// reads as "unknown" and so as the safe non-emoji glyphs.
+    ///
+    /// The wait is BOUNDED. `list-clients` answers in a few milliseconds, but a
+    /// tmux whose server is wedged — `SIGSTOP`, a stuck socket, a machine under
+    /// load — could otherwise block its caller forever. Past the deadline
+    /// the child is killed and the probe fails closed.
     package static func probeTmuxClients() -> [TmuxClient]? {
         guard tmuxServerIsKnown else { return nil }
         guard let output = runTmux(["list-clients", "-F", tmuxClientsFormat]) else { return nil }

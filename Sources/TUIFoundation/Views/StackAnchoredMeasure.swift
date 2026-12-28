@@ -286,25 +286,8 @@ struct AnchoredSampleRecord {
         ).declaringNaturalSize(isNatural)
     }
 
-    /// The estimate: the first sixteen rows measured, the pitch averaged over
-    /// them (or the running average the windowed render keeps), and every row
-    /// priced at it — capped at the budget, unless `answersWhole`. Returns
-    /// the sampled rows whose widths count, and the height.
-    ///
-    /// `answersWhole` is a scroll view's natural-extent ladder asking how tall
-    /// a stack that places its rows as a pulled column is with nothing to
-    /// stop it (``isNaturalExtentBudget(_:)``, ``pullsItsRows(context:)``):
-    /// the estimate is an answer for the whole stack, not for the prefix a
-    /// budget reaches, so it is answered whole, and the ladder steps past a
-    /// rung it overflows in one informed step (`naturalExtent`). Capped, a
-    /// clamp said nothing of what lay past it, so the ladder climbed by eight
-    /// until a rung cleared the estimate, measuring the sample again on every
-    /// rung: in a trace of a write over 320 sections, each a lazy stack, 986
-    /// rows were built to 40 sections' 746, a rung more per eightfold height.
-    /// Answered whole, both build 746: two rungs, whatever the height. Any
-    /// other stack keeps the cap, as an eager stack does under a budget
-    /// (`LazyStackSemanticsTests`): one that is all a scroll view's content
-    /// takes the climb, a sample a rung.
+    /// Runs `body` with a volatile-read tracker in force: the context's own, or a
+    /// new one for the length of the call where the context has none.
     private func withSampleTracker<R>(
         _ context: RenderContext, _ body: (RenderContext, VolatileReadTracker) -> R
     ) -> R {
@@ -315,6 +298,10 @@ struct AnchoredSampleRecord {
         return context.withVolatileReadTracker(tracker) { body($0, tracker) }
     }
 
+    /// The sample kept from an earlier measure of these rows at this width,
+    /// priced again for this budget, or `nil` where none is kept or it can no
+    /// longer be trusted: the rows it sampled have changed, or the one row
+    /// measured again to check it came out a different size.
     private func cachedAnchoredSample(
         _ children: ChildViewCollection, state: StackWindowState, sampleSize: Int,
         widthLimit: Int, heightLimit: Int, proposal: ProposedViewSize,
@@ -383,6 +370,25 @@ struct AnchoredSampleRecord {
         return (record.sizes.prefix(prefix), answersWhole ? max(0, total) : min(total, max(0, heightLimit)))
     }
 
+    /// The estimate: the first sixteen rows measured, the pitch averaged over
+    /// them (or the running average the windowed render keeps), and every row
+    /// priced at it — capped at the budget, unless `answersWhole`. Returns
+    /// the sampled rows whose widths count, and the height.
+    ///
+    /// `answersWhole` is a scroll view's natural-extent ladder asking how tall
+    /// a stack that places its rows as a pulled column is with nothing to
+    /// stop it (``isNaturalExtentBudget(_:)``, ``pullsItsRows(context:)``):
+    /// the estimate is an answer for the whole stack, not for the prefix a
+    /// budget reaches, so it is answered whole, and the ladder steps past a
+    /// rung it overflows in one informed step (`naturalExtent`). Capped, a
+    /// clamp said nothing of what lay past it, so the ladder climbed by eight
+    /// until a rung cleared the estimate, measuring the sample again on every
+    /// rung: in a trace of a write over 320 sections, each a lazy stack, 986
+    /// rows were built to 40 sections' 746, a rung more per eightfold height.
+    /// Answered whole, both build 746: two rungs, whatever the height. Any
+    /// other stack keeps the cap, as an eager stack does under a budget
+    /// (`LazyStackSemanticsTests`): one that is all a scroll view's content
+    /// takes the climb, a sample a rung.
     private func sampledRows(
         _ sample: [ChildView], of children: ChildViewCollection, state: StackWindowState,
         proposal: ProposedViewSize, widthLimit: Int, heightLimit: Int, answersWhole: Bool, context: RenderContext

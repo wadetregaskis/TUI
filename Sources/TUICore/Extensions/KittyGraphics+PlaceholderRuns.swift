@@ -39,7 +39,7 @@ extension KittyGraphics {
         }
     }
 
-    /// Whether `bytes`, UTF-8, hold the placeholder: ``containsPlaceholder(_:)``'s scan.
+    /// Whether these UTF-8 bytes hold the placeholder, U+10EEEE (`F4 8E BB AE`).
     private static func containsPlaceholderUTF8(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
         let count = bytes.count
         guard count >= 4 else { return false }
