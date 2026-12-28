@@ -34,6 +34,8 @@ import Foundation
 /// > double-width glyphs. All frames of a built-in style share one width, so
 /// > the spinner never jitters; a mixed-width ``custom(_:)`` sequence is the
 /// > caller's responsibility.
+///
+/// This enum may gain cases in any release. Give a `switch` over it a `default:`.
 public enum SpinnerStyle: Sendable {
     /// Braille character rotation.
     ///

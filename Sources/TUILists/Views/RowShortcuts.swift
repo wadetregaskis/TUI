@@ -19,8 +19,9 @@ import TUIFoundation
 /// and Page Up/Down navigate, Return activates, and those are the control's
 /// grammar rather than shortcuts to be rebound.
 ///
-/// Cases will be added as more row operations arrive; that is a semantic-version
-/// event, not a reason to avoid switching over this exhaustively.
+/// This enum may gain cases in any release, as lists learn new operations. Give
+/// a `switch` over it a `default:`, unless you want the compiler to stop at each
+/// new one.
 public enum RowAction: Hashable, CaseIterable, Sendable {
     // The owner's ruling HE-LISTESC (2026-12-05); Deliberate deviations from
     // SwiftUI, V12.

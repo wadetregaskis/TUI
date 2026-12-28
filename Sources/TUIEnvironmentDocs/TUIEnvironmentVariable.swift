@@ -30,6 +30,9 @@ public struct TUIEnvironmentVariable: Sendable, Hashable, Identifiable {
 
     /// What a variable is about, which is how the documentation groups them. The
     /// documentation lists the topics in the order they're declared here.
+    ///
+    /// This enum may gain cases in any release. Give a `switch` over it a
+    /// `default:`.
     public enum Topic: String, Sendable, Hashable, CaseIterable {
         /// Colour, contrast and transparency.
         case appearance

@@ -9,7 +9,10 @@
 import Foundation
 
 extension LocalizationService {
-    /// Supported languages
+    /// The languages TUI's own words come in.
+    ///
+    /// This enum may gain cases in any release, as TUI is translated into more
+    /// languages. Give a `switch` over it a `default:`.
     public enum Language: String, Codable, CaseIterable, Sendable {
         case english = "en"
         case german = "de"

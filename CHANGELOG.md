@@ -77,6 +77,9 @@ has no status bar.
 **An app can no longer write a `ListStyle` of its own.** As in SwiftUI, you choose one of the styles; the eight there are look as they did.
 `showsBorder`, `rowPadding` and `alternatingRowColors` are no longer public. Start from `.plain`, `.inset` or `.bordered`, and change the
 rows with `.listRowInsets(_:)`, `.listRowBackground(_:)` and `.alternatingRowBackgrounds(.enabled)`.
+**`RowAction`, `LocalizationService.Language`, `SpinnerStyle` and `TUIEnvironmentVariable.Topic` say that they may gain
+cases.** Give a `switch` over one a `default:`.
+
 **`TerminalClient.Program`'s documentation says how to `switch` over it.** It may gain cases in any release, as TUI
 measures more terminals, so give a `switch` a `default:` unless you want the compiler to stop at each new one.
 
