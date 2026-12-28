@@ -26,6 +26,11 @@ the rest are set again as they were handed over, when `handOffTerminal { … }` 
 program ended. Before, only a program started by `handOffTerminal(running:)` and killed by a signal was covered, so a closure whose editor
 crashed in raw mode still left the shell without echo once the app quit. A change made on purpose meanwhile, an `stty` in a shell your
 closure ran say, now lasts only until the hand-off ends.
+**A table whose customization hides every column can be given one back.** The column menu won't hide the last column showing, but an
+app can stop declaring it, and a saved customization can then hide all that are left: the table drew nothing, had no title to
+right-click, and ⌃K did nothing, at every launch. Its header line is now kept, and a right-click on it, or ⌃K from the keyboard, opens
+the column menu with every column listed, to be shown again.
+
 **An `EditButton` works with no `\.editMode` binding of the app's.** Every window now keeps an `EditMode` of its own and supplies its
 binding in the environment, as the system's containers do on iOS: the button is enabled, a press flips Edit and Done, and a view's
 `@Environment(\.editMode)` reads the mode. Before, the button was disabled and the value `nil` unless the app wrote

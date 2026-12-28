@@ -4657,8 +4657,12 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let hasMenu = customizes || addsMenuItems(context.environment)
         // Every table with a header: a column's edge resizes it whether or not
         // anything records the width (decisions B-D4T-7).
-        guard !state.columnWidths.isEmpty, headerLines(context.environment) > 0 else { return nil }
+        guard headerLines(context.environment) > 0 else { return nil }
         let headerY = borderWidth(context.environment)
+        guard !state.columnWidths.isEmpty else {
+            attachEmptyHeaderMenu(to: &buffer, y: headerY, context: context, mouseDispatcher: mouseDispatcher)
+            return nil
+        }
         let originX = borderWidth(context.environment) + Self.containerPadding.leading
         let ranges = headerColumnRanges(
             columnWidths: state.columnWidths, originX: originX,
@@ -4703,6 +4707,52 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             )
         }
         return gesture
+    }
+
+    /// Whether the customization hides every column the table declares, so
+    /// that it shows none, and has a column a person may show again.
+    ///
+    /// The column menu will not hide the last column shown, but the state is
+    /// still reached: the app stops declaring the one that was left, or a
+    /// later version of it drops a column a saved customization relied on.
+    ///
+    /// Asked only where it matters (a frame that drew no column, a column key
+    /// that found none to pick, an open menu on no column), never on every
+    /// frame of every table.
+    private var customizationHidesEveryColumn: Bool {
+        columnCustomization.map { Self.hidesEveryColumn($0.wrappedValue, declared: declaredColumns) } ?? false
+    }
+
+    /// ``customizationHidesEveryColumn``, of `customization` as it stands
+    /// when asked.
+    private static func hidesEveryColumn(
+        _ customization: TableColumnCustomization<Value>, declared: [_TableColumnSpec<Value>]
+    ) -> Bool {
+        customization.shownColumns(declared).isEmpty
+            && declared.contains { $0.customizationID != nil && $0.allows(.visibility) }
+    }
+
+    /// The header line of a table showing no column, which has no title to
+    /// click: a secondary click anywhere on the line opens the column menu, on
+    /// no column, where every column is listed to be shown again. (The
+    /// keyboard's way there is the column key: `columnEditing(_:context:)`.)
+    @MainActor
+    private func attachEmptyHeaderMenu(
+        to buffer: inout FrameBuffer, y: Int, context: RenderContext, mouseDispatcher: MouseEventDispatcher
+    ) {
+        let inset = borderWidth(context.environment)
+        guard customizationHidesEveryColumn, y < buffer.height, buffer.width > 2 * inset,
+            let openMenu = columnMenuOpener(context: context, dispatcher: mouseDispatcher)
+        else { return }
+        let handlerID = mouseDispatcher.register(in: context) { event in
+            guard RowContextMenuHost.isSecondary(event) else { return false }
+            // The rest of the gesture is the menu's, as on a title.
+            if event.phase == .pressed { openMenu(nil, inset + event.x, y + 1) }
+            return true
+        }
+        buffer.hitTestRegions.insert(
+            HitTestRegion(offsetX: inset, offsetY: y, width: buffer.width - 2 * inset, height: 1, handlerID: handlerID),
+            at: 0)
     }
 
     // am 14: a column's help (`TableColumnContent.help(_:)`).
@@ -5126,7 +5176,13 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         _ handler: ItemListHandler<Value.ID>, context: RenderContext
     ) -> TableColumnEditing? {
         guard headerLines(context.environment) > 0 else { return nil }
-        guard let binding = columnCustomization, allColumns.contains(where: { $0.customizationID != nil }) else {
+        // A customisation's keys where a shown column is identified, or none
+        // is shown and one that is identified could be: the column key then
+        // opens the menu that shows it (`openMenuOnNoColumn`).
+        guard let binding = columnCustomization,
+            allColumns.contains(where: { $0.customizationID != nil })
+                || (allColumns.isEmpty && declaredColumns.contains { $0.customizationID != nil })
+        else {
             return resizingColumnEditing(handler, context: context)
         }
         // Each key asks the customization as it stands, not this frame's
@@ -5145,6 +5201,26 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         func shown() -> [_TableColumnSpec<Value>] {
             Self.shownColumns(of: binding.wrappedValue, declared: declaredColumns, kept: kept)
         }
+        // With every column hidden there is none to pick, and the column key
+        // opens the menu itself, under the header line, for one to be shown
+        // again: the keyboard's twin of a secondary click on that line.
+        var editing = makeColumnEditing(
+            binding: binding, shown: shown, addsItems: addsItems, handler: handler, box: box, onOpen: onOpen)
+        editing.openMenuOnNoColumn = {
+            guard let box, Self.hidesEveryColumn(binding.wrappedValue, declared: declaredColumns) else { return false }
+            RowContextMenuHost.openByKeyboard(box, target: .selection([]), onOpen: onOpen)
+            return true
+        }
+        return editing
+    }
+
+    /// ``columnEditing(_:context:)``'s record for a table with a
+    /// customisation: its keys, over the columns `shown` lists when asked.
+    private func makeColumnEditing(
+        binding: Binding<TableColumnCustomization<Value>>, shown: @escaping () -> [_TableColumnSpec<Value>],
+        addsItems: Bool, handler: ItemListHandler<Value.ID>, box: StateBox<RowMenuState>?, onOpen: MenuOpenAction?
+    ) -> TableColumnEditing {
+        let declaredColumns = declaredColumns
         return TableColumnEditing(
             // What the keys pick: the identified columns, those without an
             // identifier that may be resized (decisions B-D4T-7), and every
@@ -5257,6 +5333,10 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                     }
             }
             .map { (x: $0.x.lowerBound, y: headerY, height: 1) }
+            // Opened on no column by the column key, in a table showing none:
+            // under the start of its header line.
+            ?? (box.value.menu.isOpen && customizationHidesEveryColumn
+                ? (x: borderWidth(context.environment) + Self.containerPadding.leading, y: headerY, height: 1) : nil)
         RowContextMenuHost.present(
             items: AnyView(
                 columnMenu(
@@ -5273,8 +5353,10 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// "Hide" for the column it was opened on, then every column in the order
     /// shown, marked when it is visible — a column with no identifier, or one
     /// whose visibility may not change, listed but disabled. The last column
-    /// shown cannot be hidden: a table of no columns has nothing to right-click
-    /// to bring one back. The app's items for the column, `added`, stand
+    /// shown cannot be hidden. (A table can still come to show none, when the
+    /// app stops declaring the last one shown: its header line then takes the
+    /// secondary click, and the column key, and this menu lists every column:
+    /// `attachEmptyHeaderMenu(to:y:context:mouseDispatcher:)`.) The app's items for the column, `added`, stand
     /// between Hide and the columns; Copy and Copy As follow, where `copy` gives
     /// them. A table with no customisation binding lists those two alone.
     ///

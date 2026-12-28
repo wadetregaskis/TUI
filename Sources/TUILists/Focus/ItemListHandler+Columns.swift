@@ -53,6 +53,12 @@ package struct TableColumnEditing {
     /// take it as a typed character.
     package var helpKey: Key?
 
+    /// Opens the column menu on no column, and says whether it did: for a
+    /// table whose customisation hides every column, which has none to pick
+    /// and no title to click, so that one can be shown again. Any other table
+    /// opens nothing.
+    package var openMenuOnNoColumn: () -> Bool = { false }
+
     // Module split, step C2.
     /// The memberwise initialiser, written out: a synthesized one is internal,
     /// and a table in TUITables makes these.
@@ -72,6 +78,17 @@ package struct TableColumnEditing {
 // MARK: - The keys
 
 extension ItemListHandler {
+    /// A key that finds no column to pick: `true` for the column chord on a
+    /// table whose customisation hides every column, which opens the menu
+    /// that shows them again (``TableColumnEditing/openMenuOnNoColumn``);
+    /// `nil` for any other, which goes on to the rows.
+    private func columnKeyWithNoColumn(_ event: KeyEvent) -> Bool? {
+        guard let editing = columnEditing, shortcuts.action(for: event)?.action == .customizeColumns,
+            editing.openMenuOnNoColumn()
+        else { return nil }
+        return true
+    }
+
     /// The column keys: the chord that picks a column or lets it go, and while
     /// one is picked, the mode's own keys — a mode, like a row picked up with
     /// Ctrl-R, because a column has to be chosen before anything can be done
@@ -83,7 +100,7 @@ extension ItemListHandler {
     func handleColumnKey(_ event: KeyEvent) -> Bool? {
         guard let editing = columnEditing, !editing.columns.isEmpty else {
             columnFocus = nil
-            return nil
+            return columnKeyWithNoColumn(event)
         }
         if shortcuts.action(for: event)?.action == .customizeColumns {
             columnFocus = columnFocus == nil ? editing.columns.first : nil

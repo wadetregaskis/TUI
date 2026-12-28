@@ -573,7 +573,7 @@ TUI's other controls give up every chord they bind in the same way. Under `.cont
 | ⌃V | A list or table: extend the selection with the arrows | Yours |
 | ⌃R | A list's or table's row, a tab, or a `.draggable` view: pick it up. Around them, `.refreshable`: refresh | Yours |
 | ⌃S, ⇧⌃S, ⌃D | A table: sort by the next or previous column, reverse the sort | Yours |
-| ⌃K | A table: pick a column to customise | Yours |
+| ⌃K | A table: pick a column to customise; with every column hidden, open the menu that shows them | Yours |
 | ⌃L, ⌃T | A list's row: show its swipe actions | Yours |
 | ⌥↑, ⌥↓, ⌥Home, ⌥End, ⌥Page Up, ⌥Page Down | A reorderable list's row: move it | Yours |
 
