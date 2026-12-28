@@ -191,7 +191,9 @@ struct FatalSignalTerminalRestoreTests {
                 FatalSignalTerminalRestore.arm(owing: "<crash>", onQuit: "<quit>", restoring: shell)
             }
             Thread { watch.look() }.start()
-            watch.waitUntilLooking()
+            // Exit code 2: the thread never began to look, so the arming
+            // below would be seen by nobody and "nothing seen" would pass.
+            guard watch.waitUntilLooking() == .success else { exit(2) }
             await MainActor.run {
                 let shell = watch.shell
                 for round in 0..<20_000 {
@@ -200,7 +202,9 @@ struct FatalSignalTerminalRestoreTests {
                     FatalSignalTerminalRestore.arm(owing: crash, onQuit: quit, restoring: shell)
                 }
             }
-            watch.stopLooking()
+            // Exit code 2 again: a thread still looking would see the
+            // disarm, and one that never stopped has not said all it saw.
+            guard watch.stopLooking() == .success else { exit(2) }
             await MainActor.run { FatalSignalTerminalRestore.disarm() }
             exit(watch.sawNothingOwed.load(ordering: .acquiring) ? 1 : 0)
         }
@@ -344,13 +348,16 @@ private final class ArmingWatch: @unchecked Sendable {
     private let stop = Atomic(false)
     let sawNothingOwed = Atomic(false)
 
-    /// Until the thread has begun to look.
-    func waitUntilLooking() { _ = started.wait(timeout: .now() + .seconds(5)) }
+    /// Until the thread has begun to look: whether it did in time. The time
+    /// is there to end a hang, and a wait that ran out of it has shown
+    /// nothing, so the caller must not go on as though the thread looked.
+    func waitUntilLooking() -> DispatchTimeoutResult { started.wait(timeout: .now() + .seconds(5)) }
 
-    /// Tells the thread to stop, and waits until it has.
-    func stopLooking() {
+    /// Tells the thread to stop, and waits until it has: whether it did in
+    /// time.
+    func stopLooking() -> DispatchTimeoutResult {
         stop.store(true, ordering: .releasing)
-        _ = finished.wait(timeout: .now() + .seconds(5))
+        return finished.wait(timeout: .now() + .seconds(5))
     }
 
     func look() {
