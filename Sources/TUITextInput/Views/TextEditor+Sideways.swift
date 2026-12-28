@@ -172,7 +172,7 @@ extension _TextEditorCore {
     /// of it.
     func attachHorizontalScrollbar(
         length: Int?, to buffer: inout FrameBuffer, handler: TextEditorHandler, focusID: String,
-        dispatcher: MouseEventDispatcher, context: RenderContext
+        context: RenderContext
     ) {
         let (axis, environment) = (handler.sidewaysAxis, context.environment)
         axis.isScrollEnabled = environment.isScrollEnabled
@@ -181,17 +181,11 @@ extension _TextEditorCore {
             axis.hoveredBarCell = nil
             return
         }
-        dispatcher.requestFeature(.motion, in: context)
-        let barHandler = ScrollbarRenderer.horizontalMouseHandler(
-            for: axis, length: length, arrows: environment.scrollbarArrows,
-            proportional: environment.scrollbarProportionalThumb, behavior: environment.scrollbarClickBehavior)
-        let handlerID = dispatcher.register(
-            in: context, reportingChangesTo: { DrawnScrollPosition(axis) },
-            ScrollbarRenderer.focusing(barHandler, focusID: focusID, focusManager: environment.focusManager))
-        buffer.hitTestRegions.append(
-            HitTestRegion(offsetX: 0, offsetY: buffer.height - 1, width: length, height: 1, handlerID: handlerID))
-        ScrollbarRenderer.driveAutoRepeat(
-            state: axis, token: "texteditor-hscrollbar-repeat-\(context.identity.path)", context: context)
+        ScrollbarRenderer.attach(
+            ScrollbarPlacement(.horizontal, x: 0, y: buffer.height - 1, length: length, hitOrder: .inFront),
+            to: &buffer, scrolling: axis, focusing: focusID,
+            repeatToken: "texteditor-hscrollbar-repeat-\(context.identity.path)",
+            reportingChangesTo: { DrawnScrollPosition(axis) }, context: context)
     }
 
     // MARK: - As tall as its text

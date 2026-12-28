@@ -2117,7 +2117,8 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// per content line, metered in rows (one line each).
     ///
     /// - Parameters:
-    ///   - handler: The table's handler, whose flash the bar shows.
+    ///   - handler: The table's handler, whose flash the bar shows, and the
+    ///     cell the pointer is over.
     ///   - offset: The first row drawn.
     ///   - contentHeight: The lines the rows are drawn in, and the bar's height.
     ///   - context: The table's context.
@@ -2129,7 +2130,8 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             arrows: context.environment.scrollbarArrows,
             proportional: context.environment.scrollbarProportionalThumb,
             colors: .resting(
-                in: context.environment.palette, flash: handler.indicatorFlash.strength(context: context)),
+                in: context.environment.palette, flash: handler.indicatorFlash.strength(context: context),
+                hoveredCell: handler.liftedBarCell),
             width: context.environment.scrollbarWidth, cornerTriangles: context.environment.cornerTrianglesFillTheCell)
     }
 
@@ -2473,8 +2475,9 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             offset: metrics.offset,
             arrows: context.environment.scrollbarArrows,
             proportional: context.environment.scrollbarProportionalThumb,
-            colors: .resting(in: palette, flash: handler.indicatorFlash.strength(context: context))
-                .spelled(context.textSpelling),
+            colors: .resting(
+                in: palette, flash: handler.indicatorFlash.strength(context: context), hoveredCell: handler.liftedBarCell
+            ).spelled(context.textSpelling),
             width: context.environment.scrollbarWidth, cornerTriangles: context.environment.cornerTrianglesFillTheCell)
     }
 
@@ -4592,21 +4595,10 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         to buffer: inout FrameBuffer,
         context: RenderContext,
         state: PopulatedRenderState,
-        mouseDispatcher: MouseEventDispatcher,
         firstRowY: Int
     ) {
         guard state.hasScrollbar else { return }
         let barHeight = max(1, context.availableHeight - chromeLines(context.environment))
-        let barHandler = ScrollbarRenderer.verticalMouseHandler(
-            for: state.handler, length: barHeight,
-            arrows: context.environment.scrollbarArrows,
-            proportional: context.environment.scrollbarProportionalThumb,
-            behavior: context.environment.scrollbarClickBehavior)
-        let barHandlerID = mouseDispatcher.register(
-            in: context,
-            ScrollbarRenderer.focusing(
-                barHandler, focusID: state.focusID,
-                focusManager: context.environment.focusManager))
         // A bar drawn over the rows stands where they put it, past the border
         // and the padding before them; one beside them is the last interior column.
         let barX =
@@ -4614,16 +4606,13 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             .map { borderWidth(context.environment) + Self.containerPadding.leading + $0 }
             ?? context.availableWidth - borderWidth(context.environment)
             - trailingPadding(context.environment, showsBar: true) - context.environment.scrollbarWidth
-        buffer.hitTestRegions.insert(
-            HitTestRegion(
-                offsetX: max(0, barX),
-                offsetY: firstRowY,
-                width: context.environment.scrollbarWidth, height: barHeight, handlerID: barHandlerID),
-            at: 0
-        )
-        ScrollbarRenderer.driveAutoRepeat(
-            state: state.handler,
-            token: "table-scrollbar-repeat-\(context.identity.path)", context: context)
+        ScrollbarRenderer.attach(
+            ScrollbarPlacement(
+                .vertical, x: max(0, barX), y: firstRowY, length: barHeight,
+                thickness: context.environment.scrollbarWidth, hitOrder: .behind),
+            to: &buffer, scrolling: state.handler, focusing: state.focusID,
+            repeatToken: "table-scrollbar-repeat-\(context.identity.path)",
+            reportingChangesTo: { [handler = state.handler] in handler.drawnPosition }, context: context)
     }
 
     /// Makes the header take the pointer: a click on a sortable column's title
@@ -5446,9 +5435,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // still wins everywhere else. The bar is the rightmost interior column
         // (availableWidth − 3: border + padding each side, minus the bar) over the
         // content rows; it is row-exact (one cell per row) for the single-line path.
-        attachScrollbarMouseHandler(
-            to: &buffer, context: context, state: state,
-            mouseDispatcher: mouseDispatcher, firstRowY: firstRowY)
+        attachScrollbarMouseHandler(to: &buffer, context: context, state: state, firstRowY: firstRowY)
 
         // The header's titles, for the same reason and by the same trick as
         // the scrollbar above: registered first so the container's later
@@ -6354,7 +6341,8 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let bar = horizontalScrollbarLine(
             window, length: placement.length, gutter: gutter,
             verticalBarAt: besideBar ?? state?.overlaidScrollbarColumn, width: widths.max() ?? 0,
-            flash: state?.handler.indicatorFlash.strength(context: context), context: context)
+            flash: state?.handler.indicatorFlash.strength(context: context),
+            hoveredCell: state?.handler.horizontalScroll?.axis.liftedBarCell, context: context)
         if placement.overRows {
             let last = rows.lines.count - 1
             rows.runs.removeAll { $0.offsetY == last }
@@ -6377,7 +6365,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// as a `ScrollView` draws where its two bars meet — and on to `width`.
     private func horizontalScrollbarLine(
         _ window: TableHorizontalWindow, length: Int, gutter: Int, verticalBarAt barColumn: Int?, width: Int,
-        flash: Double?, context: RenderContext
+        flash: Double?, hoveredCell: Int?, context: RenderContext
     ) -> (text: String, claims: [OpacityRegion], width: Int) {
         let environment = context.environment
         let palette = environment.palette
@@ -6387,7 +6375,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             contentsOf: ScrollbarRenderer.horizontalScrollbar(
                 width: length, extent: window.extent, viewport: window.viewport, offset: window.offset,
                 arrows: environment.scrollbarArrows, proportional: environment.scrollbarProportionalThumb,
-                colors: .resting(in: palette, flash: flash)))
+                colors: .resting(in: palette, flash: flash, hoveredCell: hoveredCell)))
         if let barColumn, barColumn > row.cells {
             row.skip(cells: barColumn - row.cells)
             ScrollbarRenderer.appendCorner(to: &row, in: environment)
@@ -6404,26 +6392,17 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     private func attachHorizontalScrollbarHandler(
         to buffer: inout FrameBuffer, length: Int?, gutter: Int, state: PopulatedRenderState, context: RenderContext
     ) {
-        guard let length, !context.isMeasuring, !isDisabled(in: context),
-            let axis = state.handler.horizontalScroll?.axis,
-            let dispatcher = context.environment.mouseEventDispatcher
-        else { return }
-        let environment = context.environment
-        let barHandler = ScrollbarRenderer.horizontalMouseHandler(
-            for: axis, length: length, arrows: environment.scrollbarArrows,
-            proportional: environment.scrollbarProportionalThumb, behavior: environment.scrollbarClickBehavior)
-        let handlerID = dispatcher.register(
-            in: context, reportingChangesTo: { DrawnScrollPosition(axis) },
-            ScrollbarRenderer.focusing(barHandler, focusID: state.focusID, focusManager: environment.focusManager))
+        guard let length, !isDisabled(in: context), let axis = state.handler.horizontalScroll?.axis else { return }
         // The bar's line is the rows' last, above the bottom border, whether
         // it was kept for the bar or the bar is drawn over it.
-        let border = borderWidth(environment)
-        buffer.hitTestRegions.append(
-            HitTestRegion(
-                offsetX: border + Self.containerPadding.leading + gutter, offsetY: buffer.height - 1 - border,
-                width: length, height: 1, handlerID: handlerID))
-        ScrollbarRenderer.driveAutoRepeat(
-            state: axis, token: "table-hscrollbar-repeat-\(context.identity.path)", context: context)
+        let border = borderWidth(context.environment)
+        ScrollbarRenderer.attach(
+            ScrollbarPlacement(
+                .horizontal, x: border + Self.containerPadding.leading + gutter, y: buffer.height - 1 - border,
+                length: length, hitOrder: .inFront),
+            to: &buffer, scrolling: axis, focusing: state.focusID,
+            repeatToken: "table-hscrollbar-repeat-\(context.identity.path)",
+            reportingChangesTo: { DrawnScrollPosition(axis) }, context: context)
     }
 
     private func calculateColumnWidths(

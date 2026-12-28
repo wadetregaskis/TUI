@@ -420,6 +420,11 @@ package struct WheelEdgeHold {
 // MARK: - Default arithmetic
 
 extension ScrollableOffsetState {
+    /// The scrollbar cell to draw lifted: ``hoveredBarCell``, or `nil` where
+    /// the user may not scroll, as a bar that moves nothing is no control. The
+    /// cell can outlast a `scrollDisabled(_:)` turned on under a pointer that
+    /// has not moved since.
+    package var liftedBarCell: Int? { isScrollEnabled ? hoveredBarCell : nil }
 
     /// The default ``maxOffset``: uniform units (rows-and-rows, or
     /// lines-and-lines). Zero when the content already fits entirely.

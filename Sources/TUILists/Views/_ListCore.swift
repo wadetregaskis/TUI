@@ -3342,15 +3342,16 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // is a full SGR spelling, and the inputs rarely move between frames. The
         // colours are all the palette's (compared by value where it can be) and
         // the bytes the depth's and the terminal report's; a list's bar never
-        // pulses and never lifts under the pointer, so those inputs are constants.
+        // pulses, so that input is a constant. Its arrow lifts under the pointer.
         let arrows = context.environment.scrollbarArrows
         let proportional = context.environment.scrollbarProportionalThumb
         // A flash (`scrollIndicatorsFlash`) lights the resting colours.
         let flash = handler.indicatorFlash.strength(context: context)
+        let hoveredCell = handler.liftedBarCell
         let key = ScrollbarMemo<ClaimingColumn>.Key(
             length: contentHeight, extent: extentLines, viewport: contentHeight, offset: offsetLines,
             arrows: arrows, proportional: proportional,
-            isFocused: false, isScrollEnabled: true, hoveredCell: nil,
+            isFocused: false, isScrollEnabled: true, hoveredCell: hoveredCell,
             palette: ComparablePalette(palette), depth: ColorDepth.current,
             terminalColors: TerminalColors.current, cycle: nil, flash: flash,
             width: context.environment.scrollbarWidth, cornerTriangles: context.environment.cornerTrianglesFillTheCell)
@@ -3361,7 +3362,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         let bar = ScrollbarRenderer.verticalScrollbar(
             height: contentHeight, extent: extentLines, viewport: contentHeight, offset: offsetLines,
             arrows: arrows, proportional: proportional,
-            colors: .resting(in: palette, flash: flash).spelled(context.textSpelling),
+            colors: .resting(in: palette, flash: flash, hoveredCell: hoveredCell).spelled(context.textSpelling),
             width: context.environment.scrollbarWidth,
             cornerTriangles: context.environment.cornerTrianglesFillTheCell)
         handler.verticalScrollbarMemo = ScrollbarMemo(key: key, bar: bar, runs: [])
@@ -3765,31 +3766,18 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // exact). Its own repeat token lets it auto-repeat independently.
         let showsBorder = context.environment.listStyle.showsBorder
         if let barColumn = state.scrollbarColumn, state.scrollbarHeight > 0 {
-            let barHandler = ScrollbarRenderer.verticalMouseHandler(
-                for: state.handler, length: state.scrollbarHeight,
-                arrows: context.environment.scrollbarArrows,
-                proportional: context.environment.scrollbarProportionalThumb,
-                behavior: context.environment.scrollbarClickBehavior)
-            let barHandlerID = mouseDispatcher.register(
-                in: context,
-                ScrollbarRenderer.focusing(
-                    barHandler, focusID: state.focusID,
-                    focusManager: context.environment.focusManager))
             // A bordered list's bar sits against the right border: widen the
             // bar's region over that border column too — a click there is
             // almost certainly aimed at the bar, not at "select whatever row
             // shares this y" (the handler only reads y, so the extra column
             // costs nothing).
-            buffer.hitTestRegions.insert(
-                HitTestRegion(
-                    offsetX: barColumn, offsetY: topInset,
-                    width: context.environment.scrollbarWidth + (showsBorder ? 1 : 0),
-                    height: state.scrollbarHeight, handlerID: barHandlerID),
-                at: 0
-            )
-            ScrollbarRenderer.driveAutoRepeat(
-                state: state.handler,
-                token: "list-scrollbar-repeat-\(context.identity.path)", context: context)
+            ScrollbarRenderer.attach(
+                ScrollbarPlacement(
+                    .vertical, x: barColumn, y: topInset, length: state.scrollbarHeight,
+                    thickness: context.environment.scrollbarWidth + (showsBorder ? 1 : 0), hitOrder: .behind),
+                to: &buffer, scrolling: state.handler, focusing: state.focusID,
+                repeatToken: "list-scrollbar-repeat-\(context.identity.path)",
+                reportingChangesTo: { [handler = state.handler] in handler.drawnPosition }, context: context)
         }
 
         // Selection needs a click on the CONTENT columns: the border is
@@ -3800,8 +3788,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         let contentColumns = borderInset..<max(borderInset, buffer.width - borderInset)
         // The wheel scrolls a list that does not hold the focus, and nothing
         // about that is a `@State` write: reported, or the row around it is
-        // served unscrolled. (The bar needs no report: it focuses the list on
-        // the press that moves it, and draws no lift under the pointer.)
+        // served unscrolled.
         let mouseHandlerID = mouseDispatcher.register(
             in: context, reportingChangesTo: { [handler = state.handler] in handler.drawnPosition },
             containerMouseHandler(

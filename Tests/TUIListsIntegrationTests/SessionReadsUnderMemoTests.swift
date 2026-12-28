@@ -263,6 +263,12 @@ enum ScrollerKind: CaseIterable, Sendable {
     case textIndicators
     /// A scroll view that scrolls sideways, with a bar along its bottom.
     case sideways
+    /// A table whose columns' minimum widths do not fit, with a bar along its
+    /// bottom.
+    case sidewaysTable
+
+    /// Whether its bar runs along the bottom.
+    var hasBarBelow: Bool { self == .sideways || self == .sidewaysTable }
 }
 
 /// Two columns, each a `ForEach` row memoized by its title, holding a
@@ -349,6 +355,15 @@ private struct ScrollerColumn: View {
             }
             .scrollIndicatorPlacement(.besideContent)
             .frame(width: 20, height: 3)
+        case .sidewaysTable:
+            Table(Array(rows.prefix(2))) {
+                TableColumn("Name") { (row: Named) in Text(verbatim: row.id) }.width(12)
+                TableColumn("Again") { (row: Named) in Text(verbatim: row.id) }.width(12)
+            }
+            // A window this narrow is compact, where a table draws its first column alone.
+            .environment(\.horizontalSizeClass, .regular)
+            .scrollIndicatorPlacement(.besideContent)
+            .frame(width: 20, height: 7)
         }
     }
 }
@@ -591,17 +606,18 @@ struct SessionReadsUnderMemoTests {
         }
     }
 
-    /// The pointer over a scroll view's scrollbar lifts the arrow under it —    /// The pointer over a scroll view's scrollbar lifts the arrow under it —
-    /// the handler's hovered cell, set by the bar's own handler as the pointer
-    /// passes, and another write the render cache never heard. Both bars: the
-    /// vertical one's up arrow, and the sideways one's left arrow.
+    /// The pointer over a scroll bar lifts the arrow under it — the handler's
+    /// hovered cell, set by the bar's own handler as the pointer passes, and
+    /// another write the render cache never heard. Every bar that lifts: a
+    /// vertical one's up arrow, and a horizontal one's left arrow.
     @Test(
-        "A scroll view's scrollbar arrow lifts under the pointer inside a memoized row",
-        arguments: [false, true])
-    func scrollbarLiftsUnderThePointer(sideways: Bool) throws {
-        let twin = Twin({ ScrollersApp(kind: sideways ? .sideways : .scrollView) }, width: 50, height: 14)
+        "A scroll bar's arrow lifts under the pointer inside a memoized row",
+        arguments: [ScrollerKind.scrollView, .sideways, .list, .table, .sidewaysTable])
+    func scrollbarLiftsUnderThePointer(kind: ScrollerKind) throws {
+        let sideways = kind.hasBarBelow
+        let twin = Twin({ ScrollersApp(kind: kind) }, width: 50, height: 14)
         twin.frames(3)
-        let (arrow, x, y) = try arrowOfTheRightScrollView(in: twin, sideways: sideways)
+        let (arrow, x, y) = try arrowOfTheRightScroller(in: twin, sideways: sideways)
         let resting = twin.cold.screen.styledLines
         twin.send(MouseEvent(button: .none, phase: .moved, x: x + (sideways ? 1 : -1), y: y + (sideways ? -1 : 1)))
         twin.frame()
@@ -613,11 +629,12 @@ struct SessionReadsUnderMemoTests {
         twin.send(MouseEvent(button: .none, phase: .moved, x: x + (sideways ? 1 : -1), y: y + (sideways ? -1 : 1)))
         twin.frames(2)
         #expect(twin.divergences.isEmpty, "\(twin.divergences.prefix(4))")
+        #expect(twin.cold.screen.styledLines == resting, "the arrow stayed lit once the pointer had left it")
     }
 
-    /// Where the right-hand scroll view draws its up arrow — or, `sideways`,
+    /// Where the right-hand scroller draws its up arrow — or, `sideways`,
     /// its left arrow — on the cold screen.
-    private func arrowOfTheRightScrollView(
+    private func arrowOfTheRightScroller(
         in twin: Twin<ScrollersApp>, sideways: Bool
     ) throws -> (arrow: Character, x: Int, y: Int) {
         let arrow: Character = sideways ? "◀" : "▲"
@@ -629,7 +646,7 @@ struct SessionReadsUnderMemoTests {
             let x = line.distance(from: line.startIndex, to: index)
             if x >= top.x - 1 { return (arrow, x, y) }
         }
-        Issue.record("precondition: the right scroll view draws its \(arrow) arrow")
+        Issue.record("precondition: the right scroller draws its \(arrow) arrow:\n\(lines.joined(separator: "\n"))")
         throw CancellationError()
     }
 

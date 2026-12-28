@@ -1049,7 +1049,7 @@ struct _TextEditorCore: View, Renderable, Layoutable {
                 offsetX: 0, offsetY: 0, width: buffer.width, height: buffer.height,
                 handlerID: handlerID, focusID: focusID))
         attachHorizontalScrollbar(
-            length: horizontalBar, to: &buffer, handler: handler, focusID: focusID, dispatcher: mouseDispatcher,
+            length: horizontalBar, to: &buffer, handler: handler, focusID: focusID,
             context: context)
         // Dropped text, focused or not, as SwiftUI's editor takes it
         // (`TextDrop`): at the cell the pointer let go over, as a click there

@@ -139,10 +139,11 @@ extension ScrollbarColors {
         return lit
     }
 
-    /// ``resting(in:)``, lit by a flash of `flash` when there is one.
+    /// ``resting(in:hoveredCell:)``, lit by a flash of `flash` when there is
+    /// one.
     @MainActor
-    package static func resting(in palette: any Palette, flash: Double?) -> Self {
-        let colors = resting(in: palette)
+    package static func resting(in palette: any Palette, flash: Double?, hoveredCell: Int?) -> Self {
+        let colors = resting(in: palette, hoveredCell: hoveredCell)
         return flash.map { colors.flashing($0, in: palette) } ?? colors
     }
 

@@ -225,35 +225,16 @@ extension _ScrollViewCore {
         to buffer: inout FrameBuffer, contentWidth: Int, margins: EdgeInsets = EdgeInsets(),
         handler: ScrollViewHandler, focusID persistedFocusID: String, context: RenderContext
     ) {
-        guard !context.isMeasuring,
-              let mouseDispatcher = context.environment.mouseEventDispatcher,
-              !isDisabled(in: context)
-        else { return }
-        // The bar's arrows and thumb answer the pointer, which needs motion.
-        mouseDispatcher.requestFeature(.motion, in: context)
+        guard !isDisabled(in: context) else { return }
         // The bar's own rows: the column less its indicator margins.
         let span = verticalBarSpan(rows: buffer.height, margins: margins)
-        let barHandler = ScrollbarRenderer.verticalMouseHandler(
-            for: handler, length: span.length,
-            arrows: context.environment.scrollbarArrows,
-            proportional: context.environment.scrollbarProportionalThumb,
-            behavior: context.environment.scrollbarClickBehavior)
-        let barHandlerID = mouseDispatcher.register(
-            in: context, reportingChangesTo: { handler.drawnPositions },
-            ScrollbarRenderer.focusing(
-                barHandler, focusID: persistedFocusID,
-                focusManager: context.environment.focusManager))
-        buffer.hitTestRegions.insert(
-            HitTestRegion(
-                offsetX: contentWidth, offsetY: span.top, width: context.environment.scrollbarWidth,
-                height: span.length,
-                handlerID: barHandlerID),
-            at: 0
-        )
-        // Keep a held arrow / page-track repeating (the press set the repeat; this
-        // wakes the loop and ticks it until release clears it).
-        ScrollbarRenderer.driveAutoRepeat(
-            state: handler, token: "scrollbar-repeat-\(context.identity.path)", context: context)
+        ScrollbarRenderer.attach(
+            ScrollbarPlacement(
+                .vertical, x: contentWidth, y: span.top, length: span.length,
+                thickness: context.environment.scrollbarWidth, hitOrder: .behind),
+            to: &buffer, scrolling: handler, focusing: persistedFocusID,
+            repeatToken: "scrollbar-repeat-\(context.identity.path)",
+            reportingChangesTo: { handler.drawnPositions }, context: context)
     }
 
     /// Puts the ScrollView's own hit region over each "N more above / below"
@@ -311,32 +292,16 @@ extension _ScrollViewCore {
         to buffer: inout FrameBuffer, contentWidth: Int, margins: EdgeInsets = EdgeInsets(),
         handler: ScrollViewHandler, focusID persistedFocusID: String, context: RenderContext
     ) {
-        guard !context.isMeasuring,
-              let mouseDispatcher = context.environment.mouseEventDispatcher,
-              !isDisabled(in: context)
-        else { return }
-        mouseDispatcher.requestFeature(.motion, in: context)
+        guard !isDisabled(in: context) else { return }
         // The bar's own columns, and its row: above the bottom margin.
         let span = horizontalBarSpan(contentWidth: contentWidth, margins: margins)
-        let barHandler = ScrollbarRenderer.horizontalMouseHandler(
-            for: handler.horizontal, length: span.length,
-            arrows: context.environment.scrollbarArrows,
-            proportional: context.environment.scrollbarProportionalThumb,
-            behavior: context.environment.scrollbarClickBehavior)
-        let barHandlerID = mouseDispatcher.register(
-            in: context, reportingChangesTo: { handler.drawnPositions },
-            ScrollbarRenderer.focusing(
-                barHandler, focusID: persistedFocusID,
-                focusManager: context.environment.focusManager))
-        buffer.hitTestRegions.insert(
-            HitTestRegion(
-                offsetX: span.leading, offsetY: max(0, buffer.height - 1 - margins.bottom),
-                width: span.length, height: 1, handlerID: barHandlerID),
-            at: 0
-        )
-        ScrollbarRenderer.driveAutoRepeat(
-            state: handler.horizontal, token: "scrollbar-h-repeat-\(context.identity.path)",
-            context: context)
+        ScrollbarRenderer.attach(
+            ScrollbarPlacement(
+                .horizontal, x: span.leading, y: max(0, buffer.height - 1 - margins.bottom), length: span.length,
+                hitOrder: .behind),
+            to: &buffer, scrolling: handler.horizontal, focusing: persistedFocusID,
+            repeatToken: "scrollbar-h-repeat-\(context.identity.path)",
+            reportingChangesTo: { handler.drawnPositions }, context: context)
     }
 
     /// Appends the trailing vertical scrollbar column to the windowed viewport.

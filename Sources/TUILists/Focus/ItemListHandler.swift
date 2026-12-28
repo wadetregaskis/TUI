@@ -198,8 +198,8 @@ package final class ItemListHandler<SelectionValue: Hashable>: PersistedFocusabl
 
     /// The vertical scrollbar a `List` drew last time, with everything it was
     /// drawn from — `ScrollViewHandler.verticalScrollbarMemo`'s twin, kept the
-    /// same way (see `_ListCore.listScrollbarCells`). A list's bar neither
-    /// pulses nor lifts, so it has no runs; but every one of its cells is a full
+    /// same way (see `_ListCore.listScrollbarCells`). A list's bar does not
+    /// pulse, so it has no runs; but every one of its cells is a full
     /// SGR spelling, and it was drawn afresh on every frame for inputs that had
     /// not moved: 3.5% of a `kitchensink` frame.
     var verticalScrollbarMemo: ScrollbarMemo<ClaimingColumn>?

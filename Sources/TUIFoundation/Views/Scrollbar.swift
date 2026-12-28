@@ -570,13 +570,17 @@ package struct ScrollbarColors {
 
     /// The colours of a bar that is NOT its container's focus indicator — a
     /// `List`'s, a `Table`'s, a drop-down menu's: the resting tones a
-    /// focus-indicating bar draws unfocused, with no hover and no breath. One
-    /// spelling for every such bar, so they cannot drift apart.
+    /// focus-indicating bar draws unfocused, with no breath. One spelling for
+    /// every such bar and that one, so they cannot drift apart.
+    /// - Parameter hoveredCell: the bar-relative cell under the pointer, whose
+    ///   arrow lifts, or `nil` for a bar that does not answer the pointer now
+    ///   (``ScrollableOffsetState/liftedBarCell``). A menu's never does.
     @MainActor
-    package static func resting(in palette: any Palette) -> Self {
+    package static func resting(in palette: any Palette, hoveredCell: Int? = nil) -> Self {
         Self(
             thumb: palette.foregroundSecondary, track: Self.track(in: palette),
-            arrow: palette.foregroundTertiary)
+            arrow: palette.foregroundTertiary,
+            hover: hoveredCell.map { ($0, palette.hoveredForeground(palette.foregroundSecondary)) })
     }
 
     /// The standard palette for a bar that doubles as its container's focus
@@ -609,13 +613,7 @@ package struct ScrollbarColors {
             return pinned.spelled(context.textSpelling)
         }
         guard isFocused else {
-            var resting = Self(
-                thumb: palette.foregroundSecondary,
-                track: Self.track(in: palette),
-                arrow: palette.foregroundTertiary,
-                hover: hoveredCell.map {
-                    ($0, palette.hoveredForeground(palette.foregroundSecondary))
-                })
+            var resting = Self.resting(in: palette, hoveredCell: hoveredCell)
             if !context.environment.isEnabled { resting.thumbWithoutColor = .pinned }
             return resting.spelled(context.textSpelling)
         }

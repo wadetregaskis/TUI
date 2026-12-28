@@ -340,10 +340,6 @@ package enum DropdownMenu {
             onHover: onHover,
             onActivate: onActivate,
             onDismiss: onDismiss)
-        if wantsBar {
-            ScrollbarRenderer.driveAutoRepeat(
-                state: scroll, token: config.autoRepeatToken, context: context)
-        }
 
         // macOS behaviour: a click OUTSIDE an open menu closes it, and does
         // nothing else — the closing click is consumed. The popup carries a
@@ -929,16 +925,10 @@ package enum DropdownMenu {
 
         // The scrollbar column (rightmost interior column over the rows).
         if window.wantsBar {
-            let barHandler = ScrollbarRenderer.verticalMouseHandler(
-                for: scroll, length: window.maxVisible,
-                arrows: context.environment.scrollbarArrows,
-                proportional: context.environment.scrollbarProportionalThumb,
-                behavior: context.environment.scrollbarClickBehavior)
-            let barID = mouseDispatcher.register(in: context, barHandler)
-            buffer.hitTestRegions.append(
-                HitTestRegion(
-                    offsetX: innerWidth, offsetY: 1, width: 1, height: window.maxVisible,
-                    handlerID: barID))
+            ScrollbarRenderer.attach(
+                ScrollbarPlacement(.vertical, x: innerWidth, y: 1, length: window.maxVisible, hitOrder: .inFront),
+                to: &buffer, scrolling: scroll, focusing: nil, repeatToken: config.autoRepeatToken,
+                reportingChangesTo: { DrawnScrollPosition(scroll) }, context: context)
         }
 
         for (local, index) in window.visible.enumerated() {
