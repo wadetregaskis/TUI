@@ -43,19 +43,19 @@ struct SemanticShapeStyleTests {
     func paletteTiers() {
         let environment = environment()
         let palette = environment.palette
-        #expect(HierarchicalShapeStyle.primary.paint(in: environment) == Paint.color(palette.foreground))
-        #expect(HierarchicalShapeStyle.secondary.paint(in: environment) == Paint.color(palette.foregroundSecondary))
-        #expect(HierarchicalShapeStyle.tertiary.paint(in: environment) == Paint.color(palette.foregroundTertiary))
-        #expect(HierarchicalShapeStyle.quaternary.paint(in: environment) == Paint.color(palette.foregroundQuaternary))
+        #expect(HierarchicalShapeStyle.primary._paint(in: environment) == Paint.color(palette.foreground))
+        #expect(HierarchicalShapeStyle.secondary._paint(in: environment) == Paint.color(palette.foregroundSecondary))
+        #expect(HierarchicalShapeStyle.tertiary._paint(in: environment) == Paint.color(palette.foregroundTertiary))
+        #expect(HierarchicalShapeStyle.quaternary._paint(in: environment) == Paint.color(palette.foregroundQuaternary))
     }
 
     @Test("Under a foreground style, the levels are it at falling opacity")
     func levelsOfTheForeground() {
         var environment = environment()
         environment.foregroundStyle = .color(.red)
-        #expect(HierarchicalShapeStyle.primary.paint(in: environment) == Paint.color(.red))
-        #expect(HierarchicalShapeStyle.secondary.paint(in: environment) == Paint.color(Color.red.opacity(0.5)))
-        #expect(HierarchicalShapeStyle.tertiary.paint(in: environment) == Paint.color(Color.red.opacity(0.26)))
+        #expect(HierarchicalShapeStyle.primary._paint(in: environment) == Paint.color(.red))
+        #expect(HierarchicalShapeStyle.secondary._paint(in: environment) == Paint.color(Color.red.opacity(0.5)))
+        #expect(HierarchicalShapeStyle.tertiary._paint(in: environment) == Paint.color(Color.red.opacity(0.26)))
     }
 
     @Test("A named level answers for itself and fades for the ones past it")
@@ -63,10 +63,10 @@ struct SemanticShapeStyleTests {
         var environment = environment()
         environment.foregroundStyle = .color(.red)
         environment.secondaryForegroundStyle = .color(.blue)
-        #expect(HierarchicalShapeStyle.secondary.paint(in: environment) == Paint.color(.blue))
-        #expect(HierarchicalShapeStyle.tertiary.paint(in: environment) == Paint.color(Color.blue.opacity(0.5)))
+        #expect(HierarchicalShapeStyle.secondary._paint(in: environment) == Paint.color(.blue))
+        #expect(HierarchicalShapeStyle.tertiary._paint(in: environment) == Paint.color(Color.blue.opacity(0.5)))
         environment.tertiaryForegroundStyle = .color(.green)
-        #expect(HierarchicalShapeStyle.tertiary.paint(in: environment) == Paint.color(.green))
+        #expect(HierarchicalShapeStyle.tertiary._paint(in: environment) == Paint.color(.green))
     }
 
     /// Painted, so resolved: red as this palette's scheme draws it, at half.
@@ -74,7 +74,7 @@ struct SemanticShapeStyleTests {
     func levelsOfAStyle() {
         let environment = environment()
         let red = asDrawn(.red, in: environment.palette)
-        #expect(Color.red.secondary.paint(in: environment) == Paint.color(red.opacity(0.5)))
+        #expect(Color.red.secondary._paint(in: environment) == Paint.color(red.opacity(0.5)))
     }
 
     @Test("foregroundStyle(_:_:) names the secondary level below it")
@@ -165,22 +165,22 @@ struct SemanticShapeStyleTests {
     func roles() {
         var environment = environment()
         let palette = environment.palette
-        #expect(ForegroundStyle().paint(in: environment) == Paint.color(palette.foreground))
-        #expect(SeparatorShapeStyle().paint(in: environment) == Paint.color(palette.border))
-        #expect(FillShapeStyle().paint(in: environment) == Paint.color(palette.fieldBackground))
-        #expect(PlaceholderTextShapeStyle().paint(in: environment) == Paint.color(palette.foregroundTertiary))
-        #expect(WindowBackgroundShapeStyle().paint(in: environment) == Paint.color(palette.background))
-        #expect(TintShapeStyle().paint(in: environment) == Paint.color(palette.accent))
+        #expect(ForegroundStyle()._paint(in: environment) == Paint.color(palette.foreground))
+        #expect(SeparatorShapeStyle()._paint(in: environment) == Paint.color(palette.border))
+        #expect(FillShapeStyle()._paint(in: environment) == Paint.color(palette.fieldBackground))
+        #expect(PlaceholderTextShapeStyle()._paint(in: environment) == Paint.color(palette.foregroundTertiary))
+        #expect(WindowBackgroundShapeStyle()._paint(in: environment) == Paint.color(palette.background))
+        #expect(TintShapeStyle()._paint(in: environment) == Paint.color(palette.accent))
         environment.tint = .rgb(1, 2, 3)
         environment.foregroundStyle = .color(.red)
-        #expect(TintShapeStyle().paint(in: environment) == Paint.color(.rgb(1, 2, 3)))
-        #expect(SelectionShapeStyle().paint(in: environment) == Paint.color(.rgb(1, 2, 3)))
-        #expect(ForegroundStyle().paint(in: environment) == Paint.color(.red))
+        #expect(TintShapeStyle()._paint(in: environment) == Paint.color(.rgb(1, 2, 3)))
+        #expect(SelectionShapeStyle()._paint(in: environment) == Paint.color(.rgb(1, 2, 3)))
+        #expect(ForegroundStyle()._paint(in: environment) == Paint.color(.red))
     }
 
     @Test("The named colours are reachable as shape styles")
     func namedColours() {
         let style: some ShapeStyle = .teal
-        #expect(style.paint(in: environment()) == Color.teal.paint(in: environment()))
+        #expect(style._paint(in: environment()) == Color.teal._paint(in: environment()))
     }
 }

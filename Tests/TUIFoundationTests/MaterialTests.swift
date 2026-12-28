@@ -26,7 +26,7 @@ struct MaterialTests {
     }
 
     private func colour(_ style: some ShapeStyle, in environment: EnvironmentValues) -> Color? {
-        style.paint(in: environment).solid
+        style._paint(in: environment).solid
     }
 
     @Test("A thicker material is a more opaque surface, ultra-thin to ultra-thick")
@@ -123,7 +123,7 @@ private struct AnyShapeStyleBox: ShapeStyle {
     let base: any ShapeStyle
     init(_ base: any ShapeStyle) { self.base = base }
     typealias Resolved = Never
-    func paint(in environment: EnvironmentValues) -> Paint { base.paint(in: environment) }
+    func _paint(in environment: EnvironmentValues) -> Paint { base._paint(in: environment) }  // swiftlint:disable:this identifier_name
 }
 
 /// Hands `read` the materials' active appearance when it renders.
@@ -144,10 +144,10 @@ struct MaterialReduceTransparencyTests {
         var environment = EnvironmentValues()
         environment.palette = SystemPalette.green
         environment.appearsActive = true
-        #expect(Material.thin.paint(in: environment).frosts)
+        #expect(Material.thin._paint(in: environment).frosts)
         environment._accessibilityReduceTransparency = true
         #expect(environment.accessibilityReduceTransparency)
-        let paint = Material.thin.paint(in: environment)
+        let paint = Material.thin._paint(in: environment)
         #expect(paint.solid == Color.palette.background)
         #expect(!paint.frosts)
         #expect(Glass.regular.surface(in: environment) == Color.palette.background, "glass is a material's surface")

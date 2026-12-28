@@ -12,7 +12,7 @@ import TUIStyling
 
 // MARK: - Paint
 
-// Why `Paint` is a concrete `Equatable` enum rather than `any ShapeStyle`:
+// Why `Paint` is a concrete `Equatable` type rather than `any ShapeStyle`:
 //
 // - **The render memo**: `ShapeStyle` carries no `Equatable` refinement, so a
 //   third-party style that has none would answer `.incomparable` at
@@ -20,78 +20,141 @@ import TUIStyling
 //   type); the answer would fall through ignored, and the slot would be
 //   deadened for good (`previous.isComparable = false`, RenderCache.swift:1079)
 //   — never `.changed` again, so the subtree would keep stale ink. A concrete
-//   `Equatable` enum makes `.incomparable` unreachable by construction, as
+//   `Equatable` type makes `.incomparable` unreachable by construction, as
 //   `ThemeModifier`'s `some Equatable` does by type.
 // - **One slot, not two**: a colour and a gradient share
 //   `EnvironmentValues.foregroundStyle`, so a leaf reads one dictionary key
 //   however it was styled, and an outer gradient with an inner colour has an
 //   unambiguous answer instead of two keys and no rule for ordering them.
+//
+// Why a struct around `Kind` and not that enum itself: an enum's cases are as
+// public as the enum, and a new kind of paint would then break every `switch`
+// over it in an app. What draws matches `paint.kind`; what makes a paint uses
+// the `package` statics below (`.color(_:)`, `.gradient(_:)` …), which read as
+// the cases do.
 /// A resolved ``ShapeStyle``: the concrete fill or ink a cell is painted with.
 ///
 /// Every ``ShapeStyle`` reduces to a `Paint` before drawing, and `Paint` is
 /// what travels through ``EnvironmentValues/foregroundStyle`` and
 /// ``EnvironmentValues/backgroundStyle`` so solid colours, gradients, mesh
 /// gradients, image paints and shadows share a single environment slot.
-public enum Paint: Equatable, Sendable {
+///
+/// A view that draws its own cells asks a paint for ``solid``, the colour it is
+/// when it is one colour, or ``representative``, one colour to stand for it
+/// whatever it is.
+public struct Paint: Equatable, Sendable {
+    /// What this paint is, for whatever draws with it.
+    @usableFromInline package var kind: Kind
+
+    @usableFromInline
+    package init(kind: Kind) {
+        self.kind = kind
+    }
+
+    /// Creates the paint that is one colour everywhere.
+    ///
+    /// - Parameter color: The colour.
+    public init(_ color: Color) {
+        self.init(kind: .color(color))
+    }
+}
+
+extension Paint {
+    // Not public. How a resolved paint is stored, which changes with each kind of paint. Could be public if custom
+    // drawing needs more of a paint than `representative` and `solid`.
+    /// The kinds of paint there are.
+    @usableFromInline
+    package enum Kind: Equatable, Sendable {
+        /// One colour, everywhere.
+        case color(Color)
+
+        /// A ramp, and the geometry that decides where each cell sits along it.
+        case gradient(GradientPaint)
+
+        /// A ``MeshGradient``: a grid of positioned colours, drawn as patches.
+        ///
+        /// Indirect so the enum stays the size its other two cases make it: a mesh
+        /// is two arrays and a handful of flags, and every environment that holds a
+        /// paint would otherwise carry the room for one.
+        indirect case mesh(MeshPaint)
+
+        /// A paint drawn with a shadow: ``ShapeStyle/shadow(_:)-method``'s.
+        ///
+        /// The first paint is what is drawn, and may itself be shadowed: each
+        /// shadow is cast from what that paint draws, independently of the others,
+        /// as SwiftUI casts them (``unshadowed``, ``shadows``). Whatever draws with
+        /// a paint casts its shadows from the cells it painted with it, through
+        /// `FrameBuffer.castingShadows(of:context:owner:)`; whatever only derives a
+        /// colour from one — a contrast floor, a hover lift — reads through the
+        /// shadow as it reads through a ramp (``representative``, ``solid``).
+        ///
+        /// Indirect for a mesh's reason: a shadow is a handful of words, and every
+        /// environment that holds a paint would otherwise carry the room for one.
+        indirect case shadowed(Paint, ShadowStyle)
+
+        /// A paint drawn with a blend mode: ``ShapeStyle/blendMode(_:)``'s.
+        ///
+        /// Carried as a shadow is: what is drawn is the first paint, and whatever
+        /// draws with it marks the cells it painted with the mode, through
+        /// `FrameBuffer.castingShadows(of:context:owner:)` — a `.background` as its
+        /// field's claim — so they are combined with what is behind where they land
+        /// (``View/blendMode(_:)``). A colour derived from the paint reads through it
+        /// (``representative``, ``solid``).
+        ///
+        /// Indirect for a mesh's reason.
+        indirect case blended(Paint, BlendMode)
+
+        // The frost is the owner's ruling O5-FROSTED (b).
+        /// A material's paint: what is drawn is the first paint, and what is behind
+        /// the cells it is drawn on is frosted as the second says — its glyphs
+        /// dropped and, where the frost averages, each cell its neighbourhood's
+        /// average colour — as a material blurs what is behind it.
+        ///
+        /// Carried as a blend mode is: whatever draws with the paint marks the
+        /// translucent field it painted (`OpacityRegion.frost`), and the frost is
+        /// made where what is behind is known, as the claim is resolved. A colour
+        /// derived from the paint reads through it.
+        ///
+        /// Indirect for a mesh's reason.
+        indirect case frosted(Paint, OpacityRegion.Frost)
+
+        /// An ``ImagePaint``: a region of an image, repeated, sampled cell by cell.
+        ///
+        /// Indirect for a mesh's reason: an image and its region are several
+        /// words, and every environment that holds a paint would otherwise carry
+        /// the room for them.
+        indirect case image(ImagePaintSource)
+    }
+
     /// One colour, everywhere.
-    case color(Color)
+    @usableFromInline
+    package static func color(_ color: Color) -> Self { Self(kind: .color(color)) }
 
     /// A ramp, and the geometry that decides where each cell sits along it.
-    case gradient(GradientPaint)
+    @usableFromInline
+    package static func gradient(_ gradient: GradientPaint) -> Self { Self(kind: .gradient(gradient)) }
 
-    /// A ``MeshGradient``: a grid of positioned colours, drawn as patches.
-    ///
-    /// Indirect so the enum stays the size its other two cases make it: a mesh
-    /// is two arrays and a handful of flags, and every environment that holds a
-    /// paint would otherwise carry the room for one.
-    indirect case mesh(MeshPaint)
+    /// A ``MeshGradient``.
+    @usableFromInline
+    package static func mesh(_ mesh: MeshPaint) -> Self { Self(kind: .mesh(mesh)) }
 
-    /// A paint drawn with a shadow: ``ShapeStyle/shadow(_:)-method``'s.
-    ///
-    /// The first paint is what is drawn, and may itself be shadowed: each
-    /// shadow is cast from what that paint draws, independently of the others,
-    /// as SwiftUI casts them (``unshadowed``, ``shadows``). Whatever draws with
-    /// a paint casts its shadows from the cells it painted with it, through
-    /// `FrameBuffer.castingShadows(of:context:owner:)`; whatever only derives a
-    /// colour from one — a contrast floor, a hover lift — reads through the
-    /// shadow as it reads through a ramp (``representative``, ``solid``).
-    ///
-    /// Indirect for a mesh's reason: a shadow is a handful of words, and every
-    /// environment that holds a paint would otherwise carry the room for one.
-    indirect case shadowed(Self, ShadowStyle)
+    /// `base`, drawn with a shadow.
+    @usableFromInline
+    package static func shadowed(_ base: Self, _ shadow: ShadowStyle) -> Self { Self(kind: .shadowed(base, shadow)) }
 
-    /// A paint drawn with a blend mode: ``ShapeStyle/blendMode(_:)``'s.
-    ///
-    /// Carried as a shadow is: what is drawn is the first paint, and whatever
-    /// draws with it marks the cells it painted with the mode, through
-    /// `FrameBuffer.castingShadows(of:context:owner:)` — a `.background` as its
-    /// field's claim — so they are combined with what is behind where they land
-    /// (``View/blendMode(_:)``). A colour derived from the paint reads through it
-    /// (``representative``, ``solid``).
-    ///
-    /// Indirect for a mesh's reason.
-    indirect case blended(Self, BlendMode)
+    /// `base`, drawn with a blend mode.
+    @usableFromInline
+    package static func blended(_ base: Self, _ mode: BlendMode) -> Self { Self(kind: .blended(base, mode)) }
 
-    // The frost is the owner's ruling O5-FROSTED (b).
-    /// A material's paint: what is drawn is the first paint, and what is behind
-    /// the cells it is drawn on is frosted as the second says — its glyphs
-    /// dropped and, where the frost averages, each cell its neighbourhood's
-    /// average colour — as a material blurs what is behind it.
-    ///
-    /// Carried as a blend mode is: whatever draws with the paint marks the
-    /// translucent field it painted (`OpacityRegion.frost`), and the frost is
-    /// made where what is behind is known, as the claim is resolved. A colour
-    /// derived from the paint reads through it.
-    ///
-    /// Indirect for a mesh's reason.
-    indirect case frosted(Self, OpacityRegion.Frost)
+    /// `base`, drawn over a frosted field.
+    @usableFromInline
+    package static func frosted(_ base: Self, _ frost: OpacityRegion.Frost) -> Self {
+        Self(kind: .frosted(base, frost))
+    }
 
-    /// An ``ImagePaint``: a region of an image, repeated, sampled cell by cell.
-    ///
-    /// Indirect for a mesh's reason: an image and its region are several
-    /// words, and every environment that holds a paint would otherwise carry
-    /// the room for them.
-    indirect case image(ImagePaintSource)
+    /// An ``ImagePaint``'s source.
+    @usableFromInline
+    package static func image(_ source: ImagePaintSource) -> Self { Self(kind: .image(source)) }
 }
 
 extension Paint {
@@ -102,7 +165,7 @@ extension Paint {
     /// border / label chain, the scrollbar's separation rules. See
     /// ``Gradient/representative``.
     public var representative: Color {
-        switch self {
+        switch kind {
         case .color(let colour): colour
         case .gradient(let paint): paint.gradient.representative
         case .mesh(let mesh): mesh.representative
@@ -119,7 +182,7 @@ extension Paint {
     /// A shadowed colour is that colour: the shadow is cast by whatever draws
     /// it, and is not a second colour of the paint's.
     public var solid: Color? {
-        switch self {
+        switch kind {
         case .color(let colour): colour
         case .shadowed(let base, _): base.solid
         case .blended(let base, _): base.solid
@@ -135,8 +198,8 @@ extension Paint {
     /// which has no alpha channel here — and that decision comes before any
     /// sampling. A stop's alpha survives interpolation (`Color.lerp` treats it as
     /// a fourth channel), so opaque stops cannot produce a translucent ramp.
-    public var isOpaqueThroughout: Bool {
-        switch self {
+    @usableFromInline package var isOpaqueThroughout: Bool {
+        switch kind {
         case .color(let colour): colour.isOpaque
         case .gradient(let paint): paint.gradient.isOpaqueThroughout
         case .mesh(let mesh): mesh.isOpaqueThroughout
@@ -151,7 +214,7 @@ extension Paint {
     /// alpha scaled — composited at the cell, as ``ShapeStyle/opacity(_:)``
     /// is.
     func faded(_ opacity: Double) -> Paint {
-        switch self {
+        switch kind {
         case .color(let colour):
             return .color(colour.opacity(opacity))
         case .gradient(var ramp):
@@ -187,6 +250,8 @@ extension Paint {
 
 // MARK: - A ramp with a shape
 
+// Not public. How a resolved paint is stored, which changes with each kind of paint. Could be public if custom
+// drawing needs more of a paint than `representative` and `solid`.
 /// A ``Gradient`` and the geometry it is drawn with — everything the renderer
 /// needs to answer "what colour is this cell?".
 ///
@@ -195,22 +260,24 @@ extension Paint {
 /// different stops. A struct rather than more enum payload so that a knob
 /// affecting all four geometries — ``ShapeStyle/in(_:)``'s fixed extent, say —
 /// is one field rather than four more associated values.
-public struct GradientPaint: Equatable, Sendable {
+@usableFromInline
+package struct GradientPaint: Equatable, Sendable {
     /// The stops.
-    public var gradient: Gradient
+    @usableFromInline package var gradient: Gradient
 
     /// Where each cell sits along them.
-    public var geometry: GradientGeometry
+    @usableFromInline package var geometry: GradientGeometry
 
     /// The size to resolve over, from ``ShapeStyle/in(_:)`` — overriding both
     /// what is being painted and any ``View/gradientExtent(_:)`` around it.
     ///
     /// `nil`, the default, is "whatever this is being painted on", which is
     /// SwiftUI's per-leaf rule.
-    public var extent: CellSize?
+    @usableFromInline package var extent: CellSize?
 
     /// Creates a paint from stops and a geometry.
-    public init(_ gradient: Gradient, _ geometry: GradientGeometry, extent: CellSize? = nil) {
+    @usableFromInline
+    package init(_ gradient: Gradient, _ geometry: GradientGeometry, extent: CellSize? = nil) {
         self.gradient = gradient
         self.geometry = geometry
         self.extent = extent
@@ -239,7 +306,8 @@ public struct GradientPaint: Equatable, Sendable {
 /// - **Outside an angular sweep, a cell takes the nearer of the two ends** —
 ///   not a wrap back through the ramp. A `0°…180°` sweep is blue from 180°
 ///   round to 270° and then switches to red, matching SwiftUI.
-public enum GradientGeometry: Equatable, Sendable {
+@usableFromInline
+package enum GradientGeometry: Equatable, Sendable {
     /// A ramp along the line from `from` to `to`, in the unit space of
     /// whatever is being painted.
     case linear(from: UnitPoint, to: UnitPoint)

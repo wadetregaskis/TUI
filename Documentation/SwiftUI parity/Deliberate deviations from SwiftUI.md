@@ -1950,7 +1950,7 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   to opaque (`Material.inactiveOpacity`; owner, 2026-10-26: flat glass in an
   inactive window "looks like a bug", and it may dim or turn a little more
   opaque instead). Only reduced transparency draws it opaque and unfrosted
-  (`Material.paint(in:)`; `MaterialTests`, `MaterialFrostTests`). Nothing of
+  (`Material._paint(in:)`; `MaterialTests`, `MaterialFrostTests`). Nothing of
   TUI's sets `\.backgroundMaterial`.
 - **Why:** a cell has no sub-cell detail to blur, so a blur at cell
   resolution is a box average of whole cells, and a dropped glyph is what a

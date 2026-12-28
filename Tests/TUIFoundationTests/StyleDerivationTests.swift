@@ -46,7 +46,7 @@ struct StyleDerivationTests {
         #expect(first.environment.storageWord == second.environment.storageWord)
         #expect(cache.revalidation.derivedEnvironments.counts.hits == 1)
         for context in [first, second] {
-            #expect(context.environment.foregroundStyle == Color.gray.paint(in: parent.environment))
+            #expect(context.environment.foregroundStyle == Color.gray._paint(in: parent.environment))
             #expect(context.environment.secondaryForegroundStyle == nil)
             #expect(context.environment.tertiaryForegroundStyle == nil)
             #expect(context.environment.foregroundStyleIsDefault == false)
@@ -71,7 +71,7 @@ struct StyleDerivationTests {
             .palette256(30), .ansi(.red),
         ]
         let contexts = colours.map { styled($0, from: parent) }
-        let painted = colours.map { $0.paint(in: parent.environment) }
+        let painted = colours.map { $0._paint(in: parent.environment) }
         for (paint, context) in zip(painted, contexts) {
             #expect(context.environment.foregroundStyle == paint)
         }

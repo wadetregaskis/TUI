@@ -167,8 +167,8 @@ struct ImagePaintTests {
 
     @Test("A fade draws the picture at its strength")
     func faded() {
-        let paint = ImagePaint(image: Self.image).paint(in: EnvironmentValues()).faded(0.5)
-        guard case .image(let source) = paint else {
+        let paint = ImagePaint(image: Self.image)._paint(in: EnvironmentValues()).faded(0.5)
+        guard case .image(let source) = paint.kind else {
             Issue.record("not an image paint: \(paint)")
             return
         }
@@ -234,13 +234,13 @@ struct ImagePaintTests {
         func materialized() -> Paint {
             tui.stateStorage.beginRenderPass()
             defer { tui.stateStorage.endRenderPass() }
-            return ImagePaint(image: Self.image).paint(in: environment).materializingImages(
+            return ImagePaint(image: Self.image)._paint(in: environment).materializingImages(
                 in: context, owner: Self.self)
         }
         let first = materialized()
         let second = materialized()
         #expect(first == second)
-        guard case .image(let source) = first else {
+        guard case .image(let source) = first.kind else {
             Issue.record("not an image paint")
             return
         }

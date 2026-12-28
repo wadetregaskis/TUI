@@ -45,7 +45,7 @@ private func placeColours(_ width: Int, _ height: Int) -> [Color] {
 }
 
 private func meshPaint(_ mesh: MeshGradient) -> MeshPaint? {
-    guard case .mesh(let paint) = mesh.paint(in: EnvironmentValues()) else { return nil }
+    guard case .mesh(let paint) = mesh._paint(in: EnvironmentValues()).kind else { return nil }
     return paint
 }
 

@@ -148,7 +148,7 @@ struct MeshGradientRenderingTests {
         let mesh = MeshGradient(
             width: 2, height: 2, points: [[0, 0], [1, 0], [0, 1], [1, 1]],
             colors: [.rgb(255, 0, 0), .rgb(0, 0, 255), .rgb(255, 0, 0), .rgb(0, 0, 255)], smoothsColors: false)
-        guard case .mesh(let paint) = mesh.in(CellRect(x: 0, y: 0, width: 4, height: 1)).paint(in: EnvironmentValues())
+        guard case .mesh(let paint) = mesh.in(CellRect(x: 0, y: 0, width: 4, height: 1))._paint(in: EnvironmentValues()).kind
         else {
             Issue.record("not a mesh")
             return
@@ -170,7 +170,7 @@ struct MeshGradientRenderingTests {
             width: 2, height: 2, points: [[0, 0], [1, 0], [0, 1], [1, 1]],
             colors: [.rgb(255, 0, 0), .rgb(0, 0, 255), .rgb(255, 0, 0), .rgb(0, 0, 255)],
             background: .rgb(0, 255, 0))
-        guard case .mesh(let paint) = mesh.opacity(0.5).paint(in: EnvironmentValues()) else {
+        guard case .mesh(let paint) = mesh.opacity(0.5)._paint(in: EnvironmentValues()).kind else {
             Issue.record("not a mesh")
             return
         }
@@ -180,7 +180,7 @@ struct MeshGradientRenderingTests {
 
     @Test("A mesh stands in as the colour at its middle, and is opaque only where it certainly covers its box")
     func representativeAndOpacity() throws {
-        guard case .mesh(let paint) = Self.documentationExample.paint(in: EnvironmentValues()) else {
+        guard case .mesh(let paint) = Self.documentationExample._paint(in: EnvironmentValues()).kind else {
             Issue.record("not a mesh")
             return
         }
@@ -211,7 +211,7 @@ struct MeshGradientRenderingTests {
         let mesh = MeshGradient(
             width: 3, height: 3, points: points,
             colors: Array(repeating: Color.rgb(200, 200, 200), count: 9), background: .rgb(0, 0, 255))
-        guard case .mesh(let paint) = mesh.paint(in: EnvironmentValues()) else {
+        guard case .mesh(let paint) = mesh._paint(in: EnvironmentValues()).kind else {
             Issue.record("not a mesh")
             return
         }
@@ -236,8 +236,8 @@ struct MeshGradientRenderingTests {
         var nudged = Self.unit3x3
         nudged[4] = [0.500001, 0.5]
         let warped = MeshGradient(width: 3, height: 3, points: nudged, colors: colours)
-        guard case .mesh(let gridPaint) = grid.paint(in: EnvironmentValues()),
-            case .mesh(let warpedPaint) = warped.paint(in: EnvironmentValues())
+        guard case .mesh(let gridPaint) = grid._paint(in: EnvironmentValues()).kind,
+            case .mesh(let warpedPaint) = warped._paint(in: EnvironmentValues()).kind
         else {
             Issue.record("not a mesh")
             return
@@ -274,7 +274,7 @@ struct MeshGradientRenderingTests {
             colors: [.rgb(0, 0, 0), .rgb(0, 0, 0), .rgb(255, 255, 255), .rgb(255, 255, 255)], smoothsColors: false)
         let sampler = try #require(
             RampSampler(
-                paint: mesh.paint(in: EnvironmentValues()), extent: GradientFrame(width: 80, height: 1_000_000),
+                paint: mesh._paint(in: EnvironmentValues()), extent: GradientFrame(width: 80, height: 1_000_000),
                 depth: .truecolor, cellAspect: 2))
         let row = 750_000
         let entry = sampler.entry(column: 3, rowTerm: sampler.rowTerm(row))

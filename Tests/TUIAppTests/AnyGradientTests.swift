@@ -28,8 +28,8 @@ struct AnyGradientTests {
     @Test("An AnyGradient paints as a top-to-bottom ramp")
     func paintsTopToBottom() {
         let paint = AnyGradient(Gradient(colors: [.rgb(255, 0, 0), .rgb(0, 0, 255)]))
-            .paint(in: environment())
-        guard case .gradient(let ramp) = paint else {
+            ._paint(in: environment())
+        guard case .gradient(let ramp) = paint.kind else {
             Issue.record("not a gradient: \(paint)")
             return
         }

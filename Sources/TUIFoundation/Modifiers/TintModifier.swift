@@ -78,7 +78,7 @@ struct TintedPalette: DerivedPalette {
     static func applyBasePalette(_ palette: any Palette, to environment: inout EnvironmentValues) {
         let basePalette = (palette as? Self)?.base ?? palette
         if let inheritedTint = environment.tint {
-            if case .color = environment.tintPaint {
+            if case .color = environment.tintPaint?.kind {
                 environment.tintPaint = .color(inheritedTint.resolve(with: basePalette))
             }
             environment.palette = Self(base: basePalette, tint: inheritedTint)
@@ -186,7 +186,7 @@ nonisolated package struct TintModifier<Content: View, S: ShapeStyle>: View {
         //
         // The PAINT is noted, as `_StyleEnvironmentView` notes its: a style need
         // not be `Equatable`, and a resolved paint is.
-        let paint = tint.paint(in: context.environment)
+        let paint = tint._paint(in: context.environment)
         if let cache = context.renderCache,
             case .changed = cache.noteAppliedEnvironment(
                 paint, identity: context.identity, keyPath: \EnvironmentValues.tintPaint,

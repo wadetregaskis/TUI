@@ -28,7 +28,7 @@ struct RampAlphaShapeTests {
 
     private func sampler(_ gradient: LinearGradient, width: Int, height: Int) -> RampSampler? {
         RampSampler(
-            paint: gradient.paint(in: EnvironmentValues()),
+            paint: gradient._paint(in: EnvironmentValues()),
             extent: GradientFrame(width: width, height: height), depth: .truecolor, cellAspect: 2)
     }
 

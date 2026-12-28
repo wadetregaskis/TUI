@@ -77,7 +77,7 @@ public struct ImagePaint: ShapeStyle {
 
     public typealias Resolved = Never
 
-    public func paint(in environment: EnvironmentValues) -> Paint {
+    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
         .image(
             ImagePaintSource(
                 content: image.content, sourceRect: sourceRect, scale: Double(scale),
@@ -105,13 +105,16 @@ extension ShapeStyle where Self == ImagePaint {
 
 // MARK: - The paint
 
+// Not public. How a resolved paint is stored, which changes with each kind of paint. Could be public if custom
+// drawing needs more of a paint than `representative` and `solid`.
 /// An ``ImagePaint`` resolved: the image, the region and the scale, and — once
 /// loaded for drawing — the image's pixels.
 ///
 /// Two sources are equal when they describe the same image in the same way
 /// and hold the same pixels, so one whose pixels have arrived differs from one
 /// still waiting for them.
-public struct ImagePaintSource: Equatable, Sendable {
+@usableFromInline
+package struct ImagePaintSource: Equatable, Sendable {
     /// The image: a picture, or a symbol, which has no pixels.
     package var content: Image.Content
     /// The region drawn, in the image's unit space.
@@ -142,7 +145,8 @@ public struct ImagePaintSource: Equatable, Sendable {
     /// among them — and a frame drawn with them is not mistaken for one drawn
     /// while they loaded.
     @_implements(Equatable, ==(_:_:))
-    public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
+    @usableFromInline
+    package static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {
         lhs.content == rhs.content && lhs.sourceRect == rhs.sourceRect && lhs.scale == rhs.scale
             && lhs.opacity == rhs.opacity && lhs.cellPoints == rhs.cellPoints && lhs.tileOrigin == rhs.tileOrigin
             && lhs.pixels === rhs.pixels
@@ -229,7 +233,7 @@ extension Paint {
     ///     ``PaintAnimation/resolving(_:owner:context:)`` is told.
     @MainActor
     package func materializingImages(in context: RenderContext, owner: Any.Type) -> Paint {
-        switch self {
+        switch kind {
         case .image(var source):
             guard source.pixels == nil, case .raster(let raster) = source.content else { return self }
             // A keyed step, which no view's positional child can be.
@@ -252,7 +256,7 @@ extension Paint {
 
     /// Whether an image paint is in this paint.
     var hasImage: Bool {
-        switch self {
+        switch kind {
         case .image: true
         case .shadowed(let base, _): base.hasImage
         case .blended(let base, _), .frosted(let base, _): base.hasImage

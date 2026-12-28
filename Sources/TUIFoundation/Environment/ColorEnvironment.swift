@@ -280,9 +280,9 @@ nonisolated struct _StyleEnvironmentView<Content: View, S: ShapeStyle>: View {
         } else if implicitIsBackground {
             var environment = context.environment
             environment.implicitStyleIsBackground = true
-            paint = style.paint(in: environment)
+            paint = style._paint(in: environment)
         } else {
-            paint = style.paint(in: context.environment)
+            paint = style._paint(in: context.environment)
         }
         let settled = paint
         // An image paint's pixels, asked for here, once for everything below
@@ -368,7 +368,7 @@ nonisolated struct _StyleEnvironmentView<Content: View, S: ShapeStyle>: View {
     private func derivationTag(published: Paint?, mark: ForegroundLevelMark?) -> UInt64? {
         guard mark == nil else { return nil }
         let paintBits: UInt64
-        switch published {
+        switch published?.kind {
         case nil: paintBits = 0
         case .color(let colour): paintBits = 1 | colour.derivationBits << 1
         case .some: return nil

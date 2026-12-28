@@ -58,7 +58,7 @@ struct ImageMonoColours {
         let palette = environment.palette
         ink = (environment.foregroundStyle?.representative ?? palette.foreground)
             .resolve(with: palette)
-        paper = BackgroundStyle().paint(in: environment).representative
+        paper = BackgroundStyle()._paint(in: environment).representative
             .resolve(with: palette)
     }
 

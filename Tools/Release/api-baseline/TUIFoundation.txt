@@ -87,6 +87,7 @@ AngularGradient | conforms to Swift.Sendable
 AngularGradient | conforms to View
 AngularGradient | struct AngularGradient
 AngularGradient.Resolved | typealias Resolved = Never
+AngularGradient._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 AngularGradient.body | @MainActor var body: some View { get }
 AngularGradient.center | var center: UnitPoint
 AngularGradient.endAngle | var endAngle: Angle
@@ -97,7 +98,6 @@ AngularGradient.init(gradient:center:angle:) | init(gradient: Gradient, center: 
 AngularGradient.init(gradient:center:startAngle:endAngle:) | init(gradient: Gradient, center: UnitPoint, startAngle: Angle = .zero, endAngle: Angle = .zero)
 AngularGradient.init(stops:center:angle:) | init(stops: [Gradient.Stop], center: UnitPoint, angle: Angle = .zero)
 AngularGradient.init(stops:center:startAngle:endAngle:) | init(stops: [Gradient.Stop], center: UnitPoint, startAngle: Angle = .zero, endAngle: Angle = .zero)
-AngularGradient.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 AngularGradient.startAngle | var startAngle: Angle
 AnimatedColor | conforms to Swift.Equatable
 AnimatedColor | conforms to Swift.Sendable
@@ -131,10 +131,10 @@ AnyGradient | conforms to Swift.Hashable
 AnyGradient | conforms to Swift.Sendable
 AnyGradient | struct AnyGradient
 AnyGradient.Resolved | typealias Resolved = Never
+AnyGradient._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 AnyGradient.colorSpace(_:) | func colorSpace(_ space: Gradient.ColorSpace) -> AnyGradient
 AnyGradient.gradient(in:) | func gradient(in environment: EnvironmentValues) -> Gradient
 AnyGradient.init(_:) | init(_ gradient: Gradient)
-AnyGradient.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 AnyLayout | conforms to Animatable
 AnyLayout | conforms to Layout
 AnyLayout | conforms to Swift.Sendable
@@ -168,8 +168,8 @@ AnyShapeStyle | conforms to ShapeStyle
 AnyShapeStyle | conforms to Swift.Sendable
 AnyShapeStyle | struct AnyShapeStyle
 AnyShapeStyle.Resolved | typealias Resolved = Never
+AnyShapeStyle._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 AnyShapeStyle.init(_:) | init<S>(_ style: S) where S : ShapeStyle
-AnyShapeStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 AppStorage | @propertyWrapper struct AppStorage<Value>
 AppStorage | conforms to DynamicProperty [where Value : Copyable, Value : Escapable]
 AppStorage | conforms to Swift.Sendable [where Value : Copyable, Value : Escapable, Value : Sendable]
@@ -295,8 +295,8 @@ BackgroundStyle | conforms to Swift.Equatable
 BackgroundStyle | conforms to Swift.Sendable
 BackgroundStyle | struct BackgroundStyle
 BackgroundStyle.Resolved | typealias Resolved = Never
+BackgroundStyle._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 BackgroundStyle.init() | init()
-BackgroundStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 BadgeProminence | conforms to Swift.Equatable
 BadgeProminence | conforms to Swift.Hashable
 BadgeProminence | conforms to Swift.Sendable
@@ -585,10 +585,10 @@ Circle.path(in:) | func path(in rect: CGRect) -> Path
 Circle.sizeThatFits(_:) | func sizeThatFits(_ proposal: ProposedViewSize) -> ViewSize
 Color.Resolved.AnimatableData | typealias AnimatableData = AnimatablePair<Float, AnimatablePair<Float, AnimatablePair<Float, Float>>>
 Color.Resolved.Resolved | typealias Resolved = Never
+Color.Resolved._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 Color.Resolved.animatableData | var animatableData: Color.Resolved.AnimatableData { get set }
-Color.Resolved.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
+Color._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 Color.gradient | var gradient: AnyGradient { get }
-Color.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 Color.resolve(in:) | func resolve(in environment: EnvironmentValues) -> Color.Resolved
 ColorMatrix | conforms to Swift.Equatable
 ColorMatrix | conforms to Swift.Sendable
@@ -1092,6 +1092,7 @@ EllipticalGradient | conforms to Swift.Sendable
 EllipticalGradient | conforms to View
 EllipticalGradient | struct EllipticalGradient
 EllipticalGradient.Resolved | typealias Resolved = Never
+EllipticalGradient._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 EllipticalGradient.body | @MainActor var body: some View { get }
 EllipticalGradient.center | var center: UnitPoint
 EllipticalGradient.endRadiusFraction | var endRadiusFraction: Double
@@ -1099,7 +1100,6 @@ EllipticalGradient.gradient | var gradient: Gradient
 EllipticalGradient.init(colors:center:startRadiusFraction:endRadiusFraction:) | init(colors: [Color], center: UnitPoint = .center, startRadiusFraction: Double = 0, endRadiusFraction: Double = 0.5)
 EllipticalGradient.init(gradient:center:startRadiusFraction:endRadiusFraction:) | init(gradient: Gradient, center: UnitPoint = .center, startRadiusFraction: Double = 0, endRadiusFraction: Double = 0.5)
 EllipticalGradient.init(stops:center:startRadiusFraction:endRadiusFraction:) | init(stops: [Gradient.Stop], center: UnitPoint = .center, startRadiusFraction: Double = 0, endRadiusFraction: Double = 0.5)
-EllipticalGradient.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 EllipticalGradient.startRadiusFraction | var startRadiusFraction: Double
 EnabledTextSelectability | conforms to TextSelectability
 EnabledTextSelectability | struct EnabledTextSelectability
@@ -1298,8 +1298,8 @@ FillShapeStyle | conforms to Swift.Equatable
 FillShapeStyle | conforms to Swift.Sendable
 FillShapeStyle | struct FillShapeStyle
 FillShapeStyle.Resolved | typealias Resolved = Never
+FillShapeStyle._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 FillShapeStyle.init() | init()
-FillShapeStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 FillShapeView | conforms to Animatable [where Content : Shape, Style : ShapeStyle, Background : View]
 FillShapeView | conforms to ShapeView
 FillShapeView | conforms to View
@@ -1533,8 +1533,8 @@ ForegroundStyle | conforms to Swift.Equatable
 ForegroundStyle | conforms to Swift.Sendable
 ForegroundStyle | struct ForegroundStyle
 ForegroundStyle.Resolved | typealias Resolved = Never
+ForegroundStyle._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 ForegroundStyle.init() | init()
-ForegroundStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 FormStyle | @MainActor @preconcurrency protocol FormStyle
 FormStyle.Body | associatedtype Body : View = EmptyView
 FormStyle.Configuration | typealias Configuration = FormStyleConfiguration
@@ -1656,28 +1656,14 @@ GlobalCoordinateSpace | struct GlobalCoordinateSpace
 GlobalCoordinateSpace.coordinateSpace | var coordinateSpace: CoordinateSpace { get }
 GlobalCoordinateSpace.init() | init()
 Gradient.Resolved | typealias Resolved = Never
+Gradient._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 Gradient.colorSpace(_:) | func colorSpace(_ space: Gradient.ColorSpace) -> AnyGradient
-Gradient.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 GradientExtent | conforms to Swift.Equatable
 GradientExtent | conforms to Swift.Hashable
 GradientExtent | conforms to Swift.Sendable
 GradientExtent | enum GradientExtent
 GradientExtent.leaf | case leaf
 GradientExtent.subtree | case subtree
-GradientGeometry | conforms to Swift.Equatable
-GradientGeometry | conforms to Swift.Sendable
-GradientGeometry | enum GradientGeometry
-GradientGeometry.angular(center:startAngle:endAngle:) | case angular(center: UnitPoint, startAngle: Angle, endAngle: Angle)
-GradientGeometry.elliptical(center:startRadiusFraction:endRadiusFraction:) | case elliptical(center: UnitPoint, startRadiusFraction: Double, endRadiusFraction: Double)
-GradientGeometry.linear(from:to:) | case linear(from: UnitPoint, to: UnitPoint)
-GradientGeometry.radial(center:startRadius:endRadius:) | case radial(center: UnitPoint, startRadius: Int, endRadius: Int)
-GradientPaint | conforms to Swift.Equatable
-GradientPaint | conforms to Swift.Sendable
-GradientPaint | struct GradientPaint
-GradientPaint.extent | var extent: CellSize?
-GradientPaint.geometry | var geometry: GradientGeometry
-GradientPaint.gradient | var gradient: Gradient
-GradientPaint.init(_:_:extent:) | init(_ gradient: Gradient, _ geometry: GradientGeometry, extent: CellSize? = nil)
 GraphicsContext | struct GraphicsContext
 GraphicsContext.BlendMode | conforms to Swift.Equatable
 GraphicsContext.BlendMode | conforms to Swift.RawRepresentable
@@ -1920,7 +1906,7 @@ HierarchicalShapeStyle | conforms to Swift.Equatable
 HierarchicalShapeStyle | conforms to Swift.Sendable
 HierarchicalShapeStyle | struct HierarchicalShapeStyle
 HierarchicalShapeStyle.Resolved | typealias Resolved = Never
-HierarchicalShapeStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
+HierarchicalShapeStyle._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 HierarchicalShapeStyle.primary | static let primary: HierarchicalShapeStyle
 HierarchicalShapeStyle.quaternary | static let quaternary: HierarchicalShapeStyle
 HierarchicalShapeStyle.quinary | static let quinary: HierarchicalShapeStyle
@@ -1931,7 +1917,7 @@ HierarchicalShapeStyleModifier | conforms to Swift.Equatable [where Base : Equat
 HierarchicalShapeStyleModifier | conforms to Swift.Sendable
 HierarchicalShapeStyleModifier | struct HierarchicalShapeStyleModifier<Base> where Base : ShapeStyle
 HierarchicalShapeStyleModifier.Resolved | typealias Resolved = Never
-HierarchicalShapeStyleModifier.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
+HierarchicalShapeStyleModifier._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 HorizontalAlignment | conforms to Swift.Equatable
 HorizontalAlignment | conforms to Swift.Sendable
 HorizontalAlignment | struct HorizontalAlignment
@@ -2055,15 +2041,11 @@ ImagePaint | conforms to ShapeStyle
 ImagePaint | conforms to Swift.Sendable
 ImagePaint | struct ImagePaint
 ImagePaint.Resolved | typealias Resolved = Never
+ImagePaint._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 ImagePaint.image | var image: Image
 ImagePaint.init(image:sourceRect:scale:) | init(image: Image, sourceRect: CGRect = CGRect(x: 0, y: 0, width: 1, height: 1), scale: CGFloat = 1)
-ImagePaint.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 ImagePaint.scale | var scale: CGFloat
 ImagePaint.sourceRect | var sourceRect: CGRect
-ImagePaintSource | conforms to Swift.Equatable
-ImagePaintSource | conforms to Swift.Sendable
-ImagePaintSource | struct ImagePaintSource
-ImagePaintSource._isEqual(_:_:) | static func _isEqual(_ lhs: ImagePaintSource, _ rhs: ImagePaintSource) -> Bool
 IndicatorAnimationSpeed | conforms to Swift.Equatable
 IndicatorAnimationSpeed | conforms to Swift.ExpressibleByFloatLiteral
 IndicatorAnimationSpeed | conforms to Swift.ExpressibleByIntegerLiteral
@@ -2353,13 +2335,13 @@ LinearGradient | conforms to Swift.Sendable
 LinearGradient | conforms to View
 LinearGradient | struct LinearGradient
 LinearGradient.Resolved | typealias Resolved = Never
+LinearGradient._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 LinearGradient.body | @MainActor var body: some View { get }
 LinearGradient.endPoint | var endPoint: UnitPoint
 LinearGradient.gradient | var gradient: Gradient
 LinearGradient.init(colors:startPoint:endPoint:) | init(colors: [Color], startPoint: UnitPoint, endPoint: UnitPoint)
 LinearGradient.init(gradient:startPoint:endPoint:) | init(gradient: Gradient, startPoint: UnitPoint, endPoint: UnitPoint)
 LinearGradient.init(stops:startPoint:endPoint:) | init(stops: [Gradient.Stop], startPoint: UnitPoint, endPoint: UnitPoint)
-LinearGradient.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 LinearGradient.startPoint | var startPoint: UnitPoint
 Link | conforms to View
 Link | nonisolated struct Link<Label> where Label : View
@@ -2400,8 +2382,8 @@ LinkShapeStyle | conforms to Swift.Equatable
 LinkShapeStyle | conforms to Swift.Sendable
 LinkShapeStyle | struct LinkShapeStyle
 LinkShapeStyle.Resolved | typealias Resolved = Never
+LinkShapeStyle._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 LinkShapeStyle.init() | init()
-LinkShapeStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 ListItemTint | conforms to Swift.Equatable
 ListItemTint | conforms to Swift.Sendable
 ListItemTint | struct ListItemTint
@@ -2479,9 +2461,9 @@ Material | conforms to Swift.Hashable
 Material | conforms to Swift.Sendable
 Material | struct Material
 Material.Resolved | typealias Resolved = Never
+Material._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 Material.bar | static let bar: Material
 Material.materialActiveAppearance(_:) | func materialActiveAppearance(_ appearance: MaterialActiveAppearance) -> Material
-Material.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 Material.regular | static let regular: Material
 Material.thick | static let thick: Material
 Material.thin | static let thin: Material
@@ -2554,6 +2536,7 @@ MeshGradient.Locations | enum Locations
 MeshGradient.Locations.bezierPoints(_:) | case bezierPoints([MeshGradient.BezierPoint])
 MeshGradient.Locations.points(_:) | case points([SIMD2<Float>])
 MeshGradient.Resolved | typealias Resolved = Never
+MeshGradient._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 MeshGradient.background | var background: Color
 MeshGradient.body | @MainActor var body: some View { get }
 MeshGradient.colorSpace | var colorSpace: Gradient.ColorSpace
@@ -2565,23 +2548,8 @@ MeshGradient.init(width:height:locations:colors:background:smoothsColors:colorSp
 MeshGradient.init(width:height:points:colors:background:smoothsColors:colorSpace:) | init(width: Int, height: Int, points: [SIMD2<Float>], colors: [Color], background: Color = .clear, smoothsColors: Bool = true, colorSpace: Gradient.ColorSpace = .device)
 MeshGradient.init(width:height:points:resolvedColors:background:smoothsColors:colorSpace:) | init(width: Int, height: Int, points: [SIMD2<Float>], resolvedColors: [Color.Resolved], background: Color = .clear, smoothsColors: Bool = true, colorSpace: Gradient.ColorSpace = .device)
 MeshGradient.locations | var locations: MeshGradient.Locations { get set }
-MeshGradient.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 MeshGradient.smoothsColors | var smoothsColors: Bool
 MeshGradient.width | var width: Int
-MeshPaint | conforms to Swift.Equatable
-MeshPaint | conforms to Swift.Sendable
-MeshPaint | struct MeshPaint
-MeshPaint.background | var background: Color
-MeshPaint.colorSpace | var colorSpace: Gradient.ColorSpace
-MeshPaint.colors | var colors: [Color]
-MeshPaint.extent | var extent: CellSize?
-MeshPaint.height | var height: Int
-MeshPaint.init(width:height:locations:colors:background:smoothsColors:colorSpace:extent:) | init(width: Int, height: Int, locations: MeshGradient.Locations, colors: [Color], background: Color, smoothsColors: Bool, colorSpace: Gradient.ColorSpace, extent: CellSize? = nil)
-MeshPaint.isOpaqueThroughout | var isOpaqueThroughout: Bool { get }
-MeshPaint.locations | var locations: MeshGradient.Locations
-MeshPaint.representative | var representative: Color { get }
-MeshPaint.smoothsColors | var smoothsColors: Bool
-MeshPaint.width | var width: Int
 MouseFeature | conforms to Swift.Equatable
 MouseFeature | conforms to Swift.Hashable
 MouseFeature | conforms to Swift.Sendable
@@ -2647,7 +2615,7 @@ NavigationTitleKey | struct NavigationTitleKey
 NavigationTitleKey.defaultValue | static let defaultValue: String
 Never | conforms to ShapeStyle
 Never.Resolved | typealias Resolved = Never
-Never.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
+Never._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 OffsetShape | conforms to Animatable
 OffsetShape | conforms to Animatable [where Content : InsettableShape]
 OffsetShape | conforms to InsettableShape [where Content : InsettableShape]
@@ -2711,24 +2679,10 @@ PagingScrollTargetBehavior.properties(context:) | func properties(context: Pagin
 PagingScrollTargetBehavior.updateTarget(_:context:) | func updateTarget(_ target: inout ScrollTarget, context: PagingScrollTargetBehavior.TargetContext)
 Paint | conforms to Swift.Equatable
 Paint | conforms to Swift.Sendable
-Paint | enum Paint
-Paint.blendMode | var blendMode: BlendMode? { get }
-Paint.blended(_:_:) | indirect case blended(Paint, BlendMode)
-Paint.castsAnything | var castsAnything: Bool { get }
-Paint.color(_:) | case color(Color)
-Paint.frosted(_:_:) | indirect case frosted(Paint, OpacityRegion.Frost)
-Paint.frosts | var frosts: Bool { get }
-Paint.gradient(_:) | case gradient(GradientPaint)
-Paint.hasShadows | var hasShadows: Bool { get }
-Paint.image(_:) | indirect case image(ImagePaintSource)
-Paint.isOpaqueThroughout | var isOpaqueThroughout: Bool { get }
-Paint.keepingShadows(on:) | func keepingShadows(on drawn: Paint) -> Paint
-Paint.mesh(_:) | indirect case mesh(MeshPaint)
+Paint | struct Paint
+Paint.init(_:) | init(_ color: Color)
 Paint.representative | var representative: Color { get }
-Paint.shadowed(_:_:) | indirect case shadowed(Paint, ShadowStyle)
-Paint.shadows | var shadows: [ShadowStyle] { get }
 Paint.solid | var solid: Color? { get }
-Paint.unshadowed | var unshadowed: Paint { get }
 PasteButton | conforms to View
 PasteButton | struct PasteButton
 PasteButton.body | @MainActor var body: some View { get }
@@ -2816,8 +2770,8 @@ PlaceholderTextShapeStyle | conforms to Swift.Equatable
 PlaceholderTextShapeStyle | conforms to Swift.Sendable
 PlaceholderTextShapeStyle | struct PlaceholderTextShapeStyle
 PlaceholderTextShapeStyle.Resolved | typealias Resolved = Never
+PlaceholderTextShapeStyle._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 PlaceholderTextShapeStyle.init() | init()
-PlaceholderTextShapeStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 PlainButtonStyle | conforms to PrimitiveButtonStyle
 PlainButtonStyle | conforms to Swift.Equatable
 PlainButtonStyle | conforms to Swift.Sendable
@@ -2904,6 +2858,7 @@ RadialGradient | conforms to Swift.Sendable
 RadialGradient | conforms to View
 RadialGradient | struct RadialGradient
 RadialGradient.Resolved | typealias Resolved = Never
+RadialGradient._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 RadialGradient.body | @MainActor var body: some View { get }
 RadialGradient.center | var center: UnitPoint
 RadialGradient.endRadius | var endRadius: Int
@@ -2911,7 +2866,6 @@ RadialGradient.gradient | var gradient: Gradient
 RadialGradient.init(colors:center:startRadius:endRadius:) | init(colors: [Color], center: UnitPoint, startRadius: Int, endRadius: Int)
 RadialGradient.init(gradient:center:startRadius:endRadius:) | init(gradient: Gradient, center: UnitPoint, startRadius: Int, endRadius: Int)
 RadialGradient.init(stops:center:startRadius:endRadius:) | init(stops: [Gradient.Stop], center: UnitPoint, startRadius: Int, endRadius: Int)
-RadialGradient.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 RadialGradient.startRadius | var startRadius: Int
 RangeReplaceableCollection.remove(atOffsets:) | mutating func remove(atOffsets offsets: IndexSet) [extension where Self : MutableCollection, Self.Index == Int]
 Rectangle | conforms to Animatable
@@ -3451,8 +3405,8 @@ SelectionShapeStyle | conforms to Swift.Equatable
 SelectionShapeStyle | conforms to Swift.Sendable
 SelectionShapeStyle | struct SelectionShapeStyle
 SelectionShapeStyle.Resolved | typealias Resolved = Never
+SelectionShapeStyle._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 SelectionShapeStyle.init() | init()
-SelectionShapeStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 SensoryFeedback | conforms to Swift.Equatable
 SensoryFeedback | conforms to Swift.Sendable
 SensoryFeedback | struct SensoryFeedback
@@ -3463,8 +3417,8 @@ SeparatorShapeStyle | conforms to Swift.Equatable
 SeparatorShapeStyle | conforms to Swift.Sendable
 SeparatorShapeStyle | struct SeparatorShapeStyle
 SeparatorShapeStyle.Resolved | typealias Resolved = Never
+SeparatorShapeStyle._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 SeparatorShapeStyle.init() | init()
-SeparatorShapeStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 SettingsLink | conforms to View [where Label : View]
 SettingsLink | struct SettingsLink<Label> where Label : View
 SettingsLink.body | @MainActor @ViewBuilder var body: some View { get }
@@ -3531,6 +3485,9 @@ ShapeRole.stroke | case stroke
 ShapeStyle | conforms to Swift.Sendable
 ShapeStyle | protocol ShapeStyle : Sendable
 ShapeStyle.Resolved | associatedtype Resolved : ShapeStyle = Never
+ShapeStyle._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
+ShapeStyle._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
+ShapeStyle._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint [extension where Self.Resolved == Never]
 ShapeStyle.angularGradient(_:center:startAngle:endAngle:) | static func angularGradient(_ gradient: Gradient, center: UnitPoint = .center, startAngle: Angle = .zero, endAngle: Angle = .zero) -> Self [extension where Self == AngularGradient]
 ShapeStyle.angularGradient(colors:center:startAngle:endAngle:) | static func angularGradient(colors: [Color], center: UnitPoint = .center, startAngle: Angle = .zero, endAngle: Angle = .zero) -> Self [extension where Self == AngularGradient]
 ShapeStyle.angularGradient(stops:center:startAngle:endAngle:) | static func angularGradient(stops: [Gradient.Stop], center: UnitPoint = .center, startAngle: Angle = .zero, endAngle: Angle = .zero) -> Self [extension where Self == AngularGradient]
@@ -3563,9 +3520,6 @@ ShapeStyle.materialActiveAppearance(_:) | func materialActiveAppearance(_ appear
 ShapeStyle.mint | static var mint: Color { get } [extension where Self == Color]
 ShapeStyle.opacity(_:) | func opacity(_ opacity: Double) -> some ShapeStyle
 ShapeStyle.orange | static var orange: Color { get } [extension where Self == Color]
-ShapeStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
-ShapeStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
-ShapeStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint [extension where Self.Resolved == Never]
 ShapeStyle.pink | static var pink: Color { get } [extension where Self == Color]
 ShapeStyle.placeholder | static var placeholder: PlaceholderTextShapeStyle { get } [extension where Self == PlaceholderTextShapeStyle]
 ShapeStyle.primary | static var primary: HierarchicalShapeStyle { get } [extension where Self == HierarchicalShapeStyle]
@@ -4348,8 +4302,8 @@ TintShapeStyle | conforms to Swift.Equatable
 TintShapeStyle | conforms to Swift.Sendable
 TintShapeStyle | struct TintShapeStyle
 TintShapeStyle.Resolved | typealias Resolved = Never
+TintShapeStyle._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 TintShapeStyle.init() | init()
-TintShapeStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 TitleAndIconLabelStyle | conforms to LabelStyle
 TitleAndIconLabelStyle | conforms to Swift.Equatable
 TitleAndIconLabelStyle | conforms to Swift.Sendable
@@ -5033,8 +4987,8 @@ WindowBackgroundShapeStyle | conforms to Swift.Equatable
 WindowBackgroundShapeStyle | conforms to Swift.Sendable
 WindowBackgroundShapeStyle | struct WindowBackgroundShapeStyle
 WindowBackgroundShapeStyle.Resolved | typealias Resolved = Never
+WindowBackgroundShapeStyle._paint(in:) | func _paint(in environment: EnvironmentValues) -> Paint
 WindowBackgroundShapeStyle.init() | init()
-WindowBackgroundShapeStyle.paint(in:) | func paint(in environment: EnvironmentValues) -> Paint
 WindowInteractionBehavior | conforms to Swift.Equatable
 WindowInteractionBehavior | conforms to Swift.Sendable
 WindowInteractionBehavior | struct WindowInteractionBehavior

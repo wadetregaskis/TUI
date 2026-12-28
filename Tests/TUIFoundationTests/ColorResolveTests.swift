@@ -38,7 +38,7 @@ struct ColorResolveTests {
     @Test("A resolved colour paints itself")
     func resolvedIsAStyle() {
         let resolved = Color.Resolved(red: 0.2, green: 0.4, blue: 0.6)
-        #expect(resolved.paint(in: environment()) == .color(.rgb(0x33, 0x66, 0x99)))
+        #expect(resolved._paint(in: environment()) == .color(.rgb(0x33, 0x66, 0x99)))
     }
 
     @Test("Its animatable data is the linear components and the opacity")

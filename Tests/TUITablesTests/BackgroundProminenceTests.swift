@@ -127,11 +127,11 @@ struct BackgroundProminenceTests {
         var environment = EnvironmentValues()
         environment.foregroundStyle = .color(.red)
         let palette = environment.palette
-        #expect(HierarchicalShapeStyle.secondary.paint(in: environment) != Paint.color(palette.foregroundSecondary))
+        #expect(HierarchicalShapeStyle.secondary._paint(in: environment) != Paint.color(palette.foregroundSecondary))
         environment.backgroundProminence = .increased
-        #expect(HierarchicalShapeStyle.primary.paint(in: environment) == Paint.color(palette.foreground))
-        #expect(HierarchicalShapeStyle.secondary.paint(in: environment) == Paint.color(palette.foregroundSecondary))
-        #expect(HierarchicalShapeStyle.tertiary.paint(in: environment) == Paint.color(palette.foregroundTertiary))
+        #expect(HierarchicalShapeStyle.primary._paint(in: environment) == Paint.color(palette.foreground))
+        #expect(HierarchicalShapeStyle.secondary._paint(in: environment) == Paint.color(palette.foregroundSecondary))
+        #expect(HierarchicalShapeStyle.tertiary._paint(in: environment) == Paint.color(palette.foregroundTertiary))
     }
 
     @Test("The environment value defaults to .standard")

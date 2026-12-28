@@ -31,7 +31,7 @@ public struct BackgroundStyle: ShapeStyle, Equatable, Sendable {
 
     public typealias Resolved = Never
 
-    public func paint(in environment: EnvironmentValues) -> Paint {
+    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
         environment.backgroundStyle ?? .color(environment.palette.background)
     }
 }

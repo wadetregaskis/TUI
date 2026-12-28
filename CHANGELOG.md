@@ -77,6 +77,12 @@ has no status bar.
 **An app can no longer write a `ListStyle` of its own.** As in SwiftUI, you choose one of the styles; the eight there are look as they did.
 `showsBorder`, `rowPadding` and `alternatingRowColors` are no longer public. Start from `.plain`, `.inset` or `.bordered`, and change the
 rows with `.listRowInsets(_:)`, `.listRowBackground(_:)` and `.alternatingRowBackgrounds(.enabled)`.
+**How a `Paint` is stored is no longer public.** `Paint` keeps `Paint(_:)`, which makes one of a colour,
+`representative`, the colour it stands for, and `solid`, its colour where it is one. Its cases and their payload
+types (`GradientPaint`, `GradientGeometry`, `MeshPaint`, `ImagePaintSource`) are TUI's own now,
+so a new kind of paint can arrive without breaking a `switch`. The requirement of `ShapeStyle` that SwiftUI does not
+have is spelled `_paint(in:)`, to say that it is not for an app to call. A `ShapeStyle` of your own is written with
+`resolve(in:)`, as in SwiftUI. A view that draws its own cells reads `foregroundStyle?.representative`, as before.
 
 **In the colour picker's swatch grids, Left and Right stop at the end of a row.** Right from a row's last swatch
 used to go to the first of the next row, and Left from a first swatch to the end of the row before; now neither

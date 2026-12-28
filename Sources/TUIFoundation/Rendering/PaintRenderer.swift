@@ -588,7 +588,7 @@ package struct RampSampler {
     ///     Only the geometries with a centre use it, and they use it so that a
     ///     circle looks like one.
     package init?(paint: Paint, extent: GradientFrame, depth: ColorDepth, cellAspect: Double) {
-        switch paint {
+        switch paint.kind {
         case .color:
             return nil
         case .gradient(let ramped):

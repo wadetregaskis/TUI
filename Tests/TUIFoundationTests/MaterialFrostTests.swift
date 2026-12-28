@@ -126,36 +126,36 @@ struct MaterialFrostTests {
     func resolutionRidesTheClaim() {
         var environment = EnvironmentValues()
         environment.appearsActive = true
-        #expect(Material.thin.paint(in: environment).frost == Material.thin.frost, "coarse is scale 1")
+        #expect(Material.thin._paint(in: environment).frost == Material.thin.frost, "coarse is scale 1")
         environment.imageCellPixels = TerminalCellPixels(width: 16, height: 34)
         environment.materialFrostResolution = .downsampled(by: 4)
-        guard case .averaging(let columns, let rows, let across, let down)? = Material.thin.paint(in: environment).frost,
+        guard case .averaging(let columns, let rows, let across, let down)? = Material.thin._paint(in: environment).frost,
             case .averaging(let ownColumns, let ownRows, _, _) = Material.thin.frost
         else {
-            Issue.record("\(String(describing: Material.thin.paint(in: environment).frost))")
+            Issue.record("\(String(describing: Material.thin._paint(in: environment).frost))")
             return
         }
         #expect((across, down) == (4, 9), "16 x 34 by 4, rounded")
         #expect(columns == ownColumns && rows == ownRows, "the box is the thickness's")
         environment.materialFrostResolution = .native
-        #expect(Material.thin.paint(in: environment).frost?.pixelsPerCell == [16, 34])
+        #expect(Material.thin._paint(in: environment).frost?.pixelsPerCell == [16, 34])
         environment.materialFrostResolution = .downsampled(by: 100)
-        #expect(Material.thin.paint(in: environment).frost?.pixelsPerCell == [1, 1], "at least a pixel a cell")
+        #expect(Material.thin._paint(in: environment).frost?.pixelsPerCell == [1, 1], "at least a pixel a cell")
         environment.materialFrostResolution = .downsampled(by: 0)
         #expect(environment.materialFrostResolution == .native, "a factor below 1 is 1")
         environment.materialFrost = .none
-        #expect(Material.thin.paint(in: environment).frost == OpacityRegion.Frost.droppingGlyphs, "nothing to resolve")
+        #expect(Material.thin._paint(in: environment).frost == OpacityRegion.Frost.droppingGlyphs, "nothing to resolve")
     }
 
     @Test("materialFrost sets the box for a subtree, over the thickness's")
     func modifierSetsTheBox() {
         var environment = EnvironmentValues()
         environment.appearsActive = true
-        #expect(Material.thin.paint(in: environment).frost == Material.thin.frost)
+        #expect(Material.thin._paint(in: environment).frost == Material.thin.frost)
         environment.materialFrost = .radius(columns: 3, rows: 1)
-        #expect(Material.thin.paint(in: environment).frost == OpacityRegion.Frost.averaging(columns: 3, rows: 1))
+        #expect(Material.thin._paint(in: environment).frost == OpacityRegion.Frost.averaging(columns: 3, rows: 1))
         environment.materialFrost = .none
-        #expect(Material.ultraThick.paint(in: environment).frost == OpacityRegion.Frost.droppingGlyphs)
+        #expect(Material.ultraThick._paint(in: environment).frost == OpacityRegion.Frost.droppingGlyphs)
         #expect(MaterialFrost.radius(columns: -1, rows: 300) == .radius(columns: 0, rows: 255))
         // Thin's own box at column 3 of two six-wide stripes is all red; a wider one reaches the blue.
         let cover = Color.clear.frame(width: 12, height: 3).background(.thinMaterial)
@@ -231,7 +231,7 @@ struct MaterialFrostTests {
 
     @Test("A material that does not appear active still frosts; one under reduced transparency does not")
     func inactiveMaterial() {
-        let paint = Material.thin.paint(in: {
+        let paint = Material.thin._paint(in: {
             var environment = EnvironmentValues()
             environment.appearsActive = false
             return environment
@@ -239,10 +239,10 @@ struct MaterialFrostTests {
         #expect(paint.frosts, "an inactive window's glass is still glass")
         var reduced = EnvironmentValues()
         reduced._accessibilityReduceTransparency = true
-        #expect(!Material.thin.paint(in: reduced).frosts)
+        #expect(!Material.thin._paint(in: reduced).frosts)
         var active = EnvironmentValues()
         active.appearsActive = true
-        #expect(Material.thin.paint(in: active).frosts)
+        #expect(Material.thin._paint(in: active).frosts)
         #expect(!Paint.color(.red.opacity(0.5)).frosts, "a translucent colour is a tint, not a material")
     }
 

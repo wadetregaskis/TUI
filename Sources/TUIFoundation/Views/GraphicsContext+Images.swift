@@ -222,7 +222,7 @@ extension GraphicsContext {
             let materialized = MainActor.assumeIsolated {
                 Paint.image(paint).materializingImages(in: views.nextImageContext(), owner: CanvasViews.self)
             }
-            if case .image(let image) = materialized { loaded = image }
+            if case .image(let image) = materialized.kind { loaded = image }
         }
         guard let pixels = loaded.pixels else { return .flat(.clear) }
         let size = surface.unitSize(of: pixels)

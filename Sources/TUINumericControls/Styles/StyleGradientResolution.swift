@@ -17,7 +17,7 @@ import TUIStyling
 //  an unresolved one rather than guess.
 //
 //  For a style handed to `.foregroundStyle(_:)` or `.background(_:)` the resolve
-//  happens in `ShapeStyle.paint(in:)`, which is the first moment the palette is
+//  happens in `ShapeStyle._paint(in:)`, which is the first moment the palette is
 //  known. The control styles below never go through it: a `TrackStyle` or an
 //  `IndeterminateStyle` is read straight out of the environment by the control
 //  that draws it, so the resolve belongs at the renderer's door instead — which

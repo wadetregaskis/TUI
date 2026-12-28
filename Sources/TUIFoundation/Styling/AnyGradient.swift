@@ -37,7 +37,7 @@ public struct AnyGradient: ShapeStyle, Hashable, Sendable {
     /// Derivation cannot happen at `.gradient` — `Color.palette.accent` is a
     /// reference, not a colour, and there is no palette to resolve it against
     /// until something paints. So a derived gradient carries its base colour
-    /// and works its stops out at ``paint(in:)``, which is the first moment it
+    /// and works its stops out at ``_paint(in:)``, which is the first moment it
     /// can. A theme change then moves it, as it moves everything else.
     private enum Source: Hashable, Sendable {
         case stops(Gradient)
@@ -108,7 +108,7 @@ public struct AnyGradient: ShapeStyle, Hashable, Sendable {
 
     public typealias Resolved = Never
 
-    public func paint(in environment: EnvironmentValues) -> Paint {
+    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
         .gradient(
             GradientPaint(
                 gradient(in: environment).resolvingStops(with: environment.palette),

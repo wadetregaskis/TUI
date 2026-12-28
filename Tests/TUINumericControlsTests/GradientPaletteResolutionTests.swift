@@ -99,7 +99,7 @@ struct GradientPaletteResolutionTests {
         #expect(painted.last == "0;0;255", "\(painted)")
     }
 
-    /// A control style never goes through `ShapeStyle.paint(in:)` — it is read
+    /// A control style never goes through `ShapeStyle._paint(in:)` — it is read
     /// out of the environment by the control that draws it — so the resolve
     /// happens at the renderer's door instead.
     @Test("A role in a track's ramp paints")
@@ -130,14 +130,14 @@ struct GradientPaletteResolutionTests {
         #expect(!painted.contains(fallbackCodes), "fell back to the default: \(painted)")
     }
 
-    /// Every geometry, since each has its own `paint(in:)`.
+    /// Every geometry, since each has its own `_paint(in:)`.
     @Test("Every gradient geometry resolves its stops")
     func everyGeometry() {
         var environment = EnvironmentValues()
         environment.palette = SystemPalette.green
 
         func stops(of style: some ShapeStyle) -> [Color] {
-            guard case .gradient(let painted) = style.paint(in: environment) else { return [] }
+            guard case .gradient(let painted) = style._paint(in: environment).kind else { return [] }
             return painted.gradient.stops.map(\.color)
         }
 
@@ -154,7 +154,7 @@ struct GradientPaletteResolutionTests {
         #expect(stops(of: AnyGradient(ramp)) == expected, "AnyGradient")
         // …and through the two wrappers, which resolve their base and so were
         // never part of the bug — pinned so they cannot become part of it.
-        guard case .gradient(let faded) = ramp.opacity(0.5).paint(in: environment) else {
+        guard case .gradient(let faded) = ramp.opacity(0.5)._paint(in: environment).kind else {
             Issue.record("opacity did not stay a gradient")
             return
         }
@@ -167,7 +167,7 @@ struct GradientPaletteResolutionTests {
     func plainColour() {
         var environment = EnvironmentValues()
         environment.palette = SystemPalette.green
-        #expect(Color.accentColor.paint(in: environment) == .color(accent))
+        #expect(Color.accentColor._paint(in: environment) == .color(accent))
     }
 
     /// A named colour has RGB (its light value), so a ramp of nothing but named
@@ -179,7 +179,7 @@ struct GradientPaletteResolutionTests {
         var environment = EnvironmentValues()
         environment.palette = SystemPalette.green
         #expect(SystemPalette.green.colorScheme == .dark, "the premise: Green is dark")
-        guard case .gradient(let painted) = Gradient(colors: [.mint, .blue]).paint(in: environment) else {
+        guard case .gradient(let painted) = Gradient(colors: [.mint, .blue])._paint(in: environment).kind else {
             Issue.record("not a gradient")
             return
         }

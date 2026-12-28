@@ -11,6 +11,7 @@ import TUIStyling
 
 // MARK: - MeshPaint
 
+// Not public. Could be public if custom drawing needs to sample a resolved mesh gradient itself.
 /// A ``MeshGradient`` with its colours resolved against the palette —
 /// everything the renderer needs to answer "what colour is this cell?" for a
 /// mesh.
@@ -20,36 +21,38 @@ import TUIStyling
 /// mesh is drawn, so a mesh that moves inside `withAnimation` moves its
 /// vertices and lets the curves through them follow, as the vertices'
 /// neighbours imply them at each step.
-public struct MeshPaint: Equatable, Sendable {
+@usableFromInline
+package struct MeshPaint: Equatable, Sendable {
     /// The number of vertices in each row.
-    public var width: Int
+    @usableFromInline package var width: Int
 
     /// The number of vertices in each column.
-    public var height: Int
+    @usableFromInline package var height: Int
 
     /// The vertices, row by row.
-    public var locations: MeshGradient.Locations
+    @usableFromInline package var locations: MeshGradient.Locations
 
     /// The vertices' colours, row by row, resolved — concrete wherever the
     /// palette could make them so.
-    public var colors: [Color]
+    @usableFromInline package var colors: [Color]
 
     /// What fills the area the patches do not cover.
-    public var background: Color
+    @usableFromInline package var background: Color
 
     /// Whether colours follow cubic curves between vertices rather than
     /// blending bilinearly across each patch.
-    public var smoothsColors: Bool
+    @usableFromInline package var smoothsColors: Bool
 
     /// The space colours blend in.
-    public var colorSpace: Gradient.ColorSpace
+    @usableFromInline package var colorSpace: Gradient.ColorSpace
 
     /// The size to resolve over, from ``ShapeStyle/in(_:)``, as
     /// ``GradientPaint/extent`` is; `nil` is whatever is being painted.
-    public var extent: CellSize?
+    @usableFromInline package var extent: CellSize?
 
     /// Creates a mesh paint.
-    public init(
+    @usableFromInline
+    package init(
         width: Int, height: Int, locations: MeshGradient.Locations, colors: [Color], background: Color,
         smoothsColors: Bool, colorSpace: Gradient.ColorSpace, extent: CellSize? = nil
     ) {
@@ -72,7 +75,7 @@ extension MeshPaint {
     ///
     /// The mesh's counterpart of `Gradient.representative`, the colour at
     /// `0.5`, and for the same reason: an end is not a summary.
-    public var representative: Color {
+    @usableFromInline package var representative: Color {
         guard MeshVertices(self) != nil else { return background }
         let column = Double(width - 1) / 2
         let row = Double(height - 1) / 2
@@ -91,7 +94,7 @@ extension MeshPaint {
     /// covers the box some other way (points past its edges) is treated as
     /// letting its background through: it draws the same, through the
     /// translucency path, which costs more and states nothing.
-    public var isOpaqueThroughout: Bool {
+    @usableFromInline package var isOpaqueThroughout: Bool {
         guard let vertices = MeshVertices(self) else { return background.isOpaque }
         let count = width * height
         guard colors.count >= count, colors.prefix(count).allSatisfy(\.isOpaque) else { return false }

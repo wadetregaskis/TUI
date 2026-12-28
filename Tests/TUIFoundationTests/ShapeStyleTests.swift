@@ -44,7 +44,7 @@ struct ShapeStyleTests {
 
     @Test("A colour paints itself")
     func colourIsItsOwnPaint() {
-        #expect(Color.rgb(1, 2, 3).paint(in: environment()) == .color(.rgb(1, 2, 3)))
+        #expect(Color.rgb(1, 2, 3)._paint(in: environment()) == .color(.rgb(1, 2, 3)))
     }
 
     /// Measured against SwiftUI: `Rectangle().fill(Gradient(colors: [.red, .blue]))`
@@ -52,14 +52,14 @@ struct ShapeStyleTests {
     @Test("A bare gradient is a vertical linear gradient")
     func bareGradientIsVertical() {
         let gradient = Gradient(colors: [.rgb(255, 0, 0), .rgb(0, 0, 255)])
-        #expect(gradient.paint(in: environment()) == .gradient(GradientPaint(gradient, .linear(from: .top, to: .bottom))))
+        #expect(gradient._paint(in: environment()) == .gradient(GradientPaint(gradient, .linear(from: .top, to: .bottom))))
     }
 
     @Test("A LinearGradient keeps the direction it was given")
     func linearKeepsItsAxis() {
         let gradient = Gradient(colors: [.rgb(255, 0, 0), .rgb(0, 0, 255)])
         let style = LinearGradient(gradient: gradient, startPoint: .leading, endPoint: .trailing)
-        #expect(style.paint(in: environment()) == .gradient(GradientPaint(gradient, .linear(from: .leading, to: .trailing))))
+        #expect(style._paint(in: environment()) == .gradient(GradientPaint(gradient, .linear(from: .leading, to: .trailing))))
         // And the three initialisers agree.
         #expect(
             LinearGradient(
@@ -207,14 +207,14 @@ struct ShapeStyleTests {
     func customStyleResolves() {
         var enabled = environment()
         enabled.isEnabled = true
-        #expect(Attention().paint(in: enabled) == .color(.rgb(255, 0, 0)))
+        #expect(Attention()._paint(in: enabled) == .color(.rgb(255, 0, 0)))
 
         var disabled = environment()
         disabled.isEnabled = false
-        #expect(Attention().paint(in: disabled) == .color(.rgb(100, 100, 100)))
+        #expect(Attention()._paint(in: disabled) == .color(.rgb(100, 100, 100)))
     }
 
-    /// A conformance that supplies neither `resolve(in:)` nor `paint(in:)` is
+    /// A conformance that supplies neither `resolve(in:)` nor `_paint(in:)` is
     /// a programmer error. SwiftUI traps on it; a terminal app should not die,
     /// so it paints in the ink the text would have had anyway.
     private struct Empty: ShapeStyle {}
@@ -222,7 +222,7 @@ struct ShapeStyleTests {
     @Test("An empty conformance paints the environment's ink rather than trapping")
     func emptyConformanceDegrades() {
         let values = environment()
-        #expect(Empty().paint(in: values) == .color(values.palette.foreground))
+        #expect(Empty()._paint(in: values) == .color(values.palette.foreground))
     }
 
     // MARK: - Erasure
@@ -231,13 +231,13 @@ struct ShapeStyleTests {
     func erasureKeepsThePaint() {
         let values = environment()
         let gradient = Gradient(colors: [.rgb(1, 1, 1), .rgb(2, 2, 2)])
-        #expect(AnyShapeStyle(Color.rgb(9, 8, 7)).paint(in: values) == .color(.rgb(9, 8, 7)))
+        #expect(AnyShapeStyle(Color.rgb(9, 8, 7))._paint(in: values) == .color(.rgb(9, 8, 7)))
         #expect(
             AnyShapeStyle(LinearGradient(gradient: gradient, startPoint: .leading, endPoint: .trailing))
-                .paint(in: values) == .gradient(GradientPaint(gradient, .linear(from: .leading, to: .trailing))))
+                ._paint(in: values) == .gradient(GradientPaint(gradient, .linear(from: .leading, to: .trailing))))
         // Erasure is what makes the runtime choice spellable at all.
         let chosen = true ? AnyShapeStyle(Color.rgb(1, 0, 0)) : AnyShapeStyle(gradient)
-        #expect(chosen.paint(in: values) == .color(.rgb(1, 0, 0)))
+        #expect(chosen._paint(in: values) == .color(.rgb(1, 0, 0)))
     }
 
     @Test("Erasure resolves against the environment it is asked in, not the one it was made in")
@@ -247,8 +247,8 @@ struct ShapeStyleTests {
         enabled.isEnabled = true
         var disabled = environment()
         disabled.isEnabled = false
-        #expect(erased.paint(in: enabled) == .color(.rgb(255, 0, 0)))
-        #expect(erased.paint(in: disabled) == .color(.rgb(100, 100, 100)))
+        #expect(erased._paint(in: enabled) == .color(.rgb(255, 0, 0)))
+        #expect(erased._paint(in: disabled) == .color(.rgb(100, 100, 100)))
     }
 
     // MARK: - Modifying a style
@@ -269,7 +269,7 @@ struct ShapeStyleTests {
         var light = environment()
         light.palette = PaperPalette()
         let red = Color.rgb(255, 0, 0)
-        let faded = AnyShapeStyle(red).opacity(0.5).paint(in: light)
+        let faded = AnyShapeStyle(red).opacity(0.5)._paint(in: light)
         #expect(faded == .color(red.opacity(0.5)), "got \(faded)")
         #expect(faded.representative.alpha == 128, "and it is carried, not consumed")
         #expect(
@@ -300,7 +300,7 @@ struct ShapeStyleTests {
         var dark = environment()
         dark.palette = SystemPalette.green
         #expect(
-            AnyShapeStyle(Color.rgb(255, 0, 0)).opacity(0.5).paint(in: dark)
+            AnyShapeStyle(Color.rgb(255, 0, 0)).opacity(0.5)._paint(in: dark)
                 == .color(faded),
             "the same answer through either spelling")
     }
@@ -311,8 +311,8 @@ struct ShapeStyleTests {
     func opacityReachesEveryStop() {
         let values = environment()
         let stops: [Color] = [.rgb(255, 0, 0), .rgb(0, 255, 0), .rgb(0, 0, 255)]
-        let faded = Gradient(colors: stops).opacity(0.25).paint(in: values)
-        guard case .gradient(let ramp) = faded else {
+        let faded = Gradient(colors: stops).opacity(0.25)._paint(in: values)
+        guard case .gradient(let ramp) = faded.kind else {
             Issue.record("a faded gradient stopped being one: \(faded)")
             return
         }
@@ -325,7 +325,7 @@ struct ShapeStyleTests {
 
     /// **A semantic colour's own components survive a fade now.**
     ///
-    /// `Color.paint(in:)` resolves a semantic colour against the palette — that is
+    /// `Color._paint(in:)` resolves a semantic colour against the palette — that is
     /// its job and it happens per frame, so a theme change is still followed. What
     /// changed is what the fade then does with the answer.
     ///
@@ -342,7 +342,7 @@ struct ShapeStyleTests {
     @Test("Opacity leaves a semantic colour's components unmixed")
     func opacityKeepsSemanticColours() {
         let values = environment()
-        let faded = AnyShapeStyle(Color.palette.accent).opacity(0.4).paint(in: values)
+        let faded = AnyShapeStyle(Color.palette.accent).opacity(0.4)._paint(in: values)
         let accent = values.palette.accent
         #expect(faded.representative.value == accent.value, "the accent itself: \(faded)")
         #expect(faded.representative.alpha == 102, "carrying 40%")
@@ -358,8 +358,8 @@ struct ShapeStyleTests {
     func fixedExtentIsCarriedInThePaint() {
         let gradient = Gradient(colors: [.rgb(1, 0, 0), .rgb(0, 0, 1)])
         let style = LinearGradient(gradient: gradient, startPoint: .leading, endPoint: .trailing)
-        let paint = style.in(CellRect(x: 7, y: 9, width: 40, height: 3)).paint(in: environment())
-        guard case .gradient(let ramp) = paint else {
+        let paint = style.in(CellRect(x: 7, y: 9, width: 40, height: 3))._paint(in: environment())
+        guard case .gradient(let ramp) = paint.kind else {
             Issue.record("`.in(_:)` stopped being a gradient: \(paint)")
             return
         }
@@ -368,7 +368,7 @@ struct ShapeStyleTests {
         // A colour has no extent, so it is left exactly as it was.
         #expect(
             Color.rgb(3, 4, 5).in(CellRect(x: 0, y: 0, width: 9, height: 9))
-                .paint(in: environment()) == .color(.rgb(3, 4, 5)))
+                ._paint(in: environment()) == .color(.rgb(3, 4, 5)))
     }
 
     // MARK: - What the memo needs

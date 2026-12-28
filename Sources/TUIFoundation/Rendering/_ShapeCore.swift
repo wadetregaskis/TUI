@@ -173,7 +173,7 @@ struct _ShapeCore<Content: Shape, Style: ShapeStyle>: View, Renderable, Layoutab
         if Content.role == .separator, Style.self == ForegroundStyle.self {
             return .color(environment.palette.border)
         }
-        return style.paint(in: environment)
+        return style._paint(in: environment)
     }
 }
 
@@ -289,7 +289,7 @@ extension RampSampler {
         let frame = GradientFrame(
             originX: extent.originX, originY: doubled(extent.originY), width: extent.width, height: doubled(extent.height))
         let scaled = paint.mappingUnshadowed { drawn in
-            switch drawn {
+            switch drawn.kind {
             case .color, .shadowed, .blended, .frosted:
                 return drawn
             case .image(var source):

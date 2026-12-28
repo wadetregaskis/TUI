@@ -273,9 +273,9 @@ struct BackgroundStyleTests {
     @Test("With nothing named, the background style is the palette's background")
     func defaultsToThePalette() {
         let values = environment()
-        #expect(BackgroundStyle().paint(in: values) == .color(values.palette.background))
+        #expect(BackgroundStyle()._paint(in: values) == .color(values.palette.background))
         #expect(
-            BackgroundStyle().paint(in: values) == AnyShapeStyle(.background).paint(in: values),
+            BackgroundStyle()._paint(in: values) == AnyShapeStyle(.background)._paint(in: values),
             "the static member is the same style")
     }
 
@@ -283,11 +283,11 @@ struct BackgroundStyleTests {
     func namedStyleWins() {
         var values = environment()
         values.backgroundStyle = .color(.rgb(9, 8, 7))
-        #expect(BackgroundStyle().paint(in: values) == .color(.rgb(9, 8, 7)))
+        #expect(BackgroundStyle()._paint(in: values) == .color(.rgb(9, 8, 7)))
 
         let gradient = Gradient(colors: [.rgb(1, 0, 0), .rgb(0, 0, 1)])
         values.backgroundStyle = .gradient(GradientPaint(gradient, .linear(from: .top, to: .bottom)))
-        #expect(BackgroundStyle().paint(in: values).solid == nil, "a gradient survives the slot")
+        #expect(BackgroundStyle()._paint(in: values).solid == nil, "a gradient survives the slot")
     }
 
     /// The pair, end to end: one modifier names the surface, another paints it,

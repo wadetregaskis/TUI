@@ -60,7 +60,7 @@ struct MeshGradientPictureTests {
     /// cells reduces by 2 to 80 × 34 pixels.
     @Test("The picture's pixels are the mesh at each pixel's centre")
     func picturePixelsFollowTheMesh() throws {
-        guard case .mesh(let paint) = Self.mesh.paint(in: EnvironmentValues()) else {
+        guard case .mesh(let paint) = Self.mesh._paint(in: EnvironmentValues()).kind else {
             Issue.record("not a mesh")
             return
         }
@@ -81,7 +81,7 @@ struct MeshGradientPictureTests {
     /// `.gradientExtent(.subtree)` mesh — shows its own slice of the mesh.
     @Test("A box inside a larger extent pictures its own slice")
     func windowIntoTheExtent() throws {
-        guard case .mesh(let paint) = Self.mesh.paint(in: EnvironmentValues()) else {
+        guard case .mesh(let paint) = Self.mesh._paint(in: EnvironmentValues()).kind else {
             Issue.record("not a mesh")
             return
         }

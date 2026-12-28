@@ -162,10 +162,10 @@ import TUIFoundation
         case .hidden:
             return BarGround(surface: palette.background, code: "", style: nil)
         case .style(let style):
-            let paint = style.paint(in: context.environment)
+            let paint = style._paint(in: context.environment)
             let representative = paint.representative.resolve(with: palette)
             let code = ANSIRenderer.backgroundCode(for: representative.opaqueSpelling)
-            if case .color = paint, representative.isOpaque {
+            if case .color = paint.kind, representative.isOpaque {
                 return BarGround(surface: representative, code: code, style: nil)
             }
             return BarGround(surface: representative, code: code, style: style)

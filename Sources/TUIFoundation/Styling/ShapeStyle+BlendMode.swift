@@ -41,7 +41,7 @@ struct _BlendModeShapeStyle<Base: ShapeStyle>: ShapeStyle {
 
     typealias Resolved = Never
 
-    func paint(in environment: EnvironmentValues) -> Paint {
-        mode == .normal ? base.paint(in: environment) : .blended(base.paint(in: environment), mode)
+    func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+        mode == .normal ? base._paint(in: environment) : .blended(base._paint(in: environment), mode)
     }
 }

@@ -160,12 +160,12 @@ package enum GradientRaster {
         guard let size = resolution(columns: columns, rows: rows, cellPixels: cellPixels) else {
             return nil
         }
-        if case .mesh(let mesh) = paint {
+        if case .mesh(let mesh) = paint.kind {
             return meshSource(mesh, frame: frame, size: size, cellPixels: cellPixels)
         }
         // An image paint is drawn in cells: a picture of it would sample the
         // image again at the terminal's pixels (decisions W1B, B-W1B-4).
-        if case .image = paint { return nil }
+        if case .image = paint.kind { return nil }
         // The paint's own lengths in pixels too, which the frame's alone left
         // in cells: a radial ramp's radii, and a `.in(_:)` extent.
         let paint = inPixels(paint, cellPixels: cellPixels)
@@ -272,7 +272,7 @@ package enum GradientRaster {
             let (product, overflowed) = length.multipliedReportingOverflow(by: scale)
             return overflowed ? (length < 0 ? .min : .max) : product
         }
-        switch paint {
+        switch paint.kind {
         case .gradient(var ramped):
             if case .radial(let center, let startRadius, let endRadius) = ramped.geometry {
                 ramped.geometry = .radial(

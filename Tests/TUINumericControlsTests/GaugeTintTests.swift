@@ -99,9 +99,9 @@ struct GaugeTintTests {
     @Test("`.tint` as a style paints the tint as stated, a gradient as its ramp")
     func tintStyleIsTheRamp() {
         var environment = EnvironmentValues()
-        environment.tintPaint = Gradient(colors: [.red, .blue]).paint(in: environment)
-        guard case .gradient = TintShapeStyle().paint(in: environment) else {
-            Issue.record("\(TintShapeStyle().paint(in: environment))")
+        environment.tintPaint = Gradient(colors: [.red, .blue])._paint(in: environment)
+        guard case .gradient = TintShapeStyle()._paint(in: environment).kind else {
+            Issue.record("\(TintShapeStyle()._paint(in: environment))")
             return
         }
     }

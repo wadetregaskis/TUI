@@ -192,7 +192,7 @@ extension Gradient {
     ///
     /// So a ramp is resolved at the same moment a lone ``Color`` is: when a
     /// style becomes a ``Paint``, which is the first point the palette is
-    /// known. See `ShapeStyle.paint(in:)`.
+    /// known. See `ShapeStyle._paint(in:)`.
     ///
     /// A named colour (`Color.mint`) and an asset catalogue's colour are
     /// resolved here too, to their value for the palette's scheme, as they are

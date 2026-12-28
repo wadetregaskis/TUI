@@ -4,9 +4,9 @@
 
 ## 1. Architecture: `ShapeStyle` and concrete `Paint`
 
-TUI adopts SwiftUI's `ShapeStyle` protocol (`Sources/TUIFoundation/Styling/ShapeStyle.swift`) and resolves every style into a concrete `Equatable`, `Sendable` enum, `Paint` (`Sources/TUIFoundation/Styling/Paint.swift`), before drawing:
+TUI adopts SwiftUI's `ShapeStyle` protocol (`Sources/TUIFoundation/Styling/ShapeStyle.swift`) and resolves every style into a concrete `Equatable`, `Sendable` struct, `Paint` (`Sources/TUIFoundation/Styling/Paint.swift`), before drawing. What it holds is the package enum `Paint.Kind`, so a new kind of paint breaks no app's `switch`; an app sees only `Paint(_:)`, `representative` and `solid`:
 
-| `Paint` case | Represents |
+| `Paint.Kind` case | Represents |
 |---|---|
 | `.color(Color)` | A single solid colour. |
 | `.gradient(GradientPaint)` | A `Gradient` plus its geometry (`LinearGradient`, `RadialGradient`, `EllipticalGradient`, `AngularGradient`). |
@@ -16,9 +16,9 @@ TUI adopts SwiftUI's `ShapeStyle` protocol (`Sources/TUIFoundation/Styling/Shape
 | `.frosted(Paint, OpacityRegion.Frost)` | A material's paint, carrying its frost claim on translucent fields. |
 | `.image(ImagePaintSource)` | An `ImagePaint` tiled and sampled cell by cell. |
 
-### Why `Paint` is a concrete enum, not `any ShapeStyle`
+### Why `Paint` is a concrete type, not `any ShapeStyle`
 
-1. **Render-memo soundness.** `ShapeStyle` does not refine `Equatable`. Storing `any ShapeStyle` in `EnvironmentValues` would return `.incomparable` at `RenderCache.noteAppliedEnvironment`, permanently deadening that environment slot's change detection. A concrete `Equatable` enum makes `.incomparable` unreachable by construction.
+1. **Render-memo soundness.** `ShapeStyle` does not refine `Equatable`. Storing `any ShapeStyle` in `EnvironmentValues` would return `.incomparable` at `RenderCache.noteAppliedEnvironment`, permanently deadening that environment slot's change detection. A concrete `Equatable` type makes `.incomparable` unreachable by construction.
 2. **Single environment slot.** Solid colours, gradients, mesh gradients, image paints, shadows, and blend modes all share `EnvironmentValues.foregroundStyle` and `EnvironmentValues.backgroundStyle`, so an inner `.foregroundStyle(.red)` cleanly overrides an outer `.foregroundStyle(gradient)` with no cross-key precedence ambiguity.
 3. **Zero cost when unused.** Non-color cases are `indirect`, keeping `Paint` small; views with no gradient pay a single tag check and no sampler allocation.
 

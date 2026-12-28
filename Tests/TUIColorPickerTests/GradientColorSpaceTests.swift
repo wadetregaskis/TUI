@@ -141,7 +141,7 @@ struct GradientColorSpaceTests {
         let ramp = LinearGradient(
             gradient: Gradient(colors: [red, blue], colorSpace: .perceptual),
             startPoint: .top, endPoint: .bottom)
-        guard case .gradient(let painted) = ramp.paint(in: environment) else {
+        guard case .gradient(let painted) = ramp._paint(in: environment).kind else {
             Issue.record("not a gradient")
             return
         }
@@ -183,7 +183,8 @@ struct GradientColorSpaceTests {
                 Gradient(colors: [red, blue], colorSpace: .perceptual),
                 .linear(from: .top, to: .bottom)))
         guard case .gradient(let moved) = PaintAnimation.resolving(
-            ramp, owner: Self.self, context: context)
+            ramp, owner: Self.self, context: context
+        ).kind
         else {
             Issue.record("not a gradient")
             return
@@ -200,13 +201,13 @@ struct GradientColorSpaceTests {
         // written directly on the concrete type the call is ambiguous. In here
         // `style` is only a `ShapeStyle`, so there is one `opacity` to find.
         func faded<S: ShapeStyle>(_ style: S) -> Paint {
-            style.opacity(0.5).paint(in: environment)
+            style.opacity(0.5)._paint(in: environment)
         }
         let ramped = faded(
             LinearGradient(
                 gradient: Gradient(colors: [red, blue], colorSpace: .perceptual),
                 startPoint: .top, endPoint: .bottom))
-        guard case .gradient(let ramp) = ramped else {
+        guard case .gradient(let ramp) = ramped.kind else {
             Issue.record("not a gradient")
             return
         }

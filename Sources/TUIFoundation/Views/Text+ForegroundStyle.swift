@@ -310,7 +310,7 @@ struct TextShapePaints {
 
     /// `shape`'s style resolved here, with an image's pixels in it.
     mutating func paint(of shape: TextForegroundShape) -> Paint {
-        let paint = shape.style.paint(in: context.environment)
+        let paint = shape.style._paint(in: context.environment)
         guard paint.hasImage else { return paint }
         if let known = images.first(where: { $0.stated == paint }) { return known.drawn }
         let step = context.withChildIdentity(erasedType: TextForegroundShape.self, index: images.count)

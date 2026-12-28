@@ -17,8 +17,8 @@ extension Paint {
     /// Everything that draws with a paint draws this, and casts ``shadows``
     /// from the cells it drew, and marks them with ``blendMode`` and
     /// `frost`; a renderer below it never sees any of them.
-    public var unshadowed: Paint {
-        switch self {
+    @usableFromInline package var unshadowed: Paint {
+        switch kind {
         case .shadowed(let base, _), .blended(let base, _), .frosted(let base, _): base.unshadowed
         default: self
         }
@@ -26,8 +26,8 @@ extension Paint {
 
     /// The shadows this paint is drawn with, the one applied first first —
     /// empty for almost every paint, which costs nothing to ask.
-    public var shadows: [ShadowStyle] {
-        switch self {
+    @usableFromInline package var shadows: [ShadowStyle] {
+        switch kind {
         case .shadowed(let base, let shadow): base.shadows + [shadow]
         case .blended(let base, _), .frosted(let base, _): base.shadows
         default: []
@@ -35,8 +35,8 @@ extension Paint {
     }
 
     /// Whether this paint is drawn with a shadow.
-    public var hasShadows: Bool {
-        switch self {
+    @usableFromInline package var hasShadows: Bool {
+        switch kind {
         case .shadowed: true
         case .blended(let base, _), .frosted(let base, _): base.hasShadows
         default: false
@@ -45,8 +45,8 @@ extension Paint {
 
     /// The blend mode this paint is drawn with (``ShapeStyle/blendMode(_:)``), the
     /// outermost where it names several, or `nil`.
-    public var blendMode: BlendMode? {
-        switch self {
+    @usableFromInline package var blendMode: BlendMode? {
+        switch kind {
         case .blended(_, let mode): mode
         case .shadowed(let base, _), .frosted(let base, _): base.blendMode
         default: nil
@@ -56,7 +56,7 @@ extension Paint {
     /// How what is behind the cells this paint draws is frosted first — a
     /// material's (``frosted(_:_:)``) — or `nil`.
     package var frost: OpacityRegion.Frost? {
-        switch self {
+        switch kind {
         case .frosted(_, let frost): frost
         case .shadowed(let base, _), .blended(let base, _): base.frost
         default: nil
@@ -65,13 +65,13 @@ extension Paint {
 
     /// Whether what is behind the cells this paint draws is frosted first
     /// (`frost`).
-    public var frosts: Bool { frost != nil }
+    @usableFromInline package var frosts: Bool { frost != nil }
 
     /// Whether whatever draws with this paint has more to do than draw it: a
     /// shadow to cast or a blend mode to mark. One comparison for nearly every
     /// paint.
-    public var castsAnything: Bool {
-        switch self {
+    @usableFromInline package var castsAnything: Bool {
+        switch kind {
         case .shadowed, .blended, .frosted: true
         default: false
         }
@@ -83,8 +83,9 @@ extension Paint {
     ///
     /// - Parameter drawn: The paint to draw instead of this one's own.
     /// - Returns: `drawn`, shadowed as this paint is.
-    public func keepingShadows(on drawn: Paint) -> Paint {
-        switch self {
+    @usableFromInline
+    package func keepingShadows(on drawn: Paint) -> Paint {
+        switch kind {
         case .shadowed(let base, let shadow): .shadowed(base.keepingShadows(on: drawn), shadow)
         case .blended(let base, let mode): .blended(base.keepingShadows(on: drawn), mode)
         case .frosted(let base, let frost): .frosted(base.keepingShadows(on: drawn), frost)
@@ -96,7 +97,7 @@ extension Paint {
     /// its shadows kept — how a style that changes a paint's drawing (a fixed
     /// extent, an animation) passes the shadows through.
     func mappingUnshadowed(_ transform: (Paint) -> Paint) -> Paint {
-        switch self {
+        switch kind {
         case .shadowed(let base, let shadow): .shadowed(base.mappingUnshadowed(transform), shadow)
         case .blended(let base, let mode): .blended(base.mappingUnshadowed(transform), mode)
         case .frosted(let base, let frost): .frosted(base.mappingUnshadowed(transform), frost)

@@ -33,7 +33,7 @@ struct TrackFill: Equatable {
             return
         }
         colour = paint.representative
-        if case .gradient(let gradient) = paint, gradient.gradient.stops.count >= 2 {
+        if case .gradient(let gradient) = paint.kind, gradient.gradient.stops.count >= 2 {
             ramp = gradient.gradient
         } else {
             ramp = nil

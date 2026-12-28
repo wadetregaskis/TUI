@@ -111,7 +111,7 @@ extension GraphicsContext {
     public func resolve(_ shading: Shading) -> Shading {
         switch shading.kind {
         case .foreground: Shading(kind: .paint(environment.foregroundStyle ?? .color(environment.palette.foreground)))
-        case .style(let style): Shading(kind: .paint(style.paint(in: environment)))
+        case .style(let style): Shading(kind: .paint(style._paint(in: environment)))
         case .color(let color): Shading(kind: .color(color.resolve(with: environment.palette)))
         case .palette(let array): Shading(kind: .palette(array.map(resolve)))
         case .backdrop, .paint, .linear, .radial, .conic, .tiled: shading
@@ -163,7 +163,7 @@ extension GraphicsContext {
     /// as a shape or a picture of a ramp is, over the path's box in pixels; or
     /// an image, tiled.
     private func source(of paint: Paint, bounds: @autoclosure () -> CGRect) -> CanvasSource {
-        switch paint {
+        switch paint.kind {
         case .color(let color): return .flat(surface.pixel(of: color))
         case .shadowed(let base, _), .blended(let base, _), .frosted(let base, _): return source(of: base, bounds: bounds())
         case .image(let image): return tiledSource(image)

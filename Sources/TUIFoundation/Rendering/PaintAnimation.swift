@@ -63,7 +63,7 @@ enum PaintAnimation {
         if let storage = context.stateStorage, measureAnswersEveryTarget(storage.animations, context: context) {
             return target
         }
-        switch target {
+        switch target.kind {
         case .color(let colour):
             return .color(ColorAnimation.resolving(colour, owner: owner, context: context))
         case .gradient(let ramped):

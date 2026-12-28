@@ -21,7 +21,7 @@ import TUIStyling
 /// behind it loses its glyphs, each cell takes the average colour of a box of
 /// cells around it, and a palette surface at a fraction of its opacity is
 /// composited over that, cell by cell. That is its frost
-/// (``Paint/frosted(_:_:)``): text behind a material shows as
+/// (`Paint.frosted(_:_:)`): text behind a material shows as
 /// its colours, blurred and tinted, rather than as letters between the words on
 /// it.
 ///
@@ -114,12 +114,12 @@ extension Material: ShapeStyle {
     /// The colour stays semantic, so the material follows a palette change as
     /// every palette colour does.
     ///
-    /// While it is translucent it is frosted (``Paint/frosted(_:_:)``): what is
+    /// While it is translucent it is frosted: what is
     /// behind it loses its glyphs and each cell takes its box's average colour,
     /// and the surface is laid over that — a cell's reading of a material's blur.
     /// The box is this thickness's, or what
     /// ``EnvironmentValues/materialFrost`` sets.
-    public func paint(in environment: EnvironmentValues) -> Paint {
+    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
         let colour = surface(isBar ? Color.palette.statusBarBackground : Color.palette.background, in: environment)
         return colour.isOpaque
             ? .color(colour) : .frosted(.color(colour), environment.resolvedFrost(thickness: frost))
@@ -260,10 +260,10 @@ struct _MaterialActiveAppearanceStyle<Base: ShapeStyle>: ShapeStyle {
 
     typealias Resolved = Never
 
-    func paint(in environment: EnvironmentValues) -> Paint {
+    func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
         var environment = environment
         environment.materialActiveAppearance = appearance
-        return base.paint(in: environment)
+        return base._paint(in: environment)
     }
 }
 

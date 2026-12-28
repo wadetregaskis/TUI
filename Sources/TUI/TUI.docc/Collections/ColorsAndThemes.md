@@ -75,15 +75,11 @@ Choose colours, palettes, gradients, materials and borders.
 - ``AnyGradient``
 - ``EllipticalGradient``
 - ``GradientFrame``
-- ``GradientPaint``
 - ``ImagePaint``
-- ``ImagePaintSource``
 - ``LinearGradient``
 - ``MeshGradient``
-- ``MeshPaint``
 - ``RadialGradient``
 - ``GradientExtent``
-- ``GradientGeometry``
 - ``Paint``
 
 ### Materials and Glass
