@@ -31,7 +31,7 @@ struct FormContentPaddingTests {
         let first = Padded(flag: true, action: action)
         var second = first
         withUnsafeMutableBytes(of: &second) { bytes in
-            for offset in 1..<MemoryLayout<Int>.size { bytes[offset] = 0xA5 }
+            for offset in 1..<MemoryLayout<Int>.size { unsafe bytes[offset] = 0xA5 }
         }
         #expect(second.flag)
         #expect(_FormLayout<Padded>.definedBytesMatch(first, second, plans: ValueHashPlans()))

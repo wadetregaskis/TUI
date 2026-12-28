@@ -295,8 +295,8 @@ private enum _FormRowShapeKind {
     /// nothing wrote. A type the hash cannot read without such bytes has no
     /// hash, and its values count as changed: a renewal, never a stale row.
     static func definedBytesMatch(_ lhs: Content, _ rhs: Content, plans: ValueHashPlans) -> Bool {
-        let left = unsafe withUnsafePointer(to: lhs) { unsafe plans.valueHash(at: $0) }
-        let right = unsafe withUnsafePointer(to: rhs) { unsafe plans.valueHash(at: $0) }
+        let left = withUnsafePointer(to: lhs) { unsafe plans.valueHash(at: $0) }
+        let right = withUnsafePointer(to: rhs) { unsafe plans.valueHash(at: $0) }
         guard let left, let right else { return false }
         return left == right
     }
