@@ -513,6 +513,7 @@ final class _TableOutline<Value: Identifiable>: OutlineRowActivating {
     }
 }
 
+// Whether rows should be kept across passes is the row-builder question (G1-rows), the owner's to answer.
 /// A tree of row content's first level, as the key a pass keeps the table's
 /// outline under (`RenderCache.composedOncePerPass`). Never drawn.
 ///
@@ -523,8 +524,7 @@ final class _TableOutline<Value: Identifiable>: OutlineRowActivating {
 /// state the measure saw, so rows whose first level is the same — the same
 /// rows by id, in the same order, the same ones branches, with the same loops
 /// among them — are taken to be the same rows beneath. That is a premise
-/// about one pass, not across passes, where the rows are always built again
-/// (the row-builder question, G1-rows, is the owner's).
+/// about one pass, not across passes, where the rows are always built again.
 struct _TableOutlineSource<Value: Identifiable>: View {
     /// The first level's rows, hashed: their count, ids and which are
     /// branches, and the number of loops among them.

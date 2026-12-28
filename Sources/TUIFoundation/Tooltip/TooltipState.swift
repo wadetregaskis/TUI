@@ -194,14 +194,12 @@ public final class TooltipState {
     /// the bar covers, the held view counts as reachable only while as many
     /// are. A covered row has no region to probe, so the probe that lets a
     /// held view go when a sheet's backdrop comes over it
-    /// (``endReshape(pointerOnTooltipRows:reaching:)``) cannot see it; found
-    /// by the BUGS13 lane's review, which left a covered row's help in the bar
-    /// over a sheet a key presented.
+    /// (``endReshape(pointerOnTooltipRows:reaching:)``) cannot see it, which
+    /// left a covered row's help in the bar over a sheet a key presented.
     ///
     /// A count of the surfaces, not the focus section in front, which the
     /// first fix compared: a sheet docked live beside the page is never a
-    /// modal section, so the help stayed in the bar over it (the lane's second
-    /// review), and a pane inside a modal taking the focus let a help held in
+    /// modal section, so the help stayed in the bar over it, and a pane inside a modal taking the focus let a help held in
     /// that modal go though nothing new was presented.
     private var heldPresentations: [PresentedSurface] = []
 

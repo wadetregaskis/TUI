@@ -322,8 +322,8 @@ final class TextEditorHandler: PersistedFocusable {
     /// ``replaceHighlightLayer(_:)``.
     var highlightLayer: EditorHighlightLayer?
 
-    /// The highlighter whose session the layer's runs come from, or `nil`
-    /// (lane H6′): set by the frame (``connectHighlighter(_:layout:)``).
+    /// The highlighter whose session the layer's runs come from, or `nil`:
+    /// set by the frame (``connectHighlighter(_:layout:)``).
     var highlightConnection: EditorHighlightConnection?
 
     /// The blank rows after each line's rows, from the line heights read so

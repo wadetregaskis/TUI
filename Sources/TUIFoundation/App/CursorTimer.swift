@@ -270,7 +270,7 @@ package final class CursorTimer {
     /// plan was the same length the lag could not be seen. Wherever plans vary — two runs
     /// at different rates on one page, a quantised pulse holding a shade — each sleep was
     /// the previous wake's: a change was slept through, and the next landed on top of it.
-    /// It was half of the owner's "complex period" blink (the other half being the step
+    /// It was half of the "complex period" blink (the other half being the step
     /// floor fixed beside `AnimationClock.step(atElapsed:frameTicks:)`, which is what
     /// made a blink's plans vary at all).
     ///

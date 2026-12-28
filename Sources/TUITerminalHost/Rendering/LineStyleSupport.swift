@@ -73,8 +73,7 @@ extension TerminalHost {
     ///
     /// A terminal not measured gets the plain line. Unlike a glyph drawn a
     /// little short, a shape it does not know can come out as a background or
-    /// a blink (Apple Terminal's), and the owner would rather have a plain
-    /// line than that.
+    /// a blink (Apple Terminal's), and a plain line is better than that.
     package static func lineStyles(for program: TerminalClient.Program) -> LineStyleSupport {
         switch program {
         case .tmux:

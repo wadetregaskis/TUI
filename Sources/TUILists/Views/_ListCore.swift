@@ -1585,7 +1585,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
     /// raised row changes — another row, or none — clears both rows' cached
     /// renders. Every row the list draws is drawn when it reads it — a
     /// hand-written row beside a loop, or a section's, as a looped row is
-    /// (since lane LISTS2) — so each is raised; only a section's header and
+    /// — so each is raised; only a section's header and
     /// footer arrive drawn, and neither can be selected.
     ///
     /// Settles the guess ``raiseProvisionally(source:handler:focusID:context:)``

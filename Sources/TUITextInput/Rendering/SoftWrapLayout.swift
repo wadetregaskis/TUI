@@ -113,8 +113,7 @@ struct SoftWrapLayout: Equatable {
     /// each, for a width under 255 — every character but a tab past a stop
     /// that far out — and 255 for one whose width is in ``wideCells``. An
     /// `Int` each was 8 bytes a character for every width an editor kept its
-    /// document wrapped at, the most of what a large text cost (bonsai's M4
-    /// feedback, item 3). Read through ``cellWidth(at:)``. Empty for a one-row
+    /// document wrapped at, the most of what a large text cost. Read through ``cellWidth(at:)``. Empty for a one-row
     /// layout, whose every character is one cell.
     let narrowWidths: [UInt8]
 

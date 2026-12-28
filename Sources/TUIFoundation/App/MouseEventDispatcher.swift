@@ -335,7 +335,7 @@ package final class MouseEventDispatcher {
     /// ``pointerLeft()``): the pointer can go anywhere unheard after
     /// either, and ``lastMotionPosition`` goes on naming the cell it left.
     /// A reshape enters only what it slides under a position known here
-    /// (``reconciled(_:to:at:entering:)``). Found by the BUGS13 lane's review:
+    /// (``reconciled(_:to:at:entering:)``). The reason:
     /// once a lane resting on nothing entered what a reshape put under the
     /// pointer in an app that declares no motion of its own, a page that asks
     /// none, a Ctrl-Z, or a drag reported as `.dragged` left the last `.moved`

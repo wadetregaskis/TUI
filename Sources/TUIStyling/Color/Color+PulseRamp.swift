@@ -172,8 +172,8 @@ extension Color {
     /// Each shade appearing once is not enough for a breath: the cube's
     /// nearest entry to a lerp need not be monotonic in LIGHTNESS either. On
     /// Grass, amber over green, the 256-colour ramp ran L\* 49, 52, 55, 70,
-    /// 58, 73, 74, 77 — up, back down, up again: the owner saw the toggle's
-    /// focus breathe in a double beat, a heartbeat. Red Sands' went 63 then
+    /// 58, 73, 74, 77 — up, back down, up again: the toggle's focus was seen
+    /// to breathe in a double beat, a heartbeat. Red Sands' went 63 then
     /// 58. Dropping the one that goes back keeps the fade a fade.
     static func monotonicInLightness(_ ramp: [Color], at depth: ColorDepth) -> [Color] {
         guard ramp.count > 2 else { return ramp }

@@ -22,8 +22,7 @@ import TUIFoundation
 /// content winning, as in one scene's chain (``SceneConfiguration``).
 ///
 /// The commands are the app's, not a scene's: every scene's, in declaration
-/// order, as SwiftUI's main menu has them (measured on macOS 15.8 with the
-/// session notes' `O9/probe/scenes.swift`: a window group's, a `Window`'s and
+/// order, as SwiftUI's main menu has them (measured on macOS 15.8: a window group's, a `Window`'s and
 /// a `Settings` scene's command menus all stand in the main menu, in that
 /// order).
 @MainActor

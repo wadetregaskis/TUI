@@ -141,8 +141,8 @@ extension ControlEnds {
     /// it is drawn in — two under ``ControlStyle/blank``, which has no caps.
     /// The caps are a button's where the switch's differ from it only in
     /// taste: a rounded rectangle's are `⦗ ⦘` where a button's are `│ │`, and
-    /// a square's `│ │` where a button's are `[ ]` (the owner's pick from the
-    /// probe card). An underline has no caps on a button, and a switch's track
+    /// a square's `│ │` where a button's are `[ ]` (picked from a card of
+    /// candidates drawn in a terminal). An underline has no caps on a button, and a switch's track
     /// needs ends to be read as one: it takes the square's, the sides of the
     /// box an underline face is drawn in on three rows. Every size draws the
     /// same track.

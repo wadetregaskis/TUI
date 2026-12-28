@@ -328,7 +328,7 @@ extension NoTerminal {
     /// (TUITerminalHost's `ProcessAncestry.ownTerminalDevicePath()`). Pointed at it, stdin
     /// read as input at its end (`StdinArrivalNotifier.isAtEndOfInput`, which
     /// takes any answer from `poll` for readable), so no key was ever heard
-    /// and ⌃Q did not quit (CI 106 on, every macOS lane; no_terminal_smoke
+    /// and ⌃Q did not quit (on every macOS CI lane; no_terminal_smoke
     /// case 6). `/dev/tty` where the device has no name, or the one named is
     /// not this session's terminal.
     static func openControllingTerminal() -> Int32 {

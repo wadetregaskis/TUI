@@ -25,7 +25,8 @@ import TUIView
 /// (the item `nil`), the presentation drops every item's state, so presented
 /// again an item starts fresh. That is neither macOS's behaviour (one state
 /// for every item: the content is handed the new item) nor what TUI did
-/// before (each switch threw the item left behind away); the owner chose it.
+/// before (each switch threw the item left behind away); it is a deliberate
+/// choice.
 ///
 /// Bounded by ``capacity``: past it, the item shown longest ago goes.
 package struct KeptItemContents {

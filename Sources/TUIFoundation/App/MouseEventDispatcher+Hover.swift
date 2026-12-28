@@ -94,7 +94,7 @@ extension MouseEventDispatcher {
     /// and back as it was exited — and is kept until the pointer moves onto
     /// it (``dispatchMotion(_:)`` enters it then, as it enters anything).
     /// Forgotten, it was entered again at the next frame, and flickered once
-    /// more, at every key typed anywhere (the lane's review). One that is
+    /// more, at every key typed anywhere. One that is
     /// elsewhere is forgotten, so a row a key scrolls away and back is
     /// entered as it comes back.
     package func noteInput() {

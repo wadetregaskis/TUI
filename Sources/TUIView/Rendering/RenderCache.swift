@@ -16,7 +16,7 @@ import TUIStyling
 // 32b87838 (2026-09-05).
 /// Caches rendered ``FrameBuffer`` results for views that opt into subtree memoization.
 ///
-/// `RenderCache` is Phase 5 of TUI's render pipeline optimization. It stores
+/// `RenderCache` stores
 /// the output of the two wrappers that memoize a subtree by the value of
 /// something — ``EquatableView`` by the whole view value, `_MemoizedRow` by a
 /// `ForEach` row's data element — keyed by their `ViewIdentity`'s structural hash, allowing

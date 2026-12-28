@@ -380,7 +380,7 @@ package enum RowContextMenuHost {
 /// Drawn whole, the items were measured as one view, a `Divider` in them as
 /// wide as the screen, and their sections were not seen: a table's selection
 /// menu with a `Divider` was as wide as the terminal, and its sections drew no
-/// rule (bonsai's feedback, Milestone 2 item 2).
+/// rule.
 ///
 /// A table wraps each group of its menus' items in one, for the same reason.
 package struct _RowMenuItems: View {

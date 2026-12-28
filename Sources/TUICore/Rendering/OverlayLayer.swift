@@ -272,7 +272,7 @@ package struct OverlayLayer: Sendable, Equatable {
     /// the surface's own only where something files one ahead of the content
     /// (a dialog's drag handle, a menu's dismissing backdrop): a cover's was
     /// its first control's, which a row scrolled or a control put above it
-    /// changes while the cover stays up (the INPUT lane's review).
+    /// changes while the cover stays up.
     package var surfaceIdentity: ViewIdentity?
 
     /// The edge of the nearest vertical scroll view this layer is pinned to,

@@ -232,7 +232,7 @@ extension FocusManager {
     /// no handoff, a value bound to nothing, or a control already visited — ◀ and ▶
     /// naming each other while both are disabled is a cycle of two, not a hang.
     ///
-    /// The owner chose the chain over one hop: a declaration keeps meaning "go
+    /// The chain is followed, not one hop, on purpose: a declaration keeps meaning "go
     /// there" when its target is itself disabled, and the cycle check is what makes
     /// that safe. The neighbour rule the caller falls back to is walked from
     /// `droppedID`, never from the end of the chain.

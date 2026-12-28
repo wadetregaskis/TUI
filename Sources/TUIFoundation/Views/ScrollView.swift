@@ -599,7 +599,7 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
     /// lines between them, stopped off every page a `containerRelativeFrame`
     /// sized against the viewport.
     ///
-    /// Only for content that overflows (scroll lane review 3): content that
+    /// Only for content that overflows: content that
     /// fits has nowhere to scroll and nothing to land, and reserved there the
     /// pair drew "▲ 0 more lines above" over content it then pushed out of
     /// sight — five rows in a dialog drew three, and scrolled. Decided once per

@@ -17,8 +17,7 @@ import TUIFoundation
 /// an edit, which the editor writes itself, is made from the layout before it
 /// (``replacing(_:)``, ``laidOut(_:reusingStorage:)``): the lines it changed
 /// are spliced into the text's bytes and wrapped again, and the rest are kept
-/// as they are, so a key costs the lines it touched and not the document
-/// (bonsai's M4 feedback, item 3).
+/// as they are, so a key costs the lines it touched and not the document.
 final class EditorLayout {
     /// The text laid out, as its lines read it (``EditorStorage``).
     var storage: EditorStorage { lines.storage }

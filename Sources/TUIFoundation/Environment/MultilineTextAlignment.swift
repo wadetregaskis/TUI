@@ -51,8 +51,7 @@ extension EnvironmentValues {
     ///
     /// Apart from ``multilineTextAlignment`` because a place's preference
     /// must not override an alignment the app stated above it, as the value's
-    /// `.multilineTextAlignment(.trailing)` did (found by the BUGS13 lane's
-    /// second review). And because it is the PLACE's: a surface presented from
+    /// `.multilineTextAlignment(.trailing)` did. And because it is the PLACE's: a surface presented from
     /// inside it is drawn somewhere else, and leaves it behind
     /// (``leaveUnstatedTextAlignment()``) — a popover a value's button
     /// presented trailed its lines with the value's.

@@ -217,7 +217,7 @@ enum UnreadQuitKey {
 ///
 /// So a hung app dies at its first ⌃\\, two seconds later. So does one busy for
 /// more than that on the main thread: it looks the same from here, and
-/// that is the rule the owner set (a ⌃\\ the loop doesn't acknowledge promptly
+/// that is the rule (a ⌃\\ the loop doesn't acknowledge promptly
 /// quits at once). Once the loop has been found not to be reading, later input
 /// is looked at without waiting again, until it reads.
 ///

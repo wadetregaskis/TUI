@@ -35,11 +35,10 @@ import TUICore
 ///   `_AlertPanelCore`, `_DialogCore`, `_CardCore`, and friends — the procedural
 ///   rendering behind the public controls
 ///
-/// The public controls are deliberately **not** on that list, and this list
-/// once said otherwise: `VStack`, `HStack`, `ZStack`, `Button`, `ButtonRow`,
-/// `Menu`, `StatusBar`, `Panel`, `ContainerView`, `AlertPanel`, `Dialog` and `Card`
-/// each moved behind a private core during the February 2026 migration.
-/// Every one of them is now a `View`
+/// The public controls are deliberately **not** on that list: `VStack`,
+/// `HStack`, `ZStack`, `Button`, `ButtonRow`, `Menu`, `StatusBar`, `Panel`,
+/// `ContainerView`, `AlertPanel`, `Dialog` and `Card` each draw through a
+/// private core. Every one of them is a `View`
 /// with a real `body: some View`, which is what makes modifiers and
 /// environment values flow through the whole hierarchy the way SwiftUI's do.
 ///
