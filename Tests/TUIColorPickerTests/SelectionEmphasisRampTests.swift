@@ -185,6 +185,18 @@ struct PulseRampCacheTests {
         #expect(first.count > 1, "a real fade should have distinct shades: \(first)")
     }
 
+    /// The 256-colour cube's ramps were stored past the cap, one for every generation of the terminal's
+    /// colours, until a ramp of another kind happened to be stored.
+    @Test("Cube ramps for more generations than the memo holds leave it within its bound")
+    func cubeRampsAreCapped() {
+        for generation in 0..<(Color.pulseRampLimit * 3) {
+            _ = Color.pulseRamp(
+                from: .palette256(20), to: .palette256(200), depth: .palette256,
+                terminalColorsGeneration: 7_000_000 + generation)
+            #expect(Color.pulseRampsKept <= Color.pulseRampLimit + 1)
+        }
+    }
+
     /// The depth is part of the key, so two depths do not share a cached ramp —
     /// the 16-colour answer is coarser than the 256-colour one and must not be
     /// served for it.
