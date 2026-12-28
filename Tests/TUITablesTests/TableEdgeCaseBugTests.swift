@@ -6,10 +6,12 @@
 
 import Testing
 
+@testable import TUIAppTestSupport
 import TUICore
 @testable import TUIFoundation
 @testable import TUILists
 @testable import TUITables
+@testable import TUITestSupport
 @testable import TUIView
 
 private struct TreeRow: Identifiable, Equatable {
@@ -47,23 +49,29 @@ struct TableEdgeCaseBugTests {
         #expect(search.found, "ScrollKeyLocate must find visible root row in an outline Table")
     }
 
-    @Test("TableHorizontalWindow handles empty stops, negative start, and out-of-range first without trapping")
-    func horizontalWindowBoundaryGuards() {
-        let emptyWindow = TableHorizontalWindow(
-            first: 3, widths: [], stops: [], minimums: [], extent: 0, viewport: 10,
-            showsVerticalBar: false, barLines: 0)
-        #expect(emptyWindow.offset == 0)
-
-        #expect(
-            TableHorizontalWindow.revealing(
-                column: 0, from: -2, widths: [10, 10], spacing: 1, viewport: 10, stops: []) == 0)
-        #expect(
-            TableHorizontalWindow.revealing(
-                column: 1, from: -1, widths: [10, 10], spacing: 1, viewport: 10, stops: [0, 11]) == 1)
-        #expect(
-            TableHorizontalWindow.shownWidths(from: 5, of: [10, 10], spacing: 1, viewport: 8) == [8])
-        #expect(
-            TableHorizontalWindow.shownWidths(from: -1, of: [10, 10], spacing: 1, viewport: 0) == [1])
+    /// A table an app gives no columns, which a column behind an `if` does:
+    /// the horizontal window then has no stops to take its offset from.
+    @Test("A table whose only column is switched off measures, draws and takes keys", arguments: [true, false])
+    func tableWithNoColumns(hasRows: Bool) {
+        let rows = hasRows ? [TreeRow(id: 1, name: "One", value: "v1"), TreeRow(id: 2, name: "Two", value: "v2")] : []
+        let showsName = false
+        let table = Table(rows) {
+            if showsName {
+                TableColumn("Name", value: \.name)
+            }
+        }
+        .focusID("no-columns")
+        let harness = InputChainHarness(width: 30, height: 6)
+        let first = harness.frame(table)
+        #expect(!first.strippedLines.joined().contains("One"), "no column, so no cell: \(first.strippedLines)")
+        for key in [Key.right, .left, .down, .up, .end, .home] {
+            _ = harness.press(KeyEvent(key: key))
+            #expect(harness.frame(table).strippedLines == first.strippedLines, "after \(key)")
+        }
+        let size = measureChild(
+            table, proposal: ProposedViewSize(width: 30, height: 6),
+            context: RenderContext(availableWidth: 30, availableHeight: 6, tuiContext: TUIContext()))
+        #expect(size.width <= 30 && size.height <= 6 && size.width >= 0 && size.height >= 0, "\(size)")
     }
 
     @Test("Empty Table at 1-cell width with empty placeholder measures and renders without trapping")
@@ -75,9 +83,9 @@ struct TableEdgeCaseBugTests {
         .listEmptyPlaceholder("")
         let context = RenderContext(availableWidth: 1, availableHeight: 3, tuiContext: TUIContext())
         let size = measureChild(table, proposal: ProposedViewSize(width: 1, height: 3), context: context)
-        #expect(size.width >= 0)
-        #expect(size.height >= 1)
+        #expect(size.width == 1)
+        #expect(size.height == 3)
         let buffer = renderToBuffer(table, context: context)
-        #expect(!buffer.lines.isEmpty)
+        #expect(buffer.strippedLines == ["╭", "│", "╰"])
     }
 }
