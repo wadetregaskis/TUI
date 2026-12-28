@@ -42,10 +42,29 @@ import TUICore
 /// ```
 public struct TerminalClient: Sendable, Equatable {
 
+    // An enum, not a struct of constants (the owner's ruling API-PROGRAM,
+    // 2026-12-27): the docs say it may grow instead.
     /// A terminal TUI has measured and can compensate for: the closed set of
     /// TUI's models, which grows only when TUI measures another terminal.
     /// One known only second hand is ``unidentified`` here and named by
     /// ``TerminalClient/profile`` instead.
+    ///
+    /// > Important: This enum may gain cases in any release, and a terminal
+    /// > that is ``unidentified`` today may get a case of its own. Give a
+    /// > `switch` over it a `default:` wherever one answer suits every terminal
+    /// > you don't name. Leave `default:` out only where you want the compiler
+    /// > to stop at each new terminal, and expect to add its case when you
+    /// > update TUI.
+    ///
+    /// ```swift
+    /// let hint = switch TerminalClient.current.program {
+    /// case .tmux: "Press ⌃B, then D, to detach"
+    /// default: "Close the window to leave"
+    /// }
+    /// ```
+    ///
+    /// To ask what a terminal can do, read
+    /// ``EnvironmentValues/terminalCapabilities`` rather than its name.
     public enum Program: String, Sendable, Equatable, CaseIterable {
         /// macOS Terminal.app.
         case appleTerminal
