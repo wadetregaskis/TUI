@@ -129,7 +129,7 @@ extension FrameBuffer {
         // its row, and a field it does not name is the row's (its records), so
         // stating one would draw the frame on it instead.
         func veiled(_ line: String, startingWith defaults: String?, afterAReset restated: String) -> String {
-            let drawsPictures = line.unicodeScalars.contains(.terminalImagePlaceholder)
+            let drawsPictures = KittyGraphics.containsPlaceholder(line)
             // A picture's cells name the image in their foreground: without the
             // store there is nothing to veil them with, so the row keeps its own.
             guard !drawsPictures || (images != nil && !faint) else { return line }

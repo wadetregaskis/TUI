@@ -221,7 +221,7 @@ extension FrameBuffer {
             // draws a copy of the picture mixed toward what is behind it by the
             // fade (`OpacityBlend+Pictures.swift`). Only without one is there
             // nothing to fade it with.
-            guard images != nil || !line.unicodeScalars.contains(.terminalImagePlaceholder) else { return nil }
+            guard images != nil || !KittyGraphics.containsPlaceholder(line) else { return nil }
             let first = covering.map(\.offsetX).min() ?? 0
             // No further than the LINE reaches. A region is stamped as wide as
             // its buffer — the longest line — over lines that may be shorter,

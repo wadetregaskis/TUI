@@ -270,7 +270,7 @@ private struct Flattening {
         // pixels darker, or deleting the placement and putting it back on
         // dismissal, and both are real costs for a modal that is usually up
         // for a second.
-        guard !text.unicodeScalars.contains(.terminalImagePlaceholder) else { return text }
+        guard !KittyGraphics.containsPlaceholder(text) else { return text }
         let cleaned = String(
             text.stripped.map { DimmedOrnaments.characters.contains($0) ? " " : $0 })
         // Pad in CELLS, not code units: `padding(toLength:)` counts UTF-16

@@ -390,7 +390,8 @@ extension KittyGraphics {
         var content = content
         return content.withUTF8 { bytes -> String in
             // U+10EEEE in UTF-8, and `ESC[2K`.
-            let marker: [UInt8] = [0xF4, 0x8E, 0xBB, 0xAE]
+            let placeholder = Unicode.Scalar.terminalImagePlaceholderUTF8
+            let marker: [UInt8] = [placeholder.0, placeholder.1, placeholder.2, placeholder.3]
             let erase: [UInt8] = [0x1B, 0x5B, 0x32, 0x4B]
             func matches(_ pattern: [UInt8], at index: Int) -> Bool {
                 guard index + pattern.count <= bytes.count else { return false }

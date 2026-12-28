@@ -340,8 +340,8 @@ package final class OpacityRowReuse {
             // layer's line is kept, so a picture in it is drawn afresh as it is.)
             let askedNothing = asked != nil && asked == pictureQuestions?()
             let hasPicture =
-                line.unicodeScalars.contains(.terminalImagePlaceholder)
-                || (behindLine?.unicodeScalars.contains(.terminalImagePlaceholder) ?? false)
+                KittyGraphics.containsPlaceholder(line)
+                || (behindLine.map(KittyGraphics.containsPlaceholder) ?? false)
             guard askedNothing || !hasPicture else {
                 if rows.indices.contains(row) { rows[row] = nil }
                 continue
@@ -374,7 +374,7 @@ package final class OpacityRowReuse {
             return last.built
         }
         let built = build()
-        if !line.unicodeScalars.contains(.terminalImagePlaceholder) {
+        if !KittyGraphics.containsPlaceholder(line) {
             cycles[row] = CyclingRow(line: line, covering: covering, folded: folded, built: built)
         }
         return built

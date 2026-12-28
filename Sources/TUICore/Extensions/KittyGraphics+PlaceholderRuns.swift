@@ -39,28 +39,17 @@ extension KittyGraphics {
         }
     }
 
-    /// `line` with every placeholder cell a space, and the runs those cells
-    /// made, in column order: contiguous cells of one placement of one image, on
-    /// one of its rows, each the column after the last.
-    ///
-    /// A cell that names no image (a placeholder in a foreground that is not a
-    /// direct colour, which no renderer writes) goes too, and makes no run: on
-    /// a host with no placeholders the codepoint can only print as a box.
-    ///
-    /// The spaces keep the styling in force, so a cell's background is still
-    /// what shows through a transparent picture, as it is under a placeholder.
-    ///
-    /// - Parameter keepingCells: A bare placeholder for each cell rather than a
-    ///   space: on a Sixel host a written space would erase the pixels, so the writer
-    ///   turns these into a move past them as it writes
-    ///   (``skippingPictureCells(_:)``), and a cell's width still counts until then.
+    /// Whether `bytes`, UTF-8, hold the placeholder: ``containsPlaceholder(_:)``'s scan.
     private static func containsPlaceholderUTF8(_ bytes: UnsafeBufferPointer<UInt8>) -> Bool {
         let count = bytes.count
         guard count >= 4 else { return false }
         let end = count - 3
+        let (first, second, third, fourth) = Unicode.Scalar.terminalImagePlaceholderUTF8
         var i = 0
         while i < end {
-            if unsafe bytes[i] == 0xF4 && bytes[i &+ 1] == 0x8E && bytes[i &+ 2] == 0xBB && bytes[i &+ 3] == 0xAE {
+            if unsafe bytes[i] == first && bytes[i &+ 1] == second && bytes[i &+ 2] == third
+                && bytes[i &+ 3] == fourth
+            {
                 return true
             }
             i &+= 1
@@ -78,6 +67,21 @@ extension KittyGraphics {
         return line.unicodeScalars.contains(.terminalImagePlaceholder)
     }
 
+    /// `line` with every placeholder cell a space, and the runs those cells
+    /// made, in column order: contiguous cells of one placement of one image, on
+    /// one of its rows, each the column after the last.
+    ///
+    /// A cell that names no image (a placeholder in a foreground that is not a
+    /// direct colour, which no renderer writes) goes too, and makes no run: on
+    /// a host with no placeholders the codepoint can only print as a box.
+    ///
+    /// The spaces keep the styling in force, so a cell's background is still
+    /// what shows through a transparent picture, as it is under a placeholder.
+    ///
+    /// - Parameter keepingCells: A bare placeholder for each cell rather than a
+    ///   space: on a Sixel host a written space would erase the pixels, so the writer
+    ///   turns these into a move past them as it writes
+    ///   (``skippingPictureCells(_:)``), and a cell's width still counts until then.
     package static func extractingPlaceholders(
         _ line: String, keepingCells: Bool = false
     ) -> (line: String, runs: [PlaceholderRun]) {

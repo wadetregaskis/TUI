@@ -36,7 +36,7 @@ extension SGRColorRewrite {
         _ line: String, defaultForeground: Color, defaultBackground: Color,
         pictures: ImageTransform?, images: TerminalImageStore?, transform: (Color) -> Color
     ) -> String {
-        guard line.unicodeScalars.contains(.terminalImagePlaceholder) else {
+        guard KittyGraphics.containsPlaceholder(line) else {
             return rewriting(
                 line, defaultForeground: defaultForeground, defaultBackground: defaultBackground,
                 transform: transform)
