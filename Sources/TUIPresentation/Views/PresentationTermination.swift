@@ -29,7 +29,7 @@ extension View {
     /// ```
     ///
     /// SwiftUI's quit is the app menu's Quit item; a terminal app's is its quit
-    /// key (Control-Q by default — ``StatusBarState/quitShortcut``). While a
+    /// key (Control-Q, unless the scene moves it with `quitShortcut(_:)`). While a
     /// presentation that prevents termination is on screen the key does
     /// nothing and the status bar stops offering it.
     /// ⌃\\ asks over it, and quits at a second press, and a signal is not stopped:

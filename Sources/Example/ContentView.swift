@@ -189,11 +189,18 @@ struct ContentView: View {
     // re-renders every page. (Palette lives in `palette` above, not here.)
     @Environment(\.chooseAppearance) private var chooseAppearance
 
+    /// The app's quit key, which the Focus page chooses.
+    @Binding private var quitKey: QuitShortcut
+
     /// - Parameter page: The page to open on: the one the command line or the
     ///   environment names (``DemoPage/launchPage``) unless a test names one.
-    init(palette: Binding<CustomizablePalette>, styling: Binding<ExampleStyling>, page: DemoPage = .launchPage) {
+    init(
+        palette: Binding<CustomizablePalette>, styling: Binding<ExampleStyling>, quitKey: Binding<QuitShortcut>,
+        page: DemoPage = .launchPage
+    ) {
         self._palette = palette
         self._styling = styling
+        self._quitKey = quitKey
         self._currentPage = State(initialValue: page)
     }
 
@@ -407,7 +414,7 @@ struct ContentView: View {
         case .preferences:
             PreferencesPage().statusBarItems(subPageItems(pageSetter: pageSetter))
         case .focus:
-            FocusPage().statusBarItems(subPageItems(pageSetter: pageSetter))
+            FocusPage(quitKey: $quitKey).statusBarItems(subPageItems(pageSetter: pageSetter))
         case .animation:
             AnimationPage().statusBarItems(subPageItems(pageSetter: pageSetter))
         case .layering:

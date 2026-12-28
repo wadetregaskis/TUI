@@ -17,7 +17,7 @@ import TUIFoundation
 /// point at a view and neither covers the other:
 ///
 /// - **Hover.** It establishes a hit region and publishes the text to
-///   ``TooltipState`` on `.entered` / `.exited`, exactly as `.onHover` does —
+///   `TooltipState` on `.entered` / `.exited`, exactly as `.onHover` does —
 ///   which is also why `help(_:)` makes a plain `Text` hit-testable where it was
 ///   not. The tooltip appears once the pointer has rested for
 ///   ``EnvironmentValues/tooltipDelay``, and the delay needs a clock the

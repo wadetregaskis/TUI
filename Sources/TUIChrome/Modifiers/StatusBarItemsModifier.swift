@@ -10,7 +10,7 @@ import TUIFoundation
 
 /// A modifier that declares status bar items for a view.
 ///
-/// Items are registered with the ``StatusBarState`` during rendering.
+/// Items are registered with the `StatusBarState` during rendering.
 /// When used together with ``FocusSectionModifier``, the composition
 /// strategy determines how items relate to parent items:
 ///

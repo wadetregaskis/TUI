@@ -11,7 +11,7 @@ import TUIFoundation
 /// The run loop's reading of the scenes: the windows open on them, and the
 /// configuration of the window in front — the modifiers written on its scene
 /// that the tree does not read: its mouse support, its chrome style and menu
-/// bar, its undo and redo keys, and its screen selection's copy key and
+/// bar, its undo, redo, quit and help keys, and its screen selection's copy key and
 /// copy-on-release.
 ///
 /// Separate from `RenderLoop.swift` because that file is at its length limit,
@@ -83,6 +83,10 @@ extension RenderLoop {
         tuiContext.undoKeys.publish(environment.undoShortcuts, commandKey: environment.commandKey)
         // When quitting asks first, for the keys that arrive before the next frame.
         scenes.quitPrompt?.confirmation = environment.quitConfirmation
+        // The keys that quit and that show help, where the scene has moved
+        // them, likewise; and for the bars, which name them this frame.
+        statusBar.quitShortcut = environment.quitShortcut
+        tuiContext.tooltipState.helpKey = environment.helpKey
         // Whether F1 shows the list of shortcuts, likewise.
         scenes.shortcutOverlay?.isEnabled = !environment.keyboardShortcutOverlayDisabled
         // Capture the scene's base ``MouseSupport`` configuration; the

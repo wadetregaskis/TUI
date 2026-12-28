@@ -10,6 +10,7 @@
 
 import Testing
 
+import TUIApp
 @testable import TUIFoundation
 import TUITesting
 import TUIView
@@ -23,12 +24,10 @@ struct StatusBarQuitOverrideTests {
     }
 
     /// A page with one item, `shortcut`, whose action counts in `runs` (no
-    /// action where `runs` is `nil`), under the quit key `quit`.
+    /// action where `runs` is `nil`).
     private struct Page: View {
         let shortcut: String
         let runs: Runs?
-        let quit: QuitShortcut
-        @Environment(\.statusBar) private var statusBar
 
         var body: some View {
             Text("Page")
@@ -39,12 +38,21 @@ struct StatusBarQuitOverrideTests {
                         StatusBarItem(shortcut: shortcut, label: "close")
                     }
                 }
-                .onAppear { statusBar?.quitShortcut = quit }
+        }
+    }
+
+    /// The page in an app whose quit key is `quit`.
+    private struct PageApp: App {
+        var page = Page(shortcut: "", runs: nil)
+        var quit = QuitShortcut.ctrlQ
+
+        var body: some Scene {
+            WindowGroup { page }.quitShortcut(quit)
         }
     }
 
     private func app(shortcut: String, runs: Runs?, quit: QuitShortcut = .ctrlQ) -> TestApp {
-        let app = TestApp(width: 60, height: 6) { Page(shortcut: shortcut, runs: runs, quit: quit) }
+        let app = TestApp(PageApp(page: Page(shortcut: shortcut, runs: runs), quit: quit), width: 60, height: 6)
         _ = app.screen
         return app
     }

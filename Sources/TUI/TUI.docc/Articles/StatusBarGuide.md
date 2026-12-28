@@ -253,9 +253,9 @@ A sheet's Escape is the sheet's. Items its content declares with `.statusBarItem
 
 ### Overriding or changing the quit item
 
-A user-defined status bar item named by the current quit key (`Shortcut.quit`, or `statusBar.quitShortcut.shortcutSymbol` if moved), with an action, replaces `⌃Q quit` in the bar and intercepts the quit key for that view context only — the menu bar's Quit still quits, and so does `⌃Q` while a sheet is up. See <doc:KeyboardShortcuts#Overriding-the-quit-key-in-a-local-view-context> for an example, or <doc:KeyboardShortcuts#Quitting> to confirm before quitting with `dismissalConfirmationDialog`.
+A user-defined status bar item named by the current quit key (`Shortcut.quit`, or the environment's `quitShortcut.shortcutSymbol` if moved), with an action, replaces `⌃Q quit` in the bar and intercepts the quit key for that view context only — the menu bar's Quit still quits, and so does `⌃Q` while a sheet is up. See <doc:KeyboardShortcuts#Overriding-the-quit-key-in-a-local-view-context> for an example, or <doc:KeyboardShortcuts#Quitting> to confirm before quitting with `dismissalConfirmationDialog`.
 
-To change the global quit key and the status bar's quit item together, assign a ``QuitShortcut`` preset (or custom shortcut) to ``StatusBarState/quitShortcut``; see <doc:KeyboardShortcuts#Changing-the-built-in-quit-key>.
+To change the global quit key and the status bar's quit item together, write ``Scene/quitShortcut(_:)`` on the scene with a ``QuitShortcut`` preset or one of your own; see <doc:KeyboardShortcuts#Changing-the-built-in-quit-key>.
 
 ### Hiding the status bar completely
 
@@ -285,9 +285,8 @@ WindowGroup { ContentView() }
 
 ## How It Fits Together
 
-The status bar system has three parts:
+The status bar has two parts:
 
-- **``StatusBarState``**: Manages the item stack and event handling
 - **``StatusBarItem``**: A single shortcut entry (key + label + action)
 - **``StatusBar``**: The view you place in the window's bottom bar to display the active items
 

@@ -477,7 +477,7 @@ public struct StatusBarItem: StatusBarItemProtocol, Identifiable {
     ///
     /// For a key the input chain matches somewhere else, by rules the bar's
     /// vocabulary cannot spell — the app's undo and redo
-    /// (``StatusBarState/showUndoItems``), whose keys are chords of any kind
+    /// (`StatusBarState.showUndoItems`), whose keys are chords of any kind
     /// an app chooses. Read as a shortcut, the name would bind a bare key: a
     /// name with an arrow in it matches the plain arrow, and a one-character
     /// name that character, at layer 1, ahead of every view.

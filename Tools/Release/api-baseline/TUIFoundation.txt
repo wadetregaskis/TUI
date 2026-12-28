@@ -1151,6 +1151,7 @@ EnvironmentValues.foregroundStyle | var foregroundStyle: Paint? { get set }
 EnvironmentValues.gradientGraphics | var gradientGraphics: Bool { get set }
 EnvironmentValues.handOffTerminal | var handOffTerminal: HandOffTerminalAction { get }
 EnvironmentValues.headerProminence | var headerProminence: Prominence { get set }
+EnvironmentValues.helpKey | var helpKey: Key? { get set }
 EnvironmentValues.horizontalScrollBounceBehavior | var horizontalScrollBounceBehavior: ScrollBounceBehavior { get set }
 EnvironmentValues.horizontalScrollIndicatorVisibility | var horizontalScrollIndicatorVisibility: ScrollIndicatorVisibility { get set }
 EnvironmentValues.horizontalSizeClass | var horizontalSizeClass: UserInterfaceSizeClass? { get set }
@@ -1196,6 +1197,7 @@ EnvironmentValues.pickerStyle | var pickerStyle: any PickerStyle { get set }
 EnvironmentValues.pixelLength | var pixelLength: Int { get }
 EnvironmentValues.pointingHandCursorScope | var pointingHandCursorScope: PointingHandCursorScope { get set }
 EnvironmentValues.postKeyEvent | var postKeyEvent: PostKeyEventAction { get }
+EnvironmentValues.quitShortcut | var quitShortcut: QuitShortcut { get set }
 EnvironmentValues.redactionReasons | var redactionReasons: RedactionReasons { get set }
 EnvironmentValues.refresh | var refresh: RefreshAction? { get set }
 EnvironmentValues.refreshIndicator | var refreshIndicator: RefreshIndicator { get set }
@@ -1225,7 +1227,6 @@ EnvironmentValues.selectionIndicatorStyle | var selectionIndicatorStyle: TextCur
 EnvironmentValues.shiftStepMultiplier | var shiftStepMultiplier: Int { get set }
 EnvironmentValues.springLoadingBehavior | var springLoadingBehavior: SpringLoadingBehavior { get set }
 EnvironmentValues.springLoadingDelay | var springLoadingDelay: Duration { get set }
-EnvironmentValues.statusBar | var statusBar: StatusBarState? { get set }
 EnvironmentValues.styleCascade | var styleCascade: StyleCascade { get set }
 EnvironmentValues.supportsMultipleWindows | var supportsMultipleWindows: Bool { get }
 EnvironmentValues.supportsRemoteScenes | var supportsRemoteScenes: Bool { get }
@@ -1243,7 +1244,6 @@ EnvironmentValues.tint | var tint: Color? { get set }
 EnvironmentValues.toggleCharacterSet | var toggleCharacterSet: ToggleCharacterSet { get set }
 EnvironmentValues.toggleStyle | var toggleStyle: any ToggleStyle { get set }
 EnvironmentValues.tooltipDelay | var tooltipDelay: Double { get set }
-EnvironmentValues.tooltipState | var tooltipState: TooltipState? { get set }
 EnvironmentValues.tooltipStyle | var tooltipStyle: TooltipStyle { get set }
 EnvironmentValues.tooltipTrigger | var tooltipTrigger: TooltipTrigger { get set }
 EnvironmentValues.truncationMode | var truncationMode: TruncationMode { get set }
@@ -2884,12 +2884,6 @@ Prominence | enum Prominence
 Prominence.increased | case increased
 Prominence.standard | case standard
 ProposedViewSize.init(_:) | init(_ size: CellSize)
-QuitBehavior | conforms to Swift.Equatable
-QuitBehavior | conforms to Swift.Hashable
-QuitBehavior | conforms to Swift.Sendable
-QuitBehavior | enum QuitBehavior
-QuitBehavior.always | case always
-QuitBehavior.rootOnly | case rootOnly
 QuitShortcut | conforms to Swift.Sendable
 QuitShortcut | struct QuitShortcut
 QuitShortcut.ctrl | let ctrl: Bool
@@ -3806,40 +3800,6 @@ StatusBarItemProtocol.order | var order: StatusBarItemOrder { get }
 StatusBarItemProtocol.order | var order: StatusBarItemOrder { get }
 StatusBarItemProtocol.shortcut | var shortcut: String { get }
 StatusBarItemProtocol.triggerKey | var triggerKey: Key? { get }
-StatusBarState | final class StatusBarState
-StatusBarState.activationLabelOverride | var activationLabelOverride: String?
-StatusBarState.alignment | var alignment: StatusBarAlignment
-StatusBarState.clear() | func clear()
-StatusBarState.clearContexts() | func clearContexts()
-StatusBarState.clearUserItems() | func clearUserItems()
-StatusBarState.currentItems | var currentItems: [any StatusBarItemProtocol] { get }
-StatusBarState.currentSystemItems | var currentSystemItems: [StatusBarItem] { get }
-StatusBarState.currentUserItems | var currentUserItems: [any StatusBarItemProtocol] { get }
-StatusBarState.escapeClaimGrabsInput | var escapeClaimGrabsInput: Bool { get set }
-StatusBarState.escapeLabelOverride | var escapeLabelOverride: String? { get set }
-StatusBarState.handleKeyEvent(_:) | @discardableResult func handleKeyEvent(_ event: KeyEvent) -> Bool
-StatusBarState.hasItems | var hasItems: Bool { get }
-StatusBarState.hasUserItems | var hasUserItems: Bool { get }
-StatusBarState.highlightColor | var highlightColor: Color?
-StatusBarState.hoveredItemID | var hoveredItemID: String?
-StatusBarState.isAtRoot | var isAtRoot: Bool { get }
-StatusBarState.isQuitAllowed | var isQuitAllowed: Bool { get }
-StatusBarState.itemActionsSuppressed | var itemActionsSuppressed: Bool
-StatusBarState.labelColor | var labelColor: Color?
-StatusBarState.pop(context:) | func pop(context: String)
-StatusBarState.push(context:_:) | func push(context: String, @StatusBarItemBuilder _ builder: () -> [any StatusBarItemProtocol])
-StatusBarState.push(context:items:) | func push(context: String, items: [any StatusBarItemProtocol])
-StatusBarState.quitBehavior | var quitBehavior: QuitBehavior
-StatusBarState.quitShortcut | var quitShortcut: QuitShortcut
-StatusBarState.setItems(_:) | func setItems(@StatusBarItemBuilder _ builder: () -> [any StatusBarItemProtocol])
-StatusBarState.setItems(_:) | func setItems(_ items: [any StatusBarItemProtocol])
-StatusBarState.showAppearanceItem | var showAppearanceItem: Bool { get set }
-StatusBarState.showEscapeItem | var showEscapeItem: Bool { get set }
-StatusBarState.showReturnItem | var showReturnItem: Bool { get set }
-StatusBarState.showSystemItems | var showSystemItems: Bool
-StatusBarState.showThemeItem | var showThemeItem: Bool { get set }
-StatusBarState.showUndoItems | var showUndoItems: Bool { get set }
-StatusBarState.tooltipLines | var tooltipLines: [String] { get }
 StorageBackend | conforms to Swift.Sendable
 StorageBackend | protocol StorageBackend : Sendable
 StorageBackend.entry(forKey:as:) | func entry<T>(forKey key: String, as type: T.Type) -> (value: T?, key: StoredKey) where T : Decodable, T : Encodable
@@ -4473,15 +4433,6 @@ ToolbarItemPlacement.secondaryAction | static var secondaryAction: ToolbarItemPl
 ToolbarItemPlacement.status | static var status: ToolbarItemPlacement { get }
 ToolbarItemPlacement.topBarLeading | static var topBarLeading: ToolbarItemPlacement { get }
 ToolbarItemPlacement.topBarTrailing | static var topBarTrailing: ToolbarItemPlacement { get }
-TooltipState | final class TooltipState
-TooltipState.Source | conforms to Swift.Equatable
-TooltipState.Source | conforms to Swift.Hashable
-TooltipState.Source | conforms to Swift.Sendable
-TooltipState.Source | enum Source
-TooltipState.Source.focus | case focus
-TooltipState.Source.hover | case hover
-TooltipState.helpKey | var helpKey: Key?
-TooltipState.init() | init()
 TooltipStyle | conforms to Swift.CaseIterable
 TooltipStyle | conforms to Swift.Equatable
 TooltipStyle | conforms to Swift.Hashable

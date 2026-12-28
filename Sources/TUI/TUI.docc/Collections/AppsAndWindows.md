@@ -57,7 +57,9 @@ Define your app and its windows, and fill in their menu bar, toolbars and status
 
 ### Quitting
 
-- ``QuitBehavior``
+- ``QuitShortcut``
+- ``Scene/quitShortcut(_:)``
+- ``EnvironmentValues/quitShortcut``
 - ``QuitConfirmation``
 - ``Scene/quitConfirmation(_:)``
 - ``View/quitWarning(_:isActive:)-(LocalizedStringKey,_)``
@@ -131,13 +133,11 @@ Define your app and its windows, and fill in their menu bar, toolbars and status
 ### Status Bar
 
 - ``StatusBar``
-- ``StatusBarState``
 - ``StatusBarItem``
 - ``StatusBarItemProtocol``
 - ``ChromeStyle``
 - ``StatusBarAlignment``
 - ``Shortcut``
-- ``QuitShortcut``
 - ``StatusBarItemBuilder``
 - ``StatusBarItemOrder``
 - ``StatusBarItemComposition``

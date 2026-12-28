@@ -13,7 +13,7 @@
 ///
 /// F7 and Shift-F7 move the focus as Tab and Shift-Tab do, everywhere. While
 /// a control like this holds the focus the status bar names F7, as the way
-/// out (``StatusBarState/tabIsClaimed``).
+/// out (`StatusBarState.tabIsClaimed`).
 package protocol TabClaimingFocusHandler: AnyObject {
     /// Whether it takes Tab now.
     var takesTab: Bool { get }

@@ -37,7 +37,7 @@ struct WalkDepthAuditPagesTests {
         let app = TestApp(width: 120, height: 40) {
             ContentView(
                 palette: .constant(CustomizablePalette(from: PaletteRegistry.all[0])),
-                styling: .constant(ExampleStyling()), page: page)
+                styling: .constant(ExampleStyling()), quitKey: .constant(.ctrlQ), page: page)
         }
         let audit = WalkDepthAudit()
         audit.record(app.renderCache) {

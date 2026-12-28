@@ -15,7 +15,8 @@ import TUI
 /// It sets the app's quit key, not the page's: the status bar's "quit" shows
 /// the new key on every page until it is set back.
 struct QuitKeyDemo: View {
-    @Environment(\.statusBar) private var statusBar
+    /// The app's quit key, which its scenes apply with `.quitShortcut(_:)`.
+    @Binding var quitKey: QuitShortcut
 
     /// The quit keys offered, by name.
     enum Choice: String, CaseIterable, Hashable {
@@ -30,8 +31,8 @@ struct QuitKeyDemo: View {
         }
 
         /// The choice a quit shortcut is, by its symbol.
-        init(_ shortcut: QuitShortcut?) {
-            self = Self.allCases.first { $0.shortcut.shortcutSymbol == shortcut?.shortcutSymbol } ?? .ctrlQ
+        init(_ shortcut: QuitShortcut) {
+            self = Self.allCases.first { $0.shortcut.shortcutSymbol == shortcut.shortcutSymbol } ?? .ctrlQ
         }
     }
 
@@ -53,7 +54,7 @@ struct QuitKeyDemo: View {
     /// The app's quit key, as a choice.
     private var choice: Binding<Choice> {
         Binding(
-            get: { Choice(statusBar?.quitShortcut) },
-            set: { statusBar?.quitShortcut = $0.shortcut })
+            get: { Choice(quitKey) },
+            set: { quitKey = $0.shortcut })
     }
 }

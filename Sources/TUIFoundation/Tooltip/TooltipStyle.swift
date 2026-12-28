@@ -13,7 +13,7 @@
 ///
 /// TUI-specific: SwiftUI has one presentation because a desktop has one, and a
 /// terminal has a genuine choice between spending a row of chrome and floating
-/// a panel over the content. Both are drawn from the same ``TooltipState``, so
+/// a panel over the content. Both draw the same help, so
 /// an app can switch between them without touching a single `help(_:)`.
 public enum TooltipStyle: Sendable, Equatable, CaseIterable {
     /// A row in the status bar, above the shortcut items.

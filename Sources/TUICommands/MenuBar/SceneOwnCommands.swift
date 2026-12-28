@@ -33,7 +33,7 @@ import TUIFoundation
 /// |---|---|---|---|
 /// | `appInfo` | About *app* | an alert naming the app, with its version, credits and copyright where the scene states them (`Scene.aboutPanel`) or its Info.plist has them | — |
 /// | `appSettings` | Settings… | presents the settings panel (`openSettings`): the `Settings` scene's tabs, then TUI's own; in every app whose panel has a tab | the scene's key: ⌘, unless the `Settings` scene's `.keyboardShortcut` says otherwise |
-/// | `appTermination` | Quit *app* | quits as the quit key does, after the menu closes | `StatusBarState.quitShortcut` |
+/// | `appTermination` | Quit *app* | quits as the quit key does, after the menu closes | `Scene.quitShortcut(_:)` |
 /// | `undoRedo` | Undo, Redo | the app's `UndoManager`; disabled with nothing to undo or redo | the scene's undo and redo keys |
 /// | `pasteboard` | Cut, Copy, Paste | what ⌘X, ⌘C and ⌘V do in the focused view, after the menu closes, and nothing else those keys may do | the same, through `commandKey`, unless an app shortcut has it |
 /// | `help` | Keyboard Shortcuts; Show Tooltips; Show All Tooltips | the list of the keys in force, unless the scene turned it off (`Scene.keyboardShortcutOverlayDisabled`); whether tooltips show at all; every tooltip on the screen at once (`TooltipState`); the last two only once the app has shown a view with help, and each disabled where no view on the screen has any | F1, unless an app shortcut has it; —; ⌥ and the help key (⌥?), and Shift-F1, the chain's last resort, where Option does not arrive |

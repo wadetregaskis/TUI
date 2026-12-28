@@ -96,8 +96,8 @@ public struct CommandGroupPlacement: Hashable, Sendable {
     /// The group for commands that quit the app.
     ///
     /// By default, this group includes "Quit" the app, which quits as the
-    /// app's quit key does (`StatusBarState.quitShortcut`, `q` unless the app
-    /// moved it) once the menu has closed — so it quits exactly when the key
+    /// app's quit key does (Control-Q unless the scene moved it with
+    /// `quitShortcut(_:)`) once the menu has closed — so it quits exactly when the key
     /// would, whatever has the focus.
     public static let appTermination = Self(.appTermination)
 

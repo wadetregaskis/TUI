@@ -137,7 +137,7 @@ extension Scene {
     /// ```
     ///
     /// App-wide, read as ``Scene/builtInSettingsTab(_:visibility:)`` is.
-    /// TUI-specific, as the help key's `TooltipState.helpKey` is.
+    /// TUI-specific, as the help key's `helpKey(_:)` is.
     ///
     /// - Parameter key: The key, or `nil` for none.
     /// - Returns: A scene whose settings panel opens on `key`.

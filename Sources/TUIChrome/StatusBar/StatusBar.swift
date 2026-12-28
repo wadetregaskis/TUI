@@ -75,19 +75,17 @@ nonisolated public struct StatusBar: View {
 
     /// Creates the app's line of key hints, for the window's bottom bar.
     ///
-    /// It shows what the app's status bar state holds when the frame is drawn:
+    /// It shows what the app has declared when the frame is drawn:
     /// the page's items, the focus section's, and the system items — the
     /// keys the app answers, wherever the line is placed, so while a sheet is
     /// up it shows the sheet's (`⎋ dismiss`) even when the `.toolbar` that
     /// placed it is part of the page beneath. It draws nothing round itself —
-    /// the bar it is placed in frames it — and takes the alignment and colours
-    /// the state was given. Outside a running app there is no state, and it
-    /// draws nothing.
+    /// the bar it is placed in frames it — and draws nothing outside a running
+    /// app.
     ///
     /// What it draws is read when the frame is drawn, so the value itself
     /// describes none of it: its ``userItems`` and ``systemItems`` are empty,
-    /// ``hasItems`` is `false` and ``height`` is 0. Ask the app's
-    /// ``StatusBarState`` (`currentItems`, `hasItems`) what the line holds.
+    /// ``hasItems`` is `false` and ``height`` is 0.
     public init() {
         self.userItems = []
         self.systemItems = []
@@ -633,8 +631,8 @@ private struct _StatusBarCore: View, Renderable {
 
     /// The claims a bar's items owe when either configurable colour is faded.
     ///
-    /// ``StatusBarState/highlightColor`` and ``StatusBarState/labelColor`` are
-    /// public `var`s an app sets, and each paints a DIFFERENT run of every item:
+    /// ``StatusBar/highlightColor`` and ``StatusBar/labelColor`` are the caller's
+    /// to set, and each paints a DIFFERENT run of every item:
     /// the shortcut and the label. So one claim over the row would fade one of them
     /// at the other's alpha, and the two runs are claimed separately — per item,
     /// because the items are spread across the row by the alignment.

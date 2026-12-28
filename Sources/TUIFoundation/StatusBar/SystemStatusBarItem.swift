@@ -124,9 +124,9 @@ extension SystemStatusBarItem {
     ///   - onQuit: Action for the quit item, or `nil` for one that only
     ///     displays. There is NO default action, despite what this said
     ///     before: quitting is dispatched by the run loop against
-    ///     ``StatusBarState/quitShortcut``, never through an item's action,
+    ///     the scene's quit key, never through an item's action,
     ///     which is why the framework's own quit entry
-    ///     (``StatusBarState/currentSystemItems``) carries none either.
+    ///     carries none either.
     ///   - onAppearance: Action for appearance cycling. `nil` omits the item.
     ///   - onTheme: Action for theme cycling. `nil` omits the item.
     /// - Returns: Array of configured system items, in display order.

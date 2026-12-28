@@ -129,6 +129,7 @@ Scene.environment(_:) | @MainActor func environment<T>(_ object: T?) -> some Sce
 Scene.environment(_:_:) | @MainActor func environment<V>(_ keyPath: WritableKeyPath<EnvironmentValues, V>, _ value: V) -> some Scene
 Scene.focusBreathing(_:) | @MainActor func focusBreathing(_ breathes: Bool) -> some Scene
 Scene.focusFollowsPointer(_:) | @MainActor func focusFollowsPointer(_ follows: Bool = true) -> some Scene
+Scene.helpKey(_:) | @MainActor func helpKey(_ key: Key?) -> some Scene
 Scene.keyNotation(_:) | @MainActor func keyNotation(_ notation: KeyNotation) -> some Scene
 Scene.keyboardShortcut(_:) | @MainActor func keyboardShortcut(_ shortcut: KeyboardShortcut?) -> some Scene
 Scene.keyboardShortcut(_:modifiers:localization:) | @MainActor func keyboardShortcut(_ key: KeyEquivalent, modifiers: EventModifiers = .command, localization: KeyboardShortcut.Localization = .automatic) -> some Scene
@@ -140,6 +141,7 @@ Scene.onChange(of:initial:_:) | @MainActor func onChange<V>(of value: V, initial
 Scene.onChange(of:initial:_:) | @MainActor func onChange<V>(of value: V, initial: Bool = false, _ action: @escaping (V, V) -> Void) -> some Scene where V : Equatable
 Scene.palette(_:) | @MainActor func palette(_ palette: any Palette) -> some Scene
 Scene.quitConfirmation(_:) | @MainActor func quitConfirmation(_ confirmation: QuitConfirmation) -> some Scene
+Scene.quitShortcut(_:) | @MainActor func quitShortcut(_ shortcut: QuitShortcut) -> some Scene
 Scene.reduceMotion(_:) | @MainActor func reduceMotion(_ reduces: Bool = true) -> some Scene
 Scene.settingsPanelKey(_:) | @MainActor func settingsPanelKey(_ key: Key?) -> some Scene
 Scene.textSelectionCopiesOnRelease(_:) | @MainActor func textSelectionCopiesOnRelease(_ copies: Bool = true) -> some Scene

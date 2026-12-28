@@ -102,7 +102,6 @@ Move between screens with stacks, split views and tabs, and present sheets, dial
 
 ### Help and Tooltips
 
-- ``TooltipState``
 - ``HelpLink``
 - ``TooltipStyle``
 - ``TooltipTrigger``

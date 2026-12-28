@@ -56,7 +56,7 @@ printable key — so inside a `TextField`, `SecureField`, `TextEditor` or
 `DatePicker`, `?` is typed and the help key is never reached. That precedence is
 right (a help key must not stop the reader typing a question mark) and the gap is
 real: the controls whose help most needs explaining are the ones the key cannot
-reach. Hover still works there, and `TooltipState.helpKey` is settable. An F-key
+reach. Hover still works there, and `Scene.helpKey(_:)` moves the key. An F-key
 would not have the problem and was declined by the owner for a worse one — F-keys
 are frequently claimed system-wide, so they fail elsewhere and less visibly.
 `HelpKeyTests.textFieldSwallowsTheHelpKey` pins the behaviour, so a change to

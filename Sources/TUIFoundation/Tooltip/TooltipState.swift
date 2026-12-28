@@ -43,10 +43,10 @@ import TUICore
 /// Keeping them apart is what makes "hover wins over focus" a one-line rule
 /// rather than a race between two publishers. The pointer is a deliberate act
 /// aimed at one thing; focus is where the keyboard happens to be.
-public final class TooltipState {
+package final class TooltipState {
 
     /// What made a tooltip a candidate.
-    public enum Source: Sendable, Equatable {
+    package enum Source: Sendable, Equatable {
         /// The pointer is over the view's hit region.
         case hover
         /// The view holds the keyboard focus.
@@ -253,9 +253,9 @@ public final class TooltipState {
     /// The key that reveals the focused view's tooltip. `?` by default, `nil` to
     /// claim no key at all.
     ///
-    /// Settable for the same reason `StatusBarState.quitShortcut` is: the
-    /// framework claiming a bare letter has to be something an app can take
-    /// back. An app can also simply bind the key itself — a status-bar item, an
+    /// The scene's `helpKey(_:)`, set by the run loop each frame from the window
+    /// in front (`RenderLoop+Scene.swift`): the framework claiming a bare
+    /// character has to be something an app can take back. An app can also simply bind the key itself — a status-bar item, an
     /// `.onKeyEvent`, or a `.keyboardShortcut` all run before this does.
     ///
     /// ## Known caveat: a focused text control swallows `?`
@@ -264,9 +264,9 @@ public final class TooltipState {
     /// or `DatePicker` receives printable keys first — inside one, `?` is typed
     /// and this key is not reached. That is the right precedence (a help key
     /// must not stop the reader typing a question mark), though it means
-    /// tooltips on text controls are reached by hovering instead, or by setting
-    /// `helpKey` to a key that text input does not consume.
-    public var helpKey: Key? = .character("?")
+    /// tooltips on text controls are reached by hovering instead, or by moving
+    /// the key to one that text input does not consume.
+    package var helpKey: Key? = .character("?")
 
     // MARK: The Help menu's choices
 
@@ -292,7 +292,7 @@ public final class TooltipState {
     private(set) var hasShownHelp = false
 
     /// Creates a state with no tooltip showing.
-    public init() {}
+    package init() {}
 
     // MARK: - Publishing
 
@@ -845,7 +845,7 @@ extension EnvironmentValues {
     /// app's own objects, and a bare `EnvironmentValues()` has none. Absent
     /// means absent — `help(_:)` on a headless render publishes nowhere and
     /// draws nothing, which is the truth rather than a degraded mode.
-    public var tooltipState: TooltipState? {
+    package var tooltipState: TooltipState? {
         get { self[TooltipStateKey.self] }
         set { self[TooltipStateKey.self] = newValue }
     }

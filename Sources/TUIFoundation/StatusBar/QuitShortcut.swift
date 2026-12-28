@@ -12,20 +12,23 @@
 /// By default, TUI uses Control-Q to quit, a chord nothing types by accident. A
 /// bare `q` is not the default: a focused text field types it
 /// and a focused list searches for it, so an app could have no way to quit that
-/// worked from where it opened. You can change the key by setting a different
-/// `QuitShortcut` on the status bar state:
+/// worked from where it opened. Give the app another key with
+/// `Scene.quitShortcut(_:)`:
 ///
 /// ```swift
-/// statusBar.quitShortcut = .q        // for an app with nothing to type into
-/// statusBar.quitShortcut = .escape
-/// statusBar.quitShortcut = QuitShortcut(
-///     key: .f12,
-///     shortcutSymbol: Shortcut.f12,
-///     label: "exit"
-/// )
+/// WindowGroup { ReaderView() }
+///     .quitShortcut(.q)        // for an app with nothing to type into
 /// ```
 ///
-/// The status bar automatically updates to display the configured shortcut.
+/// Or one of your own:
+///
+/// ```swift
+/// WindowGroup { ReaderView() }
+///     .quitShortcut(QuitShortcut(key: .f12, shortcutSymbol: Shortcut.f12, label: "exit"))
+/// ```
+///
+/// The status bar names the key in force, and a view reads it from
+/// ``EnvironmentValues/quitShortcut``.
 public struct QuitShortcut: Sendable {
     /// The key that triggers the quit action.
     public let key: Key

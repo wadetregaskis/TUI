@@ -159,8 +159,7 @@ when the colour is its content, not its chrome.
 - **Text and labels**: `foreground`. It is text's default colour, and a
   ``StatusBar``'s labels use it while ``StatusBar/labelColor`` is `nil`.
 - **Shortcut keys in the status bar**: `accent`, while
-  ``StatusBar/highlightColor`` is `nil`. A colour you set there, on the view or on
-  ``StatusBarState``, is drawn as you set it.
+  ``StatusBar/highlightColor`` is `nil`. A colour you set there is drawn as you set it.
 - **The unlit part of a track**: `foregroundTertiary`, in a ``Slider``, a
   ``ProgressView`` and a ``Gauge``; their filled part is `foregroundSecondary`.
 - **A switch that is off** (``SwitchToggleStyle``): its track is

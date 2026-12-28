@@ -47,7 +47,7 @@ struct ExampleLanguageTests {
         let state = TestApp(width: 120, height: 100) { StatePersistencePage() }
         #expect(state.screen.contains("Ada · page.state.no"), "\(state.screen)")
 
-        let focus = TestApp(width: 120, height: 160) { FocusPage() }
+        let focus = TestApp(width: 120, height: 160) { FocusPage(quitKey: .constant(.ctrlQ)) }
         focus.press(KeyEvent(key: .paste("text")))
         #expect(focus.screen.contains("page.focus.paste"), "\(focus.screen)")
     }

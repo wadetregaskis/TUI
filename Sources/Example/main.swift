@@ -37,6 +37,10 @@ struct ExampleApp: App {
     /// `controlStyleKey` (``styling``).
     @State private var stylingThisRun = ExampleStyling()
 
+    /// The key that quits, which the Focus page chooses: this run's, applied to
+    /// the scenes with `.quitShortcut(_:)`.
+    @State private var quitKey = QuitShortcut.ctrlQ
+
     /// The whole app's colour palette, applied to the scene with
     /// `.palette(...)`. The Theme page edits it — presets load a
     /// `SystemPalette`'s colours, the colour pickers tweak individual ones — so a
@@ -85,7 +89,7 @@ struct ExampleApp: App {
             // Titled: the title is the terminal's window or tab title while
             // this window is in front, as the Inspector's is while it is.
             WindowGroup(L("app.windowTitle")) {
-                ContentView(palette: palette, styling: styling)
+                ContentView(palette: palette, styling: styling, quitKey: $quitKey)
             }
             // A second window, opened over the main one by `openWindow(id:)`
             // (the Menus page, or the menu bar's Window menu).
@@ -116,6 +120,8 @@ struct ExampleApp: App {
         // pointer: scene-level too, so every page, the Inspector and Settings
         // follow the Theme page's choice.
         .environment(\.scrollIndicatorPlacement, styling.wrappedValue.scrollIndicatorPlacement)
+        // The key that quits, on every scene: the window in front says which.
+        .quitShortcut(quitKey)
         // The settings of TUI's that don't suit an app, by name: neither
         // offered nor, where someone saved one, used. An app that means it
         // writes the names here; this one lets its Settings tab say.

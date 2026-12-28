@@ -16,7 +16,7 @@ import TUICore
 /// `.keyboardShortcut`, nor TUI's own quit, theme, appearance and help keys.
 /// The status bar leaves out
 /// the items it would advertise for them meanwhile
-/// (``StatusBarState/currentItems``).
+/// (`StatusBarState.currentItems`).
 package protocol TypeSelectingFocusHandler: AnyObject {
     /// Whether it takes typed characters now: a list's or table's always, a
     /// `Picker`'s only while its drop-down is open — and neither where

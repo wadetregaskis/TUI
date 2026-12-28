@@ -125,6 +125,12 @@ internal struct EnvironmentSnapshot: Equatable {
     /// than each value, so a setting added later is covered.
     let settingsGeneration: Int
 
+    /// The keys that quit and that show help, as the scene states them
+    /// (`Scene.quitShortcut(_:)`, `Scene.helpKey(_:)`): an app may move either as
+    /// it runs, and a memoised view that names the key went on naming the last.
+    let quitShortcut: ComparableQuitShortcut
+    let helpKey: Key?
+
     /// Creates a snapshot from fully-built environment values.
     @MainActor
     init(from environment: EnvironmentValues) {
@@ -143,6 +149,8 @@ internal struct EnvironmentSnapshot: Equatable {
         self.terminalFeatures = environment.terminalFeatures
         self.terminalCapabilities = environment.terminalCapabilities
         self.tooltipTrigger = environment.tooltipTrigger
+        self.quitShortcut = ComparableQuitShortcut(environment.quitShortcut)
+        self.helpKey = environment.helpKey
         self.settingsGeneration = environment.viewPreferenceOverrides?.generation ?? 0
     }
 }

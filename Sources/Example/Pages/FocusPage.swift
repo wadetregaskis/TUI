@@ -15,6 +15,9 @@ import TUI
 /// - A grid of buttons where the arrow keys' two modes part (`TUI_ARROW_FOCUS`).
 /// - A live "last key pressed" logger fed by `.onKeyEvent`.
 struct FocusPage: View {
+    /// The app's quit key, for ``QuitKeyDemo`` to choose.
+    @Binding var quitKey: QuitShortcut
+
     /// The event, not what it reads as, so the logger's words follow the
     /// language.
     @State private var lastKey: KeyEvent?
@@ -90,7 +93,7 @@ struct FocusPage: View {
 
             FocusScopeDemo()
 
-            QuitKeyDemo()
+            QuitKeyDemo(quitKey: $quitKey)
 
             DemoSection("page.focus.keyLoggerSection") {
                 VStack(alignment: .leading, spacing: 1) {

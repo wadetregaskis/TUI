@@ -48,6 +48,20 @@ menu's never did, though they could be clicked all along.
 wrote it did not compile. Now it reads the most lines text may take, or `nil` for no limit, and `.environment(\.lineLimit, 3)` does
 what `.lineLimit(3)` does. The `lineLimit` modifiers, with their ranges and `reservesSpace:`, draw as before. `LineLimit` and
 `LineRange` are no longer public: code that matched `.lines(3)` or `.unlimited` should compare with `3` or `nil`.
+**An app moves its quit key and its help key on the scene.** `WindowGroup { … }.quitShortcut(.q)` and `.helpKey(.f1)`, with `nil` for no
+help key, are new. A view reads the keys in force from `\.quitShortcut` and `\.helpKey`, and a key held in the app's state can change as the
+app runs. They replace `\.statusBar` and `\.tooltipState`, which gave a view TUI's own objects: those, `StatusBarState`, `TooltipState` and
+`QuitBehavior` are no longer public. What to write instead:
+
+- `statusBar.quitShortcut = .q`: `.quitShortcut(.q)` on the scene.
+- `tooltipState.helpKey = .f1`: `.helpKey(.f1)` on the scene.
+- `statusBar.showThemeItem`, `showAppearanceItem`, `showReturnItem`, `showEscapeItem`, `showUndoItems` and `showSystemItems`:
+  `.statusBarSystemItems(…)` on the view they are for, the root view for the whole app.
+- `statusBar.setItems(…)`, `push(context:)` and the like: `.statusBarItems { … }` on the page the items belong to.
+- `statusBar.quitBehavior = .rootOnly`: there is no replacement. Use `.presentationPreventsAppTermination(true)` in a sheet that must not be
+  quit from, or `.quitWarning(_:isActive:)` to ask first.
+- `statusBar.alignment`, `highlightColor` and `labelColor`: there is no app-wide setting. The bar takes the palette's colours.
+
 **`statusBarSystemItems` can leave out the quit key, and undo and redo.** `.statusBarSystemItems(quit: false)` and `(undo: false)` hide those
 items while the view is on screen. The keys go on working. With `returnKey: false, escapeKey: false` as well, an app with no items of its own
 has no status bar.
@@ -483,7 +497,7 @@ Help menu, once beside Keyboard Shortcuts.
 lit the blank cells round its words and left the words dark. A file panel's Hide Preview button was one, and so was any focused button
 whose label isn't in the page's text colour, wherever focus is shown without colour.
 
-**A status bar an app has emptied stays away under a sheet.** With the status bar's `showSystemItems` or `showEscapeItem` false, it came
+**A status bar an app has emptied stays away under a sheet.** With the status bar's system items turned off, it came
 back for the sheet's "⎋ dismiss". Escape still closes the sheet. A bar whose items are all kept out of view (`displayInStatusBar: false`)
 no longer takes a line either.
 
@@ -1817,7 +1831,7 @@ several, and nothing is read or written for the splits in it.
 
 **A folder a file panel stopped reading part-way is read whole when it is next opened.** Going elsewhere while a folder in the list view's outline or the column view was being read kept the few hundred items read so far, as the whole folder, until the panel closed.
 
-**A status-bar item named by the quit key takes the quit key again, whichever key that is.** `StatusBarItem(shortcut: Shortcut.quit, label: "close") { … }` replaced the bar's `⌃Q quit` but not the key, which went on quitting the app, since ⌃Q became the default quit key: no item could match a Control chord. Now an item with an action whose `shortcut` is the quit key's symbol (`statusBar.quitShortcut.shortcutSymbol`) runs on every key press the quit key quits on, Shift-Q too under `QuitShortcut.q`, which used to quit past an item named `"q"`. No other item takes a Control chord. To ask before quitting rather than replace the quit, `dismissalConfirmationDialog` on the app's top-level content still asks for the quit key, the menu bar's Quit and a click on the bar's quit item alike.
+**A status-bar item named by the quit key takes the quit key again, whichever key that is.** `StatusBarItem(shortcut: Shortcut.quit, label: "close") { … }` replaced the bar's `⌃Q quit` but not the key, which went on quitting the app, since ⌃Q became the default quit key: no item could match a Control chord. Now an item with an action whose `shortcut` is the quit key's symbol (the environment's `quitShortcut.shortcutSymbol`) runs on every key press the quit key quits on, Shift-Q too under `QuitShortcut.q`, which used to quit past an item named `"q"`. No other item takes a Control chord. To ask before quitting rather than replace the quit, `dismissalConfirmationDialog` on the app's top-level content still asks for the quit key, the menu bar's Quit and a click on the bar's quit item alike.
 
 **Pressing Escape in a `.searchable` query field after filtering all focusable results away now yields focus so the restored results take focus on the re-render instead of leaving focus trapped in the search field.**
 
@@ -6809,7 +6823,7 @@ API, environment and requirements:
 - **An app with no terminal says so and exits.** With stdout or stdin not a terminal, or `TERM=dumb`, `App.main()` used to enter the alternate screen anyway and sit there, writing escape codes down the pipe. It now prints one line to stderr and exits with status 1. An app with an alternate way of running implements `App.runWithoutTerminal(_:)`, which is told what is missing (`NoTerminal`) and returns an exit status, or `.drawOnControllingTerminal` to draw on `/dev/tty` while its pipes stay reachable, as `fzf` does.
 - **`renderOnce` draws where the cursor is.** It no longer moves the cursor to the top of the screen and draws over what was there: it draws from the current line, gives the view the height it asks for rather than the screen's, and ends with a newline, so what the program prints next follows on. When stdout isn't a terminal it writes plain text. `renderOnce(output: .escapeSequences)`, `TUI_FORCE_ESCAPES` and `FORCE_COLOR` keep the escape sequences down a pipe, and `NO_COLOR` leaves the colours out (`RenderOnceOutput`).
 - **⌃\\ asks before it quits.** It raised `SIGQUIT` at once. Where nothing of the app's takes it, it now puts up a dialog (Return or Escape stays; Tab then Return quits). Pressing it again while it's up quits at once, and a ⌃\\ at an app that doesn't read it within two seconds quits too, with the terminal restored; `kill -QUIT` never asks. While it is to ask, the app has the key rather than the driver, so the first ⌃\\ leaves the app's child processes alone and pasted text holding 0x1C no longer quits. `Scene.quitConfirmation(.whenWarned)` gives the key back, `.always` has ⌃Q and the menu's Quit ask too, and `View.quitWarning(_:isActive:)` has every quit ask and name what would be lost. `TUIApp` now links `TUIPresentation` for the alert.
-- **Control-Q quits, not `q`.** A bare `q` was typed by a focused text field and searched for by a focused list, so an app could have no way to quit from where it opened. The status bar and the menu bar's Quit now say ⌃Q. For an app with nothing to type into, `statusBar.quitShortcut = .q` gives the old key back; `QuitShortcut.q` is still there. Raw mode already had flow control off, so ⌃Q reaches the app rather than being taken for XON.
+- **Control-Q quits, not `q`.** A bare `q` was typed by a focused text field and searched for by a focused list, so an app could have no way to quit from where it opened. The status bar and the menu bar's Quit now say ⌃Q. For an app with nothing to type into, `.quitShortcut(.q)` on the scene gives the old key back; `QuitShortcut.q` is still there. Raw mode already had flow control off, so ⌃Q reaches the app rather than being taken for XON.
 - **`TUI_POINTER_SHAPES` takes `1`, `0` or `apps`.** `1` and `0` turn pointer shapes on or off whatever TUI detected; `apps` turns them on and keeps them to the app's own `pointerStyle(_:)`. The value `all` is gone: TUI's own shapes (the I-beam over a text field, the hand over a link, the resize arrows over dividers, column edges, grips and a sheet's grabber) are now on wherever the terminal takes shapes, where they were on only for iTerm2 or under `all`. `TerminalClient.pointerShapeSupport` still overrides the variable.
 - **The pointing hand is over links only, by default.** A button no longer turns the pointer into a hand; a `Link`, a link inside a `Text` and a `.link`-styled button do, as on a Mac. `.pointingHandCursor(over: .everythingClickable)` gives the hand to everything that acts on a click, as a web page does (`PointingHandCursorScope`, `\.pointingHandCursorScope`). A view's own `pointerStyle(_:)` wins over either.
 - **`import TUI` re-exports Foundation** (see "The umbrella still works").

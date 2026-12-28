@@ -255,7 +255,7 @@ These keys do something by themselves, once nothing else has taken them. All but
 
 | Key | Action | Condition |
 |-----|--------|-----------|
-| ⌃Q | Quit application | Enabled by default; gated by ``QuitBehavior`` |
+| ⌃Q | Quit application | Enabled by default; another key with ``Scene/quitShortcut(_:)`` |
 | Undo and redo | ``UndoCommand/defaultShortcuts``: ⌃Z, ⌃- and ⌃/ undo; ⌃Y, ⌃⇧Z, ⌃_ and ⌥_ redo | Always, after your shortcuts; set app-wide with ``Scene/undoShortcuts(_:)``. A bound key is taken whether or not there is a step, so ⌃Z with nothing to undo does nothing. A focused text field or editor takes ⌃Y first, as its yank |
 | ⌃Z | Suspend the app, as the shell's `^Z` would: the whole foreground process group stops, a wrapper the app runs under included (not on Windows, which has no suspending) | Only where the undo keys leave it out, and only once no view has claimed the key, so a focused text field's or editor's undo wins |
 | `?` | Show the focused view's `View.help(_:)` tooltip | Enabled by default; falls through when the focused view has no help text. Reachable behind a modal, unlike `t` and `a` |
@@ -264,15 +264,15 @@ These keys do something by themselves, once nothing else has taken them. All but
 | F5 (fn-F5 on a Mac keyboard) | Redraw the whole screen (View ▸ Redraw), for a screen something else wrote over | Enabled by default; anything of yours on F5 comes first, and the menu item then names no key. See "Redrawing the Screen" below |
 | ⌥ with the help key (⌥?), or ⇧F1 | Show every tooltip on the screen at once, or hide them (Help ▸ Show All Tooltips) | Enabled by default. ⇧F1 is for a terminal that doesn't send Option; Apple Terminal sends neither by default, so there the menu item is the way |
 | ⇧F10, or the PC keyboard's Menu key | Open the context menu of what has the focus, or close an open one | Where the focused view has a `.contextMenu`, or is a list, table or tab row with one. The Menu key arrives only under the kitty keyboard protocol |
-| `t` / `T` | Cycle to next colour theme | Opt-in: requires `statusBarSystemItems(theme: true)` (or `showThemeItem = true`) |
-| `a` / `A` | Cycle to next appearance | Opt-in: requires `statusBarSystemItems(appearance: true)` (or `showAppearanceItem = true`); then active unless a modal surface has grabbed input |
+| `t` / `T` | Cycle to next colour theme | Opt-in: requires `statusBarSystemItems(theme: true)` |
+| `a` / `A` | Cycle to next appearance | Opt-in: requires `statusBarSystemItems(appearance: true)`; then active unless a modal surface has grabbed input |
 
 One more key quits, after asking, where nothing takes it first: ⌃\\ (see "Quitting" below).
 
 ### The help key, and the one place it cannot reach
 
-`?` toggles the tooltip for whatever holds the focus. It is settable —
-`tooltipState.helpKey = .f1`, or `nil` to claim no key at all — and, like the quit key, an
+`?` toggles the tooltip for whatever holds the focus. Move it with
+``Scene/helpKey(_:)`` — `.helpKey(.f1)`, or `nil` to claim no key at all. Like the quit key, an
 app beats it at any earlier layer: a status-bar item with shortcut `"?"`, an
 `.onKeyEvent`, or a `.keyboardShortcut(KeyboardShortcut("?", modifiers: []))`.
 
@@ -283,55 +283,26 @@ app beats it at any earlier layer: a status-bar item with shortcut `"?"`, an
 > also a real gap, and the awkward part of it is that the controls whose help
 > most needs explaining are exactly the ones the key cannot reach. Their
 > tooltips are still available by hovering, and an app wanting a keyboard route
-> inside a text field should move `helpKey` to something text input does not
+> inside a text field should move the key to something text input does not
 > consume. (An F-key would not have this problem, and was declined for a
 > different one: F-keys are frequently claimed system-wide, so they fail
 > elsewhere and less visibly.)
 
-### Quit Behaviour
-
-The ``QuitBehavior`` enum controls when the quit key is allowed to quit:
-
-| Value | Behaviour |
-|-------|----------|
-| `.always` | ⌃Q quits from any screen (default) |
-| `.rootOnly` | ⌃Q only quits when no status bar context is pushed |
-
-⌃\\ doesn't go by this: it asks, and then quits, whatever the value.
-
-`.rootOnly` is useful for modal dialogs: push a status bar context for the dialog, and ⌃Q will be blocked until the user dismisses it:
-
-```swift
-Dialog(title: "Confirm") {
-    Text("Are you sure?")
-} footer: {
-    ButtonRow {
-        Button("Yes") { confirm() }
-        Button("No") { cancel() }
-    }
-}
-.statusBarItems(context: "confirm-dialog") {
-    StatusBarItem(shortcut: "y", label: "yes")
-    StatusBarItem(shortcut: "n", label: "no")
-}
-```
-
 ### Changing the built-in quit key
 
-The default quit binding, ⌃Q, is configurable through ``StatusBarState/quitShortcut``. A bare `q`, ``QuitShortcut/q``, suits an app with nothing to type into; elsewhere a focused text field types the letter, and a focused list or an open menu searches for it, before the quit key is reached.
+The default quit binding, ⌃Q, moves with ``Scene/quitShortcut(_:)``. A bare `q`, ``QuitShortcut/q``, suits an app with nothing to type into; elsewhere a focused text field types the letter, and a focused list or an open menu searches for it, before the quit key is reached.
 
 ```swift
-struct RootScreen: View {
-    @Environment(\.statusBar) private var statusBar
-
-    var body: some View {
-        MainView()
-            .task {
-                statusBar?.quitShortcut = .q
-            }
+@main
+struct ReaderApp: App {
+    var body: some Scene {
+        WindowGroup { ReaderView() }
+            .quitShortcut(.q)
     }
 }
 ```
+
+For a key people choose as the app runs, keep it in the app's state, write `.quitShortcut(quitKey)`, and hand the view that offers the choice a binding to it. A view reads the key in force from ``EnvironmentValues/quitShortcut``.
 
 The presets are ``QuitShortcut/ctrlQ``, ``QuitShortcut/q``, ``QuitShortcut/escape`` and ``QuitShortcut/ctrlC``, and you can make your own:
 
@@ -349,7 +320,7 @@ other key handler (see <doc:SelectingText>).
 
 | Key | Where nothing of yours takes it | On a hung app |
 |-----|---------------------------------|---------------|
-| ⌃Q, or whatever ``StatusBarState/quitShortcut`` is; the menu bar's Quit | Quits at once, unless a warning is active or the scene says `.always` | Nothing |
+| ⌃Q, or the key ``Scene/quitShortcut(_:)`` names; the menu bar's Quit | Quits at once, unless a warning is active or the scene says `.always` | Nothing |
 | ⌃\\ | Asks; a second while it's up quits at once | Quits, about two seconds later |
 | `kill -QUIT`, `kill -INT`, `kill -TERM` from outside | Quits at once, never asks | `kill -QUIT` quits |
 
@@ -467,7 +438,7 @@ EditorView()
     }
 ```
 
-This is the correct way to repurpose ⌃Q for a specific screen, dialog, or focus section. The matching item takes every press the quit key quits on, so the built-in quit never runs. An app that moves the quit key names the item with `statusBar.quitShortcut.shortcutSymbol`. To ask before quitting instead, use `dismissalConfirmationDialog` on the top-level content; see <doc:StatusBarGuide>.
+This is the correct way to repurpose ⌃Q for a specific screen, dialog, or focus section. The matching item takes every press the quit key quits on, so the built-in quit never runs. An app that moves the quit key names the item with the environment's `quitShortcut.shortcutSymbol`. To ask before quitting instead, use `dismissalConfirmationDialog` on the top-level content; see <doc:StatusBarGuide>.
 
 ## Focus Navigation
 
@@ -1002,7 +973,8 @@ Four additional stages refine the layer sequence. When an open drop-down (e.g. a
 - ``Key``
 - ``KeyEvent``
 - ``KeyNotation``
-- ``QuitBehavior``
+- ``Scene/helpKey(_:)``
+- ``EnvironmentValues/helpKey``
 
 ### Focus
 

@@ -6,41 +6,21 @@
 
 import Foundation
 
-// MARK: - Quit Behavior
-
-/// Controls when the quit shortcut (Control-Q by default) is active.
-public enum QuitBehavior: Sendable {
-    /// Quit works from any screen.
-    ///
-    /// Pressing `q` will always exit the application, regardless of
-    /// the current navigation state.
-    case always
-
-    /// Quit only works from the root/main screen.
-    ///
-    /// Pressing `q` will only exit when no context is pushed onto the
-    /// status bar stack. On subpages, `q` does nothing, allowing the
-    /// app to handle navigation (e.g., ESC to go back).
-    case rootOnly
-}
-
 // MARK: - Status Bar State
 
+// Public until 2026-12-28 (owner, API-SERVICES).
+// `@usableFromInline` for the `@inlinable` environment accessor that names it.
 /// Manages the status bar state for the running application.
 ///
 /// This class is created by the `AppRunner` and injected into the
-/// environment for views to access.
+/// environment, where TUI's own views and modifiers find it.
 ///
-/// # Usage
-///
-/// ```swift
-/// // In renderToBuffer(context:):
-/// let statusBar = context.environment.statusBar
-/// statusBar.setItems([
-///     StatusBarItem(shortcut: "⎋", label: "cancel")
-/// ])
-/// ```
-public final class StatusBarState {
+/// Not public: an app declares its items with
+/// `.statusBarItems`, says which of TUI's to show with
+/// `.statusBarSystemItems(…)`, and moves the quit key with
+/// `Scene.quitShortcut(_:)`.
+@usableFromInline
+package final class StatusBarState {
     // MARK: - Render Invalidation
 
     /// The app state used to trigger re-renders when status bar items change.
@@ -128,7 +108,7 @@ public final class StatusBarState {
     ///
     /// Set to `false` to hide all system items (quit, help, theme).
     /// Default is `true`.
-    public var showSystemItems: Bool = true
+    package var showSystemItems: Bool = true
 
     /// The system items a `.statusBarSystemItems(…)` on screen asks for.
     package struct SystemItems: Equatable, Sendable {
@@ -168,7 +148,7 @@ public final class StatusBarState {
     /// When `true`, pressing `a` cycles through available appearances (border
     /// styles). Default is `false`, and then `a` is an ordinary key: an app
     /// opts into the built-in appearance cycling, as into theme cycling.
-    public var showAppearanceItem: Bool {
+    package var showAppearanceItem: Bool {
         get { (viewSystemItems ?? appSystemItems).appearance }
         set { appSystemItems.appearance = newValue }
     }
@@ -177,7 +157,7 @@ public final class StatusBarState {
     ///
     /// When `true`, pressing `t` cycles through available themes.
     /// Default is `false`, and then `t` is an ordinary key.
-    public var showThemeItem: Bool {
+    package var showThemeItem: Bool {
         get { (viewSystemItems ?? appSystemItems).theme }
         set { appSystemItems.theme = newValue }
     }
@@ -199,7 +179,7 @@ public final class StatusBarState {
     /// the app's undo manager, so an app with either shows "undo" once the
     /// user has typed in it. An app that shows its own undo affordance can
     /// turn them off.
-    public var showUndoItems: Bool {
+    package var showUndoItems: Bool {
         get { (viewSystemItems ?? appSystemItems).undo }
         set { appSystemItems.undo = newValue }
     }
@@ -232,7 +212,7 @@ public final class StatusBarState {
     /// DOES: the claim that labels the entry is also what routes Escape to the
     /// surface that claimed it, and that is independent of whether the bar
     /// shows anything.
-    public var showEscapeItem: Bool {
+    package var showEscapeItem: Bool {
         get { (viewSystemItems ?? appSystemItems).escapeKey }
         set { appSystemItems.escapeKey = newValue }
     }
@@ -244,19 +224,10 @@ public final class StatusBarState {
 
     /// Whether the bar carries a Return entry when something claims the key.
     /// See ``showEscapeItem``.
-    public var showReturnItem: Bool {
+    package var showReturnItem: Bool {
         get { (viewSystemItems ?? appSystemItems).returnKey }
         set { appSystemItems.returnKey = newValue }
     }
-
-    /// Controls when the quit shortcut is active.
-    ///
-    /// - `.always`: Quit works from any screen (default).
-    /// - `.rootOnly`: Quit only works when no context is pushed (main screen).
-    ///
-    /// When set to `.rootOnly`, pressing the quit key on a subpage does nothing,
-    /// allowing the app to handle navigation (e.g., go back) instead.
-    public var quitBehavior: QuitBehavior = .always
 
     /// Whether a presentation on screen this frame asked that the app not be
     /// quit — `presentationPreventsAppTermination(true)` on a sheet's content,
@@ -295,35 +266,31 @@ public final class StatusBarState {
         }
     }
 
-    /// The keyboard shortcut used to quit the application.
-    ///
-    /// Defaults to `.ctrlQ` (pressing Control-Q quits). Change this to use a different key:
-    ///
-    /// ```swift
-    /// statusBar.quitShortcut = .escape   // ⎋ quit
-    /// statusBar.quitShortcut = .q        // q quit, where nothing is typed
-    /// ```
-    ///
-    /// The status bar display updates automatically.
-    public var quitShortcut: QuitShortcut = .ctrlQ
+    /// The keyboard shortcut used to quit the application: the scene's
+    /// `quitShortcut(_:)`, Control-Q unless it says otherwise. Set by the run
+    /// loop each frame, from the window in front (`RenderLoop+Scene.swift`), for
+    /// the keys that arrive before the next.
+    package var quitShortcut: QuitShortcut = .ctrlQ
 
+    // Not public, with the two colours: nothing sets them but TUI's tests.
+    // Could be a modifier if an app wants its bar aligned or coloured otherwise.
     // MARK: - Appearance
 
     /// The horizontal alignment of items.
-    public var alignment: StatusBarAlignment = .justified
+    package var alignment: StatusBarAlignment = .justified
 
     /// The colour for shortcut keys, or `nil` (the default) for the palette's
     /// accent.
     ///
     /// Resolved against the palette each time the bar is drawn, so a palette role
     /// follows a change of theme. Any colour set here is drawn as set.
-    public var highlightColor: Color?
+    package var highlightColor: Color?
 
     /// The colour for labels, or `nil` (the default) for the palette's foreground.
     ///
     /// Resolved against the palette each time the bar is drawn, like
     /// ``highlightColor``.
-    public var labelColor: Color?
+    package var labelColor: Color?
 
     // MARK: - Transient Modal Overrides
 
@@ -346,7 +313,7 @@ public final class StatusBarState {
     /// and what this reads is the claim of the pane the focus is in
     /// (`activeEscapeClaim`). A `NavigationStack` in the sheet does not take
     /// Escape from the page while the focus is on the page.
-    public var escapeLabelOverride: String? {
+    package var escapeLabelOverride: String? {
         get { activeEscapeClaim?.label }
         set {
             if let newValue { claimEscape(newValue) } else { withdrawEscapeClaim() }
@@ -368,7 +335,7 @@ public final class StatusBarState {
     /// made there next this frame, and for that claim only: the claim after
     /// it grabs the input again unless it says otherwise, and a claim
     /// withdrawn meanwhile takes the kept flag with it.
-    public var escapeClaimGrabsInput: Bool {
+    package var escapeClaimGrabsInput: Bool {
         get { activeEscapeClaim?.grabsInput ?? true }
         set {
             if hasEscapeClaimHere {
@@ -421,7 +388,7 @@ public final class StatusBarState {
     /// navigated the page out from under it. Surfaces that switch sections
     /// (modals, popovers) never need this — the section switch already swaps
     /// the bar's items for their own. Reset every frame with the override.
-    public var itemActionsSuppressed = false
+    package var itemActionsSuppressed = false
 
     // Published via `FocusRegistration.publishActivationLabel(_:context:isFocused:)`.
     /// What Return would do to whatever holds the focus right now, or `nil`
@@ -441,7 +408,7 @@ public final class StatusBarState {
     /// It names the system Return item (`SystemStatusBarItem.returnKey`),
     /// never a Return item of the page's own, whose label the page chose: a
     /// page that declares one says what Return does there, and keeps it.
-    public var activationLabelOverride: String?
+    package var activationLabelOverride: String?
 
     // Flipped by `_StatusBarCore`'s per-item mouse handler on `.entered`/`.exited`.
     /// The `id` of the status-bar item the mouse cursor is
@@ -450,7 +417,7 @@ public final class StatusBarState {
     ///
     /// Updated automatically as the pointer enters and leaves items, and read
     /// when rendering to apply a hover tint on the matching item.
-    public var hoveredItemID: String?
+    package var hoveredItemID: String?
 
     /// Creates a new status bar state.
     ///
@@ -466,23 +433,12 @@ public final class StatusBarState {
         self.init(appState: AppState())
     }
 
-    /// Whether we are at the root level (no context pushed).
-    public var isAtRoot: Bool {
-        userContextStack.isEmpty
-    }
-
-    /// Whether quit is currently allowed based on `quitBehavior`.
-    public var isQuitAllowed: Bool {
-        if quitIsPrevented { return false }
-        switch quitBehavior {
-        case .always: return true
-        case .rootOnly: return isAtRoot
-        }
-    }
+    /// Whether the quit key quits: not while something on screen holds it.
+    package var isQuitAllowed: Bool { !quitIsPrevented }
 
     /// The current system items based on configuration flags — but the bare
     /// keys a focused type select takes (`typeSelectHoldsTypedKeys`).
-    public var currentSystemItems: [StatusBarItem] {
+    package var currentSystemItems: [StatusBarItem] {
         let items = allSystemItems
         guard items.contains(where: Self.namesTypedKey) else { return items }
         return typeSelectHoldsTypedKeys ? items.filter { !Self.namesTypedKey($0) } : items
@@ -658,7 +614,7 @@ public final class StatusBarState {
     /// The current user items resolved from focus sections, context stack, or
     /// global items — but those whose bare key a focused type select takes
     /// (`typeSelectHoldsTypedKeys`).
-    public var currentUserItems: [any StatusBarItemProtocol] {
+    package var currentUserItems: [any StatusBarItemProtocol] {
         let items = resolvedUserItems
         guard items.contains(where: Self.bindsTypedKey) else { return items }
         return typeSelectHoldsTypedKeys ? items.filter { !Self.bindsTypedKey($0) } : items
@@ -719,7 +675,7 @@ public final class StatusBarState {
     }
 
     /// All currently active items for rendering and event handling.
-    public var currentItems: [any StatusBarItemProtocol] {
+    package var currentItems: [any StatusBarItemProtocol] {
         let userShortcuts = Set(currentUserItems.map { $0.shortcut })
         let filteredSystemItems = currentSystemItems.filter { !userShortcuts.contains($0.shortcut) }
         let sortedUserItems = currentUserItems.sorted { $0.order < $1.order }
@@ -732,12 +688,12 @@ public final class StatusBarState {
     /// moves into a list and out again, rather than the page jumping by a row
     /// each time. An item that is never displayed doesn't count
     /// (``StatusBarItem/displayInStatusBar``).
-    public var hasItems: Bool {
+    package var hasItems: Bool {
         !allSystemItems.isEmpty || resolvedUserItems.contains { $0.displayInStatusBar }
     }
 
     /// Whether there are any user items (ignoring system items).
-    public var hasUserItems: Bool { !currentUserItems.isEmpty }
+    package var hasUserItems: Bool { !currentUserItems.isEmpty }
 
     /// This frame's tooltip, wrapped to the bottom bar's content width — empty
     /// when no tooltip is showing or the showing one is a popover.
@@ -751,7 +707,7 @@ public final class StatusBarState {
     /// the invocation has already happened. (The one case that does lag a frame
     /// is a help string that changes while the pointer is stationary, which is
     /// not worth a second pass.)
-    public package(set) var tooltipLines: [String] = []
+    package var tooltipLines: [String] = []
 
     /// Whether this frame's ``tooltipLines`` are the line about a copy, shown
     /// in place of the items of the app's line of key hints
@@ -814,50 +770,50 @@ public final class StatusBarState {
 
 extension StatusBarState {
     /// Sets the global user items. Triggers a re-render.
-    public func setItems(_ items: [any StatusBarItemProtocol]) {
+    package func setItems(_ items: [any StatusBarItemProtocol]) {
         userGlobalItems = items
         appState.setNeedsRender()
     }
 
     /// Sets the global user items using a builder. Triggers a re-render.
-    public func setItems(@StatusBarItemBuilder _ builder: () -> [any StatusBarItemProtocol]) {
+    package func setItems(@StatusBarItemBuilder _ builder: () -> [any StatusBarItemProtocol]) {
         userGlobalItems = builder()
         appState.setNeedsRender()
     }
 
     /// Pushes a new user context with its items onto the stack. Triggers a re-render.
-    public func push(context: String, items: [any StatusBarItemProtocol]) {
+    package func push(context: String, items: [any StatusBarItemProtocol]) {
         userContextStack.removeAll { $0.context == context }
         userContextStack.append((context, items))
         appState.setNeedsRender()
     }
 
     /// Pushes a new user context using a builder. Triggers a re-render.
-    public func push(context: String, @StatusBarItemBuilder _ builder: () -> [any StatusBarItemProtocol]) {
+    package func push(context: String, @StatusBarItemBuilder _ builder: () -> [any StatusBarItemProtocol]) {
         push(context: context, items: builder())
     }
 
     /// Pops a user context from the stack. Triggers a re-render.
-    public func pop(context: String) {
+    package func pop(context: String) {
         userContextStack.removeAll { $0.context == context }
         appState.setNeedsRender()
     }
 
     /// Clears all user contexts (keeps global user items and system items). Triggers a re-render.
-    public func clearContexts() {
+    package func clearContexts() {
         userContextStack.removeAll()
         appState.setNeedsRender()
     }
 
     /// Clears all user items (global and contexts). System items remain.
-    public func clearUserItems() {
+    package func clearUserItems() {
         userContextStack.removeAll()
         userGlobalItems.removeAll()
         declaredGlobalItems.removeAll()
     }
 
     /// Clears everything including user items and hides system items.
-    public func clear() {
+    package func clear() {
         userContextStack.removeAll()
         userGlobalItems.removeAll()
         declaredGlobalItems.removeAll()
@@ -866,7 +822,7 @@ extension StatusBarState {
 
     /// Handles a key event, checking if any current item matches.
     @discardableResult
-    public func handleKeyEvent(_ event: KeyEvent) -> Bool {
+    package func handleKeyEvent(_ event: KeyEvent) -> Bool {
         guard let item = item(taking: event) else { return false }
         // A held key's repeat, for an item that does not repeat, runs nothing
         // and is still taken: it reaches nothing below either
@@ -1143,13 +1099,7 @@ private struct AppStatusBarKey: EnvironmentKey {
 extension EnvironmentValues {
     /// The status bar state for the current application.
     ///
-    /// Use this to set status bar items from within your views:
-    ///
-    /// ```swift
-    /// context.environment.statusBar?.setItems([
-    ///     StatusBarItem(shortcut: "q", label: "quit")
-    /// ])
-    /// ```
+    /// The channel `.statusBarItems` and TUI's controls declare into.
     ///
     /// `nil` outside a running application. These are the app's own objects,
     /// created by `AppRunner` and published by `RenderLoop.buildEnvironment()`
@@ -1157,7 +1107,7 @@ extension EnvironmentValues {
     /// which is the truth: a runtime service is Optional, and absent means
     /// absent, for the reason `notificationService` gives.
     @inlinable
-    public var statusBar: StatusBarState? {
+    package var statusBar: StatusBarState? {
         get { self[StatusBarKey.self] }
         set { self[StatusBarKey.self] = newValue }
     }

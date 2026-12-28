@@ -153,11 +153,11 @@ collection that should hold *only* what was chosen is better modelled as a `Set`
 ```swift
 struct MyView: View {
     @Environment(\.palette) var palette
-    @Environment(\.statusBar) var statusBar
+    @Environment(\.isEnabled) var isEnabled
 
     var body: some View {
-        Text("Themed text")
-            .foregroundStyle(palette.foreground)
+        Text(isEnabled ? "Ready" : "Not now")
+            .foregroundStyle(palette.accent)
     }
 }
 ```
