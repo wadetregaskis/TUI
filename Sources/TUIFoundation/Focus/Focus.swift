@@ -1278,22 +1278,6 @@ extension FocusManager {
         optionalFocusSectionIDs.insert(id)
     }
 
-    /// Activates the next section (wrapping around).
-    ///
-    /// When switching sections, the first focusable element in the new
-    /// section receives focus automatically.
-    func activateNextSection() {
-        cycleSection(direction: .forward)
-    }
-
-    /// Activates the previous section (wrapping around).
-    ///
-    /// When switching sections, the first focusable element in the new
-    /// section receives focus automatically.
-    func activatePreviousSection() {
-        cycleSection(direction: .backward)
-    }
-
     /// Activates a specific section by ID.
     ///
     /// If the section was not previously active, focus moves to the section's

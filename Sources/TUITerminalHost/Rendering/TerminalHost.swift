@@ -346,13 +346,6 @@ package enum TerminalHost {
         hostProgram(environment: environment) == "WarpTerminal"
     }
 
-    /// `true` for GNOME Terminal (`gnome-terminal`) and other VTE-based terminals,
-    /// by whichever signal ``hostProgram(environment:)`` found it.
-    package static func detectGnomeTerminal(environment: [String: String]) -> Bool {
-        guard let program = hostProgram(environment: environment) else { return false }
-        return program == "gnome-terminal" || program == "GNOME_Terminal" || program == "vte"
-    }
-
     /// `true` when running inside tmux, on any platform.
     ///
     /// `$TMUX` (the server socket path) is the primary signal: tmux always sets

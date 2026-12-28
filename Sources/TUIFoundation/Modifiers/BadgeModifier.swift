@@ -127,8 +127,8 @@ package struct ListRowBadge: Sendable {
 
 // Measured: `Tools/SwiftUIProbes/Badge prominence/badgeprom.swift`. Decisions B-LISTS-1; until
 // 2026-11-08 only environment writes kept the row badged.
-/// The badge a row carries and the prominence written around it —
-/// ``extractBadgeValue(from:)`` for a list, which draws both.
+/// The badge a row carries and the prominence written around it, for a list,
+/// which draws both.
 ///
 /// Read through every single-content wrapper written after the `.badge(_:)`,
 /// as a `.tag(_:)` is (`extractTagValue(from:as:)`): measured on macOS 15.8,
@@ -156,23 +156,14 @@ package func extractListRowBadge<V: View>(from view: V) -> ListRowBadge? {
     }
 }
 
-/// Extracts the badge value from a view carrying a `.badge(_:)`, under any
-/// number of single-content wrappers (``extractListRowBadge(from:)``).
-///
-/// This is used by List to extract badge values during row extraction.
-@MainActor
-package func extractBadgeValue<V: View>(from view: V) -> BadgeValue? {
-    extractListRowBadge(from: view)?.value
-}
-
 // Decisions B-LISTS-1: wrappers after a badge keep it.
-/// Whether ``extractBadgeValue(from:)`` could ever answer for a view of
+/// Whether ``extractListRowBadge(from:)`` could ever answer for a view of
 /// `type` — a static property of the row TYPE, no instance needed.
 ///
 /// For a caller that defers building its rows (`List`'s windowed extraction,
 /// where an unchanged row is served from the render cache without being
 /// built), this is what makes the badge peek free for the overwhelmingly
-/// common badge-less row: `extractBadgeValue` needs the BUILT view, and
+/// common badge-less row: `extractListRowBadge` needs the BUILT view, and
 /// building one every frame just to hear "no badge" was the last per-row
 /// construction left on the hit path.
 ///
@@ -220,7 +211,7 @@ private func wrappedTypeCarriesBadge<W: SingleContentWrapper>(_: W.Type) -> Bool
 /// Only a row that really IS badged is built here. Where the memo then misses,
 /// it builds that row a second time for its buffer — which is precisely what
 /// the windowed path already pays for a badged row
-/// (`extractBadgeValue(from: content(element))` beside the memoized render);
+/// (`extractListRowBadge(from: content(element))` beside the memoized render);
 /// where the memo hits, it builds nothing and this is the only build. So the
 /// two arrangements are priced alike, instead of the badge being cheap in one
 /// and absent in the other.

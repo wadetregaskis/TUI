@@ -51,12 +51,6 @@ class GestureNodeBase: GestureRecognizing {
     /// The next instant the recognizer has to be told about, if any — a long
     /// press's minimum duration, a tap's wait for its next click.
     var deadline: Int64? { nil }
-
-    /// Starts a fresh gesture if the last one is over, as the press that
-    /// begins a new one does.
-    func beginIfFinished() {
-        if phase == .idle || phase.isTerminal { phase = .possible }
-    }
 }
 
 /// A recognizer that reports values of type `Value`.

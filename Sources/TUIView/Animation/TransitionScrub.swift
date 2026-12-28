@@ -88,9 +88,6 @@ package final class TransitionScrub {
         mode = .record
     }
 
-    /// How many values the record pass noted (tests, diagnostics).
-    package var recordedCount: Int { ends.count }
-
     /// The value to draw for `key`, which the tree says is `target`.
     func value<D: VectorArithmetic>(for key: AnimationStore.Key, target: D) -> D {
         switch mode {

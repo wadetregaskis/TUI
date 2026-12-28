@@ -61,9 +61,6 @@ package final class AnimationCompletionTracker {
     /// load and a branch per animation started, and none per value read.
     package var isCollecting: Bool { collecting != nil }
 
-    /// Whether any completion is still waiting (tests, diagnostics).
-    package var hasWaiting: Bool { !waiting.isEmpty }
-
     /// Starts a pass that must place `completions`. Nothing to place, nothing
     /// collected.
     ///

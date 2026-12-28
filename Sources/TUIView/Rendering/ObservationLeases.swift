@@ -385,9 +385,6 @@ package final class ObservationLeases {
 
     // MARK: For tests
 
-    /// The lease of the computation innermost now, if it has one.
-    package var innermostLease: ObservationLease? { unsafe state.stack.last?.lease }
-
     /// The frame being drawn's lease, if anything armed or was used in it.
     package var frameLease: ObservationLease? { unsafe state.stack[0].lease }
 

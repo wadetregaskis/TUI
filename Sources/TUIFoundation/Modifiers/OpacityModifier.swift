@@ -199,11 +199,11 @@ extension _OpacityView {
         // reach, and a cycle still marked "needs rendering" wakes the loop
         // every tick regardless of what the compositor went on to produce.
         //
-        // The compositor may still decline — phases that disagree about the
-        // shape of a row cannot be a run — in which case the fade freezes at
-        // the value drawn. That is the one thing this ordering costs, and it is
-        // bounded: `AnimatedBufferCycle` only declines on a width change, and a
-        // re-colouring cannot change a width.
+        // The compositor may still build no run for it
+        // (`OpacityResolution.cyclingRuns`: a row the fade covers no cell of,
+        // or a fade merged with others past the frame budget, which holds
+        // while the innermost one animates), in which case the fade freezes at
+        // the value drawn. That is the one thing this ordering costs.
         storage.animations.noteServedByRuns(key)
         return (OpacityCycle(phases: cycle.values, clock: .content), cycle.current)
     }

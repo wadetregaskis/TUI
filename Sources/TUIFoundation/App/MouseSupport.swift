@@ -153,12 +153,6 @@ public struct MouseSupport: Sendable, Equatable {
 // MARK: - Effective Terminal Mode
 
 extension MouseSupport {
-    /// Whether *any* mouse feature is requested — used to decide
-    /// whether to enable the SGR extended-coordinate report.
-    var anyEnabled: Bool {
-        clicks || scrolling || drag || motion
-    }
-
     /// Returns the union of this configuration and another.
     ///
     /// Used per-frame to merge the base scene-level configuration

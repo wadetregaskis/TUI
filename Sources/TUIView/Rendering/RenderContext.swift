@@ -381,10 +381,6 @@ public struct RenderContext {
         set { sectionWholeness = newValue ? .all : .apart }
     }
 
-    /// Whether the walk keeps a `ForEach`'s section rows whole — every walk
-    /// that keeps any section whole does (``sectionWholeness``).
-    package var keepsLoopedSectionsWhole: Bool { sectionWholeness != .apart }
-
     /// This context for a provider walk that keeps sections whole — see
     /// ``keepsSectionsWhole``.
     package func keepingSectionsWhole() -> Self {

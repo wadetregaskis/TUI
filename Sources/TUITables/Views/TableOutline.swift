@@ -120,7 +120,6 @@ private struct _TableOutlinePending {
 /// as the handler's key dispatch is (`StdinArrivalStream` delivers input there).
 @MainActor
 final class _TableOutline<Value: Identifiable>: OutlineRowActivating {
-    typealias Disclosure = _TableOutlineDisclosure
     typealias Placement = _TableOutlinePlacement
     typealias Row = _TableOutlineRow
 
