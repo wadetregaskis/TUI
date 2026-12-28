@@ -52,13 +52,24 @@ package struct CompositeEnvironment {
     func withRowReuse(context: RenderContext, ownerType: Any.Type) -> Self {
         guard !context.isMeasuring, let cache = context.renderCache else { return self }
         let store = cache.plainMemo.layerComposites
+        // A hash, not the identity: two composites whose hashes collide share stores. That costs reuse and
+        // nothing else, since a store serves a row only where the row's own line and everything its
+        // resolution reads are what it kept (`OpacityRowReuse`). Bounded by
+        // `LayerCompositeKeep.maxRowReusesPerSlot` a slot, and a slot no pass asked for is dropped at the next.
         let slot = context.identity.structuralHash ^ ObjectIdentifier(ownerType).hashValue
         var index = 0
         var copy = self
         copy.nextRowReuse = {
             let current = index
             index += 1
-            return store.rowReuse(at: slot, index: current, make: { OpacityRowReuse() }) as? OpacityRowReuse
+            guard let kept = store.rowReuse(at: slot, index: current, make: { OpacityRowReuse() }) else { return nil }
+            // Only this function fills the slots, and only with `OpacityRowReuse`: typed `AnyObject` because
+            // the keep is in a module below this one. No reuse is right for anything else, and it is said.
+            guard let reuse = kept as? OpacityRowReuse else {
+                assertionFailure("a layer composite's row-reuse slot holds \(type(of: kept))")
+                return nil
+            }
+            return reuse
         }
         return copy
     }

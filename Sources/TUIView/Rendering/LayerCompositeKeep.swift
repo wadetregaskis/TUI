@@ -173,7 +173,8 @@ package final class LayerCompositeKeep {
     private var table: [Int: Place] = [:]
     private var rowReuses: [Int: RowReusePlace] = [:]
 
-    /// Cap on sub-layer row-reuse stores retained per composite slot.
+    /// Cap on sub-layer row-reuse stores retained per composite slot: each keeps every row of its layer, and
+    /// a composite can draw hundreds of small layers, whose rows one past these makes afresh.
     package static let maxRowReusesPerSlot = 8
 
     private var pass = 0
@@ -217,9 +218,9 @@ package final class LayerCompositeKeep {
     }
 
     /// Returns the `index`th row-reuse store for `slot` (creating it with `make`
-    /// if needed), or `nil` past ``maxRowReusesPerSlot``.
+    /// if needed), or `nil` past ``maxRowReusesPerSlot``. `index` counts a composite's layers up from 0.
     package func rowReuse(at slot: Int, index: Int, make: () -> AnyObject) -> AnyObject? {
-        guard index >= 0, index < Self.maxRowReusesPerSlot else { return nil }
+        guard index < Self.maxRowReusesPerSlot else { return nil }
         var place = rowReuses[slot] ?? RowReusePlace(pass: pass, stores: [])
         place.pass = pass
         while place.stores.count <= index {

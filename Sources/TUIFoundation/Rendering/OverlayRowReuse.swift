@@ -42,11 +42,17 @@ package final class OverlayRowReuse {
     /// screen, kept once for each, and a frame can draw hundreds of small layers (a
     /// panel's shadow, content past a region), whose rows a splice past these
     /// makes afresh.
-    static let keptSplices = 8
+    ///
+    /// The one number for both lists a layer's order indexes, here and in the tree's composites
+    /// (``LayerCompositeKeep/maxRowReusesPerSlot``), for the one reason.
+    static let keptSplices = LayerCompositeKeep.maxRowReusesPerSlot
 
     package init() {}
 
     /// The reuse for the frame's `index`th veil, counting from 0.
+    ///
+    /// Not capped, as the layers' lists are: a frame has one veil for each modal presentation that is up, one
+    /// over another, where it can have hundreds of layers.
     package func veil(_ index: Int) -> OpacityRowReuse {
         while veils.count <= index { veils.append(OpacityRowReuse()) }
         return veils[index]
