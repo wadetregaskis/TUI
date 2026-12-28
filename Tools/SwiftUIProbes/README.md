@@ -2685,6 +2685,6 @@ messages cite that path), and what cites it.
   `HSplitView`'s or a `VSplitView`'s pane, and the view an inspector is on, never collapse: the divider stops at their
   `.frame(minWidth:)`.
 - **Ran:** macOS 15.8.5, Xcode's Swift 6.2.4, 2026-12-28.
-- **Cited by:** `Sources/TUINavigation/Views/SplitPaneMove.swift`,
+- **Cited by:** `Sources/TUINavigation/Views/Inspector.swift`, `Sources/TUINavigation/Views/SplitPaneMove.swift`,
   `Sources/TUINavigation/Modifiers/SplitViewPaneCollapsed.swift`,
   `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.

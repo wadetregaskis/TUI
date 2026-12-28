@@ -61,8 +61,10 @@ extension View {
     /// has is collapsed, it shows them all, so the view an inspector is on
     /// shows whenever the inspector doesn't.
     ///
-    /// In an inspector's content, and anywhere that isn't a pane of a split
-    /// view, this modifier does nothing.
+    /// The inspector itself needs no modifier: its divider collapses it through
+    /// `isPresented`, and `interactiveDismissDisabled()` on its content
+    /// prevents that. In an inspector's content, and anywhere that isn't a pane
+    /// of a split view, this modifier does nothing.
     ///
     /// A TUI addition: SwiftUI's `HSplitView` and `VSplitView` never collapse a
     /// pane.

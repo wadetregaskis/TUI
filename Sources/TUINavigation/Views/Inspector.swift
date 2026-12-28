@@ -40,9 +40,17 @@ extension View {
     /// divider, the next launch puts it back, as an ``HSplitView``'s, unless
     /// ``View/splitViewRestoresSizes(_:)`` says otherwise.
     ///
+    /// Taken on past the inspector's minimum, the divider puts the inspector
+    /// away, writing `false` through `isPresented`: a drag that leaves less than
+    /// half the minimum, or a key that moves the divider pressed again where it
+    /// can go no further. Dragging back in the same drag brings the inspector
+    /// back, and shown again later it has the size it had before.
+    /// `interactiveDismissDisabled()` on the inspector's content stops the
+    /// divider at the minimum instead.
+    ///
     /// A `.frame(minWidth:)` on this view, written before `inspector`, is the
     /// least the divider leaves it (`minHeight:` with the inspector at the top
-    /// or the bottom). To let the divider put this view away, write
+    /// or the bottom). To let the divider put this view away as well, write
     /// TUI's ``View/splitViewPaneCollapsed(_:)`` on it.
     ///
     /// The divider's middle row is a ▶ that hides the inspector — a still click
@@ -85,7 +93,8 @@ extension View {
     /// The column starts at `ideal`, and the divider stops where the column
     /// would be narrower than `min` or wider than `max` — the bounds an
     /// ``HSplitView`` pane's frame states, which is what the inspector's
-    /// column is. With too little room for `min`, the column gives way.
+    /// column is. Dragged on until less than half of `min` is left, it puts the
+    /// inspector away (``View/inspector(isPresented:content:)``). With too little room for `min`, the column gives way.
     ///
     /// - Parameters:
     ///   - min: The narrowest the column should be, in columns.
@@ -156,7 +165,7 @@ struct _InspectorHost<Content: View, Inspector: View>: View, Renderable, Layouta
         // The least the view states for itself, which the divider keeps it at.
         let least = SplitPaneBounds.of(content, along: axis).minimum
         return _SplitViewCore(
-            axis: axis, layout: Int(edge.rawValue), edgePane: shown ? (edge, nil) : nil
+            axis: axis, layout: Int(edge.rawValue), edgePane: shown ? (edge, collapse) : nil
         ) {
             if shown && first { pane }
             // The view takes what the inspector leaves: a split gives a pane
@@ -166,6 +175,21 @@ struct _InspectorHost<Content: View, Inspector: View>: View, Renderable, Layouta
                 minHeight: axis == .vertical && least > 1 ? least : nil, maxHeight: .infinity, alignment: .topLeading)
             if shown && !first { pane }
         }
+    }
+
+    // Measured: SwiftUI's inspector is collapsed by its divider, writing
+    // through `isPresented`, unless its content says
+    // `interactiveDismissDisabled()`:
+    // `Tools/SwiftUIProbes/Collapsing a split's pane by its divider
+    // (SPLIT-COLLAPSE)/`.
+    /// How the divider collapses the inspector: through `isPresented`; `nil`
+    /// where its content says it is not to be dismissed by hand.
+    private var collapse: SplitPaneCollapse? {
+        let trait = presentationTrait(InteractiveDismissDisabling.self, of: inspector)
+        guard trait?.interactiveDismissIsDisabled != true else { return nil }
+        let isPresented = isPresented
+        return SplitPaneCollapse(
+            isCollapsed: { !isPresented.wrappedValue }, set: { isPresented.wrappedValue = !$0 })
     }
 
     /// The inspector in the frame the split reads its bounds off: it starts at

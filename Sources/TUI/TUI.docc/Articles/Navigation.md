@@ -281,7 +281,8 @@ expands again.
 - ``View/inspector(isPresented:content:)`` puts a column of detail at the trailing edge, with a divider that can be
   dragged or moved from the keyboard; ``View/inspectorColumnWidth(min:ideal:max:)`` sizes it, and
   `InspectorCommands` adds View ▸ Show Inspector. TUI's ``View/inspectorPlacement(_:)`` puts it at the leading
-  edge instead, or in a band across the top or the bottom.
+  edge instead, or in a band across the top or the bottom. Taking the divider well past the inspector's minimum puts
+  the inspector away, through `isPresented`.
 - ``HSplitView`` and ``VSplitView`` lay out panes with a divider between each pair, which the reader drags or moves
   from the keyboard. Beside a pane that draws a box — a `Panel`, a `Card`, a `.border()`, a `GroupBox`, a bordered
   `List` or `Table` — the box's edge is the divider, and costs no column of its own. Above an inset or surface

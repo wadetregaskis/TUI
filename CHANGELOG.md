@@ -15,11 +15,14 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
-**A split view's pane can collapse when you drag its divider well past its minimum, if you let it.** Write the new
-`.splitViewPaneCollapsed($isCollapsed)` on a pane of an `HSplitView` or a `VSplitView`, or on the view an inspector is on. Once less than
-half the pane's minimum is left, it collapses, and TUI writes `true` through the binding; from the keyboard, press the arrow key, Home or
-End again where the divider can go no further. The divider stays at the edge with an arrow that brings the pane back, at its old size and
-with its state kept. Panes without the modifier behave as before.
+**An inspector's divider puts the inspector away when you drag it well past the inspector's minimum, as in SwiftUI.** It used to stop
+at the minimum, or at the last cell. Now, once less than half the minimum is left, TUI writes `false` through `isPresented`; dragging
+back in the same drag brings the inspector back, and shown again later it's the size it was before. From the keyboard, press the arrow
+key or End again where the divider can go no further. To keep the inspector up, write `interactiveDismissDisabled()` on its content.
+
+**A split view's pane can collapse too, if you let it.** Write the new `.splitViewPaneCollapsed($isCollapsed)` on a pane of an
+`HSplitView` or a `VSplitView`, or on the view an inspector is on, and its divider collapses it in the same way. The divider stays at the
+edge with an arrow that brings the pane back, at its old size and with its state kept. Panes without the modifier behave as before.
 
 **An inspector's divider stops at the minimum of the view it's on.** Give that view a `.frame(minWidth:)`, or `minHeight:` with the
 inspector at the top or the bottom, before `.inspector`. It used to be ignored, and the divider could squeeze the view to one cell.
