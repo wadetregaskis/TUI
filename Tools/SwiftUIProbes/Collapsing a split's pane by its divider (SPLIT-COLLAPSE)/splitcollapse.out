@@ -1,0 +1,130 @@
+HSplitView, no frames
+  start: extents=[899, 100] collapsed=[false, false]
+  items: [behavior=0 canCollapse=false min=-1 max=-1] [behavior=0 canCollapse=false min=-1 max=-1]
+      press at 899 on NSSplitView
+      at 20: extents=[19, 979] collapsed=[false, false] writes=[]
+      at 0: extents=[0, 999] collapsed=[false, false] writes=[]
+      let go: extents=[0, 999] collapsed=[false, false] writes=[]
+  start: extents=[899, 100] collapsed=[false, false]
+  items: [behavior=0 canCollapse=false min=-1 max=-1] [behavior=0 canCollapse=false min=-1 max=-1]
+      press at 899 on NSSplitView
+      at 980: extents=[979, 19] collapsed=[false, false] writes=[]
+      at 1000: extents=[999, 0] collapsed=[false, false] writes=[]
+      let go: extents=[999, 0] collapsed=[false, false] writes=[]
+HSplitView, minWidth 200 each
+  start: extents=[499, 499] collapsed=[false, false]
+  items: [behavior=0 canCollapse=false min=-1 max=-1] [behavior=0 canCollapse=false min=-1 max=-1]
+      press at 500 on NSSplitView
+      at 200: extents=[200, 799] collapsed=[false, false] writes=[]
+      at 100: extents=[200, 799] collapsed=[false, false] writes=[]
+      at 0: extents=[200, 799] collapsed=[false, false] writes=[]
+      let go: extents=[200, 799] collapsed=[false, false] writes=[]
+  start: extents=[499, 499] collapsed=[false, false]
+  items: [behavior=0 canCollapse=false min=-1 max=-1] [behavior=0 canCollapse=false min=-1 max=-1]
+      press at 500 on NSSplitView
+      at 800: extents=[799, 200] collapsed=[false, false] writes=[]
+      at 900: extents=[799, 200] collapsed=[false, false] writes=[]
+      at 1000: extents=[799, 200] collapsed=[false, false] writes=[]
+      let go: extents=[799, 200] collapsed=[false, false] writes=[]
+VSplitView, minHeight 150 each
+  start: extents=[285, 285] collapsed=[false, false]
+  items: [behavior=0 canCollapse=false min=-1 max=-1] [behavior=0 canCollapse=false min=-1 max=-1]
+      press at 286 on NSSplitView
+      at 114: extents=[150, 421] collapsed=[false, false] writes=[]
+      at 57: extents=[150, 421] collapsed=[false, false] writes=[]
+      at 0: extents=[150, 421] collapsed=[false, false] writes=[]
+      let go: extents=[150, 421] collapsed=[false, false] writes=[]
+  start: extents=[285, 285] collapsed=[false, false]
+  items: [behavior=0 canCollapse=false min=-1 max=-1] [behavior=0 canCollapse=false min=-1 max=-1]
+      press at 286 on NSSplitView
+      at 457: extents=[421, 150] collapsed=[false, false] writes=[]
+      at 514: extents=[421, 150] collapsed=[false, false] writes=[]
+      at 572: extents=[421, 150] collapsed=[false, false] writes=[]
+      let go: extents=[421, 150] collapsed=[false, false] writes=[]
+NavigationSplitView, sidebar min 200
+  start: extents=[250, 749] collapsed=[false, false]
+  items: [behavior=1 canCollapse=true min=200 max=400] [behavior=0 canCollapse=false min=-1 max=-1]
+      press at 250 on NSSplitView
+      at 200: extents=[200, 799] collapsed=[false, false] writes=[]
+      at 150: extents=[200, 799] collapsed=[false, false] writes=[]
+      at 100: extents=[250, 1000] collapsed=[true, false] writes=["columnVisibility=detailOnly"]
+      at 50: extents=[250, 1000] collapsed=[true, false] writes=["columnVisibility=detailOnly"]
+      at 0: extents=[250, 1000] collapsed=[true, false] writes=["columnVisibility=detailOnly"]
+      at 50: extents=[250, 1000] collapsed=[true, false] writes=["columnVisibility=detailOnly"]
+      at 100: extents=[250, 1000] collapsed=[true, false] writes=["columnVisibility=detailOnly"]
+      at 150: extents=[200, 799] collapsed=[false, false] writes=["columnVisibility=detailOnly", "columnVisibility=all"]
+      at 250: extents=[249, 749] collapsed=[false, false] writes=["columnVisibility=detailOnly", "columnVisibility=all"]
+      let go: extents=[249, 749] collapsed=[false, false] writes=["columnVisibility=detailOnly", "columnVisibility=all"]
+  start: extents=[250, 749] collapsed=[false, false]
+  items: [behavior=1 canCollapse=true min=200 max=400] [behavior=0 canCollapse=false min=-1 max=-1]
+      press at 250 on NSSplitView
+      at 100: extents=[250, 1000] collapsed=[true, false] writes=["columnVisibility=detailOnly"]
+      at 0: extents=[250, 1000] collapsed=[true, false] writes=["columnVisibility=detailOnly"]
+      let go: extents=[250, 1000] collapsed=[true, false] writes=["columnVisibility=detailOnly"]
+      shown again by the app: extents=[250, 749] collapsed=[false, false]
+inspector min 200 ideal 300
+  start: extents=[799, 200] collapsed=[false, false]
+  items: [behavior=0 canCollapse=false min=-1 max=-1] [behavior=3 canCollapse=true min=200 max=500]
+      press at 799 on NSSplitView
+      at 800: extents=[799, 200] collapsed=[false, false] writes=[]
+      at 850: extents=[799, 200] collapsed=[false, false] writes=[]
+      at 900: extents=[1000, 200] collapsed=[false, true] writes=["isPresented=false"]
+      at 950: extents=[1000, 200] collapsed=[false, true] writes=["isPresented=false"]
+      at 1000: extents=[1000, 200] collapsed=[false, true] writes=["isPresented=false"]
+      at 950: extents=[1000, 200] collapsed=[false, true] writes=["isPresented=false"]
+      at 900: extents=[1000, 200] collapsed=[false, true] writes=["isPresented=false", "isPresented=true", "isPresented=false"]
+      at 850: extents=[799, 200] collapsed=[false, false] writes=["isPresented=false", "isPresented=true", "isPresented=false", "isPresented=true"]
+      at 700: extents=[699, 299] collapsed=[false, false] writes=["isPresented=false", "isPresented=true", "isPresented=false", "isPresented=true"]
+      let go: extents=[699, 299] collapsed=[false, false] writes=["isPresented=false", "isPresented=true", "isPresented=false", "isPresented=true"]
+  start: extents=[799, 200] collapsed=[false, false]
+  items: [behavior=0 canCollapse=false min=-1 max=-1] [behavior=3 canCollapse=true min=200 max=500]
+      press at 799 on NSSplitView
+      at 900: extents=[1000, 200] collapsed=[false, true] writes=["isPresented=false"]
+      at 1000: extents=[1000, 200] collapsed=[false, true] writes=["isPresented=false"]
+      let go: extents=[1000, 200] collapsed=[false, true] writes=["isPresented=false"]
+      shown again by the app: extents=[799, 200] collapsed=[false, false]
+  start: extents=[799, 200] collapsed=[false, false]
+  items: [behavior=0 canCollapse=false min=-1 max=-1] [behavior=3 canCollapse=true min=200 max=500]
+      press at 799 on NSSplitView
+      at 100: extents=[499, 500] collapsed=[false, false] writes=[]
+      at 0: extents=[499, 500] collapsed=[false, false] writes=[]
+      let go: extents=[499, 500] collapsed=[false, false] writes=[]
+inspector min 200, content minWidth 300
+  start: extents=[799, 200] collapsed=[false, false]
+  items: [behavior=0 canCollapse=false min=-1 max=-1] [behavior=3 canCollapse=true min=200 max=-1]
+      press at 799 on NSSplitView
+      at 400: extents=[399, 599] collapsed=[false, false] writes=[]
+      at 200: extents=[300, 699] collapsed=[false, false] writes=[]
+      at 0: extents=[300, 699] collapsed=[false, false] writes=[]
+      let go: extents=[300, 699] collapsed=[false, false] writes=[]
+inspector, no width named
+  start: extents=[729, 270] collapsed=[false, false]
+  items: [behavior=0 canCollapse=false min=-1 max=-1] [behavior=3 canCollapse=true min=270 max=270]
+      press at 729 on NSSplitView
+      at 800: extents=[729, 270] collapsed=[false, false] writes=[]
+      at 850: extents=[729, 270] collapsed=[false, false] writes=[]
+      at 900: extents=[1000, 270] collapsed=[false, true] writes=["isPresented=false"]
+      at 1000: extents=[1000, 270] collapsed=[false, true] writes=["isPresented=false"]
+      let go: extents=[1000, 270] collapsed=[false, true] writes=["isPresented=false"]
+      shown again by the app: extents=[729, 270] collapsed=[false, false]
+inspector min 200, interactiveDismissDisabled
+  start: extents=[799, 200] collapsed=[false, false]
+  items: [behavior=0 canCollapse=false min=-1 max=-1] [behavior=3 canCollapse=false min=200 max=-1]
+      press at 799 on NSSplitView
+      at 800: extents=[799, 200] collapsed=[false, false] writes=[]
+      at 900: extents=[799, 200] collapsed=[false, false] writes=[]
+      at 1000: extents=[799, 200] collapsed=[false, false] writes=[]
+      let go: extents=[799, 200] collapsed=[false, false] writes=[]
+inspector min 200, widened first
+  start: extents=[799, 200] collapsed=[false, false]
+  items: [behavior=0 canCollapse=false min=-1 max=-1] [behavior=3 canCollapse=true min=200 max=500]
+      press at 799 on NSSplitView
+      at 600: extents=[599, 399] collapsed=[false, false] writes=[]
+      let go: extents=[599, 399] collapsed=[false, false] writes=[]
+  start: extents=[799, 200] collapsed=[false, false]
+  items: [behavior=0 canCollapse=false min=-1 max=-1] [behavior=3 canCollapse=true min=200 max=500]
+      press at 799 on NSSplitView
+      at 600: extents=[599, 399] collapsed=[false, false] writes=[]
+      at 1000: extents=[1000, 200] collapsed=[false, true] writes=["isPresented=false"]
+      let go: extents=[1000, 200] collapsed=[false, true] writes=["isPresented=false"]
+      shown again by the app: extents=[799, 200] collapsed=[false, false]

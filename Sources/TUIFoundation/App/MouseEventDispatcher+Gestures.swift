@@ -166,6 +166,11 @@ extension MouseEventDispatcher {
     @MainActor
     package var gestureDeadline: Int64? { gestureArenas.lazy.compactMap(\.deadline).min() }
 
+    /// Whether any press is with the gestures now: one of them following it, or
+    /// waiting to know whether it is theirs. For a control that must keep
+    /// drawing the view a gesture is on until the gesture is over.
+    package var hasGestureUnderWay: Bool { !gestureArenas.isEmpty }
+
     // Given up at the disable: decisions B-F2-2.
     /// Routes a left-button event through the gesture arena, when one is
     /// involved.

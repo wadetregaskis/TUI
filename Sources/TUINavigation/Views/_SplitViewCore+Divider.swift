@@ -22,8 +22,8 @@ struct SplitDividerMark {
     /// The colour of its rule: the accent while it shows the focus, else the
     /// border's.
     let colour: Color
-    /// The arrow that hides the pane beside it, and the cell along it the
-    /// arrow is drawn in.
+    /// The arrow that opens or hides the pane beside it, and the cell along it
+    /// the arrow is drawn in.
     let marker: (cell: Int, glyph: String)?
     /// Whether it carries a grip at its middle.
     let grip: Bool
@@ -31,17 +31,28 @@ struct SplitDividerMark {
     let handler: _SplitPaneDividerHandler
 }
 
+/// An arrow a divider carries at its middle, for its keyboard and pointer to
+/// work: it hides the pane beside the divider, or opens a collapsed one.
+struct SplitDividerArrow {
+    /// The arrow, which points the way the divider goes.
+    let glyph: String
+    /// What a still click on it does, and Return and Space with the divider
+    /// focused.
+    let perform: () -> Void
+    /// What Return does, for the status bar.
+    let label: String
+}
+
 extension _SplitViewCore {
     /// Registers the divider after pane `index`, `length` cells long, as a
     /// focus stop and a drag target, and says how to draw it.
     ///
-    /// With `hides`, the toggle of the pane at the split's end beside it — an
-    /// inspector's — the divider carries an arrow at its middle that points
-    /// the way the pane closes (▶ before a trailing pane), as a split view's
-    /// leftmost divider carries a ◀: a still click on it, or Return or Space
-    /// with the divider focused, hides the pane.
+    /// With an `arrow` (``arrow(of:hidden:collapses:edgeToggle:context:)``), the
+    /// divider carries it at its middle, as a split view's leftmost divider
+    /// carries a ◀: a still click on it, or Return or Space with the divider
+    /// focused, does what it says.
     func registerDivider(
-        index: Int, panes: SplitPaneSizes, length: Int, hides: PanelToggle?, context: RenderContext
+        index: Int, panes: SplitPaneSizes, length: Int, arrow: SplitDividerArrow?, context: RenderContext
     ) -> SplitDividerMark {
         let stateStorage = context.requiredStateStorage
         let focusID = FocusRegistration.persistFocusID(
@@ -54,27 +65,22 @@ extension _SplitViewCore {
         let handler = handlerBox.value
         handler.axis = axis
         handler.canBeFocused = context.environment.isEnabled
-        let hideAction = hides.map { toggle in toggle.action }
-        handler.hide = hideAction.map { action in { action.perform() } }
-        handler.arrowCell = hides == nil || length <= 0 ? nil : length / 2
+        handler.activate = arrow?.perform
+        handler.arrowCell = arrow == nil || length <= 0 ? nil : length / 2
         FocusRegistration.register(context: context, handler: handler, focusID: focusID)
         let isFocused = FocusRegistration.isFocused(context: context, focusID: focusID)
-        if let hides {
-            FocusRegistration.publishActivationLabel(
-                hides.activationLabel(named: hides.name(in: context), in: context.environment.stringLanguage),
-                context: context, isFocused: isFocused)
-        }
+        FocusRegistration.publishActivationLabel(arrow?.label, context: context, isFocused: isFocused)
         let showsFocus = context.indicatesFocus(isFocused)
         let palette = context.environment.palette
         return SplitDividerMark(
             focusID: focusID, handlerID: registerPointer(handler: handler, focusID: focusID, context: context),
             showsFocus: showsFocus, colour: showsFocus ? palette.accent : palette.border,
-            marker: hides.flatMap { toggle in handler.arrowCell.map { cell in (cell: cell, glyph: toggle.arrow) } },
+            marker: arrow.flatMap { arrow in handler.arrowCell.map { cell in (cell: cell, glyph: arrow.glyph) } },
             grip: context.environment.splitViewDividerGrip != .hidden, handler: handler)
     }
 
     /// The pointer's handling of the divider: a press focuses it, a drag
-    /// moves it, a still click on its arrow hides the pane beside it. `nil`
+    /// moves it, a still click on its arrow works the arrow. `nil`
     /// where the divider takes no pointer.
     private func registerPointer(
         handler: _SplitPaneDividerHandler, focusID: String, context: RenderContext
@@ -98,19 +104,24 @@ extension _SplitViewCore {
                 event, along: axis,
                 press: {
                     focusManager?.focus(id: focusID)
-                    return handler.panes.sizes
+                    return handler.beginDrag()
                 },
                 move: { delta, start in
-                    if !handler.move(by: delta, from: start), event.phase == .dragged {
-                        dispatcher.suppressFrameForCurrentDrag()
+                    guard handler.move(by: delta, from: start) else {
+                        if event.phase == .dragged { dispatcher.suppressFrameForCurrentDrag() }
+                        return
                     }
+                    // An inspector that collapsed took the divider with it, and
+                    // the focus went elsewhere; dragged back, the divider is
+                    // there again from the next frame.
+                    if case .shown = handler.dragged?.made { focusManager?.focus(id: focusID) }
                 })
-            // A still click on the arrow hides the pane beside it: pressed
-            // and released on its cell, the pointer never moving between.
+            // A still click on the arrow works it: pressed and released on its
+            // cell, the pointer never moving between.
             if event.button == .left, event.phase == .released, let press = handler.press {
                 handler.press = nil
                 if !press.moved, moved == 0, let arrow = handler.arrowCell, press.cell == arrow, cell == arrow {
-                    handler.hide?()
+                    handler.activate?()
                 }
             }
             return took

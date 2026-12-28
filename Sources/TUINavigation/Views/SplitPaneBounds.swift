@@ -12,7 +12,8 @@ import TUIFoundation
 /// How far a pane may shrink and grow along its split's axis, and where it
 /// starts: what a frame on the pane states (``SplitPaneBoundsProviding``).
 struct SplitPaneBounds: Equatable {
-    /// The fewest cells the pane takes — never fewer than one.
+    /// The fewest cells the pane takes — never fewer than one, but for a
+    /// collapsed pane's, which takes none.
     var minimum = 1
 
     /// Where the pane starts, when a frame named it.

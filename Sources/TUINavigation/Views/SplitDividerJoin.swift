@@ -55,16 +55,16 @@ enum SplitDividerJoin: Equatable {
     /// draws one along the side facing the divider (the divider reads it
     /// back, ``SplitEdgeLine``, and draws its rule wherever the box's line is
     /// not); the header row a pane below it starts with, unless the divider
-    /// is the `hiding`th, which hides an inspector at the split's end and
-    /// whose arrow needs a cell of its own; else a rule.
-    static func joins(of edges: [SplitPaneEdges], along axis: Axis, hiding: Int?) -> [Self] {
+    /// is one of `arrows`, which hide an inspector at the split's end or open a
+    /// collapsed pane, and whose arrow needs a cell of its own; else a rule.
+    static func joins(of edges: [SplitPaneEdges], along axis: Axis, arrows: Set<Int>) -> [Self] {
         guard edges.count > 1 else { return [] }
         return (0..<(edges.count - 1)).map { index in
             switch (edges[index].trailing == .box, edges[index + 1].leading) {
             case (true, .box): .shared
             case (true, _): .edgeBefore
             case (false, .box): .edgeAfter
-            case (false, .headerRow) where axis == .vertical && index != hiding: .headerAfter
+            case (false, .headerRow) where axis == .vertical && !arrows.contains(index): .headerAfter
             case (false, _): .rule
             }
         }

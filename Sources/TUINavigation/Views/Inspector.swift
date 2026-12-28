@@ -42,7 +42,8 @@ extension View {
     ///
     /// A `.frame(minWidth:)` on this view, written before `inspector`, is the
     /// least the divider leaves it (`minHeight:` with the inspector at the top
-    /// or the bottom).
+    /// or the bottom). To let the divider put this view away, write
+    /// TUI's ``View/splitViewPaneCollapsed(_:)`` on it.
     ///
     /// The divider's middle row is a ▶ that hides the inspector — a still click
     /// on it, or Return or Space with the divider focused — writing `false`
@@ -155,7 +156,7 @@ struct _InspectorHost<Content: View, Inspector: View>: View, Renderable, Layouta
         // The least the view states for itself, which the divider keeps it at.
         let least = SplitPaneBounds.of(content, along: axis).minimum
         return _SplitViewCore(
-            axis: axis, layout: Int(edge.rawValue)
+            axis: axis, layout: Int(edge.rawValue), edgePane: shown ? (edge, nil) : nil
         ) {
             if shown && first { pane }
             // The view takes what the inspector leaves: a split gives a pane

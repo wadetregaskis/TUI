@@ -25,7 +25,8 @@ import TUIFoundation
 /// that fill share the rest. Each divider is a focus stop: Left and Right move
 /// it a cell, five with Shift, and Home and End take it as far to the start or
 /// the end as the panes' bounds allow, as a `NavigationSplitView`'s divider's do;
-/// a mouse drags it. A pane is never narrower than one cell.
+/// a mouse drags it. A pane is never narrower than one cell, unless you let it
+/// collapse with ``View/splitViewPaneCollapsed(_:)``.
 ///
 /// The sizes the user chose are kept while the app runs, and in the window's
 /// scene storage, as an `@SceneStorage` value is, so the next launch puts

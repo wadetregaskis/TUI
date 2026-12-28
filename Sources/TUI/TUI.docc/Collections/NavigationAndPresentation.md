@@ -30,6 +30,7 @@ Move between screens with stacks, split views and tabs, and present sheets, dial
 - ``NavigationSplitViewColumn``
 - ``HSplitView``
 - ``VSplitView``
+- ``View/splitViewPaneCollapsed(_:)``
 
 ### Tabs
 

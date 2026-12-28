@@ -2673,3 +2673,18 @@ messages cite that path), and what cites it.
   and that `.activate` alone does not take the focus without keyboard navigation turned on.
 - **Ran:** macOS 15.8.5, Xcode's Swift 6.2.4, 2026-12-27.
 - **Cited by:** `Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md` (I15).
+
+### Collapsing a split's pane by its divider (SPLIT-COLLAPSE)
+
+- **Asks:** whether dragging a divider well past a pane's minimum collapses the pane, for an `HSplitView`, a
+  `VSplitView`, a `NavigationSplitView`'s sidebar and an inspector, and what is written through `columnVisibility` and
+  `isPresented` (`splitcollapse.swift`, `splitcollapse.out`).
+- **Answers:** a sidebar and an inspector collapse once the divider leaves less than about half their minimum, the
+  binding written there and then, and open again when dragged back in the same gesture; shown again by the app, they
+  have the size they had before the drag. `interactiveDismissDisabled()` on an inspector's content prevents it. An
+  `HSplitView`'s or a `VSplitView`'s pane, and the view an inspector is on, never collapse: the divider stops at their
+  `.frame(minWidth:)`.
+- **Ran:** macOS 15.8.5, Xcode's Swift 6.2.4, 2026-12-28.
+- **Cited by:** `Sources/TUINavigation/Views/SplitPaneMove.swift`,
+  `Sources/TUINavigation/Modifiers/SplitViewPaneCollapsed.swift`,
+  `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.

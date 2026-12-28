@@ -27,7 +27,8 @@ final class SplitPaneSizes {
     /// The ``reference`` the split last had at each number of panes in each
     /// layout, so a pane that goes and comes back — an inspector hidden and
     /// shown, or moved to another edge and back — finds the panes as the
-    /// reader left them, not at a fresh start.
+    /// reader left them, not at a fresh start. Every pane is open in them: which
+    /// are collapsed is the app's to say, each frame.
     var remembered: [Arrangement: (sizes: [Int], total: Int)] = [:]
 
     /// The layout the sizes are for (``_SplitViewCore/layout``).
@@ -43,6 +44,22 @@ final class SplitPaneSizes {
     /// Each pane's bounds, as the last frame found them — read by the divider
     /// handlers, which move at event time, outside any render.
     var bounds: [SplitPaneBounds] = []
+
+    /// How each pane collapses, or `nil` for one that does not, as the last
+    /// frame found them.
+    var panes: [SplitPaneCollapse?] = []
+
+    /// The cells of each pane that the dividers either side of it are drawn in,
+    /// as the last frame drew them.
+    var dividerCells: [(before: Int, after: Int)] = []
+
+    /// The panes that take no room in ``sizes``, by place, and what each had
+    /// before it collapsed.
+    var collapsed: [Int: Kept] = [:]
+
+    /// The run of key presses that last moved a divider, or `nil` once
+    /// something else did.
+    var keyRun: KeyRun?
 
     /// The sizes the reader chose with a divider, in each arrangement: what
     /// ``restoration`` keeps across launches. A fresh start is not a choice,
@@ -64,13 +81,15 @@ final class SplitPaneSizes {
         copy.resolved = resolved
         copy.remembered = remembered
         copy.layout = layout
+        copy.collapsed = collapsed
         return copy
     }
 
-    /// Notes `sizes`, just set by a divider, as the reader's choice for the
-    /// current layout, and keeps it.
-    func choose(_ sizes: [Int]) {
-        chosen[Arrangement(layout: layout, count: sizes.count)] = sizes
+    /// Notes `sizes`, every pane open, just set by a divider, as the reader's
+    /// choice for `arrangement`, and keeps it; `nil` for no choice.
+    func choose(_ sizes: [Int]?, for arrangement: Arrangement) {
+        if sizes == nil, chosen[arrangement] == nil { return }
+        chosen[arrangement] = sizes
         restoration?.keep(chosen)
     }
 

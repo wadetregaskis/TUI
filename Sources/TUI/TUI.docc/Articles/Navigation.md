@@ -291,6 +291,8 @@ expands again.
   box too big for its pane, cut off on that side, keeps the divider a rule of its own. Where the reader moves a split
   view's divider, or an inspector's, the next launch of the app puts it back, from the window's scene storage. TUI's
   ``View/splitViewRestoresSizes(_:)`` with `false` turns that off, for one split or for every split in a view.
+  A divider stops at a pane's minimum unless the pane has TUI's ``View/splitViewPaneCollapsed(_:)``, which lets it
+  collapse, to an arrow at the edge that brings it back.
 - ``View/navigationTransition(_:)`` with `.zoom(sourceID:in:)`, and
   ``View/matchedTransitionSource(id:in:)`` on the view it starts from, makes a pushed screen grow out of that view.
 
