@@ -26,6 +26,9 @@ edge with an arrow that brings the pane back, at its old size and with its state
 
 **An inspector's divider stops at the minimum of the view it's on.** Give that view a `.frame(minWidth:)`, or `minHeight:` with the
 inspector at the top or the bottom, before `.inspector`. It used to be ignored, and the divider could squeeze the view to one cell.
+**With `TUI_PLAIN_TEXT`, a table's scroll bars draw a clean thumb.** The bar below the columns, and the one beside the rows of a
+table whose rows are a line each, could end their thumb in a stray `#`.
+
 **`scrollDisabled(_:)` holds a `Table`'s columns too.** In a table too narrow for its columns, the bar below them, a sideways wheel,
 the wheel with Shift, and Left and Right all scrolled it still. Now none of them does, and the bar doesn't light under the pointer.
 A column picked from the keyboard still scrolls into sight.

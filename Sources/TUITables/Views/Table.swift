@@ -2131,7 +2131,8 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             proportional: context.environment.scrollbarProportionalThumb,
             colors: .resting(
                 in: context.environment.palette, flash: handler.indicatorFlash.strength(context: context),
-                hoveredCell: handler.liftedBarCell),
+                hoveredCell: handler.liftedBarCell
+            ).spelled(context.textSpelling),
             width: context.environment.scrollbarWidth, cornerTriangles: context.environment.cornerTrianglesFillTheCell)
     }
 
@@ -6377,7 +6378,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             contentsOf: ScrollbarRenderer.horizontalScrollbar(
                 width: length, extent: window.extent, viewport: window.viewport, offset: window.offset,
                 arrows: environment.scrollbarArrows, proportional: environment.scrollbarProportionalThumb,
-                colors: .resting(in: palette, flash: flash, hoveredCell: hoveredCell)))
+                colors: .resting(in: palette, flash: flash, hoveredCell: hoveredCell).spelled(context.textSpelling)))
         if let barColumn, barColumn > row.cells {
             row.skip(cells: barColumn - row.cells)
             ScrollbarRenderer.appendCorner(to: &row, in: environment)

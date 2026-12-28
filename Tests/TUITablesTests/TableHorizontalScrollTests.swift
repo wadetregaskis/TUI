@@ -451,6 +451,28 @@ struct TableHorizontalScrollTests {
         #expect((harness.app.screen.styledLines[y] != resting) == !disabled, "the arrow under the pointer")
     }
 
+    /// Folded to ASCII, a partial block is a `#` in the groove's colour on the thumb's. Where text is spelled in
+    /// ASCII every cell of a thumb is a whole one, in a table's bars as in a scroll view's and a list's.
+    @Test("Where text is spelled in ASCII, a table's bars draw no partial blocks", arguments: [false, true])
+    func barsInASCIIAreWholeCells(spelledInASCII: Bool) {
+        let partial = Set<Character>("▁▂▃▄▅▆▇▏▎▍▌▋▊▉")
+        func holdsPartialBlocks(_ table: some View, width: Int) -> Bool {
+            let context = makeRenderContext(width: width, height: 12) { environment, _ in
+                environment.scrollIndicatorPlacement = .besideContent
+                if spelledInASCII { environment.textSpelling = .ascii(.standard) }
+            }
+            _ = renderToBuffer(table.inRegularSizeClasses(), context: context)
+            let lines = renderToBuffer(table.inRegularSizeClasses(), context: context).lines.map(\.stripped)
+            #expect(lines.contains { $0.contains("▲") || $0.contains("◀") }, "a bar: \(lines)")
+            return lines.contains { !partial.isDisjoint(with: $0) }
+        }
+        #expect(holdsPartialBlocks(SixColumns(), width: 20) == !spelledInASCII, "the bar below")
+        let rows = (1...23).map(Reading.init)
+        #expect(
+            holdsPartialBlocks(Table(rows) { TableColumn("Alpha", value: \.alpha) }, width: 20) == !spelledInASCII,
+            "a single-line table's bar beside its rows")
+    }
+
     @Test("Under .overContent, the horizontal scrollbar is drawn over the rows for the pointer, and works there")
     func overlaidBarForThePointer() throws {
         let harness = Harness(UnderAButton().scrollIndicatorPlacement(.overContent), width: 20)
