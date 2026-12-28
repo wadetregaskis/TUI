@@ -2651,13 +2651,16 @@ messages cite that path), and what cites it.
 - **Asks:** where a custom `Layout`'s subview is drawn, and at what size, when `placeSubviews` never places it; and
   in what order overlapping subviews are drawn when `place` is called in another order than the content's
   (`layoutplace.swift`, `layoutplace.out`). And in what order Tab visits a layout's subviews: the content's, the
-  order `place` was called in, or by where they are (`layoutfocus.swift`, `layoutfocus.out`).
+  order `place` was called in, or by where they are (`layoutfocus.swift`, `layoutfocus.out`). And what becomes of an
+  unplaced subview when the layout answers a zero width, a zero height or both (`layoutplace.swift` again).
 - **Answers:** an unplaced subview is drawn, centred on the centre of the bounds (past their edges when it is the
-  larger) and offered the proposal the layout itself was given, not its bounds. Overlapping subviews are drawn in
+  larger) and offered the proposal the layout itself was given, not its bounds. That holds for a layout with a side
+  of zero: it is drawn whole round that point or edge, over the view before the layout in a `VStack` and under the
+  one after, and a subview that was placed there is drawn whole as well. Overlapping subviews are drawn in
   content order whatever order they were placed in, re-sorted by `zIndex`. Tab goes by where the subviews are, left
   to right: three fields a, b, c laid out c, b, a are visited a, c, b from a, and the order of the `place` calls
   changes nothing.
-- **Ran:** macOS 15.8.5, Xcode's Swift 6.2.4, 2026-12-27.
+- **Ran:** macOS 15.8.5, Xcode's Swift 6.2.4, 2026-12-27; the layouts of zero size 2026-12-28.
 - **Cited by:** `Sources/TUIFoundation/Views/LayoutSubview.swift`,
   `Sources/TUIFoundation/Views/LayoutCore+Composite.swift`,
   `Tests/TUIFoundationTests/LayoutUnplacedSubviewTests.swift`,

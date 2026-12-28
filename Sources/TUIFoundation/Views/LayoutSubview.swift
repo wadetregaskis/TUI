@@ -24,19 +24,26 @@ final class LayoutPlacements {
     /// visits them in. It is not the order they are drawn over one another in:
     /// that is the content's (`_LayoutCore.composited`).
     /// One each: a subview placed again is moved, and keeps its turn.
-    private(set) var entries: [(index: Int, x: Int, y: Int, proposal: ProposedViewSize)] = []
+    /// One that `drawsPast` is drawn whole past a layout's edges where it does
+    /// not fit them (``LayoutSubviews/placeUnplaced(in:proposal:)``); the rest
+    /// are cut at them.
+    private(set) var entries: [(index: Int, x: Int, y: Int, proposal: ProposedViewSize, drawsPast: Bool)] = []
+
+    /// Whether the layout wants what it left without a place left undrawn too
+    /// (``LayoutSubviews/leaveUnplacedUndrawn()``).
+    var leavesUnplacedUndrawn = false
 
     /// Where in ``entries`` each subview's is, by its index; -1 for none.
     private var slots: [Int] = []
 
-    func record(index: Int, x: Int, y: Int, proposal: ProposedViewSize) {
+    func record(index: Int, x: Int, y: Int, proposal: ProposedViewSize, drawsPast: Bool = false) {
         while slots.count <= index { slots.append(-1) }
         guard slots[index] < 0 else {
-            entries[slots[index]] = (index, x, y, proposal)
+            entries[slots[index]] = (index, x, y, proposal, drawsPast)
             return
         }
         slots[index] = entries.count
-        entries.append((index, x, y, proposal))
+        entries.append((index, x, y, proposal, drawsPast))
     }
 
     /// Whether the subview at `index` has a placement.
@@ -375,20 +382,64 @@ public struct LayoutSubviews: RandomAccessCollection, Equatable, Sendable {
     /// are hangs over both edges. A spacer is skipped: it draws nothing
     /// wherever it is, and `ZStackLayout` leaves its spacers unplaced.
     ///
-    /// Nothing is placed in bounds with no cells, those of a layout that
-    /// answers a zero width or height: SwiftUI draws the subview round that
-    /// point, outside the layout, and here a view draws on the canvas its size
-    /// makes, which is none.
+    /// In bounds with no cells, those of a layout that answers a zero width or
+    /// height, the centre is a point or an edge and the subview is drawn round
+    /// it, past the layout and over what is there, as SwiftUI draws it.
     @MainActor
     package func placeUnplaced(in bounds: CellRect, proposal: ProposedViewSize) {
         let placements = placements
-        guard placements.entries.count < count, bounds.width > 0, bounds.height > 0 else { return }
+        guard placements.entries.count < count, !placements.leavesUnplacedUndrawn else { return }
+        let hasNoCells = bounds.width <= 0 || bounds.height <= 0
         for subview in self where !placements.isPlaced(subview.index) && !subview.child.isSpacer {
-            let size = subview.child.measure(proposal: proposal, context: context)
+            let offer = hasNoCells ? offerWhereNoRoomIsLeft(to: subview.child, of: proposal) : proposal
+            let size = subview.child.measure(proposal: offer, context: context)
             let x = Int(cells: (Double(bounds.width - size.width) / 2).rounded(.down)).heldToStatedLength
             let y = Int(cells: (Double(bounds.height - size.height) / 2).rounded(.down)).heldToStatedLength
-            placements.record(index: subview.index, x: bounds.x + x, y: bounds.y + y, proposal: proposal)
+            placements.record(
+                index: subview.index, x: bounds.x + x, y: bounds.y + y, proposal: offer, drawsPast: hasNoCells)
         }
+    }
+
+    /// `proposal`, with `child`'s ideal size on each side it leaves no room:
+    /// what a subview with no place is offered in a layout of no size.
+    ///
+    /// SwiftUI offers it what the layout was offered. A container here draws a
+    /// layout in the room it measured, so one that answered a height of zero
+    /// is drawn with zero rows, and what it was offered before that is no
+    /// longer known. Its ideal size is what the subview takes of any offer big
+    /// enough. One with none, that fills what it is given (a `Color`), keeps
+    /// the zero, and draws nothing.
+    @MainActor
+    private func offerWhereNoRoomIsLeft(to child: ChildView, of proposal: ProposedViewSize) -> ProposedViewSize {
+        var offer = proposal
+        let budget = naturalExtentStartingBudget(forVisible: 0)
+        if proposal.width == 0 {
+            var probe = context.askingIdealWidth()
+            probe.availableWidth = budget
+            if proposal.height == 0 { probe.availableHeight = budget }
+            let height = proposal.height == 0 ? nil : proposal.height
+            let ideal = child.measure(proposal: ProposedViewSize(width: nil, height: height), context: probe)
+            if ideal.width < budget { offer.width = ideal.width }
+        }
+        if proposal.height == 0 {
+            var probe = context
+            probe.availableWidth = offer.width ?? context.availableWidth
+            probe.hasExplicitHeight = false
+            let ideal = naturalExtent(along: .vertical, context: probe, startingBudget: budget) {
+                child.measure(proposal: ProposedViewSize(width: offer.width, height: nil), context: $0)
+            }
+            if !ideal.fillsBudget { offer.height = ideal.size.height }
+        }
+        return offer
+    }
+
+    /// Leaves the subviews this layout gives no place undrawn, where every
+    /// other layout's are drawn at its centre: for a layout of the framework's
+    /// whose arrangement has no room for a view at all, a lazy grid with no
+    /// columns.
+    @MainActor
+    package func leaveUnplacedUndrawn() {
+        placements.leavesUnplacedUndrawn = true
     }
 
     // Probe: `Tools/SwiftUIProbes/Stack spacing per pair/distances.out`, the

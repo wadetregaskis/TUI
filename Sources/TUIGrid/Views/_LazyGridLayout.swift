@@ -169,7 +169,11 @@ struct _LazyGridLayout: Layout, Sendable, Equatable {
         // ran past the height reported.
         let tracks = GridItem.resolve(
             items, available: across(of: proposal, subviewCount: subviews.count), wrapping: axis)
-        guard !tracks.isEmpty else { return }
+        // No columns: no cells, and SwiftUI draws and makes none of the views.
+        guard !tracks.isEmpty else {
+            MainActor.assumeIsolated { subviews.leaveUnplacedUndrawn() }
+            return
+        }
 
         let breadths = lineBreadths(subviews, tracks: tracks)
         let origin = axis == .vertical ? bounds.y : bounds.x

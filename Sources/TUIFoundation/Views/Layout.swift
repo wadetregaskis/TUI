@@ -567,7 +567,7 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
                 context: childContext.placingChild(gradient: gradientFrame, x: entry.x, y: entry.y))
         }
         return composited(
-            children, turns: entries.map(\.index), pictures: pictures,
+            children, turns: entries.map { LayoutTurn(index: $0.index, drawsPast: $0.drawsPast) }, pictures: pictures,
             at: entries.map { ChildPlacement(x: $0.x, y: $0.y) }, departing: departing,
             width: bounds.width, height: bounds.height, context: context)
     }

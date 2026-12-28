@@ -260,7 +260,8 @@ package enum LayoutPull {
                 })
         else { return nil }
         return composited(
-            placed.map(\.child), turns: placements.entries.map(\.index), pictures: band.pieces.map { $0?.buffer },
+            placed.map(\.child), turns: placements.entries.map { LayoutTurn(index: $0.index, drawsPast: $0.drawsPast) },
+            pictures: band.pieces.map { $0?.buffer },
             at: placed.indices.map { ChildPlacement(x: placed[$0].x, y: band.pieces[$0]?.y ?? 0) },
             departing: departing, width: width, height: band.height, context: context)
     }

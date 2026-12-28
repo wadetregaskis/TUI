@@ -45,6 +45,38 @@
   red: x=40 y=30 w=40 h=20
   text: x=142 y=107 w=56 h=16
   pixel bounds' centre (170, 115): white
+== zero: a layout of 0x0, red 40x20 placed at its origin, blue 60x30 never placed
+  layout bounds: x=40 y=30 w=0 h=0
+  layout was last proposed: w=260.0 h=170.0
+  red: x=40 y=30 w=40 h=20
+  blue: x=10 y=15 w=60 h=30
+  pixel bounds' origin (41, 31): blue
+  pixel left of it and above (20, 20): blue
+  pixel in red only (75, 48): red
+== zero: a layout of 100x0, red 40x20 placed at its origin, blue 60x30 never placed
+  layout bounds: x=40 y=30 w=100 h=0
+  layout was last proposed: w=260.0 h=170.0
+  red: x=40 y=30 w=40 h=20
+  blue: x=60 y=15 w=60 h=30
+  pixel above the centre (90, 20): blue
+  pixel below the centre (90, 40): blue
+  pixel in red only (75, 48): red
+== zero: a layout of 0x100, red 40x20 placed at its origin, blue 60x30 never placed
+  layout bounds: x=40 y=30 w=0 h=100
+  layout was last proposed: w=260.0 h=170.0
+  red: x=40 y=30 w=40 h=20
+  blue: x=10 y=65 w=60 h=30
+  pixel left of the centre (20, 80): blue
+  pixel right of the centre (60, 80): blue
+  pixel in red only (75, 48): red
+== zero: a 0x0 layout between a green 100x20 and a red 100x20 in a VStack(spacing: 0), blue 60x30 never placed
+  layout bounds: x=90 y=50 w=0 h=0
+  layout was last proposed: w=260.0 h=75.0
+  green: x=40 y=30 w=100 h=20
+  blue: x=60 y=35 w=60 h=30
+  red: x=40 y=50 w=100 h=20
+  pixel in green and blue (90, 40): blue
+  pixel in blue and red (90, 60): red
 == order: place called in subview order 0,1,2
   layout bounds: x=40 y=30 w=260 h=170
   layout was last proposed: w=260.0 h=170.0

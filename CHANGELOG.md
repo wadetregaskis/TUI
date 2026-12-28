@@ -26,6 +26,10 @@ edge with an arrow that brings the pane back, at its old size and with its state
 
 **An inspector's divider stops at the minimum of the view it's on.** Give that view a `.frame(minWidth:)`, or `minHeight:` with the
 inspector at the top or the bottom, before `.inspector`. It used to be ignored, and the divider could squeeze the view to one cell.
+**A subview a custom `Layout` never places is drawn when the layout has no size, too, as in SwiftUI.** A layout that answers a zero
+width or height used to draw nothing for it. Now it is centred on the layout and drawn whole past its edges, over the views before
+the layout and under the views after it. The layout still takes no room. To hide a view, leave it out of the layout's content.
+
 **`.environment(\.editMode, nil)` gives the views beneath it no edit mode, as in SwiftUI.** They used to read the window's own mode
 through it. An `EditButton` there is disabled. A view reads the window's mode where nothing above it has written `\.editMode`.
 

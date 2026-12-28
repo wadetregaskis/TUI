@@ -109,14 +109,21 @@ struct LayoutUnplacedSubviewTests {
         #expect(drawn.first?.hasPrefix("cb ") == true)
     }
 
-    @Test("In bounds with no cells it is not drawn", arguments: [(0, 2), (6, 0), (0, 0)])
+    @Test("A layout of no size takes none, whatever is drawn past it", arguments: [(0, 2), (6, 0), (0, 0)])
     func boundsWithNoCells(width: Int, height: Int) {
         let buffer = renderToBuffer(
-            PlacesSome(width: width, height: height, placed: []) { Text("gone") },
+            PlacesSome(width: width, height: height, placed: []) { Text("past") },
             context: makeRenderContext(width: 20, height: 4))
         #expect(buffer.width == width)
         #expect(buffer.height == height)
-        #expect(!buffer.lines.contains { $0.stripped.contains("g") })
+        #expect(!buffer.lines.contains { $0.stripped.contains("p") }, "drawn past the layout, not in its lines")
+        // Centred: 4 cells wide and 1 tall, at floor((width - 4) / 2) and
+        // floor((height - 1) / 2), one row above a layout of no rows.
+        let past = buffer.overlays.map { ($0.offsetX, $0.offsetY, $0.content.lines.map(\.stripped)) }
+        #expect(past.count == 1)
+        #expect(past.first?.0 == (width == 6 ? 1 : -2))
+        #expect(past.first?.1 == (height == 2 ? 0 : -1))
+        #expect(past.first?.2 == ["past"])
     }
 
     @Test("ZStackLayout's spacer, which it does not place, still draws nothing")

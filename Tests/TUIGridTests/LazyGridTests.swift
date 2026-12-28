@@ -37,6 +37,22 @@ struct LazyGridTests {
         lines(view, width: width, height: height).filter { !$0.isEmpty }
     }
 
+    // MARK: - No Tracks
+
+    // Measured in SwiftUI on macOS 15.8.5: `LazyVGrid(columns: [])` and `LazyHGrid(rows: [])` are 0 × 0, and never
+    // make their views. A layout that places nothing has its views drawn past it, and a grid is a layout.
+    @Test("a grid with no tracks draws none of its views, inside its frame or past it")
+    func noTracksDrawsNothing() {
+        for grid in [
+            AnyView(LazyVGrid(columns: []) { Text("xx") }), AnyView(LazyHGrid(rows: []) { Text("xx") }),
+        ] {
+            let buffer = renderToBuffer(grid, context: makeBareRenderContext(width: 8, height: 2))
+            #expect(buffer.width == 0)
+            #expect(!buffer.lines.contains { $0.stripped.contains("x") })
+            #expect(buffer.overlays.isEmpty)
+        }
+    }
+
     // MARK: - Track Resolution
 
     @Test("flexible tracks split what is left after the gaps")

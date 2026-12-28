@@ -35,6 +35,18 @@ private struct Fanned: Layout {
     }
 }
 
+/// A layout of the size it is given that places none of its subviews.
+private struct PlacesNone: Layout {
+    var width: Int
+    var height: Int
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> ViewSize {
+        ViewSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CellRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {}
+}
+
 // MARK: - Tests
 
 // What SwiftUI does, measured:
@@ -106,6 +118,58 @@ struct LayoutDrawOrderTests {
         }
         // A at 0..<6, b centred at 5..<7, C at 6..<12.
         #expect(between.screen.lines == ["AAAAAbCCCCCC"])
+    }
+
+    // The same probe: a 0 × 0 layout between two views of a `VStack`, its unplaced subview over the one before it
+    // and under the one after.
+    @Test("Unplaced in a layout of no rows in a column, it is drawn over the view before and under the view after")
+    func unplacedInALayoutOfNoRows() {
+        var appeared = 0
+        let app = TestApp(width: 12, height: 3) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("AAAAAAAAAAAA")
+                Text("BBBBBBBBBBBB")
+                PlacesNone(width: 12, height: 0) {
+                    // Two rows: centred on the edge between the Bs and the Cs.
+                    VStack(spacing: 0) {
+                        Text("xx")
+                        Text("yy")
+                    }
+                    .onAppear { appeared += 1 }
+                }
+                Text("CCCCCCCCCCCC")
+            }
+        }
+        #expect(app.screen.lines == ["AAAAAAAAAAAA", "BBBBBxxBBBBB", "CCCCCCCCCCCC"])
+        #expect(appeared == 1)
+    }
+
+    @Test("Unplaced in a layout of no columns in a row, it is drawn over the view before and under the view after")
+    func unplacedInALayoutOfNoColumns() {
+        let app = TestApp(width: 8, height: 1) {
+            HStack(spacing: 0) {
+                Text("AAAA")
+                PlacesNone(width: 0, height: 1) { Text("wxyz") }
+                Text("BBBB")
+            }
+        }
+        #expect(app.screen.lines == ["AAwxBBBB"])
+    }
+
+    @Test("Unplaced in a layout of no size, it takes the clicks where it is drawn")
+    func unplacedPastTheLayoutIsClicked() {
+        var tapped: [String] = []
+        let app = TestApp(width: 8, height: 1) {
+            HStack(spacing: 0) {
+                Text("AAAA").onTapGesture { tapped.append("A") }
+                PlacesNone(width: 0, height: 1) { Text("wx").onTapGesture { tapped.append("w") } }
+            }
+        }
+        #expect(app.screen.lines == ["AAAwx"])
+        app.click(at: CellPoint(x: 2, y: 0))
+        app.click(at: CellPoint(x: 3, y: 0))
+        app.click(at: CellPoint(x: 4, y: 0))
+        #expect(tapped == ["A", "w", "w"])
     }
 
     @Test("A click where two overlap goes to the one drawn on top", arguments: [[0, 1], [1, 0]])

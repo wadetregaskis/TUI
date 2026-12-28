@@ -189,6 +189,40 @@ struct Placing: Layout {
                         })
                 })
 
+            // --- (c) a layout that answers a zero width, height or both ---
+            // At (40, 30) in the page; its centre is on its own edge or point. A subview left unplaced (blue
+            // 60 × 30), beside one placed at the bounds' origin (red 40 × 20).
+            for (title, size, points) in [
+                ("0x0", CGSize.zero, [("bounds' origin", CGPoint(x: 41, y: 31)), ("left of it and above", CGPoint(x: 20, y: 20))]),
+                (
+                    "100x0", CGSize(width: 100, height: 0),
+                    [("above the centre", CGPoint(x: 90, y: 20)), ("below the centre", CGPoint(x: 90, y: 40))]
+                ),
+                (
+                    "0x100", CGSize(width: 0, height: 100),
+                    [("left of the centre", CGPoint(x: 20, y: 80)), ("right of the centre", CGPoint(x: 60, y: 80))]
+                ),
+            ] {
+                run(
+                    "zero: a layout of \(title), red 40x20 placed at its origin, blue 60x30 never placed", layout: "c",
+                    names: ["red", "blue"], points: points + [("in red only", CGPoint(x: 75, y: 48))],
+                    Placing(name: "c", order: [0], fixed: size) {
+                        red.frame(width: 40, height: 20)
+                        blue.frame(width: 60, height: 30)
+                    })
+            }
+            // Between two neighbours in a stack: the layout takes no room, and blue is drawn over the one
+            // before it and under the one after.
+            run(
+                "zero: a 0x0 layout between a green 100x20 and a red 100x20 in a VStack(spacing: 0), blue 60x30 never placed",
+                layout: "c", names: ["green", "blue", "red"],
+                points: [("in green and blue", CGPoint(x: 90, y: 40)), ("in blue and red", CGPoint(x: 90, y: 60))],
+                VStack(spacing: 0) {
+                    green.frame(width: 100, height: 20)
+                    Placing(name: "c", order: [], fixed: .zero) { blue.frame(width: 60, height: 30) }
+                    red.frame(width: 100, height: 20)
+                })
+
             // --- (b) overlapping subviews, placed in and out of subview order ---
             // Three 80 × 60 colours at (0,0), (20,20), (40,40) of the bounds: red, green, blue in subview
             // order. (95, 85) in the page is inside all three; (65, 55) inside red and green; (45, 35) red only.
