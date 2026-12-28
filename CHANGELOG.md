@@ -38,6 +38,82 @@ on a slow machine may now fail sooner; pass `timeout:` to give it longer.
 **`ViewSize.isNaturalSize` is no longer public.** It was a hint between TUI's own containers. Nothing replaces it: a custom `Layout`
 measures its subviews with `sizeThatFits(_:)` as before.
 
+**A picker's options in a menu show and answer to their keyboard shortcuts.** `.keyboardShortcut(_:)` or `.keyboardShortcutHint(_:)` on an
+option of a `Picker` inside a `Menu` or `CommandMenu` did nothing. The key now shows beside the option, chooses it, and is in the list of
+shortcuts.
+
+**`.focusable()` and `.contextMenu` on one view make one Tab stop.** There were two, in either order, with the view's keys on one and
+⇧F10 on the other.
+
+**A tint from further out survives `.palette(_:)` and a `Theme` with no tint of its own.** Inside either, a prominent button took the new
+palette's accent while a progress bar and `.foregroundStyle(.tint)` kept the outer tint. They now agree: the outer tint, over the new
+palette.
+
+**Rows keep their state when their ids are equal, however the ids are written out.** A `ForEach` or `List` over ids that are your own
+`Hashable` structs, sets or dictionaries could give two equal ids different rows, losing a row's `@State`, its focus and `scrollTo`. And in
+a `ForEach` over `[AnyHashable]`, `5` and `"5"` no longer share a row.
+
+**A `Group` of form rows under `.disabled`, `.foregroundStyle` or `.environment` lines up with the rows beside it.** The form took the
+whole group for one plain row.
+
+**Two views of one animated image each play their own.** Shown at the same size, they shared one player in a terminal that plays the
+animation itself, so a second view that plays once could start already finished.
+
+**A `Stepper` on an unsigned integer steps down by one.** Any decrement jumped straight to zero, or to the lower bound. A `Slider` whose
+step is not a finite positive number leaves its value alone, and one with a very wide range (`-Double.greatestFiniteMagnitude...`) draws
+and steps without overflow; so does a `Gauge`.
+
+**A text field keeps its block selection when your binding refuses the deletion.**
+
+**A split view with many small panes fits its width.** Squeezed until panes reached one cell, the panes could add up to more than the
+view and run off its edge.
+
+**A path pasted into a file panel with a line break after it is found, and a new folder's or a saved file's name loses stray line breaks
+and a doubled dot before its extension.**
+
+**`@Entry` accepts a name in backticks, a `let`, and a type spelt `Optional<T>`.**
+
+**Moving up or down in a tab strip of several rows skips a row whose tabs are all disabled.**
+
+**Dismissing a search whose accessories hold the only focusable controls no longer hangs.**
+
+**Numbers that aren't numbers no longer crash a control.** NaN, infinity and sizes too big to multiply are now met calmly by keyframes and
+springs, gradient stops, presentation detents, the colour picker, the gradient and tone curve editors, notification timing, `Text.Layout`,
+image dimensions and PNG chunk lengths.
+
+**The hint under a setting kept for this program fits one line in an 80-column terminal.** It wrapped, and pushed the last setting off a
+24-row Settings panel.
+
+**Escape is felt about 25 ms sooner in a terminal without the kitty keyboard protocol** (Apple Terminal, tmux). TUI wakes at the moment a
+lone Escape can be told from the start of a longer key, where it used to look every 25 ms: about 65 ms from the key to the screen, from 90.
+
+**An animated image starts playing before its last frame is decoded,** is decoded no larger than it is drawn, and two views of one share
+the frames. A picture from a URL or in an `AsyncImage` is decoded at the size it is drawn too: a 12-megapixel photo in a thumbnail no
+longer holds 48 MB.
+
+**TUI sends the terminal fewer bytes for the same frame.** A move along a row is relative where that is shorter, and turning bold, italic
+or an underline off no longer restates the colours.
+
+**An app starts sooner in tmux and iTerm2.** The questions TUI asks at launch share one round trip, tmux is asked once where it was asked
+five times, and its hooks are set after the first frame.
+
+**`scrollTo` and a selection written by your code find their row in a `Table` without walking every row,** where the ids are integers
+or come in order. A `Table` or `List` of wrapped rows keeps its scroll bar's sums as rows change, where it added them all up again.
+
+**Editing one very long line stays quick with wrapping on,** and indenting many lines at once is one pass.
+
+**A `Canvas` in a terminal that draws pictures by Sixel re-sends only the strips that changed,** where the picture has no more than 256
+colours and nothing translucent. Layers, filters, blurs, shadows and clips cost less everywhere.
+
+**Dragging where nothing can change draws nothing:** along a split view's divider past its limit, over a list that can't be reordered. A
+`.help` tooltip waiting out its delay costs no frame either.
+
+**`Toggle`, `RadioButtonGroup` and `DatePicker` are measured without being drawn,** so a stack of them is drawn once a frame, not three
+times.
+
+**The Lists and Tables article is now three:** Collection Views, the List guide and the Table guide. Built-in Settings has an article of
+its own, several guides show what TUI draws as text, and the `TUIMacros` module is in the documentation.
+
 **`Image(_:)` and `Color(_:)` no longer keep a record of every name that isn't in an asset catalogue.** An app that shows many files by
 path, a file browser say, used a little more memory for each one, for good.
 
