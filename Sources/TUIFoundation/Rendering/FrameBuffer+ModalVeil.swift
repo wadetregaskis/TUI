@@ -19,13 +19,13 @@ extension FrameBuffer {
     /// the colour taken out, the page's borders, bars and text still read on a
     /// careful look, and nothing on it competes with the modal's own colours.
     /// Half was still a little bright.
-    public static let modalVeilOpacity = 0.25
+    @usableFromInline package static let modalVeilOpacity = 0.25
 
     /// How much of its colour each of the page's colours keeps behind a modal,
     /// before it is faded by ``modalVeilOpacity``: 40%, so it recedes without
     /// going darker, toward the grey it reads as (Rec. 709, as
     /// `.saturation(_:)` takes colour out).
-    public static let modalVeilSaturation = 0.4
+    @usableFromInline package static let modalVeilSaturation = 0.4
 
     /// What the veil does to a picture's pixels: ``modalVeilSaturation``'s
     /// colour taken out, then mixed toward `scrim` as ``modalVeilOpacity``
@@ -37,6 +37,8 @@ extension FrameBuffer {
 
     // The owner, 2026-10-25: keep the page mostly the same, but plainly deactivated and
     // inaccessible.
+    // Not public. Could be public if a presentation of an app's own needs to veil the page behind it as a sheet
+    // does.
     /// The backdrop behind a modal: this page's colours muted to
     /// ``modalVeilSaturation`` and faded to ``modalVeilOpacity`` over `scrim`,
     /// every glyph kept, and nothing on it reachable.
@@ -88,7 +90,8 @@ extension FrameBuffer {
     ///     were drawn over, and what its default background means.
     ///   - palette: Resolves the colours.
     /// - Returns: The veiled page.
-    public func veiledAsBackdrop(by scrim: Color, surface: Color, palette: any Palette) -> FrameBuffer {
+    @usableFromInline
+    package func veiledAsBackdrop(by scrim: Color, surface: Color, palette: any Palette) -> FrameBuffer {
         veiledAsBackdrop(by: scrim, surface: surface, palette: palette, images: nil)
     }
 

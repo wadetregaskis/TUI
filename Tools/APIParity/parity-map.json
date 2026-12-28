@@ -555,8 +555,8 @@
       "why": "`CoordinateSpace.global`, the terminal's top-left cell: the screen, the window's bars included (the space pointer locations are reported in). SwiftUI spells the protocol form as a struct; TUI has the struct too, and the tool sees the enum case it resolves to. Exact on the frame that draws it: the scene root finds the reader once it has drawn and corrects it in the same frame (decisions A2)."
     },
     "ImageRenderer": {
-      "tui": "renderToBuffer(_:context:)",
-      "why": "Rendering a view off screen into an inspectable result is public: `renderToBuffer(_:context:) -> FrameBuffer`, whose output reads as `FrameBuffer.lines`. There is no image to make: the result is cells."
+      "tui": "renderOnceToString(width:height:output:colorDepth:content:)",
+      "why": "Rendering a view off screen into a result a program can keep is public: `renderOnceToString(width:height:output:colorDepth:content:) -> String`. There is no image to make: the result is cells, as text."
     },
     "LocalCoordinateSpace": {
       "tui": "CoordinateSpace.local",

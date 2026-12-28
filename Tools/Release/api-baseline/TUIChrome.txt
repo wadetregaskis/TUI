@@ -13,7 +13,6 @@ DefaultToolbarItem.init(kind:placement:) | init(kind: ToolbarDefaultItemKind, pl
 DefaultToolbarItem.init(kind:placement:label:) | init<Label>(kind: ToolbarDefaultItemKind, placement: ToolbarItemPlacement = .automatic, @ViewBuilder label: () -> Label) where Label : View
 EnvironmentValues.notificationService | var notificationService: NotificationService? { get set }
 EnvironmentValues.toolbarLabelStyle | var toolbarLabelStyle: ToolbarLabelStyle? { get set }
-FrameBuffer.compositingOverlays(maxWidth:maxHeight:palette:) | func compositingOverlays(maxWidth: Int, maxHeight: Int, palette: any Palette) -> FrameBuffer
 Group.body | @MainActor var body: Never { get } [extension where Content : ToolbarContent]
 Group.init(content:) | init(@ToolbarContentBuilder content: () -> Content) [extension where Content : ToolbarContent]
 LabeledToolbarItemGroupContent | conforms to View

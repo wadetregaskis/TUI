@@ -8,6 +8,8 @@ import TUICore
 
 // MARK: - Single-Content Wrappers
 
+// Not public. Could be public with child hosting (`renderToBuffer(_:context:)`), if wrappers an app writes need
+// their content's guides and priorities to pass through.
 /// A view whose whole job is to wrap exactly ONE content view and adjust
 /// something about how it renders — the shape `.foregroundStyle`, `.opacity`,
 /// `.frame` and dozens of other modifier factories return.
@@ -46,7 +48,8 @@ import TUICore
 ///   SwiftUI — also measured — so a blanket conformance would turn one call
 ///   into fifty while leaving every layout test green.
 @MainActor
-public protocol SingleContentWrapper {
+@usableFromInline
+package protocol SingleContentWrapper {
     /// The type of the content this wrapper was built around.
     associatedtype WrappedContent: View
 
@@ -102,7 +105,8 @@ extension SingleContentWrapper {
     public static var _keepsContentGeometry: Bool { false }
 
     /// Not said, unless a wrapper says.
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { nil }
+    @usableFromInline
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { nil }
 
     /// The context this wrapper's content's members are resolved in: the one
     /// it lays its content out in (``wrappedContentContext(_:)``), at the wrapper's
@@ -159,6 +163,9 @@ package func throughWrappers<T>(_ view: any View, as type: T.Type = T.self) -> T
 
 // `.frame`, `.border` and `.offset` translate guides since 2026-10-18. The
 // separator guide inside `.onTapGesture`: decisions B-D6L-3.
+// Package, as the protocol is, so a PUBLIC wrapper cannot take these as its witnesses: `View`'s own defaults would
+// answer for it, without a word. Each of the three (`ModifiedView`, `EquatableView`, `_MemoizedView`) states the
+// same answers itself. `PublicWrapperWitnessTests` holds them to it.
 /// The static witnesses, forwarded through a wrapper so the walk above is
 /// reachable at all.
 ///
@@ -215,7 +222,7 @@ extension View where Self: SingleContentWrapper {
     /// wrapper's own, as SwiftUI passes a guide through every single-child
     /// modifier. Otherwise the body's, as for any view. Kept per type
     /// (``BodyWitnessMemo``), since the question is a conformance check.
-    public static var _providesAlignmentGuide: Bool {
+    @usableFromInline package static var _providesAlignmentGuide: Bool {
         unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.alignmentGuide, for: Self.self) {
             if keepsContentGeometry(Self.self) { return WrappedContent._providesAlignmentGuide }
             guard Body.self != Never.self, !(Self.self is any Renderable.Type) else { return false }
@@ -230,11 +237,11 @@ extension View where Self: SingleContentWrapper {
     /// guide is not, and the reason is that it is **dimension-independent**:
     /// `.zIndex(1)` means the same number whatever size the view ends up, so a
     /// wrapper cannot invalidate it. See the type-level note for the other two.
-    public static var _providesZIndex: Bool { WrappedContent._providesZIndex }
+    @usableFromInline package static var _providesZIndex: Bool { WrappedContent._providesZIndex }
 
     /// The content's answer, for the reason a z-index's is forwarded: a
     /// container value written inside this wrapper is still the view's.
-    public static var _providesContainerValues: Bool { WrappedContent._providesContainerValues }
+    @usableFromInline package static var _providesContainerValues: Bool { WrappedContent._providesContainerValues }
 
     /// The content's answer, for the same reason: a layout priority is a
     /// number, the same whatever size the view ends up, so
@@ -243,12 +250,12 @@ extension View where Self: SingleContentWrapper {
     /// `false` instead, as SwiftUI loses the priority there: `ModifiedView`
     /// whose modifier ``BufferModifier/_changesLayout`` (padding), a frame
     /// and a position.
-    public static var _providesLayoutValues: Bool { WrappedContent._providesLayoutValues }
+    @usableFromInline package static var _providesLayoutValues: Bool { WrappedContent._providesLayoutValues }
 
     /// The content's answer: a `.frame` or a `.foregroundStyle` around a
     /// `TextEditor` still has the editor's surface at its edges, as
     /// `TextEditor(…).frame(height: 4).border()` writes it.
-    nonisolated public static var _paintsToItsEdges: Bool { WrappedContent._paintsToItsEdges }
+    @usableFromInline nonisolated package static var _paintsToItsEdges: Bool { WrappedContent._paintsToItsEdges }
 
     // SwiftUI measured in `Tools/SwiftUIProbes/Stack spacing per pair/spacing.out`.
     /// The content's answer: a spacing preference is about the view's EDGES,
@@ -258,7 +265,7 @@ extension View where Self: SingleContentWrapper {
     /// a frame that sets a width or a height, and `.position`, which do move
     /// their content's edges, say so themselves: each states the default on
     /// the edges it moves (`StackSpacingPreference.swift`).
-    public static var _statesSpacingPreference: Bool { WrappedContent._statesSpacingPreference }
+    @usableFromInline package static var _statesSpacingPreference: Bool { WrappedContent._statesSpacingPreference }
 }
 
 // GROUP-WRAPPERS (2026-12-06): SwiftUI measured in
@@ -290,7 +297,8 @@ extension View where Self: SingleContentWrapper {
 /// modifier's wrapper that neither hands a group's members on nor is listed
 /// there.
 @MainActor
-public protocol ContentRewrapping: SingleContentWrapper {
+@usableFromInline
+package protocol ContentRewrapping: SingleContentWrapper {
     /// A copy of this wrapper around `view` instead of its own content.
     ///
     /// Generic over the new content, which is what makes it usable at all:

@@ -40,7 +40,7 @@ public enum AnimationClock: String, Sendable, Equatable, Hashable, CaseIterable 
     /// This is not the rate anything replayed moves at. A pre-rendered cycle
     /// carries its own ``AnimatedCellRun/frameTicks`` and the loop wakes on
     /// whatever mix of those is on screen — see
-    /// ``AnimatedCellRun/timeUntilChange(afterElapsed:)``. This interval binds
+    /// `AnimatedCellRun.timeUntilChange(afterElapsed:)`. This interval binds
     /// only the paths that cannot say in advance what they would draw next: a
     /// text cursor whose view reads `blinkVisible`, a border whose view reads
     /// `pulsePhase`. For those, "how often" is a policy, and 20 Hz is it.
@@ -72,7 +72,8 @@ public enum AnimationClock: String, Sendable, Equatable, Hashable, CaseIterable 
     /// `AnimatedCellRun`'s frame index, its time-to-change and `CursorTimer`'s step
     /// count all ask this, so what the render draws and what a replay splices cannot
     /// disagree about which step an instant is in.
-    public static func nanoseconds(_ seconds: Double) -> Int64 {
+    @usableFromInline
+    package static func nanoseconds(_ seconds: Double) -> Int64 {
         nanoseconds(seconds, rounding: .toNearestOrAwayFromZero)
     }
 
@@ -136,7 +137,8 @@ public enum AnimationClock: String, Sendable, Equatable, Hashable, CaseIterable 
     /// elapsed time, not by anything this can clamp, and a narrowing conversion that
     /// traps there has shipped in this codebase before. Floor division, so a negative
     /// elapsed steps backwards rather than towards zero.
-    public static func step(atElapsed elapsed: Double, frameTicks: Int) -> Int64 {
+    @usableFromInline
+    package static func step(atElapsed elapsed: Double, frameTicks: Int) -> Int64 {
         let period = Int64(max(1, frameTicks))
         let tick = tick(atNanoseconds: nanoseconds(elapsed))
         let quotient = tick / period
@@ -189,7 +191,8 @@ extension AnimationClock {
     ///
     /// Defined for every `Int64`, including `.min` and `.max`. Floored, so an
     /// instant before zero is in a tick before zero.
-    public static func tick(atNanoseconds nanoseconds: Int64) -> Int64 {
+    @usableFromInline
+    package static func tick(atNanoseconds nanoseconds: Int64) -> Int64 {
         // t = q·50,000,000 + r with 0 <= r < 50,000,000, so ⌊t·3/50,000,000⌋ is
         // 3q + ⌊3r/50,000,000⌋, and neither term overflows.
         var quotient = nanoseconds / nanosecondsPerThreeTicks
@@ -211,7 +214,8 @@ extension AnimationClock {
     /// out is never reached, and a wake planned for it is a wake that never comes,
     /// which a saturated value still says. Trapping would take the process down for
     /// the arithmetic of an animation.
-    public static func nanoseconds(atTick tick: Int64) -> Int64 {
+    @usableFromInline
+    package static func nanoseconds(atTick tick: Int64) -> Int64 {
         // k = 3a + b with 0 <= b < 3: ⌈k·50,000,000/3⌉ is a·50,000,000 + ⌈b·50,000,000/3⌉.
         var threes = tick / 3
         var extra = tick % 3
@@ -258,7 +262,8 @@ extension AnimationClock {
     /// lattice asks for the next one. A `multiple` below 1 is taken as 1, and an
     /// instant whose next lattice tick is past `Int64` saturates to `Int64.max`, as
     /// ``nanoseconds(atTick:)`` does.
-    public static func nanoseconds(ofNextTickMultiple multiple: Int, after nanoseconds: Int64) -> Int64 {
+    @usableFromInline
+    package static func nanoseconds(ofNextTickMultiple multiple: Int, after nanoseconds: Int64) -> Int64 {
         let period = Int64(max(1, multiple))
         let current = tick(atNanoseconds: nanoseconds)
         // Floored, so the next multiple of a tick before zero is still after it.
@@ -342,7 +347,7 @@ extension AnimationClock {
 /// ## Anchoring
 ///
 /// `offsetX` / `offsetY` are relative to the top-left of the carrying buffer,
-/// exactly like ``HitTestRegion``, and are shifted and dropped by the same
+/// and are shifted and dropped by the same
 /// compositing rules. A run that is clipped away — scrolled out of a viewport,
 /// covered by a modal — goes with the cells it described, because it *is* those
 /// cells.
@@ -428,7 +433,7 @@ public struct AnimatedCellRun: Sendable, Equatable {
     /// See ``AnimatedRunAlpha`` for why the statement rides here rather than beside the
     /// run: frames and their alphas are the same array in the same order, so they
     /// cannot drift apart.
-    public var alpha: AnimatedRunAlpha?
+    @usableFromInline package var alpha: AnimatedRunAlpha?
 
     /// What the containers around this run painted beneath its cells: a styled row
     /// exactly as wide as the run, spaces on each cell's field, painted by every
@@ -468,13 +473,38 @@ public struct AnimatedCellRun: Sendable, Equatable {
     ///   - frameTicks: How many ticks of 1/60 s each frame is shown for. Defaults to
     ///     ``AnimationClock/standardFrameTicks``, and a count below 1 is taken as 1.
     ///   - clock: Which clock advances it.
-    ///   - alpha: What the cells owe per frame, for the rare run whose frames disagree
-    ///     about alpha. Defaults to `nil`, which is a run that owes nothing beyond
-    ///     whatever regions cover it.
     public init(
         offsetX: Int, offsetY: Int, width: Int, frames: [String],
+        frameTicks: Int? = nil, clock: AnimationClock
+    ) {
+        self.offsetX = offsetX
+        self.offsetY = offsetY
+        self.width = width
+        self.frames = frames
+        self.frameTicks = max(1, frameTicks ?? AnimationClock.standardFrameTicks)
+        self.clock = clock
+        self.alpha = nil
+    }
+
+    // Not public. Could be public with `AnimatedRunAlpha`.
+    /// Creates a run whose frames may disagree about alpha.
+    ///
+    /// - Parameters:
+    ///   - offsetX: Column of the first cell, relative to the carrying buffer.
+    ///   - offsetY: Row, relative to the carrying buffer.
+    ///   - width: Visible width in cells; every frame must match it.
+    ///   - frames: The cycle, already styled. Fewer than two frames is not an
+    ///     animation and is rejected by ``isAnimating``.
+    ///   - frameTicks: How many ticks of 1/60 s each frame is shown for. Defaults to
+    ///     ``AnimationClock/standardFrameTicks``, and a count below 1 is taken as 1.
+    ///   - clock: Which clock advances it.
+    ///   - alpha: What the cells owe per frame, for the rare run whose frames disagree
+    ///     about alpha. `nil` is a run that owes nothing
+    ///     beyond whatever regions cover it.
+    package init(
+        offsetX: Int, offsetY: Int, width: Int, frames: [String],
         frameTicks: Int? = nil, clock: AnimationClock,
-        alpha: AnimatedRunAlpha? = nil
+        alpha: AnimatedRunAlpha?
     ) {
         self.offsetX = offsetX
         self.offsetY = offsetY
@@ -552,7 +582,8 @@ public struct AnimatedCellRun: Sendable, Equatable {
     ///   1/60 s tick begins, the one lattice every run's steps begin on, so runs
     ///   whose steps meet wake the loop once, and a slow run costs nothing extra
     ///   for sharing a screen with a fast one.
-    public func timeUntilChange(afterElapsed elapsed: Double) -> Double {
+    @usableFromInline
+    package func timeUntilChange(afterElapsed elapsed: Double) -> Double {
         guard frames.count > 1 else { return AnimationClock.seconds(forTicks: frameTicks) }
         let step = AnimationClock.step(atElapsed: elapsed, frameTicks: frameTicks)
         let index = index(atElapsed: elapsed)
@@ -598,13 +629,14 @@ public struct AnimatedCellRun: Sendable, Equatable {
     }
 
     /// How many ticks of 1/60 s one full cycle lasts: every frame's ``frameTicks``.
-    public var cycleTicks: Int64 { Int64(frames.count) * Int64(frameTicks) }
+    @usableFromInline package var cycleTicks: Int64 { Int64(frames.count) * Int64(frameTicks) }
 
     /// A copy sitting on `row`, whatever row it was built for.
     ///
     /// For a producer that builds its cycle once and reuses it across renders:
     /// the frames do not depend on where the run ends up, but the run does.
-    public func movedTo(row: Int) -> Self {
+    @usableFromInline
+    package func movedTo(row: Int) -> Self {
         var copy = self
         copy.offsetY = row
         return copy
@@ -612,7 +644,8 @@ public struct AnimatedCellRun: Sendable, Equatable {
 
     /// A copy moved by `(x, y)` — the compositing shift, matching
     /// ``HitTestRegion``'s.
-    public func shifted(byX x: Int, y: Int) -> Self {
+    @usableFromInline
+    package func shifted(byX x: Int, y: Int) -> Self {
         var copy = self
         copy.offsetX += x
         copy.offsetY += y
@@ -656,7 +689,8 @@ public struct AnimatedCellRun: Sendable, Equatable {
     /// What this is for is an overlay landing on part of a run: a dialog
     /// centred over a page cuts across the rows either side of it, and a run
     /// dropped whole there takes the visible remainder of the row with it.
-    public func clipped(toColumns columns: Range<Int>) -> Self? {
+    @usableFromInline
+    package func clipped(toColumns columns: Range<Int>) -> Self? {
         let window = columns.clamped(to: offsetX..<(offsetX + width))
         guard !window.isEmpty else { return nil }
         guard window != offsetX..<(offsetX + width) else { return self }

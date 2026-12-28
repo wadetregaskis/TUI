@@ -6,6 +6,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// Not public. Could be public if an app's own animated runs need per-frame opacity.
 /// The alpha an ``AnimatedCellRun``'s own cells owe, one statement per frame.
 ///
 /// ## Why the run and not a region
@@ -38,7 +39,8 @@
 /// compositing shift leaves it alone — which is also what lets a producer build one
 /// payload and share it across every copy of a run, as `ContainerViewCore` does with a
 /// border's side walls.
-public struct AnimatedRunAlpha: Sendable, Equatable {
+@usableFromInline
+package struct AnimatedRunAlpha: Sendable, Equatable {
 
     /// A span of the run's cells owing one pair of alphas.
     ///
@@ -47,23 +49,25 @@ public struct AnimatedRunAlpha: Sendable, Equatable {
     /// regions it carries up; it cannot see a payload riding on a run, so a layer value
     /// here would be one this type could never keep current. Ink and field do not nest,
     /// which is exactly why they can be stated here and multiplied in later.
-    public struct Span: Sendable, Equatable {
+    @usableFromInline
+    package struct Span: Sendable, Equatable {
         /// The first cell, relative to the run's own first cell.
-        public var start: Int
+        @usableFromInline package var start: Int
 
         /// How many cells.
         ///
         /// Named `cells` rather than `count` so `cells > 0` is not read as a collection
         /// emptiness test — it is a width, and a span of none is simply nothing.
-        public var cells: Int
+        @usableFromInline package var cells: Int
 
         /// What the glyphs owe: 1 where they are opaque.
-        public var ink: Double
+        @usableFromInline package var ink: Double
 
         /// What the cells' background owes: 1 where it is opaque.
-        public var field: Double
+        @usableFromInline package var field: Double
 
-        public init(start: Int, cells: Int, ink: Double = 1, field: Double = 1) {
+        @usableFromInline
+        package init(start: Int, cells: Int, ink: Double = 1, field: Double = 1) {
             self.start = start
             self.cells = cells
             self.ink = ink
@@ -78,7 +82,7 @@ public struct AnimatedRunAlpha: Sendable, Equatable {
     ///
     /// A frame owing nothing carries an empty list rather than being absent, so the
     /// indices line up with ``AnimatedCellRun/frames`` by construction.
-    public var perFrame: [[Span]]
+    @usableFromInline package var perFrame: [[Span]]
 
     /// The frame the carrying buffer's LINES were drawn at.
     ///
@@ -86,9 +90,10 @@ public struct AnimatedRunAlpha: Sendable, Equatable {
     /// them. Both sets of bytes exist and both must resolve the same way, so the drawn
     /// one has to be identifiable: this is what the buffer's own cells owe until the
     /// first replay tick, and what they fall back to wherever the run cannot go.
-    public var drawnIndex: Int
+    @usableFromInline package var drawnIndex: Int
 
-    public init(perFrame: [[Span]], drawnIndex: Int) {
+    @usableFromInline
+    package init(perFrame: [[Span]], drawnIndex: Int) {
         self.perFrame = perFrame
         self.drawnIndex = drawnIndex
     }
@@ -103,7 +108,8 @@ public struct AnimatedRunAlpha: Sendable, Equatable {
     /// cannot drift; deriving the spans by hand beside it is the drift.
     ///
     /// `nil` when no frame owes anything, so an opaque producer attaches nothing.
-    public init?(
+    @usableFromInline
+    package init?(
         slicing perFrameRegions: [[OpacityRegion]],
         row: Int, offsetX: Int, width: Int, drawnIndex: Int
     ) {
@@ -123,14 +129,15 @@ public struct AnimatedRunAlpha: Sendable, Equatable {
     }
 
     /// The spans for frame `index`, wrapped like ``AnimatedCellRun/frame(atIndex:)``.
-    public func spans(atFrame index: Int) -> [Span] {
+    @usableFromInline
+    package func spans(atFrame index: Int) -> [Span] {
         guard !perFrame.isEmpty else { return [] }
         let wrapped = index % perFrame.count
         return perFrame[wrapped < 0 ? wrapped + perFrame.count : wrapped]
     }
 
     /// The spans the carrying buffer's lines were drawn with.
-    public var drawnSpans: [Span] { spans(atFrame: drawnIndex) }
+    @usableFromInline package var drawnSpans: [Span] { spans(atFrame: drawnIndex) }
 
     /// Whether the frames actually disagree — the whole reason this exists.
     ///
@@ -138,13 +145,13 @@ public struct AnimatedRunAlpha: Sendable, Equatable {
     /// long way, and the producer should have stated a region instead. Asked by
     /// ``AnimatedCellRun/isAnimating``, so a run whose only motion is its alpha is not
     /// mistaken for a still picture and dropped by the clip and punch paths.
-    public var varies: Bool {
+    @usableFromInline package var varies: Bool {
         guard let first = perFrame.first else { return false }
         return perFrame.contains { $0 != first }
     }
 
     /// Whether any frame owes anything at all.
-    public var isTranslucent: Bool {
+    @usableFromInline package var isTranslucent: Bool {
         perFrame.contains { $0.contains(where: \.isTranslucent) }
     }
 
@@ -181,7 +188,8 @@ public struct AnimatedRunAlpha: Sendable, Equatable {
     /// static claim would have said: right at the drawn frame, frozen after. Only where
     /// the run is actually discarded — beside a surviving run these would fold a second
     /// time and fade it twice.
-    public func drawnRegions(forRunAt offsetX: Int, offsetY: Int) -> [OpacityRegion] {
+    @usableFromInline
+    package func drawnRegions(forRunAt offsetX: Int, offsetY: Int) -> [OpacityRegion] {
         // Built directly rather than through `OpacityRegion.claim`, which lives a module
         // above this one: `opacity` is 1 because this is a statement about PAINT and
         // never about how present the layer is, which is the same split `claim` makes.

@@ -39,7 +39,7 @@ extension FrameBuffer {
     ///
     /// Compositing replaces the base cell under every cell of the overlay,
     /// blanks included — a buffer that should not erase what it covers must be
-    /// trimmed before it gets here (see ``trimmingTrailingBlankCells()``).
+    /// trimmed before it gets here.
     /// Only a zero-length overlay line is skipped.
     ///
     /// The **field** is the exception, and it is not an exception to the rule

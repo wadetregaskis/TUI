@@ -26,7 +26,7 @@ import TUIPresentation
 /// `supportsOpacity` adds a fourth channel, `A`, exactly as SwiftUI's does — and
 /// like SwiftUI's it defaults to `true`. What a terminal makes of a
 /// half-transparent colour is the interesting part: the swatch states the colour's
-/// opaque spelling and claims an ``OpacityRegion`` over its own cells, so the
+/// opaque spelling and claims an `OpacityRegion` over its own cells, so the
 /// alpha is resolved against **whatever is actually behind the swatch on the
 /// page**. There is no checkerboard and no assumed backdrop, because the
 /// composite knows the real one.

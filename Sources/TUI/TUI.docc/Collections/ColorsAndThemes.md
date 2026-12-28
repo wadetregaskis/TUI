@@ -74,7 +74,6 @@ Choose colours, palettes, gradients, materials and borders.
 - ``AngularGradient``
 - ``AnyGradient``
 - ``EllipticalGradient``
-- ``GradientFrame``
 - ``ImagePaint``
 - ``LinearGradient``
 - ``MeshGradient``

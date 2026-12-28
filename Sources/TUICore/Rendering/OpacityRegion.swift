@@ -8,6 +8,8 @@
 //  License: MIT
 
 // See Documentation/Colour and styling/Opacity as composition.md.
+// Not public. Could be public, with a public way to attach regions to a buffer, if a view that draws its own
+// cells needs translucent cells.
 /// A rectangle of cells to be drawn at `opacity`, in its buffer's own
 /// coordinates.
 ///
@@ -37,18 +39,19 @@
 /// Because a colour cannot be faded toward a surface the view cannot see. The
 /// render-time fade this replaces had to guess, and guessed the app
 /// background — right over nothing, wrong over any sibling that painted.
-public struct OpacityRegion: Equatable, Sendable {
+@usableFromInline
+package struct OpacityRegion: Equatable, Sendable {
     /// The region's left edge, in its buffer's coordinates.
-    public var offsetX: Int
+    @usableFromInline package var offsetX: Int
 
     /// The region's top edge, in its buffer's coordinates.
-    public var offsetY: Int
+    @usableFromInline package var offsetY: Int
 
     /// How many cells wide.
-    public var width: Int
+    @usableFromInline package var width: Int
 
     /// How many rows tall.
-    public var height: Int
+    @usableFromInline package var height: Int
 
     /// How opaque, `0` through `1`. A region at `1` is the identity and should
     /// not be emitted at all.
@@ -58,7 +61,7 @@ public struct OpacityRegion: Equatable, Sendable {
     /// through. The replay indexes the frames by tick and splices without
     /// consulting the view, so a picture drawn at any other value would be
     /// repainted on the very next tick.
-    public var opacity: Double
+    @usableFromInline package var opacity: Double
 
     /// How opaque the INK in these cells is, beyond whatever ``opacity`` says
     /// about the layer as a whole. 1 when no colour asked for less.
@@ -73,13 +76,13 @@ public struct OpacityRegion: Equatable, Sendable {
     /// They compose by multiplication at the blend, so
     /// `.foregroundStyle(.red.opacity(0.5)).opacity(0.5)` is ink at 0.25 inside
     /// a layer contest at 0.5.
-    public var inkOpacity: Double
+    @usableFromInline package var inkOpacity: Double
 
     /// How opaque the FIELD painted in these cells is, beyond ``opacity``. 1
     /// when no colour asked for less.
     ///
     /// A translucent `Color` used as a background, or as a view.
-    public var fieldOpacity: Double
+    @usableFromInline package var fieldOpacity: Double
 
     /// The whole of a repeating fade, when this region is one.
     ///
@@ -115,7 +118,7 @@ public struct OpacityRegion: Equatable, Sendable {
     /// On the region for the reason the alpha is: what is behind is known only
     /// where the buffer lands. A mode at full opacity is still a claim — a
     /// multiply at 1 is all of the effect — so ``isTranslucent`` counts it.
-    public var blendMode: BlendMode
+    @usableFromInline package var blendMode: BlendMode
 
     // Owner ruling O5-FROSTED (b).
     /// How what is behind these cells is frosted as they are laid over it — its
@@ -123,10 +126,10 @@ public struct OpacityRegion: Equatable, Sendable {
     /// its neighbourhood's colours — as a material's are (`Paint.frosted`). `nil`
     /// for every claim but a material's
     /// translucent field.
-    public var frost: Frost?
+    @usableFromInline package var frost: Frost?
 
     /// Whether what is behind these cells is frosted at all (``frost``).
-    public var frosts: Bool { frost != nil }
+    @usableFromInline package var frosts: Bool { frost != nil }
 
     /// Whether these cells' alphas blend in linear light rather than encoded
     /// sRGB: set by a composite inside a `drawingGroup(colorMode: .linear)` on
@@ -134,7 +137,7 @@ public struct OpacityRegion: Equatable, Sendable {
     /// (`compositeCarryingClaimsOverNothing`). A claim that leaves the group
     /// unspent lands on what is outside it, which blends encoded, as SwiftUI
     /// composites a drawing group's image into the window.
-    public var blendsInLinearLight = false
+    @usableFromInline package var blendsInLinearLight = false
 
     package init(
         offsetX: Int, offsetY: Int, width: Int, height: Int, opacity: Double,
@@ -168,13 +171,14 @@ public struct OpacityRegion: Equatable, Sendable {
     /// strength, and dropping it would make a faded colour work inside a `ZStack`
     /// and render opaque on a plain page — the worst shape of bug, because the
     /// plain page is the common case.
-    public var isTranslucent: Bool {
+    @usableFromInline package var isTranslucent: Bool {
         opacity < 1 || inkOpacity < 1 || fieldOpacity < 1 || blendMode != .normal
     }
 
     /// This region moved by `(x, y)` — what a combining operation applies when
     /// it places the buffer somewhere.
-    public func shifted(byX x: Int, y: Int) -> Self {
+    @usableFromInline
+    package func shifted(byX x: Int, y: Int) -> Self {
         var copy = self
         copy.offsetX += x
         copy.offsetY += y
@@ -206,7 +210,8 @@ public struct OpacityRegion: Equatable, Sendable {
     ///   - rows: The surviving row range.
     /// - Returns: The trimmed region, `self` when it was already inside, or
     ///   `nil` when nothing of it survives.
-    public func clipped(toColumns columns: Range<Int>, rows: Range<Int>) -> Self? {
+    @usableFromInline
+    package func clipped(toColumns columns: Range<Int>, rows: Range<Int>) -> Self? {
         let left = Swift.max(offsetX, columns.lowerBound)
         let right = Swift.min(offsetX + width, columns.upperBound)
         let top = Swift.max(offsetY, rows.lowerBound)
@@ -229,12 +234,14 @@ public struct OpacityRegion: Equatable, Sendable {
     ///
     /// The resolution walks rows and asks this first: a buffer of forty rows
     /// with one faded row in it should cost one row's work, not forty.
-    public func spans(row: Int) -> Bool {
+    @usableFromInline
+    package func spans(row: Int) -> Bool {
         row >= offsetY && row < offsetY + height
     }
 
     /// Whether `(column, row)` is inside this region.
-    public func contains(column: Int, row: Int) -> Bool {
+    @usableFromInline
+    package func contains(column: Int, row: Int) -> Bool {
         column >= offsetX && column < offsetX + width
             && row >= offsetY && row < offsetY + height
     }
@@ -242,6 +249,7 @@ public struct OpacityRegion: Equatable, Sendable {
 
 extension OpacityRegion {
     // See `Opacity as composition.md` §111.
+    // Not public. Could be public with `OpacityRegion`.
     /// How a material's translucent field frosts what is behind it
     /// (``OpacityRegion/frost``).
     ///
@@ -250,7 +258,8 @@ extension OpacityRegion {
     /// colours in a box around it. The reach is in CELLS, and a cell is about
     /// twice as tall as it is wide, so a box about as tall as it is wide
     /// reaches about twice as many columns as rows.
-    public enum Frost: Hashable, Sendable {
+    @usableFromInline
+    package enum Frost: Hashable, Sendable {
         /// The glyphs dropped, each field kept as it is: nothing averaged.
         case droppingGlyphs
 
@@ -337,7 +346,8 @@ extension OpacityRegion {
     /// was never under the fade. Subtraction rather than any bookkeeping of
     /// layers: the remainder is still just rectangles over cells that ARE the
     /// faded view's.
-    public func subtracting(columns: Range<Int>, rows: Range<Int>) -> [OpacityRegion] {
+    @usableFromInline
+    package func subtracting(columns: Range<Int>, rows: Range<Int>) -> [OpacityRegion] {
         let myRows = offsetY..<(offsetY + height)
         let myColumns = offsetX..<(offsetX + width)
         let hitRowStart = Swift.max(myRows.lowerBound, rows.lowerBound)

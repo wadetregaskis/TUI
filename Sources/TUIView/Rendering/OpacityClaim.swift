@@ -66,7 +66,8 @@ extension OpacityRegion {
     /// this makes no judgement about whether an opaque value is worth a region, which
     /// is what the background ramp path needs: it states a rectangle per row whatever
     /// the alpha, so the claims stay index-aligned with the rows they were painted for.
-    public static func opacity(of alpha: UInt8) -> Double {
+    @usableFromInline
+    package static func opacity(of alpha: UInt8) -> Double {
         Double(alpha) / 255
     }
 

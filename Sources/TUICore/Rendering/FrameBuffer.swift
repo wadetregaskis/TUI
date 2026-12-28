@@ -17,14 +17,14 @@
 ///   ``BufferModifier/modify(buffer:context:)``. Most developers don't need to interact
 ///   with this type directly.
 ///
-/// Two buffers are equal when their ``lines``, their overlays and their
-/// ``hitTestRegions`` are. Cached hints such as ``lineWidths`` are not
+/// Two buffers are equal when their ``lines``, their overlays and what they
+/// claim of the mouse are. Cached hints, such as each line's width, are not
 /// compared: two buffers with the same lines are interchangeable.
 public struct FrameBuffer: Sendable, Equatable {
     /// The lines of rendered content (may contain ANSI escape codes).
     ///
     /// Assigning `lines` recomputes the cached ``width`` and
-    /// ``linesAreUniformWidth`` and invalidates ``lineWidths`` (it cannot
+    /// `linesAreUniformWidth` and invalidates `lineWidths` (it cannot
     /// cheaply produce the per-line widths, so it drops them to `nil` rather
     /// than leave a stale array).
     public var lines: [String] {
@@ -79,7 +79,7 @@ public struct FrameBuffer: Sendable, Equatable {
     /// excluded from `==` (see the custom `Equatable` conformance): two buffers
     /// with identical lines are interchangeable, and `true` is only ever set when
     /// the lines genuinely are uniform.
-    public internal(set) var linesAreUniformWidth: Bool
+    @usableFromInline package internal(set) var linesAreUniformWidth: Bool
 
     /// Whether ``overlays`` is known to hold no overflow
     /// (`OverlayLayer.isOverflow`): a hint with ``linesAreUniformWidth``'s
@@ -116,7 +116,7 @@ public struct FrameBuffer: Sendable, Equatable {
     ///   each row measured once as it enters the buffer rather than the whole
     ///   buffer re-walked per append — that method has the induction making the
     ///   two equivalent.
-    public internal(set) var lineWidths: [Int]?
+    @usableFromInline package internal(set) var lineWidths: [Int]?
 
     /// The height of the buffer (number of lines).
     public var height: Int {
@@ -132,6 +132,7 @@ public struct FrameBuffer: Sendable, Equatable {
         lines.isEmpty || lines.allSatisfy { $0.isEmpty }
     }
 
+    // Not public. Could be public if apps that draw their own cells need to build one buffer from several.
     /// Whether the buffer is *visually* empty: every line is blank or
     /// whitespace-only once ANSI codes are stripped.
     ///
@@ -143,7 +144,7 @@ public struct FrameBuffer: Sendable, Equatable {
     ///
     /// - Note: Considers only the in-flow ``lines``; a buffer carrying only
     ///   `overlays` is still reported blank.
-    public var isBlank: Bool {
+    @usableFromInline package var isBlank: Bool {
         lines.allSatisfy(\.strippedIsBlank)
     }
 
@@ -166,10 +167,10 @@ public struct FrameBuffer: Sendable, Equatable {
     /// reaches the root each region's offset is in absolute screen
     /// coordinates. The `MouseEventDispatcher` collects them at root
     /// composite time and uses them for hit-testing.
-    public var hitTestRegions: [HitTestRegion] = []
+    @usableFromInline package var hitTestRegions: [HitTestRegion] = []
 
     /// Short runs of cells that animate on their own — a breathing focus ring,
-    /// a blinking cursor — carried and shifted exactly like ``hitTestRegions``,
+    /// a blinking cursor — carried and shifted exactly like `hitTestRegions`,
     /// because a run *is* a claim about particular cells. See ``AnimatedCellRun``.
     public var animatedCells: [AnimatedCellRun] = []
 
@@ -229,7 +230,8 @@ public struct FrameBuffer: Sendable, Equatable {
     ///     "unknown", matching `uniformWidth`'s default. When supplied it MUST
     ///     equal `lines.map(\.strippedLength)` (asserted in debug builds); pass
     ///     `nil` rather than a guess.
-    public init(
+    @usableFromInline
+    package init(
         lines: [String],
         width: Int,
         uniformWidth: Bool = false,
@@ -263,7 +265,8 @@ public struct FrameBuffer: Sendable, Equatable {
     /// visible content.
     ///
     /// - Parameter height: The number of lines; a negative one is none.
-    public init(emptyWithHeight height: Int) {
+    @usableFromInline
+    package init(emptyWithHeight height: Int) {
         // Use a single space instead of empty string so the buffer
         // is not considered "empty" by appendVertically. Floored at zero, as
         // `init(footprintWidth:height:)` is: `Array(repeating:count:)` traps
@@ -283,7 +286,8 @@ public struct FrameBuffer: Sendable, Equatable {
     /// - Parameters:
     ///   - width: The width in characters; a negative one is none.
     ///   - height: The number of lines; a negative one is none.
-    public init(emptyWithWidth width: Int, height: Int) {
+    @usableFromInline
+    package init(emptyWithWidth width: Int, height: Int) {
         // Floored at zero, for the reason `init(emptyWithHeight:)` gives: a
         // negative `safeAreaInset` spacing past both views' extent came here.
         let width = max(0, width)
@@ -315,7 +319,8 @@ public struct FrameBuffer: Sendable, Equatable {
     /// - Parameters:
     ///   - width: The width to declare, in cells.
     ///   - height: The number of rows to reserve.
-    public init(footprintWidth width: Int, height: Int) {
+    @usableFromInline
+    package init(footprintWidth width: Int, height: Int) {
         self.storage = Array(repeating: "", count: max(0, height))
         self.width = max(0, width)
         self.linesAreUniformWidth = false  // no line is `width` cells; none is drawn
@@ -330,7 +335,8 @@ public struct FrameBuffer: Sendable, Equatable {
     /// (the parent stack then decides the actual layout direction).
     ///
     /// - Parameter buffers: The buffers to stack vertically.
-    public init(verticallyStacking buffers: [Self]) {
+    @usableFromInline
+    package init(verticallyStacking buffers: [Self]) {
         self.init()
         for buffer in buffers {
             appendVertically(buffer)
@@ -410,7 +416,8 @@ extension FrameBuffer {
     ///   - spacing: Number of empty lines between the two buffers, or, when
     ///     negative, the rows `other` is pulled up over (see above).
     ///     Ignored when `other` has no lines, by design (see above).
-    public mutating func appendVertically(_ other: Self, spacing: Int = 0) {
+    @usableFromInline
+    package mutating func appendVertically(_ other: Self, spacing: Int = 0) {
         let priorHeight = lines.count
 
         guard !other.lines.isEmpty else {
@@ -594,7 +601,8 @@ extension FrameBuffer {
     ///   - spacing: Number of space characters between the two buffers.
     ///     Ignored when `other` has no columns, and when this buffer is still
     ///     empty — a gap is charged only between two occupied column ranges.
-    public mutating func appendHorizontally(_ other: Self, spacing: Int = 0) {
+    @usableFromInline
+    package mutating func appendHorizontally(_ other: Self, spacing: Int = 0) {
         let priorWidth = width
 
         // Not `!other.isEmpty` alone. `isEmpty` asks whether the LINE STRINGS

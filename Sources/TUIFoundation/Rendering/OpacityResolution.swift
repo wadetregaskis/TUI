@@ -49,6 +49,8 @@ import TUIStyling
 
 extension FrameBuffer {
 
+    // Not public. Could be public if a presentation of an app's own needs to veil the page behind it as a sheet
+    // does.
     /// This buffer with its `opacityRegions` resolved against `destination`,
     /// and the regions cleared.
     ///
@@ -70,7 +72,8 @@ extension FrameBuffer {
     ///     the arithmetic is a silent no-op in one direction and a trap in the
     ///     other — see ``Color/compositing(_:over:)`` and `ANSIRenderer`.
     /// - Returns: A buffer with no opacity regions, ready to composite.
-    public func resolvingOpacity(
+    @usableFromInline
+    package func resolvingOpacity(
         over destination: Self = Self(),
         at position: (x: Int, y: Int) = (x: 0, y: 0),
         surface: Color,

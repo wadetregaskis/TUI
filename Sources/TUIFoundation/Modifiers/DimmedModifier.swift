@@ -84,6 +84,8 @@ private enum DimmedOrnaments {
 
 extension FrameBuffer {
     // The faded theme's alpha, and the trap: "Opacity as composition" §39 and §68.5.
+    // Not public. Could be public if a presentation of an app's own needs to veil the page behind it as a sheet
+    // does.
     /// Returns a flat, inert, dimmed copy of this buffer for use as the backdrop
     /// behind a modal / alert: every line is stripped of ANSI codes and ornament
     /// characters (borders, indicators) and re-rendered as a dimmed `foreground`
@@ -163,7 +165,8 @@ extension FrameBuffer {
     /// the block glyphs an indeterminate bar animates in are ornaments, so a
     /// `.pulse` bar has nothing left to show once they are spaces, and keeping
     /// its run alive would hold the clock open to repaint an unchanging row.
-    public func dimmedAsBackdrop(foreground: Color, background: Color) -> FrameBuffer {
+    @usableFromInline
+    package func dimmedAsBackdrop(foreground: Color, background: Color) -> FrameBuffer {
         guard !isEmpty else { return self }
         let width = self.width
         // Opaque bytes for both channels, and the field's alpha claimed below. The

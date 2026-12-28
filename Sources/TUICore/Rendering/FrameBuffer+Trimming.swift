@@ -5,6 +5,7 @@
 //  License: MIT
 
 extension FrameBuffer {
+    // Not public. Could be public if apps that draw their own cells need to build one buffer from several.
     /// A copy with each line's trailing unstyled blank cells removed.
     ///
     /// For buffers that are drawn OVER something — a floating drag preview,
@@ -22,7 +23,8 @@ extension FrameBuffer {
     /// a trailing blank of a dragged row, or of a row a transition slides, is
     /// drawn there whatever the line holds under it, and trimmed it lost its
     /// cell — and the caret with it — for the length of the drag.
-    public func trimmingTrailingBlankCells() -> FrameBuffer {
+    @usableFromInline
+    package func trimmingTrailingBlankCells() -> FrameBuffer {
         var trimmed = lines
         var changed = false
         // Where each line's last run ends: nothing to look up, and nothing

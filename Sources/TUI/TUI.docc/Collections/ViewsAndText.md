@@ -139,8 +139,6 @@ Show text, pictures, shapes and other content, and compose views of your own.
 - ``TupleView``
 - ``ConditionalView``
 - ``ViewArray``
-- ``SingleContentWrapper``
-- ``ContentRewrapping``
 
 ### Drawing Cells Yourself
 
@@ -148,6 +146,4 @@ Show text, pictures, shapes and other content, and compose views of your own.
 - ``Layoutable``
 - ``RenderContext``
 - ``FrameBuffer``
-- ``renderToBuffer(_:context:)``
-- ``OpacityRegion``
 - ``KittyGraphics``

@@ -5,6 +5,7 @@
 //  License: MIT
 
 extension FrameBuffer {
+    // Not public. Could be public if apps that draw their own cells need to build one buffer from several.
     /// A copy cut to fit `width` × `height` cells, or `self` when it already
     /// does.
     ///
@@ -29,7 +30,8 @@ extension FrameBuffer {
     ///   - width: Maximum width in terminal cells. Negative values clamp to 0.
     ///   - height: Maximum height in lines. Negative values clamp to 0.
     /// - Returns: The clamped buffer.
-    public func clamped(toWidth width: Int, height: Int) -> FrameBuffer {
+    @usableFromInline
+    package func clamped(toWidth width: Int, height: Int) -> FrameBuffer {
         let maxWidth = max(0, width)
         let maxHeight = max(0, height)
 

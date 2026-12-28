@@ -110,9 +110,8 @@ per-feature plumbing, not a general mechanism.
 ### 3.3 A hand-written `Renderable` cannot style a string — **answered for strings; borders still internal**
 
 `ANSIRenderer` and `BorderRenderer` are internal. An app writing its own
-`Renderable` can render child views (`TUIView.renderToBuffer(_:context:)` is
-public, though it needs the module qualifier because the instance method of the
-same name shadows it) but cannot ask the framework for "this glyph, in this
+`Renderable` can no longer render child views (`TUIView.renderToBuffer(_:context:)`
+is `package`: put the other view around it, or over it), and cannot ask the framework for "this glyph, in this
 colour" or "a top border of this width" without hand-writing escape sequences —
 and getting the self-contained-cell discipline right, which is exactly the trap
 that produced the replay-accumulation bug (see `AnimatedCellRun`'s notes).

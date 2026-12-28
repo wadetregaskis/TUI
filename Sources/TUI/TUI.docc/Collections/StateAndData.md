@@ -30,7 +30,6 @@ Keep your data, pass it through your views, and save it between runs.
 ### Preferences
 
 - ``PreferenceKey``
-- ``PreferenceValues``
 
 ### Persistence
 

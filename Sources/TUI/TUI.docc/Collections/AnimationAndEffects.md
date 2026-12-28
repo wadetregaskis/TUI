@@ -15,7 +15,6 @@ Animate changes, move views in and out with transitions, and draw on a schedule.
 - ``Animation``
 - ``Transaction``
 - ``withTransaction(_:_:isolation:)``
-- ``AnimationCompletion``
 - ``CustomAnimation``
 - ``TransactionKey``
 - ``AnimationContext``
@@ -97,4 +96,3 @@ Animate changes, move views in and out with transitions, and draw on a schedule.
 ### Animating a View That Draws Itself
 
 - ``AnimatedColor``
-- ``AnimatedRunAlpha``

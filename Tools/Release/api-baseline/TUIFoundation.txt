@@ -1542,11 +1542,6 @@ FormStyle.makeBody(configuration:) | @MainActor @ViewBuilder func makeBody(confi
 FormStyleConfiguration | struct FormStyleConfiguration
 FormStyleConfiguration.Content | typealias Content = AnyView
 FormStyleConfiguration.content | let content: FormStyleConfiguration.Content
-FrameBuffer.dimmedAsBackdrop(foreground:background:) | func dimmedAsBackdrop(foreground: Color, background: Color) -> FrameBuffer
-FrameBuffer.modalVeilOpacity | static let modalVeilOpacity: Double
-FrameBuffer.modalVeilSaturation | static let modalVeilSaturation: Double
-FrameBuffer.resolvingOpacity(over:at:surface:palette:) | func resolvingOpacity(over destination: FrameBuffer = Self(), at position: (x: Int, y: Int) = (x: 0, y: 0), surface: Color, palette: any Palette) -> FrameBuffer
-FrameBuffer.veiledAsBackdrop(by:surface:palette:) | func veiledAsBackdrop(by scrim: Color, surface: Color, palette: any Palette) -> FrameBuffer
 FrameDimension | conforms to Swift.Equatable
 FrameDimension | conforms to Swift.ExpressibleByIntegerLiteral
 FrameDimension | conforms to Swift.Sendable

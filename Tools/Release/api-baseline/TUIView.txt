@@ -99,9 +99,6 @@ ConditionalView.falseContent(_:) | case falseContent(FalseContent)
 ConditionalView.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where TrueContent : View, FalseContent : View]
 ConditionalView.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where TrueContent : View, FalseContent : View]
 ConditionalView.trueContent(_:) | case trueContent(TrueContent)
-ContentRewrapping | @MainActor protocol ContentRewrapping : SingleContentWrapper
-ContentRewrapping | conforms to SingleContentWrapper
-ContentRewrapping.rewrapping(_:) | @MainActor func rewrapping<V>(_ view: V) -> any View where V : View
 ContiguousArray.extends(_:) | func extends(_ previous: Any) -> Bool [extension where Element : Equatable]
 CubicKeyframe | conforms to KeyframeTrackContent
 CubicKeyframe | nonisolated struct CubicKeyframe<Value> where Value : Animatable
@@ -152,17 +149,20 @@ EnvironmentalModifier.body(content:) | nonisolated func body(content: Self.Conte
 EnvironmentalModifier.resolve(in:) | @MainActor func resolve(in environment: EnvironmentValues) -> Self.ResolvedModifier
 EquatableView | conforms to Layoutable [where Content : Equatable, Content : View]
 EquatableView | conforms to Renderable [where Content : Equatable, Content : View]
-EquatableView | conforms to SingleContentWrapper [where Content : Equatable, Content : View]
 EquatableView | conforms to View
 EquatableView | nonisolated struct EquatableView<Content> where Content : Equatable, Content : View
 EquatableView._keepsContentGeometry | @MainActor static var _keepsContentGeometry: Bool { get } [extension where Content : Equatable, Content : View]
+EquatableView._paintsToItsEdges | nonisolated static var _paintsToItsEdges: Bool { get } [extension where Content : Equatable, Content : View]
+EquatableView._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : Equatable, Content : View]
+EquatableView._providesContainerValues | @MainActor static var _providesContainerValues: Bool { get } [extension where Content : Equatable, Content : View]
+EquatableView._providesLayoutValues | @MainActor static var _providesLayoutValues: Bool { get } [extension where Content : Equatable, Content : View]
+EquatableView._providesZIndex | @MainActor static var _providesZIndex: Bool { get } [extension where Content : Equatable, Content : View]
+EquatableView._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where Content : Equatable, Content : View]
 EquatableView.body | @MainActor var body: Never { get }
 EquatableView.content | var content: Content
 EquatableView.init(content:) | init(content: Content)
 EquatableView.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : Equatable, Content : View]
 EquatableView.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : Equatable, Content : View]
-EquatableView.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : Equatable, Content : View]
-EquatableView.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : Equatable, Content : View]
 KeyframeTimeline | struct KeyframeTimeline<Value>
 KeyframeTimeline.duration | var duration: TimeInterval { get }
 KeyframeTimeline.init(initialValue:content:) | init(initialValue: Value, @KeyframesBuilder<Value> content: () -> some Keyframes<Value>)
@@ -242,23 +242,22 @@ ModifiedContent.modifier | var modifier: Modifier
 ModifiedView | conforms to Animatable [where Content : View, Modifier : Animatable, Modifier : BufferModifier]
 ModifiedView | conforms to Layoutable [where Content : View, Modifier : BufferModifier]
 ModifiedView | conforms to Renderable [where Content : View, Modifier : BufferModifier]
-ModifiedView | conforms to SingleContentWrapper [where Content : View, Modifier : BufferModifier]
 ModifiedView | conforms to View
 ModifiedView | nonisolated struct ModifiedView<Content, Modifier> where Content : View, Modifier : BufferModifier
 ModifiedView._animated(_:context:isMeasuring:) | @MainActor static func _animated(_ view: ModifiedView<Content, Modifier>, context: RenderContext, isMeasuring: Bool) -> ModifiedView<Content, Modifier>? [extension where Content : View, Modifier : BufferModifier]
 ModifiedView._handsOverChildren | @MainActor static var _handsOverChildren: Bool { get } [extension where Content : View, Modifier : BufferModifier]
 ModifiedView._isAnimatable | @MainActor static var _isAnimatable: Bool { get } [extension where Content : View, Modifier : BufferModifier]
 ModifiedView._keepsContentGeometry | @MainActor static var _keepsContentGeometry: Bool { get } [extension where Content : View, Modifier : BufferModifier]
+ModifiedView._paintsToItsEdges | nonisolated static var _paintsToItsEdges: Bool { get } [extension where Content : View, Modifier : BufferModifier]
 ModifiedView._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View, Modifier : BufferModifier]
+ModifiedView._providesContainerValues | @MainActor static var _providesContainerValues: Bool { get } [extension where Content : View, Modifier : BufferModifier]
 ModifiedView._providesLayoutValues | @MainActor static var _providesLayoutValues: Bool { get } [extension where Content : View, Modifier : BufferModifier]
+ModifiedView._providesZIndex | @MainActor static var _providesZIndex: Bool { get } [extension where Content : View, Modifier : BufferModifier]
+ModifiedView._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where Content : View, Modifier : BufferModifier]
 ModifiedView.animatableData | var animatableData: Modifier.AnimatableData { get set } [extension where Content : View, Modifier : Animatable, Modifier : BufferModifier]
 ModifiedView.body | @MainActor var body: Never { get }
-ModifiedView.content | let content: Content
-ModifiedView.init(content:modifier:) | init(content: Content, modifier: Modifier)
-ModifiedView.modifier | var modifier: Modifier
 ModifiedView.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View, Modifier : BufferModifier]
 ModifiedView.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View, Modifier : BufferModifier]
-ModifiedView.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View, Modifier : BufferModifier]
 MoveKeyframe | conforms to KeyframeTrackContent
 MoveKeyframe | nonisolated struct MoveKeyframe<Value> where Value : Animatable
 MoveKeyframe._resolve(into:) | func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>)
@@ -272,7 +271,6 @@ Never._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: B
 Never._resolve(into:initialValue:initialVelocity:) | func _resolve(into resolved: inout _ResolvedKeyframes<Never>, initialValue: Never, initialVelocity: Never?)
 Never._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get }
 Never.body | nonisolated var body: Never { get }
-OpacityRegion.opacity(of:) | static func opacity(of alpha: UInt8) -> Double
 Optional | conforms to Layoutable [where Wrapped : View]
 Optional | conforms to Renderable [where Wrapped : View]
 Optional | conforms to View [where Wrapped : View]
@@ -294,39 +292,10 @@ RenderContext | struct RenderContext
 RenderContext.availableHeight | var availableHeight: Int
 RenderContext.availableWidth | var availableWidth: Int
 RenderContext.environment | var environment: EnvironmentValues
-RenderContext.environmentApplicationDepth | var environmentApplicationDepth: Int
-RenderContext.extent(_:insideChrome:) | static func extent(_ available: Int, insideChrome chrome: Int) -> Int
-RenderContext.forBorderedContent(hasBorder:) | func forBorderedContent(hasBorder: Bool = true) -> RenderContext
-RenderContext.gradientContentFrame(width:height:) | func gradientContentFrame(width: Int, height: Int) -> GradientFrame?
-RenderContext.gradientFrame | var gradientFrame: GradientFrame?
-RenderContext.hasExplicitHeight | var hasExplicitHeight: Bool { get set }
-RenderContext.hasExplicitWidth | var hasExplicitWidth: Bool { get set }
 RenderContext.init(availableWidth:availableHeight:environment:) | init(availableWidth: Int, availableHeight: Int, environment: EnvironmentValues = EnvironmentValues())
-RenderContext.invalidatingMeasureMemo() | func invalidatingMeasureMemo() -> RenderContext
-RenderContext.isMeasuring | var isMeasuring: Bool
-RenderContext.measureGeneration | var measureGeneration: UInt8
-RenderContext.placesChildren | var placesChildren: Bool { get }
-RenderContext.placingChild(gradient:x:y:) | func placingChild(gradient frame: GradientFrame?, x: Int, y: Int) -> RenderContext
-RenderContext.resolveContainerHeight(contentHeight:borderOverhead:) | func resolveContainerHeight(contentHeight: Int, borderOverhead: Int = 0) -> Int
-RenderContext.resolveContainerWidth(contentWidth:innerAvailableWidth:) | func resolveContainerWidth(contentWidth: Int, innerAvailableWidth: Int) -> Int
-RenderContext.withAvailableHeight(_:) | func withAvailableHeight(_ height: Int) -> RenderContext
-RenderContext.withAvailableSize(width:height:) | func withAvailableSize(width: Int, height: Int) -> RenderContext
-RenderContext.withAvailableWidth(_:) | func withAvailableWidth(_ width: Int) -> RenderContext
-RenderContext.withBranchIdentity(_:) | func withBranchIdentity(_ label: String) -> RenderContext
-RenderContext.withChildIdentity(erasedType:index:) | func withChildIdentity(erasedType type: any Any.Type, index: Int) -> RenderContext
-RenderContext.withChildIdentity(erasedType:key:) | func withChildIdentity(erasedType type: any Any.Type, key: String) -> RenderContext
-RenderContext.withChildIdentity(type:) | func withChildIdentity<V>(type: V.Type) -> RenderContext
-RenderContext.withChildIdentity(type:index:) | func withChildIdentity<V>(type: V.Type, index: Int) -> RenderContext
-RenderContext.withEnvironment(_:) | func withEnvironment(_ environment: EnvironmentValues) -> RenderContext
 Renderable | @MainActor protocol Renderable
 Renderable.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer
-SingleContentWrapper | @MainActor protocol SingleContentWrapper
-SingleContentWrapper.WrappedContent | associatedtype WrappedContent : View
 SingleContentWrapper._keepsContentGeometry | @MainActor static var _keepsContentGeometry: Bool { get }
-SingleContentWrapper._keepsContentGeometry | @MainActor static var _keepsContentGeometry: Bool { get }
-SingleContentWrapper.wrappedContent | @MainActor var wrappedContent: Self.WrappedContent { get }
-SingleContentWrapper.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext?
-SingleContentWrapper.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext?
 SpringKeyframe | conforms to KeyframeTrackContent
 SpringKeyframe | nonisolated struct SpringKeyframe<Value> where Value : Animatable
 SpringKeyframe._resolve(into:) | func _resolve(into resolved: inout _ResolvedKeyframeTrackContent<Value>)
@@ -362,7 +331,6 @@ View._fillsItsOffer | @MainActor static var _fillsItsOffer: Bool { get }
 View._fillsItsOffer | @MainActor static var _fillsItsOffer: Bool { get }
 View._handsOverChildren | @MainActor static var _handsOverChildren: Bool { get }
 View._handsOverChildren | @MainActor static var _handsOverChildren: Bool { get }
-View._handsOverChildren | @MainActor static var _handsOverChildren: Bool { get } [extension where Self : ContentRewrapping]
 View._isAnimatable | @MainActor static var _isAnimatable: Bool { get }
 View._isAnimatable | @MainActor static var _isAnimatable: Bool { get }
 View._isAnimatable | @MainActor static var _isAnimatable: Bool { get } [extension where Self : Animatable]
@@ -374,26 +342,20 @@ View._measureSelf(_:proposal:context:) | @MainActor static func _measureSelf(_ v
 View._measureSelf(_:proposal:context:) | @MainActor static func _measureSelf(_ view: Self, proposal: ProposedViewSize, context: RenderContext) -> ViewSize? [extension where Self : Layoutable]
 View._paintsToItsEdges | nonisolated static var _paintsToItsEdges: Bool { get }
 View._paintsToItsEdges | nonisolated static var _paintsToItsEdges: Bool { get }
-View._paintsToItsEdges | nonisolated static var _paintsToItsEdges: Bool { get } [extension where Self : SingleContentWrapper]
 View._printChanges() | @MainActor @preconcurrency static func _printChanges()
 View._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get }
 View._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get }
-View._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Self : SingleContentWrapper]
 View._providesContainerValues | @MainActor static var _providesContainerValues: Bool { get }
 View._providesContainerValues | @MainActor static var _providesContainerValues: Bool { get }
-View._providesContainerValues | @MainActor static var _providesContainerValues: Bool { get } [extension where Self : SingleContentWrapper]
 View._providesLayoutValues | @MainActor static var _providesLayoutValues: Bool { get }
 View._providesLayoutValues | @MainActor static var _providesLayoutValues: Bool { get }
-View._providesLayoutValues | @MainActor static var _providesLayoutValues: Bool { get } [extension where Self : SingleContentWrapper]
 View._providesZIndex | @MainActor static var _providesZIndex: Bool { get }
 View._providesZIndex | @MainActor static var _providesZIndex: Bool { get }
-View._providesZIndex | @MainActor static var _providesZIndex: Bool { get } [extension where Self : SingleContentWrapper]
 View._renderSelf(_:context:) | @MainActor static func _renderSelf(_ view: Self, context: RenderContext) -> FrameBuffer?
 View._renderSelf(_:context:) | @MainActor static func _renderSelf(_ view: Self, context: RenderContext) -> FrameBuffer?
 View._renderSelf(_:context:) | @MainActor static func _renderSelf(_ view: Self, context: RenderContext) -> FrameBuffer? [extension where Self : Renderable]
 View._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get }
 View._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get }
-View._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where Self : SingleContentWrapper]
 View.body | @ViewBuilder @MainActor var body: Self.Body { get }
 View.equatable() | nonisolated func equatable() -> EquatableView<Self> [extension where Self : Equatable]
 View.memoized(id:) | nonisolated func memoized<ID>(id: ID) -> _MemoizedView<Self, ID> where ID : Hashable
@@ -434,17 +396,19 @@ ViewModifier.body(content:) | @ViewBuilder @MainActor func body(content: Self.Co
 ViewModifier.concat(_:) | nonisolated func concat<T>(_ modifier: T) -> ModifiedContent<Self, T>
 _MemoizedView | conforms to Layoutable [where Content : View, ID : Hashable]
 _MemoizedView | conforms to Renderable [where Content : View, ID : Hashable]
-_MemoizedView | conforms to SingleContentWrapper [where Content : View, ID : Hashable]
 _MemoizedView | conforms to View
 _MemoizedView | nonisolated struct _MemoizedView<Content, ID> where Content : View, ID : Hashable
+_MemoizedView._paintsToItsEdges | nonisolated static var _paintsToItsEdges: Bool { get } [extension where Content : View, ID : Hashable]
+_MemoizedView._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get } [extension where Content : View, ID : Hashable]
+_MemoizedView._providesContainerValues | @MainActor static var _providesContainerValues: Bool { get } [extension where Content : View, ID : Hashable]
+_MemoizedView._providesLayoutValues | @MainActor static var _providesLayoutValues: Bool { get } [extension where Content : View, ID : Hashable]
+_MemoizedView._providesZIndex | @MainActor static var _providesZIndex: Bool { get } [extension where Content : View, ID : Hashable]
+_MemoizedView._statesSpacingPreference | @MainActor static var _statesSpacingPreference: Bool { get } [extension where Content : View, ID : Hashable]
 _MemoizedView.body | @MainActor var body: Never { get }
 _MemoizedView.renderToBuffer(context:) | @MainActor func renderToBuffer(context: RenderContext) -> FrameBuffer [extension where Content : View, ID : Hashable]
 _MemoizedView.sizeThatFits(proposal:context:) | @MainActor func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize [extension where Content : View, ID : Hashable]
-_MemoizedView.wrappedContent | @MainActor var wrappedContent: Content { get } [extension where Content : View, ID : Hashable]
-_MemoizedView.wrappedContentContext(_:) | @MainActor func wrappedContentContext(_ context: RenderContext) -> RenderContext? [extension where Content : View, ID : Hashable]
 _ResolvedKeyframeTrackContent | struct _ResolvedKeyframeTrackContent<Value> where Value : Animatable
 _ResolvedKeyframes | struct _ResolvedKeyframes<Value>
 _ViewModifier_Content | conforms to View
 _ViewModifier_Content | nonisolated struct _ViewModifier_Content<Modifier> where Modifier : ViewModifier
 _ViewModifier_Content.body | @MainActor var body: some View { get }
-renderToBuffer(_:context:) | @MainActor func renderToBuffer<V>(_ view: V, context: RenderContext) -> FrameBuffer where V : View

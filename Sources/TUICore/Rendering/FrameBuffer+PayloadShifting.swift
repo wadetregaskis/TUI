@@ -42,7 +42,7 @@ extension FrameBuffer {
     ///     (padding: the input width plus its horizontal insets). Skips the
     ///     per-line re-measure `FrameBuffer(lines:)` would do. `nil` keeps that
     ///     measuring path.
-    ///   - uniformWidth: As ``init(lines:width:uniformWidth:lineWidths:)``, and
+    ///   - uniformWidth: Whether every line is exactly `width` wide, and
     ///     honoured only alongside an explicit `width` — the measuring path
     ///     works uniformity out for itself.
     ///   - lineWidths: Likewise, and carried verbatim rather than shifted:
@@ -98,7 +98,8 @@ extension FrameBuffer {
     /// this so a region tracks the lines it was emitted with as the
     /// surrounding view tree composes its parent.
     /// This buffer's ``animatedCells``, each shifted by `(dx, dy)`.
-    public func shiftedAnimatedCells(byX dx: Int, y dy: Int) -> [AnimatedCellRun] {
+    @usableFromInline
+    package func shiftedAnimatedCells(byX dx: Int, y dy: Int) -> [AnimatedCellRun] {
         guard !animatedCells.isEmpty else { return [] }
         guard dx != 0 || dy != 0 else { return animatedCells }
         return animatedCells.map { $0.shifted(byX: dx, y: dy) }
@@ -160,7 +161,8 @@ extension FrameBuffer {
     ///   - dx: Cells to move right; negative moves left.
     ///   - dy: Lines to move down; negative moves up.
     /// - Returns: The shifted regions, or the originals when the offset is zero.
-    public func shiftedHitTestRegions(byX dx: Int, y dy: Int) -> [HitTestRegion] {
+    @usableFromInline
+    package func shiftedHitTestRegions(byX dx: Int, y dy: Int) -> [HitTestRegion] {
         guard !hitTestRegions.isEmpty else { return [] }
         guard dx != 0 || dy != 0 else { return hitTestRegions }
         return hitTestRegions.map { $0.shifted(byX: dx, y: dy) }

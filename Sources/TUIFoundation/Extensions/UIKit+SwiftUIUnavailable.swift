@@ -41,7 +41,7 @@ extension Image {
 }
 
 /// SwiftUI's renderer of a view into an image, there only for its compile error.
-@available(*, unavailable, message: "A view renders to cells, not to an image. Use renderToBuffer(_:context:), whose FrameBuffer holds the cells, and its lines the text.")
+@available(*, unavailable, message: "A view renders to cells, not to an image. Use renderOnceToString { … }, which returns the view as text, with its colours if you ask for .escapeSequences.")
 @dynamicMemberLookup
 public final class ImageRenderer<Content: View> {
     public init(content view: Content) {}

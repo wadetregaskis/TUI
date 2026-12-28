@@ -51,9 +51,10 @@ public struct AnimationCompletionCriteria: Hashable, Sendable {
 /// a state change ever claimed it. Its state is guarded by a lock because a
 /// state change — and so a claim — may be made from any thread
 /// (`AppState.setNeedsRender()` is), while firing happens on the main actor.
-public final class AnimationCompletion: Sendable {
+@usableFromInline
+package final class AnimationCompletion: Sendable {
     /// When the handler fires.
-    public let criteria: AnimationCompletionCriteria
+    @usableFromInline package let criteria: AnimationCompletionCriteria
 
     /// The handler, which runs on the main actor, where completions fire.
     private let handler: @MainActor () -> Void

@@ -66,8 +66,10 @@ extension PreferenceKey {
 
 // MARK: - Preference Values
 
+// Not public. Could be public if a view that draws its own cells is given a way to publish preferences.
 /// A collection of preference values propagated up the view hierarchy.
-public struct PreferenceValues {
+@usableFromInline
+package struct PreferenceValues {
     /// One key's value, and the key's own way of combining two of them.
     ///
     /// The fold is carried WITH the value because the only place that knows the
@@ -99,10 +101,12 @@ public struct PreferenceValues {
     private var storage: [ObjectIdentifier: Entry] = [:]
 
     /// Creates empty preference values.
-    public init() {}
+    @usableFromInline
+    package init() {}
 
     /// Accesses the preference value for the given key.
-    public subscript<K: PreferenceKey>(key: K.Type) -> K.Value {
+    @usableFromInline
+    package subscript<K: PreferenceKey>(key: K.Type) -> K.Value {
         get {
             if let value = storage[ObjectIdentifier(key)]?.value as? K.Value {
                 return value
@@ -153,7 +157,8 @@ extension PreferenceValues {
     /// names a single winner still lets the inner scope win, exactly as before.
     ///
     /// - Parameter other: The other preference values to merge.
-    public mutating func merge(_ other: Self) {
+    @usableFromInline
+    package mutating func merge(_ other: Self) {
         for (key, entry) in other.storage {
             guard storage[key]?.combine(entry) == nil else { continue }
             storage[key] = entry

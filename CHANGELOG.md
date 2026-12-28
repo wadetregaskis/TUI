@@ -77,6 +77,15 @@ has no status bar.
 **An app can no longer write a `ListStyle` of its own.** As in SwiftUI, you choose one of the styles; the eight there are look as they did.
 `showsBorder`, `rowPadding` and `alternatingRowColors` are no longer public. Start from `.plain`, `.inset` or `.bordered`, and change the
 rows with `.listRowInsets(_:)`, `.listRowBackground(_:)` and `.alternatingRowBackgrounds(.enabled)`.
+**The API for views that draw their own cells is smaller.** `Renderable`, `Layoutable`, `BufferModifier`,
+`RenderContext` and `FrameBuffer` are still public, with the members the "Drawing Your Own Views" article uses. What
+only TUI's own renderer needs no longer is: `HitTestRegion`, `OpacityRegion`, `GradientFrame`, `AnimatedRunAlpha`,
+`PreferenceValues`, `TerminalInput`, `ModifierKeyState`, `AnimationClock`'s arithmetic, most of `RenderContext`'s and
+`FrameBuffer`'s bookkeeping, and `SingleContentWrapper` and `ContentRewrapping`. The free function
+`renderToBuffer(_:context:)` and `RenderContext`'s `withChildIdentity` family go too, so a drawn view can't draw
+another view inside itself: put the other view around it, or over it, with `overlay`, a stack or a `Canvas`. To get a
+view as text, call `renderOnceToString`. The initialiser of `AnimatedCellRun` no longer takes `alpha:`.
+
 **How a `Paint` is stored is no longer public.** `Paint` keeps `Paint(_:)`, which makes one of a colour,
 `representative`, the colour it stands for, and `solid`, its colour where it is one. Its cases and their payload
 types (`GradientPaint`, `GradientGeometry`, `MeshPaint`, `ImagePaintSource`) are TUI's own now,

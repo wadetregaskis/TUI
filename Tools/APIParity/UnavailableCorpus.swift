@@ -264,7 +264,7 @@ private func dismissing(_ mode: Binding<PresentationMode>) { // expected-error {
     _ = Color(.secondarySystemBackground) // expected-error {{'init(_:)' is unavailable: TUI has no UIKit}}
     _ = Image(uiImage: UIImage(named: "photo")!) // expected-error {{'init(uiImage:)' is unavailable: TUI has no UIKit. Show a picture with Image(.file(path)), Image(.url(url)) or Image(name, bundle:).}} expected-error {{'UIImage' is unavailable: TUI has no UIKit. Show a picture}}
     _ = UIImage(systemName: "star") // expected-error {{'UIImage' is unavailable}}
-    _ = ImageRenderer(content: Text("a")).uiImage // expected-error {{'ImageRenderer' is unavailable: A view renders to cells, not to an image. Use renderToBuffer(_:context:), whose FrameBuffer holds the cells, and its lines the text.}}
+    _ = ImageRenderer(content: Text("a")).uiImage // expected-error {{'ImageRenderer' is unavailable: A view renders to cells, not to an image. Use renderOnceToString { … }, which returns the view as text, with its colours if you ask for .escapeSequences.}}
     UIApplication.shared.open(url) // expected-error {{'UIApplication' is unavailable: TUI has no UIKit. To open a URL, use @Environment(}}
     _ = UIApplication.openSettingsURLString // expected-error {{'UIApplication' is unavailable}}
     UIApplication.shared.sendAction(#selector(NSObject.copy), to: nil, from: nil, for: nil) // expected-error {{'UIApplication' is unavailable}}

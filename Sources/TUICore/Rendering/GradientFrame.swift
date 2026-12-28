@@ -6,6 +6,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+// Not public. Could be public if a view that draws its own cells should take part in a gradient spread over its
+// container.
 /// The rectangle a `.gradientExtent(.subtree)` gradient runs across, and where
 /// the view being rendered sits inside it.
 ///
@@ -19,14 +21,15 @@
 /// dictionary: this is read on the leaf path, and `EnvironmentValues` is an
 /// `[ObjectIdentifier: Any]` whose getter measured 4.5% and 5.2% of CPU for
 /// those two services. A stored `Optional` costs a nil check.
-public struct GradientFrame: Equatable, Sendable {
+@usableFromInline
+package struct GradientFrame: Equatable, Sendable {
     /// Where the view being rendered starts, in the extent's cells.
-    public var originX: Int
-    public var originY: Int
+    @usableFromInline package var originX: Int
+    package var originY: Int
 
     /// The extent itself, in cells — what `t` runs from 0 to 1 across.
-    public var width: Int
-    public var height: Int
+    @usableFromInline package var width: Int
+    package var height: Int
 
     /// Whether ``width`` and ``height`` are still a stand-in.
     ///
@@ -37,9 +40,10 @@ public struct GradientFrame: Equatable, Sendable {
     /// container that places children has just worked the same size out for its
     /// own layout, so it fills this in for nothing and clears the flag. Until
     /// one does, the space the modifier was given stands in.
-    public var isProvisional: Bool
+    @usableFromInline package var isProvisional: Bool
 
-    public init(
+    @usableFromInline
+    package init(
         originX: Int = 0, originY: Int = 0, width: Int, height: Int,
         isProvisional: Bool = false
     ) {
@@ -52,7 +56,8 @@ public struct GradientFrame: Equatable, Sendable {
 
     /// This frame with the extent the enclosing container just measured, if it
     /// was still a stand-in.
-    public func resolvingExtent(width: Int, height: Int) -> Self {
+    @usableFromInline
+    package func resolvingExtent(width: Int, height: Int) -> Self {
         guard isProvisional else { return self }
         var settled = self
         settled.width = max(1, width)
@@ -62,7 +67,8 @@ public struct GradientFrame: Equatable, Sendable {
     }
 
     /// This frame as seen by a child placed at `(x, y)` within the current view.
-    public func offset(byX x: Int, y: Int) -> Self {
+    @usableFromInline
+    package func offset(byX x: Int, y: Int) -> Self {
         var moved = self
         moved.originX += x
         moved.originY += y

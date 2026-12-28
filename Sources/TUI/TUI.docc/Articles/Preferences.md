@@ -6,10 +6,7 @@ Pass data from child views up to their ancestors.
 
 TUI's preference system enables **bottom-up data flow**: the reverse of environment values. While the environment passes data down from parent to child, preferences let child views publish values that ancestors can observe and react to.
 
-The system mirrors SwiftUI's preference API. The public parts are:
-
-- **``PreferenceKey``**: Protocol that defines a named value type with a default and a reduce strategy
-- **``PreferenceValues``**: Type-safe storage that holds all preference values for a scope
+The system mirrors SwiftUI's preference API. You define a ``PreferenceKey``: a named value with a default, and a rule for combining several into one.
 
 A built-in example is ``NavigationTitleKey``: a child view sets `.navigationTitle("Settings")`, and a pushed ``NavigationStack`` screen reads that preference to draw its title.
 
@@ -139,7 +136,3 @@ struct BreadcrumbKey: PreferenceKey {
 
 - ``PreferenceKey``
 - ``NavigationTitleKey``
-
-### Storage
-
-- ``PreferenceValues``

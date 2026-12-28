@@ -6,13 +6,16 @@
 
 // MARK: - Terminal Input
 
+// Not public. Could be public if apps get a way to read raw terminal input, or to supply it from a terminal of
+// their own.
 /// A single input event read from the terminal.
 ///
 /// Terminals report keys, mouse activity, focus changes and (under the kitty
 /// keyboard protocol) modifier keys through the same input stream,
 /// distinguished only by the escape sequence that wraps each event. `TerminalInput` is the discriminated union the parser
 /// returns so call sites can pattern-match against each kind.
-public enum TerminalInput: Sendable, Equatable {
+@usableFromInline
+package enum TerminalInput: Sendable, Equatable {
     /// A keyboard event (key press, paste, etc.).
     case key(KeyEvent)
 

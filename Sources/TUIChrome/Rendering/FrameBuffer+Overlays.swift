@@ -8,6 +8,8 @@ import TUICore
 import TUIFoundation
 
 extension FrameBuffer {
+    // Not public. Composites a buffer's pending overlays as the screen's root does. Could be public if drawing
+    // code outside TUI needs the composited result.
     /// Composites every accumulated `overlays` layer onto this buffer in
     /// z-order — ascending `OverlayLevel` (popover < modal < alert <
     /// notification), then `OverlayLayer/zIndex` — resolving each layer's
@@ -26,7 +28,8 @@ extension FrameBuffer {
     /// This is exactly what `RenderLoop` runs at the screen root; it's public so
     /// tests can reproduce the composited result a headless `renderToBuffer`
     /// otherwise leaves pending in `overlays`.
-    public func compositingOverlays(maxWidth: Int, maxHeight: Int, palette: any Palette) -> FrameBuffer {
+    @usableFromInline
+    package func compositingOverlays(maxWidth: Int, maxHeight: Int, palette: any Palette) -> FrameBuffer {
         compositingOverlays(maxWidth: maxWidth, maxHeight: maxHeight, palette: palette, images: nil)
     }
 

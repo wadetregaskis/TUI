@@ -52,9 +52,9 @@ extension View where Self: ContentRewrapping {
     /// itself, hands over what its content does (``View/_handsOverChildren``):
     /// `Group { a; b }.frame(width: 3)` as a body is `a` and `b`, each framed.
     /// The effect wrappers (`.onAppear`, `.task`, …) are not
-    /// ``ContentRewrapping``, and answer `false`: SwiftUI fires such an effect
+    /// `ContentRewrapping`, and answer `false`: SwiftUI fires such an effect
     /// on several views once, so a view whose body is one stays one child.
-    public static var _handsOverChildren: Bool { WrappedContent._handsOverChildren }
+    @usableFromInline package static var _handsOverChildren: Bool { WrappedContent._handsOverChildren }
 }
 
 // An `AnyView` answers `false` — what it erases is not in its type — so a view

@@ -22,21 +22,24 @@ import TUICore
 /// - Important: This is framework infrastructure. Created automatically by
 ///   `.modifier()`. Do not instantiate directly.
 nonisolated public struct ModifiedView<Content: View, Modifier: BufferModifier>: View {
+    // Not public. Could be public if an app needs to build or take apart a `ModifiedView` itself, as SwiftUI
+    // allows with `ModifiedContent`; `modifier(_:)` is the way to make one.
     /// The original view.
-    public let content: Content
+    @usableFromInline package let content: Content
 
     /// The modifier to apply.
     ///
     /// A `var` only so an animatable modifier's data can be substituted before
     /// the view renders; nothing else mutates it.
-    public var modifier: Modifier
+    @usableFromInline package var modifier: Modifier
 
     /// Creates a modified view.
     ///
     /// - Parameters:
     ///   - content: The original view.
     ///   - modifier: The modifier to apply.
-    public init(content: Content, modifier: Modifier) {
+    @usableFromInline
+    package init(content: Content, modifier: Modifier) {
         self.content = content
         self.modifier = modifier
     }
@@ -95,6 +98,8 @@ nonisolated public struct ModifiedView<Content: View, Modifier: BufferModifier>:
 // invisible: the pair arrived as one child wrapping a `Group`, which is not an
 // `ExplicitIDProviding`.
 
+// Not public. Could be public with child hosting (`renderToBuffer(_:context:)`), if wrappers an app writes
+// need their content's guides and priorities to pass through.
 /// This view's `View.id(_:)` tag: the key this modifier binds, else the one a
 /// modifier further in bound.
 ///
@@ -110,10 +115,24 @@ nonisolated public struct ModifiedView<Content: View, Modifier: BufferModifier>:
 /// Not ``ContentRewrapping`` — that is stated separately, below, and is a
 /// different question with a different answer per wrapper.
 @MainActor extension ModifiedView: SingleContentWrapper {
-    public var wrappedContent: Content { content }
+    @usableFromInline package var wrappedContent: Content { content }
 
     /// The modifier's answer (``BufferModifier/_keepsContentGeometry``).
     public static var _keepsContentGeometry: Bool { Modifier._keepsContentGeometry }
+
+    // `View`'s requirements, stated here because this type is public: see `extension View where Self:
+    // SingleContentWrapper`, whose answers these are.
+    /// The content's answer.
+    public static var _providesZIndex: Bool { Content._providesZIndex }
+
+    /// The content's answer.
+    public static var _providesContainerValues: Bool { Content._providesContainerValues }
+
+    /// The content's answer.
+    nonisolated public static var _paintsToItsEdges: Bool { Content._paintsToItsEdges }
+
+    /// The content's answer.
+    public static var _statesSpacingPreference: Bool { Content._statesSpacingPreference }
 }
 
 @MainActor extension ModifiedView {

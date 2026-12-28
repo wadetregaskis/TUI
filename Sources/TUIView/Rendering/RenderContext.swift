@@ -37,7 +37,7 @@ public struct RenderContext {
     /// `EnvironmentValues` before the root context exists (`init` below,
     /// `EnvironmentValues.applyRuntimeServices(from:)`) and are read-only from
     /// then on. Replacing the environment WHOLESALE is the one write that
-    /// could change them, so that route is ``withEnvironment(_:)``, and it
+    /// could change them, so that route is `withEnvironment(_:)`, and it
     /// re-mirrors.
     ///
     /// This was a `didSet` calling `mirrorServices()` — correct, and it
@@ -48,11 +48,11 @@ public struct RenderContext {
     /// and that tree is four views — so on an ordinary page the count is per
     /// node per walk, not per menu.
     ///
-    /// Assign wholesale ONLY through ``withEnvironment(_:)``. A debug build
+    /// Assign wholesale ONLY through `withEnvironment(_:)`. A debug build
     /// checks it: `servicesAreMirrored` is asserted on every view rendered.
     ///
-    /// Single backticks on those last two names, not DocC links: they are
-    /// `private` and `package`, so neither is in the public symbol graph the
+    /// Single backticks on those names, not DocC links: they are
+    /// `private` and `package`, so none is in the public symbol graph the
     /// docs build emits, an unresolved link is a DocC warning, and CI runs
     /// that build with `--strict` — which fails on any
     /// diagnostic at all.
@@ -140,12 +140,13 @@ public struct RenderContext {
     /// `publishingContainerSize(_:noting:)` read it.
     @usableFromInline package var identity: ViewIdentity
 
+    // Not public. Could be public, read-only, if a drawn view needs to know how it is being measured.
     /// Whether an explicit frame width constraint has been set.
     ///
     /// Set by `FlexibleFrameView` when a fixed width is specified.
     /// Container views use this to decide whether to expand to fill
     /// the available width or shrink to fit their content.
-    @inlinable public var hasExplicitWidth: Bool {
+    @inlinable package var hasExplicitWidth: Bool {
         get { explicitSize & Self.explicitWidthBit != 0 }
         set { explicitSize = newValue ? explicitSize | Self.explicitWidthBit : explicitSize & ~Self.explicitWidthBit }
     }
@@ -155,7 +156,7 @@ public struct RenderContext {
     /// Set by layout containers (e.g., NavigationSplitView) when a fixed height is specified.
     /// Container views use this to decide whether to expand to fill
     /// the available height or shrink to fit their content.
-    @inlinable public var hasExplicitHeight: Bool {
+    @inlinable package var hasExplicitHeight: Bool {
         get { explicitSize & Self.explicitHeightBit != 0 }
         set { explicitSize = newValue ? explicitSize | Self.explicitHeightBit : explicitSize & ~Self.explicitHeightBit }
     }
@@ -222,7 +223,7 @@ public struct RenderContext {
     /// does not; a sample does — see `RowWidthRecords`, which is a sample and is
     /// therefore seeded from the render path only, and `StackContentWidth.swift`,
     /// which is a maximum over every row and is not.
-    public var isMeasuring: Bool = false
+    @usableFromInline package var isMeasuring: Bool = false
 
     /// Whether this render is a lazy stack's focus-walk probe
     /// (`_VStackCore.nearestFocusableRow`), asking only whether a row
@@ -327,7 +328,7 @@ public struct RenderContext {
     /// the generation it started from (`invalidatingMeasureMemo(keyedBy:)`
     /// counts which). The stride has no free byte, and a mark anywhere else
     /// would have had to be added to both keys.
-    public var measureGeneration: UInt8 = 0
+    @usableFromInline package var measureGeneration: UInt8 = 0
 
     // The A2 design study, G4 (coordinate spaces).
     /// The column this view's top-left is PREDICTED to sit at, in the frame of
@@ -473,7 +474,7 @@ public struct RenderContext {
     /// `TintModifier`, and `.focusable()` / `.contextMenu` for the
     /// `\.isFocused` they publish); plain `setting()` writes do not note, so
     /// they have no slot to disambiguate.
-    public var environmentApplicationDepth: Int = 0
+    @usableFromInline package var environmentApplicationDepth: Int = 0
 
     /// This context, with every measurement taken so far out of the memo's
     /// reach for the subtree below.
@@ -483,7 +484,8 @@ public struct RenderContext {
     /// AFTER this share the new generation, so the work done under it is still
     /// reused normally; what is put out of reach is only the answers from
     /// before the environment changed.
-    public func invalidatingMeasureMemo() -> Self {
+    @usableFromInline
+    package func invalidatingMeasureMemo() -> Self {
         invalidatingMeasureMemo(by: 1)
     }
 
@@ -536,6 +538,8 @@ public struct RenderContext {
         return copy
     }
 
+    // Not public. Could be public with the rest of what a drawn view needs to host other views
+    // (`renderToBuffer(_:context:)`, `withChildIdentity`).
     /// The rectangle a `.gradientExtent(.subtree)` gradient spans, and where
     /// this view sits in it — `nil` when no such gradient is in force, which is
     /// almost always.
@@ -545,7 +549,7 @@ public struct RenderContext {
     /// `EnvironmentValues` is a dictionary whose getter is expensive enough
     /// that `renderCache` and `stateStorage` were both hoisted out of it.
     /// Unused, it costs one nil check.
-    public var gradientFrame: GradientFrame?
+    @usableFromInline package var gradientFrame: GradientFrame?
 
     /// Which `Section`s the provider walk this context is handed to hands its
     /// container WHOLE, as one child, rather than taking them apart into their
@@ -658,7 +662,8 @@ public struct RenderContext {
     ///   - height: Its content height, in lines.
     /// - Returns: The settled frame, or `nil` when no gradient spans this
     ///   subtree.
-    public func gradientContentFrame(width: Int, height: Int) -> GradientFrame? {
+    @usableFromInline
+    package func gradientContentFrame(width: Int, height: Int) -> GradientFrame? {
         gradientFrame?.resolvingExtent(width: width, height: height)
     }
 
@@ -680,7 +685,8 @@ public struct RenderContext {
     ///   - y: The child's top edge, likewise.
     /// - Returns: A context whose ``gradientFrame`` is anchored on the child
     ///   and whose carried origin is the child's.
-    public func placingChild(gradient frame: GradientFrame?, x: Int, y: Int) -> Self {
+    @usableFromInline
+    package func placingChild(gradient frame: GradientFrame?, x: Int, y: Int) -> Self {
         guard frame != nil || carriesGeometryOrigin else { return self }
         var placed = self
         if let frame { placed.gradientFrame = frame.offset(byX: x, y: y) }
@@ -694,7 +700,7 @@ public struct RenderContext {
     /// Whether a container must work out where its children sit before it
     /// renders them: a `.gradientExtent(.subtree)` ramp spans it, or a
     /// geometry owner above carries an origin (`geometryOriginX`).
-    public var placesChildren: Bool { gradientFrame != nil || carriesGeometryOrigin }
+    @usableFromInline package var placesChildren: Bool { gradientFrame != nil || carriesGeometryOrigin }
 
     /// Creates a context for drawing a view at the root of a tree.
     ///
@@ -741,11 +747,14 @@ public struct RenderContext {
         self.textSpelling = environment.textSpelling
     }
 
+    // Not public. Could be public if drawn views are to host other views; it would need a rule for child
+    // identities that an app cannot get wrong.
     /// Creates a new context with the same size but different environment.
     ///
     /// - Parameter environment: The new environment values.
     /// - Returns: A new RenderContext with the updated environment.
-    public func withEnvironment(_ environment: EnvironmentValues) -> Self {
+    @usableFromInline
+    package func withEnvironment(_ environment: EnvironmentValues) -> Self {
         var copy = self
         // The one route that may be handed an environment carrying DIFFERENT
         // services, so the one route that re-derives the mirrors. The
@@ -790,7 +799,8 @@ public struct RenderContext {
     ///   - type: The child view's type.
     ///   - index: The child's position within the container.
     /// - Returns: A new RenderContext with the extended identity path.
-    public func withChildIdentity<V>(type: V.Type, index: Int) -> Self {
+    @usableFromInline
+    package func withChildIdentity<V>(type: V.Type, index: Int) -> Self {
         var copy = self
         copy.identity = identity.child(type: type, index: index)
         return copy
@@ -799,7 +809,8 @@ public struct RenderContext {
     /// Type-erased form of ``withChildIdentity(type:index:)`` — used by
     /// `ChildView`, which stores its child as `any View` and so only knows the
     /// identity type dynamically. Produces the same identity as the generic form.
-    public func withChildIdentity(erasedType type: Any.Type, index: Int) -> Self {
+    @usableFromInline
+    package func withChildIdentity(erasedType type: Any.Type, index: Int) -> Self {
         var copy = self
         copy.identity = identity.child(erasedType: type, index: index)
         return copy
@@ -809,7 +820,8 @@ public struct RenderContext {
     /// `ForEach` rows, whose identity must follow their element's `id` (not
     /// their position) so `@State`, focus and lifecycle move with the element
     /// across reorders and insertions.
-    public func withChildIdentity(erasedType type: Any.Type, key: String) -> Self {
+    @usableFromInline
+    package func withChildIdentity(erasedType type: Any.Type, key: String) -> Self {
         var copy = self
         copy.identity = identity.child(erasedType: type, key: key)
         return copy
@@ -822,7 +834,8 @@ public struct RenderContext {
     ///
     /// - Parameter type: The child view's type.
     /// - Returns: A new RenderContext with the extended identity path.
-    public func withChildIdentity<V>(type: V.Type) -> Self {
+    @usableFromInline
+    package func withChildIdentity<V>(type: V.Type) -> Self {
         var copy = self
         copy.identity = identity.child(type: type)
         return copy
@@ -834,7 +847,8 @@ public struct RenderContext {
     ///
     /// - Parameter label: The branch label (`"true"` or `"false"`).
     /// - Returns: A new RenderContext with the branch identity.
-    public func withBranchIdentity(_ label: String) -> Self {
+    @usableFromInline
+    package func withBranchIdentity(_ label: String) -> Self {
         var copy = self
         copy.identity = identity.branch(label)
         return copy
@@ -850,7 +864,8 @@ public struct RenderContext {
     ///
     /// - Parameter width: The new available width in characters.
     /// - Returns: A new RenderContext with the updated width.
-    public func withAvailableWidth(_ width: Int) -> Self {
+    @usableFromInline
+    package func withAvailableWidth(_ width: Int) -> Self {
         var copy = self
         copy.availableWidth = width
         copy.hasExplicitWidth = true
@@ -867,7 +882,8 @@ public struct RenderContext {
     ///
     /// - Parameter height: The new available height in lines.
     /// - Returns: A new RenderContext with the updated height.
-    public func withAvailableHeight(_ height: Int) -> Self {
+    @usableFromInline
+    package func withAvailableHeight(_ height: Int) -> Self {
         var copy = self
         copy.availableHeight = height
         copy.hasExplicitHeight = true
@@ -882,7 +898,8 @@ public struct RenderContext {
     ///   - width: The new available width in characters.
     ///   - height: The new available height in lines.
     /// - Returns: A new RenderContext with the updated dimensions.
-    public func withAvailableSize(width: Int, height: Int) -> Self {
+    @usableFromInline
+    package func withAvailableSize(width: Int, height: Int) -> Self {
         var copy = self
         copy.availableWidth = width
         copy.availableHeight = height
@@ -913,7 +930,7 @@ public struct RenderContext {
     ///   - chrome: The cells the decoration wants — borders, insets, separators.
     /// - Returns: The extent to offer the content.
     @inlinable
-    public static func extent(_ available: Int, insideChrome chrome: Int) -> Int {
+    package static func extent(_ available: Int, insideChrome chrome: Int) -> Int {
         available <= 0 ? 0 : max(1, available - chrome)
     }
 
@@ -924,7 +941,8 @@ public struct RenderContext {
     ///
     /// - Parameter hasBorder: Whether the container has a border (default: true).
     /// - Returns: A new context with adjusted width for inner content.
-    public func forBorderedContent(hasBorder: Bool = true) -> Self {
+    @usableFromInline
+    package func forBorderedContent(hasBorder: Bool = true) -> Self {
         var copy = self
         if hasBorder {
             copy.availableWidth = Self.extent(availableWidth, insideChrome: 2)
@@ -943,7 +961,8 @@ public struct RenderContext {
     ///   - contentWidth: The natural width of the content.
     ///   - innerAvailableWidth: The width available inside the container.
     /// - Returns: The content width, capped at `innerAvailableWidth`.
-    public func resolveContainerWidth(contentWidth: Int, innerAvailableWidth: Int) -> Int {
+    @usableFromInline
+    package func resolveContainerWidth(contentWidth: Int, innerAvailableWidth: Int) -> Int {
         max(0, min(contentWidth, innerAvailableWidth))
     }
 
@@ -956,7 +975,8 @@ public struct RenderContext {
     ///   - contentHeight: The natural height of the content.
     ///   - borderOverhead: Lines used by borders/title/footer (unused, kept for API compatibility).
     /// - Returns: The content height.
-    public func resolveContainerHeight(contentHeight: Int, borderOverhead: Int = 0) -> Int {
+    @usableFromInline
+    package func resolveContainerHeight(contentHeight: Int, borderOverhead: Int = 0) -> Int {
         contentHeight
     }
 }

@@ -197,19 +197,42 @@ extension View where Self: Equatable {
 
 // MARK: - Seeing Through the Wrapper (the READ direction)
 
+// Not public. Could be public with child hosting (`renderToBuffer(_:context:)`), if wrappers an app writes
+// need their content's guides and priorities to pass through.
 /// Names its content so a container asking for a z-index or an alignment guide
 /// can look through this wrapper instead of stopping at it. Read-only: it does
 /// NOT conform to ``ContentRewrapping``, so nothing about it is distributed to
 /// the members of multi-view content.
 @MainActor extension EquatableView: SingleContentWrapper {
-    public var wrappedContent: Content { content }
+    @usableFromInline package var wrappedContent: Content { content }
 
     /// It lays its content out where it is laid out itself, at its size and
     /// origin, so a guide its content states is its own.
     public static var _keepsContentGeometry: Bool { true }
 
     /// Its content is laid out a step below its identity (`contentContext(_:)`).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { contentContext(context) }
+    @usableFromInline
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { contentContext(context) }
+
+    // `View`'s requirements, stated here because this type is public: see `extension View where Self:
+    // SingleContentWrapper`, whose answers these are.
+    /// The content's answer: a guide its content states is its own.
+    public static var _providesAlignmentGuide: Bool { Content._providesAlignmentGuide }
+
+    /// The content's answer.
+    public static var _providesZIndex: Bool { Content._providesZIndex }
+
+    /// The content's answer.
+    public static var _providesContainerValues: Bool { Content._providesContainerValues }
+
+    /// The content's answer.
+    public static var _providesLayoutValues: Bool { Content._providesLayoutValues }
+
+    /// The content's answer.
+    nonisolated public static var _paintsToItsEdges: Bool { Content._paintsToItsEdges }
+
+    /// The content's answer.
+    public static var _statesSpacingPreference: Bool { Content._statesSpacingPreference }
 }
 
 /// Draws its content unchanged, a step below its identity, and says so as it

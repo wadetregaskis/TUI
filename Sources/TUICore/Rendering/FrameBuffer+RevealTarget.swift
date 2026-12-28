@@ -32,7 +32,8 @@ extension FrameBuffer {
     /// focus id (the corners an inner scroll view leaves where it clipped the
     /// control, for the geometric arrows) is where the control lies beyond that
     /// view's edge, which an inner reveal has already dealt with.
-    public func revealTarget(focusID: String, wholeControl: Bool) -> (top: Int, height: Int)? {
+    @usableFromInline
+    package func revealTarget(focusID: String, wholeControl: Bool) -> (top: Int, height: Int)? {
         var top = Int.max
         var bottom = Int.min
         var smallest: HitTestRegion?
@@ -58,7 +59,8 @@ extension FrameBuffer {
     /// the control identified by `focusID`: ``revealTarget(focusID:wholeControl:)``'s
     /// twin, the same region — the union for a control just arrived at, else
     /// the smallest, the active part of it — read across.
-    public func revealColumns(focusID: String, wholeControl: Bool) -> (left: Int, width: Int)? {
+    @usableFromInline
+    package func revealColumns(focusID: String, wholeControl: Bool) -> (left: Int, width: Int)? {
         var left = Int.max
         var right = Int.min
         var smallest: HitTestRegion?

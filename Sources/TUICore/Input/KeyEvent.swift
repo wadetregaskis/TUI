@@ -151,6 +151,8 @@ extension KeyEvent {
 
 // MARK: - Modifier key state
 
+// Not public. Could be public if apps get a way to read raw terminal input, or to supply it from a terminal of
+// their own.
 /// The modifier keys a terminal reported held, and whether Caps Lock was on,
 /// when a modifier key went down or came up on its own.
 ///
@@ -158,21 +160,23 @@ extension KeyEvent {
 /// keys as escape codes" enhancement on, reports a modifier key by itself. In
 /// a legacy encoding a modifier is only ever a bit on another key's event, so
 /// none of these ever arrives there.
-public struct ModifierKeyState: Hashable, Sendable {
+@usableFromInline
+package struct ModifierKeyState: Hashable, Sendable {
     /// Whether Shift is held.
-    public var shift: Bool
+    @usableFromInline package var shift: Bool
     /// Whether Control is held.
-    public var control: Bool
+    @usableFromInline package var control: Bool
     /// Whether Option (Alt) is held.
-    public var option: Bool
+    @usableFromInline package var option: Bool
     /// Whether Command is held: the protocol's Super modifier, which is what
     /// the macOS terminals that speak the protocol report ⌘ as.
-    public var command: Bool
+    @usableFromInline package var command: Bool
     /// Whether Caps Lock is on.
-    public var capsLock: Bool
+    @usableFromInline package var capsLock: Bool
 
     /// Creates a modifier key state.
-    public init(
+    @usableFromInline
+    package init(
         shift: Bool = false, control: Bool = false, option: Bool = false, command: Bool = false,
         capsLock: Bool = false
     ) {

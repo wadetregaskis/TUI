@@ -148,10 +148,31 @@ extension View {
 /// NOT conform to ``ContentRewrapping``, so nothing about it is distributed to
 /// the members of multi-view content.
 @MainActor extension _MemoizedView: SingleContentWrapper {
-    public var wrappedContent: Content { content }
+    @usableFromInline package var wrappedContent: Content { content }
 
-    /// Its content is laid out in its own context (``SingleContentWrapper/wrappedContentContext(_:)``).
-    public func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
+    /// Its content is laid out in its own context (`SingleContentWrapper.wrappedContentContext(_:)`).
+    @usableFromInline
+    package func wrappedContentContext(_ context: RenderContext) -> RenderContext? { context }
+
+    // `View`'s requirements, stated here because this type is public: see `extension View where Self:
+    // SingleContentWrapper`, whose answers these are.
+    /// The content's answer: a guide its content states is its own.
+    public static var _providesAlignmentGuide: Bool { Content._providesAlignmentGuide }
+
+    /// The content's answer.
+    public static var _providesZIndex: Bool { Content._providesZIndex }
+
+    /// The content's answer.
+    public static var _providesContainerValues: Bool { Content._providesContainerValues }
+
+    /// The content's answer.
+    public static var _providesLayoutValues: Bool { Content._providesLayoutValues }
+
+    /// The content's answer.
+    nonisolated public static var _paintsToItsEdges: Bool { Content._paintsToItsEdges }
+
+    /// The content's answer.
+    public static var _statesSpacingPreference: Bool { Content._statesSpacingPreference }
 }
 
 // MARK: - Removal Transitions

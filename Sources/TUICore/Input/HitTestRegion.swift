@@ -6,6 +6,8 @@
 
 // MARK: - Hit-Test Region
 
+// Not public. Could be public, with a public way to register a handler, if a view that draws its own cells
+// needs several click targets inside one drawing.
 /// A rectangular screen region that wants to receive mouse events.
 ///
 /// Hit-test regions ride alongside `FrameBuffer/overlays` and follow
@@ -26,26 +28,27 @@
 /// chain is evaluated outside-in, so a click that lands inside both a
 /// child and its container is routed to the child first — same dispatch
 /// semantics as a click in SwiftUI / AppKit.
-public struct HitTestRegion: Sendable, Equatable {
+@usableFromInline
+package struct HitTestRegion: Sendable, Equatable {
     /// The column offset of the region's top-left corner, relative to
     /// the top-left of the carrying buffer.
-    public var offsetX: Int
+    @usableFromInline package var offsetX: Int
 
     /// The row offset of the region's top-left corner, relative to the
     /// top-left of the carrying buffer.
-    public var offsetY: Int
+    @usableFromInline package var offsetY: Int
 
     /// The region's width in terminal cells.
-    public let width: Int
+    @usableFromInline package let width: Int
 
     /// The region's height in terminal rows.
-    public let height: Int
+    @usableFromInline package let height: Int
 
     /// A token used to look up the registered handler on the
     /// `MouseEventDispatcher`. The dispatcher stores closures keyed by
     /// this id so the buffer can carry plain-value-type metadata and
     /// the dispatcher owns the closure lifetimes.
-    public let handlerID: HandlerID
+    @usableFromInline package let handlerID: HandlerID
 
     /// The persistent focus identifier of the focusable view that
     /// emitted this region, when applicable.
@@ -58,7 +61,7 @@ public struct HitTestRegion: Sendable, Equatable {
     /// buffer's regions for one whose `focusID` matches
     /// `FocusManager.focusedID` and read its bounds directly,
     /// without any side-channel mapping.
-    public let focusID: String?
+    @usableFromInline package let focusID: String?
 
     /// Rows of chrome an ANCESTOR drew immediately above this region — a
     /// border rule, typically — that belong to the control for the purpose of
@@ -70,11 +73,11 @@ public struct HitTestRegion: Sendable, Equatable {
     /// has no need of this; it exists because `.border()` and friends wrap a
     /// child in a container that SHIFTS the child's regions without growing
     /// them, leaving the rule one row outside everything the reveal can see.
-    public var revealOutsetTop: Int = 0
+    @usableFromInline package var revealOutsetTop: Int = 0
 
     /// Rows of ancestor-drawn chrome immediately below this region. See
     /// ``revealOutsetTop``.
-    public var revealOutsetBottom: Int = 0
+    @usableFromInline package var revealOutsetBottom: Int = 0
 
     /// Rows clipped off this region's top by an ancestor's viewport — a
     /// `ScrollView` the region has been scrolled up inside of.
@@ -90,7 +93,7 @@ public struct HitTestRegion: Sendable, Equatable {
     /// into a region-local one. Without it a drop destination that wraps a
     /// scrolled page reported points short by the scroll offset, and anything
     /// drawn at them landed that far up the screen.
-    public var topClip: Int = 0
+    @usableFromInline package var topClip: Int = 0
 
     /// Columns clipped off this region's left edge by an ancestor's viewport —
     /// a horizontal `ScrollView` the region has been scrolled left inside of.
@@ -98,7 +101,7 @@ public struct HitTestRegion: Sendable, Equatable {
     /// reasoning: ``offsetX`` stays the clipped left edge, this records how
     /// far left of it the region really starts, and ``localOriginX`` is what
     /// turns an absolute column into a region-local one.
-    public var leftClip: Int = 0
+    @usableFromInline package var leftClip: Int = 0
 
     /// The absolute screen row this region's local coordinate space starts at:
     /// its (possibly clipped) top, moved back up past whatever an ancestor
@@ -115,14 +118,15 @@ public struct HitTestRegion: Sendable, Equatable {
     /// which is why mixing them up stays invisible until something is scrolled:
     /// a Table on a scrolled page reported clicks one row too high per clipped
     /// row, so a click on row 20 selected row 15.
-    public var localOriginY: Int { offsetY - topClip }
+    @usableFromInline package var localOriginY: Int { offsetY - topClip }
 
     /// The absolute screen column this region's local coordinate space starts
     /// at. See ``localOriginY`` — same distinction, other axis.
-    public var localOriginX: Int { offsetX - leftClip }
+    @usableFromInline package var localOriginX: Int { offsetX - leftClip }
 
     /// Creates a hit-test region.
-    public init(
+    @usableFromInline
+    package init(
         offsetX: Int,
         offsetY: Int,
         width: Int,
@@ -139,7 +143,8 @@ public struct HitTestRegion: Sendable, Equatable {
     }
 
     /// Whether the region contains the given absolute screen position.
-    public func contains(x: Int, y: Int) -> Bool {
+    @usableFromInline
+    package func contains(x: Int, y: Int) -> Bool {
         x >= offsetX && x < offsetX + width && y >= offsetY && y < offsetY + height
     }
 
@@ -152,7 +157,8 @@ public struct HitTestRegion: Sendable, Equatable {
     /// equal clip-then-translate for those two numbers, which is what lets a
     /// container that does both spell it as two steps — see
     /// ``clipped(toColumns:rows:)``.
-    public func shifted(byX dx: Int, y dy: Int) -> Self {
+    @usableFromInline
+    package func shifted(byX dx: Int, y dy: Int) -> Self {
         guard dx != 0 || dy != 0 else { return self }
         var moved = self
         moved.offsetX += dx
@@ -179,7 +185,8 @@ public struct HitTestRegion: Sendable, Equatable {
     ///   - rows: The surviving row range.
     /// - Returns: The trimmed region, `self` when it was already inside, or
     ///   `nil` when nothing of it survives.
-    public func clipped(toColumns columns: Range<Int>, rows: Range<Int>) -> Self? {
+    @usableFromInline
+    package func clipped(toColumns columns: Range<Int>, rows: Range<Int>) -> Self? {
         // A geometry marker is a POINT, not an area: it says where a view
         // begins, and a view scrolled half out of a viewport, or wholly out of
         // it, still begins where it began. There is no area to trim and nothing
@@ -218,24 +225,26 @@ extension HitTestRegion {
     /// has stopped rendering resolves to nothing; ids are never re-used, so it
     /// can never come to mean some other control. `Sendable` and `Hashable`, so
     /// regions can be diffed cheaply.
-    public struct HandlerID: Sendable, Hashable {
+    @usableFromInline
+    package struct HandlerID: Sendable, Hashable {
         /// The raw token value.
-        public let raw: UInt64
+        @usableFromInline package let raw: UInt64
 
         /// Creates a handler id wrapping a raw token.
-        public init(_ raw: UInt64) {
+        @usableFromInline
+        package init(_ raw: UInt64) {
             self.raw = raw
         }
 
         /// The bit that makes an id a geometry marker's rather than a
         /// handler's: the top one, which the handler mint, counting up from
         /// zero, never reaches.
-        public static let geometryMarkerBit: UInt64 = 1 << 63
+        @usableFromInline package static let geometryMarkerBit: UInt64 = 1 << 63
 
         /// Whether this id names a geometry marker rather than a handler — see
         /// ``HitTestRegion/geometryMarker(_:)``.
         @inlinable
-        public var isGeometryMarker: Bool { raw & Self.geometryMarkerBit != 0 }
+        package var isGeometryMarker: Bool { raw & Self.geometryMarkerBit != 0 }
 
         /// The id of a bordered container's interior, filed as a selection
         /// scope by the region alone: the mouse dispatcher reads this id as
@@ -245,7 +254,7 @@ extension HitTestRegion {
         /// which the handler mint, counting up from zero, never reaches
         /// either. It names no handler: a press offered to it is declined,
         /// and hover and the pointer's shape see through it.
-        public static let selectionInterior = Self(geometryMarkerBit - 1)
+        @usableFromInline package static let selectionInterior = Self(geometryMarkerBit - 1)
 
         /// The id of a `Text`'s frame: the cells it draws, filed by the
         /// region alone, as ``selectionInterior`` files a box's interior, for
@@ -398,12 +407,13 @@ extension HitTestRegion {
     ///
     /// - Parameter id: The marker's id, minted with the geometry bit.
     /// - Returns: A zero-area region at the carrying buffer's origin.
-    public static func geometryMarker(_ id: HandlerID) -> Self {
+    @usableFromInline
+    package static func geometryMarker(_ id: HandlerID) -> Self {
         Self(offsetX: 0, offsetY: 0, width: 0, height: 0, handlerID: id)
     }
 
     /// Whether this region is a geometry marker (``geometryMarker(_:)``)
     /// rather than a hit-test target.
     @inlinable
-    public var isGeometryMarker: Bool { handlerID.isGeometryMarker }
+    package var isGeometryMarker: Bool { handlerID.isGeometryMarker }
 }

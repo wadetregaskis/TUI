@@ -38,43 +38,17 @@ AnimatableValues.zero | static var zero: AnimatableValues<repeat each Value> { g
 AnimatedCellRun | conforms to Swift.Equatable
 AnimatedCellRun | conforms to Swift.Sendable
 AnimatedCellRun | struct AnimatedCellRun
-AnimatedCellRun.alpha | var alpha: AnimatedRunAlpha?
-AnimatedCellRun.clipped(toColumns:) | func clipped(toColumns columns: Range<Int>) -> AnimatedCellRun?
 AnimatedCellRun.clock | let clock: AnimationClock
-AnimatedCellRun.cycleTicks | var cycleTicks: Int64 { get }
 AnimatedCellRun.frame(atElapsed:) | func frame(atElapsed elapsed: Double) -> String
 AnimatedCellRun.frame(atIndex:) | func frame(atIndex index: Int) -> String
 AnimatedCellRun.frameTicks | let frameTicks: Int
 AnimatedCellRun.frames | let frames: [String]
 AnimatedCellRun.index(atElapsed:) | func index(atElapsed elapsed: Double) -> Int
-AnimatedCellRun.init(offsetX:offsetY:width:frames:frameTicks:clock:alpha:) | init(offsetX: Int, offsetY: Int, width: Int, frames: [String], frameTicks: Int? = nil, clock: AnimationClock, alpha: AnimatedRunAlpha? = nil)
+AnimatedCellRun.init(offsetX:offsetY:width:frames:frameTicks:clock:) | init(offsetX: Int, offsetY: Int, width: Int, frames: [String], frameTicks: Int? = nil, clock: AnimationClock)
 AnimatedCellRun.isAnimating | var isAnimating: Bool { get }
-AnimatedCellRun.movedTo(row:) | func movedTo(row: Int) -> AnimatedCellRun
 AnimatedCellRun.offsetX | var offsetX: Int
 AnimatedCellRun.offsetY | var offsetY: Int
-AnimatedCellRun.shifted(byX:y:) | func shifted(byX x: Int, y: Int) -> AnimatedCellRun
-AnimatedCellRun.timeUntilChange(afterElapsed:) | func timeUntilChange(afterElapsed elapsed: Double) -> Double
 AnimatedCellRun.width | let width: Int
-AnimatedRunAlpha | conforms to Swift.Equatable
-AnimatedRunAlpha | conforms to Swift.Sendable
-AnimatedRunAlpha | struct AnimatedRunAlpha
-AnimatedRunAlpha.Span | conforms to Swift.Equatable
-AnimatedRunAlpha.Span | conforms to Swift.Sendable
-AnimatedRunAlpha.Span | struct Span
-AnimatedRunAlpha.Span.cells | var cells: Int
-AnimatedRunAlpha.Span.field | var field: Double
-AnimatedRunAlpha.Span.init(start:cells:ink:field:) | init(start: Int, cells: Int, ink: Double = 1, field: Double = 1)
-AnimatedRunAlpha.Span.ink | var ink: Double
-AnimatedRunAlpha.Span.start | var start: Int
-AnimatedRunAlpha.drawnIndex | var drawnIndex: Int
-AnimatedRunAlpha.drawnRegions(forRunAt:offsetY:) | func drawnRegions(forRunAt offsetX: Int, offsetY: Int) -> [OpacityRegion]
-AnimatedRunAlpha.drawnSpans | var drawnSpans: [AnimatedRunAlpha.Span] { get }
-AnimatedRunAlpha.init(perFrame:drawnIndex:) | init(perFrame: [[AnimatedRunAlpha.Span]], drawnIndex: Int)
-AnimatedRunAlpha.init(slicing:row:offsetX:width:drawnIndex:) | init?(slicing perFrameRegions: [[OpacityRegion]], row: Int, offsetX: Int, width: Int, drawnIndex: Int)
-AnimatedRunAlpha.isTranslucent | var isTranslucent: Bool { get }
-AnimatedRunAlpha.perFrame | var perFrame: [[AnimatedRunAlpha.Span]]
-AnimatedRunAlpha.spans(atFrame:) | func spans(atFrame index: Int) -> [AnimatedRunAlpha.Span]
-AnimatedRunAlpha.varies | var varies: Bool { get }
 Animation | conforms to Swift.CustomDebugStringConvertible
 Animation | conforms to Swift.CustomReflectable
 Animation | conforms to Swift.CustomStringConvertible
@@ -142,17 +116,9 @@ AnimationClock.content | case content
 AnimationClock.cursor | case cursor
 AnimationClock.frameTicks(forSeconds:) | static func frameTicks(forSeconds seconds: Double) -> Int
 AnimationClock.init(rawValue:) | init?(rawValue: String)
-AnimationClock.nanoseconds(_:) | static func nanoseconds(_ seconds: Double) -> Int64
-AnimationClock.nanoseconds(atTick:) | static func nanoseconds(atTick tick: Int64) -> Int64
-AnimationClock.nanoseconds(ofNextTickMultiple:after:) | static func nanoseconds(ofNextTickMultiple multiple: Int, after nanoseconds: Int64) -> Int64
 AnimationClock.seconds(forTicks:) | static func seconds(forTicks ticks: Int) -> Double
 AnimationClock.standardFrameTicks | static let standardFrameTicks: Int
-AnimationClock.step(atElapsed:frameTicks:) | static func step(atElapsed elapsed: Double, frameTicks: Int) -> Int64
-AnimationClock.tick(atNanoseconds:) | static func tick(atNanoseconds nanoseconds: Int64) -> Int64
 AnimationClock.ticksPerSecond | static let ticksPerSecond: Int
-AnimationCompletion | conforms to Swift.Sendable
-AnimationCompletion | final class AnimationCompletion
-AnimationCompletion.criteria | let criteria: AnimationCompletionCriteria
 AnimationCompletionCriteria | conforms to Swift.Equatable
 AnimationCompletionCriteria | conforms to Swift.Hashable
 AnimationCompletionCriteria | conforms to Swift.Sendable
@@ -262,80 +228,16 @@ FrameBuffer | conforms to Swift.Sendable
 FrameBuffer | struct FrameBuffer
 FrameBuffer._isEqual(_:_:) | static func _isEqual(_ lhs: FrameBuffer, _ rhs: FrameBuffer) -> Bool
 FrameBuffer.animatedCells | var animatedCells: [AnimatedCellRun]
-FrameBuffer.appendHorizontally(_:spacing:) | mutating func appendHorizontally(_ other: FrameBuffer, spacing: Int = 0)
-FrameBuffer.appendVertically(_:spacing:) | mutating func appendVertically(_ other: FrameBuffer, spacing: Int = 0)
-FrameBuffer.carriesGeometryMarkers | var carriesGeometryMarkers: Bool { get }
-FrameBuffer.carriesGeometryMarkers(includingSurfaces:) | func carriesGeometryMarkers(includingSurfaces: Bool = false) -> Bool
-FrameBuffer.clamped(toWidth:height:) | func clamped(toWidth width: Int, height: Int) -> FrameBuffer
 FrameBuffer.composite(with:at:) | mutating func composite(with overlay: FrameBuffer, at position: (x: Int, y: Int))
 FrameBuffer.composited(with:at:) | func composited(with overlay: FrameBuffer, at position: (x: Int, y: Int)) -> FrameBuffer
-FrameBuffer.forEachGeometryMarker(offsetX:offsetY:includingSurfaces:_:) | func forEachGeometryMarker(offsetX: Int = 0, offsetY: Int = 0, includingSurfaces: Bool = false, _ body: (HitTestRegion.HandlerID, Int, Int) -> Void)
 FrameBuffer.height | var height: Int { get }
-FrameBuffer.hitTestRegions | var hitTestRegions: [HitTestRegion]
 FrameBuffer.init() | init()
-FrameBuffer.init(emptyWithHeight:) | init(emptyWithHeight height: Int)
-FrameBuffer.init(emptyWithWidth:height:) | init(emptyWithWidth width: Int, height: Int)
-FrameBuffer.init(footprintWidth:height:) | init(footprintWidth width: Int, height: Int)
 FrameBuffer.init(lines:) | init(lines: [String])
-FrameBuffer.init(lines:width:uniformWidth:lineWidths:) | init(lines: [String], width: Int, uniformWidth: Bool = false, lineWidths: [Int]? = nil)
 FrameBuffer.init(text:) | init(text: String)
-FrameBuffer.init(verticallyStacking:) | init(verticallyStacking buffers: [FrameBuffer])
-FrameBuffer.isBlank | var isBlank: Bool { get }
 FrameBuffer.isEmpty | var isEmpty: Bool { get }
-FrameBuffer.lineWidths | var lineWidths: [Int]? { get }
 FrameBuffer.lines | var lines: [String] { get set }
-FrameBuffer.linesAreUniformWidth | var linesAreUniformWidth: Bool { get }
-FrameBuffer.patchingAnimatedCells(in:replaying:atIndex:) | static func patchingAnimatedCells(in line: String, replaying run: AnimatedCellRun, atIndex index: Int) -> String
-FrameBuffer.removeHitTargets() | mutating func removeHitTargets()
 FrameBuffer.replacingLines(_:width:uniformWidth:lineWidths:overlayShiftX:overlayShiftY:) | func replacingLines(_ newLines: [String], width: Int? = nil, uniformWidth: Bool = false, lineWidths: [Int]? = nil, overlayShiftX: Int = 0, overlayShiftY: Int = 0) -> FrameBuffer
-FrameBuffer.revealColumns(focusID:wholeControl:) | func revealColumns(focusID: String, wholeControl: Bool) -> (left: Int, width: Int)?
-FrameBuffer.revealTarget(focusID:wholeControl:) | func revealTarget(focusID: String, wholeControl: Bool) -> (top: Int, height: Int)?
-FrameBuffer.shiftedAnimatedCells(byX:y:) | func shiftedAnimatedCells(byX dx: Int, y dy: Int) -> [AnimatedCellRun]
-FrameBuffer.shiftedHitTestRegions(byX:y:) | func shiftedHitTestRegions(byX dx: Int, y dy: Int) -> [HitTestRegion]
-FrameBuffer.splicing(_:into:atColumn:) | static func splicing(_ span: String, into line: String, atColumn column: Int) -> String
-FrameBuffer.trimmingTrailingBlankCells() | func trimmingTrailingBlankCells() -> FrameBuffer
 FrameBuffer.width | var width: Int { get }
-GradientFrame | conforms to Swift.Equatable
-GradientFrame | conforms to Swift.Sendable
-GradientFrame | struct GradientFrame
-GradientFrame.height | var height: Int
-GradientFrame.init(originX:originY:width:height:isProvisional:) | init(originX: Int = 0, originY: Int = 0, width: Int, height: Int, isProvisional: Bool = false)
-GradientFrame.isProvisional | var isProvisional: Bool
-GradientFrame.offset(byX:y:) | func offset(byX x: Int, y: Int) -> GradientFrame
-GradientFrame.originX | var originX: Int
-GradientFrame.originY | var originY: Int
-GradientFrame.resolvingExtent(width:height:) | func resolvingExtent(width: Int, height: Int) -> GradientFrame
-GradientFrame.width | var width: Int
-HitTestRegion | conforms to Swift.Equatable
-HitTestRegion | conforms to Swift.Sendable
-HitTestRegion | struct HitTestRegion
-HitTestRegion.HandlerID | conforms to Swift.Equatable
-HitTestRegion.HandlerID | conforms to Swift.Hashable
-HitTestRegion.HandlerID | conforms to Swift.Sendable
-HitTestRegion.HandlerID | struct HandlerID
-HitTestRegion.HandlerID.geometryMarkerBit | static let geometryMarkerBit: UInt64
-HitTestRegion.HandlerID.init(_:) | init(_ raw: UInt64)
-HitTestRegion.HandlerID.isGeometryMarker | var isGeometryMarker: Bool { get }
-HitTestRegion.HandlerID.raw | let raw: UInt64
-HitTestRegion.HandlerID.selectionInterior | static let selectionInterior: HitTestRegion.HandlerID
-HitTestRegion.clipped(toColumns:rows:) | func clipped(toColumns columns: Range<Int>, rows: Range<Int>) -> HitTestRegion?
-HitTestRegion.contains(x:y:) | func contains(x: Int, y: Int) -> Bool
-HitTestRegion.focusID | let focusID: String?
-HitTestRegion.geometryMarker(_:) | static func geometryMarker(_ id: HitTestRegion.HandlerID) -> HitTestRegion
-HitTestRegion.handlerID | let handlerID: HitTestRegion.HandlerID
-HitTestRegion.height | let height: Int
-HitTestRegion.init(offsetX:offsetY:width:height:handlerID:focusID:) | init(offsetX: Int, offsetY: Int, width: Int, height: Int, handlerID: HitTestRegion.HandlerID, focusID: String? = nil)
-HitTestRegion.isGeometryMarker | var isGeometryMarker: Bool { get }
-HitTestRegion.leftClip | var leftClip: Int
-HitTestRegion.localOriginX | var localOriginX: Int { get }
-HitTestRegion.localOriginY | var localOriginY: Int { get }
-HitTestRegion.offsetX | var offsetX: Int
-HitTestRegion.offsetY | var offsetY: Int
-HitTestRegion.revealOutsetBottom | var revealOutsetBottom: Int
-HitTestRegion.revealOutsetTop | var revealOutsetTop: Int
-HitTestRegion.shifted(byX:y:) | func shifted(byX dx: Int, y dy: Int) -> HitTestRegion
-HitTestRegion.topClip | var topClip: Int
-HitTestRegion.width | let width: Int
 Int.init(clamping:) | init(clamping value: Double)
 Int64.init(clamping:) | init(clamping value: Double)
 Key | conforms to Swift.Equatable
@@ -440,16 +342,6 @@ KittyGraphics.withHairlineSupport(_:operation:) | @discardableResult static func
 KittyGraphics.withPictureUnderTextSupport(_:operation:) | @discardableResult static func withPictureUnderTextSupport<T>(_ supported: Bool, operation: () throws -> T) rethrows -> T
 KittyGraphics.withSupport(_:compression:operation:) | @discardableResult nonisolated(nonsending) static func withSupport<T>(_ supported: Bool, compression: Bool? = nil, operation: nonisolated(nonsending) () async throws -> T) async rethrows -> T
 KittyGraphics.withSupport(_:compression:operation:) | @discardableResult static func withSupport<T>(_ supported: Bool, compression: Bool? = nil, operation: () throws -> T) rethrows -> T
-ModifierKeyState | conforms to Swift.Equatable
-ModifierKeyState | conforms to Swift.Hashable
-ModifierKeyState | conforms to Swift.Sendable
-ModifierKeyState | struct ModifierKeyState
-ModifierKeyState.capsLock | var capsLock: Bool
-ModifierKeyState.command | var command: Bool
-ModifierKeyState.control | var control: Bool
-ModifierKeyState.init(shift:control:option:command:capsLock:) | init(shift: Bool = false, control: Bool = false, option: Bool = false, command: Bool = false, capsLock: Bool = false)
-ModifierKeyState.option | var option: Bool
-ModifierKeyState.shift | var shift: Bool
 MouseButton | conforms to Swift.Equatable
 MouseButton | conforms to Swift.Hashable
 MouseButton | conforms to Swift.Sendable
@@ -495,41 +387,11 @@ MousePhase.moved | case moved
 MousePhase.pressed | case pressed
 MousePhase.released | case released
 MousePhase.scrolled | case scrolled
-OpacityRegion | conforms to Swift.Equatable
-OpacityRegion | conforms to Swift.Sendable
-OpacityRegion | struct OpacityRegion
-OpacityRegion.Frost | conforms to Swift.Equatable
-OpacityRegion.Frost | conforms to Swift.Hashable
-OpacityRegion.Frost | conforms to Swift.Sendable
-OpacityRegion.Frost | enum Frost
-OpacityRegion.Frost.averaging(columns:rows:pixelsAcross:pixelsDown:) | case averaging(columns: UInt8, rows: UInt8, pixelsAcross: UInt8 = 2, pixelsDown: UInt8 = 4)
-OpacityRegion.Frost.droppingGlyphs | case droppingGlyphs
-OpacityRegion.blendMode | var blendMode: BlendMode
-OpacityRegion.blendsInLinearLight | var blendsInLinearLight: Bool
-OpacityRegion.clipped(toColumns:rows:) | func clipped(toColumns columns: Range<Int>, rows: Range<Int>) -> OpacityRegion?
-OpacityRegion.contains(column:row:) | func contains(column: Int, row: Int) -> Bool
-OpacityRegion.fieldOpacity | var fieldOpacity: Double
-OpacityRegion.frost | var frost: OpacityRegion.Frost?
-OpacityRegion.frosts | var frosts: Bool { get }
-OpacityRegion.height | var height: Int
-OpacityRegion.inkOpacity | var inkOpacity: Double
-OpacityRegion.isTranslucent | var isTranslucent: Bool { get }
-OpacityRegion.offsetX | var offsetX: Int
-OpacityRegion.offsetY | var offsetY: Int
-OpacityRegion.opacity | var opacity: Double
-OpacityRegion.shifted(byX:y:) | func shifted(byX x: Int, y: Int) -> OpacityRegion
-OpacityRegion.spans(row:) | func spans(row: Int) -> Bool
-OpacityRegion.subtracting(columns:rows:) | func subtracting(columns: Range<Int>, rows: Range<Int>) -> [OpacityRegion]
-OpacityRegion.width | var width: Int
 PreferenceKey | protocol PreferenceKey
 PreferenceKey.Value | associatedtype Value
 PreferenceKey.defaultValue | static var defaultValue: Self.Value { get }
 PreferenceKey.reduce(value:nextValue:) | static func reduce(value: inout Self.Value, nextValue: () -> Self.Value)
 PreferenceKey.reduce(value:nextValue:) | static func reduce(value: inout Self.Value, nextValue: () -> Self.Value)
-PreferenceValues | struct PreferenceValues
-PreferenceValues.init() | init()
-PreferenceValues.merge(_:) | mutating func merge(_ other: PreferenceValues)
-PreferenceValues.subscript(_:) | subscript<K>(key: K.Type) -> K.Value where K : PreferenceKey { get set }
 ProposedViewSize | conforms to Swift.Equatable
 ProposedViewSize | conforms to Swift.Sendable
 ProposedViewSize | struct ProposedViewSize
@@ -618,13 +480,6 @@ String.withWarpCursorCompensation() | func withWarpCursorCompensation() -> Strin
 String.withWindowsConsoleCursorCompensation() | func withWindowsConsoleCursorCompensation() -> String
 String.withWindowsTerminalCursorCompensation() | func withWindowsTerminalCursorCompensation() -> String
 String.withXtermJSCursorCompensation() | func withXtermJSCursorCompensation() -> String
-TerminalInput | conforms to Swift.Equatable
-TerminalInput | conforms to Swift.Sendable
-TerminalInput | enum TerminalInput
-TerminalInput.focusChanged(isFocused:) | case focusChanged(isFocused: Bool)
-TerminalInput.key(_:) | case key(KeyEvent)
-TerminalInput.modifierKeys(_:) | case modifierKeys(ModifierKeyState)
-TerminalInput.mouse(_:) | case mouse(MouseEvent)
 TerminalQuirks | conforms to Swift.Decodable
 TerminalQuirks | conforms to Swift.Encodable
 TerminalQuirks | conforms to Swift.Equatable

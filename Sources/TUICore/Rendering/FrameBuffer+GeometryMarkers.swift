@@ -37,7 +37,8 @@ extension FrameBuffer {
     ///     menu surfaces that are drawn over the page, for observers measuring
     ///     presence in the frame rather than coordinate spaces within the flow.
     ///   - body: Receives each marker's id and its position.
-    public func forEachGeometryMarker(
+    @usableFromInline
+    package func forEachGeometryMarker(
         offsetX: Int = 0, offsetY: Int = 0, includingSurfaces: Bool = false,
         _ body: (HitTestRegion.HandlerID, _ x: Int, _ y: Int) -> Void
     ) {
@@ -55,7 +56,8 @@ extension FrameBuffer {
 
     /// Whether this buffer carries any geometry marker that
     /// ``forEachGeometryMarker(offsetX:offsetY:includingSurfaces:_:)`` would report.
-    public func carriesGeometryMarkers(includingSurfaces: Bool = false) -> Bool {
+    @usableFromInline
+    package func carriesGeometryMarkers(includingSurfaces: Bool = false) -> Bool {
         hitTestRegions.contains(where: \.isGeometryMarker)
             || overlays.contains {
                 ($0.carriesDisplacedDrawing || (includingSurfaces && !$0.isOverflow && $0.scrollPin == nil))
@@ -65,7 +67,7 @@ extension FrameBuffer {
 
     /// Whether this buffer carries any geometry marker that
     /// ``forEachGeometryMarker(offsetX:offsetY:includingSurfaces:_:)`` would report.
-    public var carriesGeometryMarkers: Bool {
+    @usableFromInline package var carriesGeometryMarkers: Bool {
         carriesGeometryMarkers(includingSurfaces: false)
     }
 
@@ -80,7 +82,8 @@ extension FrameBuffer {
     /// view is still drawn where it is drawn, and a reader inside it still asks
     /// where that is, and a selection over its text still keeps to the text.
     /// Clearing ``hitTestRegions`` outright took the markers with the targets.
-    public mutating func removeHitTargets() {
+    @usableFromInline
+    package mutating func removeHitTargets() {
         guard !hitTestRegions.isEmpty else { return }
         hitTestRegions.removeAll {
             !$0.isGeometryMarker && !$0.isTextFrame && !$0.isClickPassage && !$0.isDividerEdgeMark

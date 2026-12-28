@@ -19,7 +19,7 @@ import TUICore
 /// - **`Renderable.renderToBuffer`** — Primitive path: views define
 ///   *how* they look by producing a ``FrameBuffer`` directly.
 ///
-/// When the free function ``renderToBuffer(_:context:)`` encounters a
+/// When the free function `renderToBuffer(_:context:)` encounters a
 /// view, it checks `Renderable` conformance **first**. If the view
 /// conforms, `renderToBuffer(context:)` is called and `body` is never
 /// consulted. Only if the view is *not* `Renderable` does the function
@@ -63,9 +63,8 @@ import TUICore
 public protocol Renderable {
     /// Renders this view into a ``FrameBuffer``.
     ///
-    /// Called by the free function ``renderToBuffer(_:context:)`` when
-    /// the view conforms to `Renderable`. The `body` property is never
-    /// consulted in this case.
+    /// TUI calls this to draw a view that conforms to `Renderable`. The
+    /// `body` property is never consulted in this case.
     ///
     /// - Parameter context: The rendering context with layout constraints,
     ///   environment values, and the `TUIContext`.
@@ -136,6 +135,8 @@ extension Layoutable {
 
 // MARK: - Rendering Dispatch
 
+// Not public. Could be public if drawn views are to host other views; it would need a rule for child identities
+// that an app cannot get wrong.
 /// Renders any `View` into a ``FrameBuffer`` using the dual rendering system.
 ///
 /// This is the **single entry point** for all view rendering in TUI.
@@ -169,7 +170,8 @@ extension Layoutable {
 ///   - context: The rendering context with layout constraints.
 /// - Returns: A ``FrameBuffer`` containing the rendered terminal output.
 @MainActor
-public func renderToBuffer<V: View>(_ view: V, context: RenderContext) -> FrameBuffer {
+@usableFromInline
+package func renderToBuffer<V: View>(_ view: V, context: RenderContext) -> FrameBuffer {
     // `RenderContext` carries two services in stored mirrors, and only
     // `withEnvironment(_:)` re-derives them. Checked here because this is the
     // one function every rendered view passes through, and `assert` compiles

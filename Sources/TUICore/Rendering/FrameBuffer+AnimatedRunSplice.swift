@@ -26,7 +26,8 @@ extension FrameBuffer {
     ///   - run: The run, sitting on that row.
     ///   - index: Which frame of its cycle to draw.
     /// - Returns: The row with the frame spliced in.
-    public static func patchingAnimatedCells(
+    @usableFromInline
+    package static func patchingAnimatedCells(
         in line: String, replaying run: AnimatedCellRun, atIndex index: Int
     ) -> String {
         patchingAnimatedCells(
@@ -158,7 +159,8 @@ extension FrameBuffer {
     /// cell that blended to it would take the colour of the span's first cell:
     /// `HStack { Text("x").background(.blue); Text("y") }.opacity(0.6)` would
     /// draw `y` on the blue, where the row unfaded shows it on the terminal's own.
-    public static func splicing(_ span: String, into line: String, atColumn column: Int) -> String {
+    @usableFromInline
+    package static func splicing(_ span: String, into line: String, atColumn column: Int) -> String {
         let width = span.strippedLength
         guard width > 0 else { return line }
         // As above: the split is the one walk; a short line is padded by the

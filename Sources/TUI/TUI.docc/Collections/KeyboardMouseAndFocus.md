@@ -23,7 +23,6 @@ Respond to keys, clicks, drags and gestures, and decide where the focus goes.
 - ``SubmitTriggers``
 - ``KeyEvent``
 - ``Key``
-- ``ModifierKeyState``
 - ``ShortcutSet``
 - ``MoveCommandDirection``
 - ``KeyNotation``
@@ -66,14 +65,12 @@ Respond to keys, clicks, drags and gestures, and decide where the focus goes.
 
 - ``MouseSupport``
 - ``MouseFeature``
-- ``HitTestRegion``
 - ``MouseEvent``
 - ``PointerStyle``
 - ``HoverPhase``
 - ``MouseButton``
 - ``MousePhase``
 - ``PointingHandCursorScope``
-- ``TerminalInput``
 
 ### Drag and Drop
 
