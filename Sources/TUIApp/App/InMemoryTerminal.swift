@@ -26,7 +26,8 @@ final class InMemoryTerminal: HostStateKeeping {
     /// writes as a write of its own (``TerminalBell/takePending()``).
     private(set) var bellsWritten = 0
     /// Where the cursor was last put, in cells from the top-left, or `nil`
-    /// once something has been drawn after it, which moved it on.
+    /// once something has been drawn after it, which moved it on, or a whole
+    /// row has been erased (`ESC[2K`), which begins a row's redrawing.
     private(set) var cursor: CellPoint?
     /// Whether the cursor was last shown rather than hidden: hidden, as the
     /// app runner leaves it for the whole run, until something shows it.

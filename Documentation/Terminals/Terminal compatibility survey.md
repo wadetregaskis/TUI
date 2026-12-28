@@ -1050,6 +1050,72 @@ or DECRQCRA where the host has it), directly and again under tmux and under GNU 
 result here, then add the host to the set. Apple Terminal stays out whatever it measures: its rows are repainted at
 the right edge for other reasons.
 
+## Moving along a row: `CSI C` between spans (not measured)
+
+Where a row changed in places, `FrameDiffWriter` writes each changed span of cells. The first span on a row is
+reached by an absolute move (`CSI row;col H`); since 2026-12-25 a later span on the same row is reached by a relative
+one, `CSI C` for one cell or `CSI n C` for more, counted from where the span before it ended. Recorded 2026-12-27
+from the code; the bytes saved are the change's own count (up to 9.9% of a Stress case's bytes).
+
+**What it relies on,** on every host, tmux and GNU screen included: after a span's bytes the cursor is at exactly
+`span.column + span.cellCount`; `CSI n C` moves `n` cells, never wraps, and stops at the right margin.
+
+**No host has been measured for this.** The survey's own advance tables say where a glyph moves the cursor by other
+than its claim; a span is only made of a row whose every cell is one column wide (`ANSIRowCells` declines a row with
+a cursor move, a hyperlink or a multi-cell claim), a span that ends at the right edge is followed by an absolute move
+(the pending wrap there is not relied on), and a row drawn by Sixel keeps absolute moves. `VTScreenModel`, the test
+double, was taught `CSI C` to match; that is not a measurement.
+
+What changed is how far an error carries. An absolute move re-anchored every span, so a glyph a terminal advances
+differently from TUI's count spoilt one span; now it shifts every later span on that row, until the row is next
+written whole.
+
+An unidentified terminal should get the absolute moves until a host is measured, which is not yet so: the relative
+moves go to every host.
+
+To measure a host: write a row, then one-cell and many-cell spans joined by `CSI C` and `CSI n C`, among them a
+span ending in the last column and a `CSI n C` that would pass the margin, and read the cursor back (`CSI 6 n`)
+after each; directly, under tmux and under GNU screen.
+
+## Turning an attribute off: SGR 22 to 29 in a delta (not measured)
+
+Between two styled runs TUI writes the difference between their SGR states (`SGRState.appendRendered`). Until
+2026-12-26 a run that turned an attribute off was spelt from a reset (`ESC[0;…m`, restating both colours) because no
+single off-code was taken to be safe everywhere. It now writes the ECMA-48 off-codes: `22` (bold and faint, restating
+whichever of the two stays on), `23` italic, `24` underline, `25` blink, `27` reverse, `28` conceal, `29` strike.
+`21` is never written: terminals disagree on whether it is "bold off" or "double underline". The reset is kept where
+an underline colour is in force and where it is the shorter spelling. Recorded 2026-12-27 from the code; the bytes
+saved are the change's own count (3.9% of one captured session, under 1% of two others).
+
+**What it relies on:** each off-code being honoured wherever its on-code is.
+
+**No host has been measured for this.** `22`, `27` and `29` were already written elsewhere before the change (the
+SGR writer, the opacity blend, the strike sweep); `23`, `24`, `25` and `28` in a delta are new. A host that ignored one would keep the attribute on until the next reset.
+
+To measure a host: for each of the seven, turn the attribute on, write a cell, send the off-code, write another, and
+compare the two cells (a screenshot, or DECRQSS `m` where the host answers it); directly, under tmux and under GNU
+screen. An unidentified terminal should get the reset until then, which is not yet so: the off-codes go to every host.
+
+## Asked together at launch: mode 5522, `CSI 14 t`, and tmux in one call (not measured)
+
+Three changes of 2026-12-26 cut the round trips before the first frame by sending questions together. Recorded
+2026-12-27 from the code and the changes' own messages; none was measured with a probe.
+
+| What is sent together | To which hosts | Relies on | Measured? |
+|---|---|---|---|
+| DECRQM `?5522` on the colour exchange ([above](#what-the-framework-asks-at-startup)), after the other mode questions and before the colours and the fence | Ghostty, kitty, WezTerm, foot (`TerminalClient.mayAskMIMEClipboard`) | the host answers it, or ignores it, in order and before `CSI 5 n`'s reply; a host that sends the question back is caught by the echo guard (`echoesModeQueries`) and not asked again | **Not measured** on any of the four as part of this exchange. Asked alone, kitty answers `2` ([OSC 5522](#osc-5522-clipboard-any-mime-type)); Ghostty, WezTerm and foot are not recorded there either |
+| `CSI 14 t` on the same exchange, in place of a round trip of its own | iTerm2, where the tty reports a pixel size | `CSI 14 t` moves no cursor and writes nothing; its reply (`CSI 4 ; height ; width t`) can't be taken for another reply; iTerm2 answers it before the fence | **Not measured** in the combined exchange. That iTerm2 3.6.11 answers `CSI 14 t` asked alone is [recorded](#a-cells-size-in-points--what-the-hosts-report-and-in-which-unit) |
+| `list-clients -F … ; display-message -p <separator> ; show-options -svq variation-selector-always-wide` as one `tmux` call (`TerminalHost.probeTmux()`), started off the main actor beside the terminal's own exchange | tmux | the three commands' output comes in order; `show-options -svq` exits 0 with nothing on a tmux that lacks the option, so the client list is kept | tmux 3.7c: three runs, timings only (seven `tmux` calls before the first frame became three; the combined one took 5.0 to 5.6 ms). An older tmux, and one without the option: **not measured** |
+
+tmux's hooks (a client attaching or detaching, a theme change) are installed after the first frame, not before it.
+For the few milliseconds between, tmux has no hook. A client change in that window is covered: the capabilities are
+asked again once the hooks are in. A theme change in it is **not covered** by anything in the code: the colours are
+those of the launch exchange until the next report.
+
+To measure the first two: a probe that sends the combined request and prints the replies in the order they arrive,
+on Ghostty, kitty, WezTerm and foot for `?5522` and on iTerm2 for `CSI 14 t`, directly and under tmux. For tmux: the
+combined call on the oldest tmux still supported.
+
 ## OSC 8 hyperlinks
 
 Probe `hyperlink_probe.py`; code `TerminalClient.honoursHyperlinks(_:)`, `TerminalHyperlink`. Every host swallows any
