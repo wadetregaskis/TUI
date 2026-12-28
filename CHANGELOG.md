@@ -41,8 +41,8 @@ no room, on a short terminal or in a `.frame(height: 0)`, still draws nothing. T
 **`.environment(\.editMode, nil)` gives the views beneath it no edit mode, as in SwiftUI.** They used to read the window's own mode
 through it. An `EditButton` there is disabled. A view reads the window's mode where nothing above it has written `\.editMode`.
 
-**The scroll bar of a `List` and of a `Table` lights the cell under the pointer, as a `ScrollView`'s does.** Both of a table's bars
-do. Theirs never lit, though they could be clicked and dragged all along.
+**Every scroll bar's arrows light under the pointer, as a `ScrollView`'s do.** A `List`'s, both of a `Table`'s and a long drop-down
+menu's never did, though they could be clicked all along.
 
 **`@Environment(\.lineLimit)` is an `Int?`, as in SwiftUI.** It was a type of TUI's own, `LineLimit`, so a SwiftUI view that read or
 wrote it did not compile. Now it reads the most lines text may take, or `nil` for no limit, and `.environment(\.lineLimit, 3)` does

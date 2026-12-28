@@ -574,9 +574,9 @@ package struct ScrollbarColors {
     /// every such bar and that one, so they cannot drift apart.
     /// - Parameter hoveredCell: the bar-relative cell under the pointer, whose
     ///   arrow lifts, or `nil` for a bar that does not answer the pointer now
-    ///   (``ScrollableOffsetState/liftedBarCell``). A menu's never does.
+    ///   (``ScrollableOffsetState/liftedBarCell``).
     @MainActor
-    package static func resting(in palette: any Palette, hoveredCell: Int? = nil) -> Self {
+    package static func resting(in palette: any Palette, hoveredCell: Int?) -> Self {
         Self(
             thumb: palette.foregroundSecondary, track: Self.track(in: palette),
             arrow: palette.foregroundTertiary,

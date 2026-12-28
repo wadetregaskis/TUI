@@ -117,7 +117,7 @@ struct ScrollbarTests {
         // A list's, a table's and a menu's bar rest in these colours, and a
         // flash keeps what the bar is drawn as.
         let palette = context.environment.palette
-        let resting = ScrollbarColors.resting(in: palette).spelled(context.textSpelling)
+        let resting = ScrollbarColors.resting(in: palette, hoveredCell: nil).spelled(context.textSpelling)
         #expect(resting.wholeCells && resting.flashing(0.5, in: palette).wholeCells)
     }
 

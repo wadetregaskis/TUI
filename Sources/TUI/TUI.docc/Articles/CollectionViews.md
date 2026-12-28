@@ -263,7 +263,7 @@ List("Items", selection: $selected) { ... }
     .scrollbarWidth(2)               // a double-width bar; 1 by default
 ```
 
-The scrollbar supports a proportional thumb, drag, click-to-page or click-to-jump, end-arrow stepping, and auto-repeat while a button is held. The cell under the pointer lights up, as it does on a ``ScrollView``'s bar.
+The scrollbar supports a proportional thumb, drag, click-to-page or click-to-jump, end-arrow stepping, and auto-repeat while a button is held. An arrow lights up under the pointer, as it does on a ``ScrollView``'s bar.
 
 A list or a table keeps one cell clear between its rows' content and the bar, so its text does not run into the bar's column of ink; a row's fill (a stripe, the selection, the focused row's breath) still runs on to the bar. ``View/scrollbarSpacing(_:)`` changes it — `0` puts the content against the bar, `2` or `3` give it more room:
 
