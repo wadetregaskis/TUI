@@ -186,34 +186,8 @@ extension RenderCache {
             guard below else { return .keep }
             return stamped ? .suspect : .dropUnrecorded
         }
-        stats.clearVisits &+= entries.count + sizeEntries.count
-        var staleKeys: [Int] = []
-        for (key, entry) in entries {
-            switch unsafe verdict(entry.identity, stamped: entry.revalidation != nil) {
-            case .keep: continue
-            case .drop: staleKeys.append(key)
-            case .dropUnrecorded:
-                staleKeys.append(key)
-                revalidation.counts.unstampedDropped &+= 1
-            case .suspect:
-                if unsafe !entry.isSuspect { revalidation.counts.suspectsMarked &+= 1 }
-                unsafe entry.isSuspect = true
-                pruneWitness.changes += 1
-            }
-        }
-        for key in staleKeys { entries.removeValue(forKey: key) }
-        var staleSizeKeys: [SizeKey] = []
-        for (key, entry) in sizeEntries {
-            switch unsafe verdict(entry.identity, stamped: entry.revalidation != nil) {
-            case .keep: continue
-            case .drop, .dropUnrecorded: staleSizeKeys.append(key)
-            case .suspect:
-                unsafe entry.isSuspect = true
-                pruneWitness.changes += 1
-            }
-        }
-        for key in staleSizeKeys { sizeEntries.removeValue(forKey: key) }
-        logDebug("CLEAR SOFTLY by \(writer.path): \(staleKeys.count) of \(entries.count + staleKeys.count) entries")
+        let dropped = sweep(verdict)
+        logDebug("CLEAR SOFTLY by \(writer.path): \(dropped) of \(entries.count + dropped) entries")
     }
 
     /// What ``clearAffected(by:keepingSizes:includingDescendants:)`` would
@@ -271,13 +245,24 @@ extension RenderCache {
             else { return .keep }
             return stamped ? .suspect : .dropUnrecorded
         }
+        let dropped = sweep(verdict)
+        logDebug("CLEAR AFFECTED by \(writers.count) writers: \(dropped) of \(entries.count + dropped) entries")
+    }
+
+    /// Applies `verdict` to every render entry and every size entry: drops those it says go, marks the
+    /// suspects, and moves the counters. Returns how many render entries went.
+    ///
+    /// The one sweep under the single soft writer's drain and the several writers', so that what a suspect is,
+    /// which counters move and what the prune's witness records cannot differ between them. Inlined: each
+    /// caller's `verdict` is a local function over its own indexes, and the loops call it once an entry.
+    @inline(__always)
+    private func sweep(_ verdict: (ViewIdentity, _ stamped: Bool) -> DrainVerdict) -> Int {
         stats.clearVisits &+= entries.count + sizeEntries.count
         var staleKeys: [Int] = []
         for (key, entry) in entries {
-            switch unsafe verdict(entry.identity, stamped: entry.revalidation != nil) {
+            switch unsafe verdict(entry.identity, entry.revalidation != nil) {
             case .keep: continue
-            case .drop:
-                staleKeys.append(key)
+            case .drop: staleKeys.append(key)
             case .dropUnrecorded:
                 staleKeys.append(key)
                 revalidation.counts.unstampedDropped &+= 1
@@ -288,9 +273,11 @@ extension RenderCache {
             }
         }
         for key in staleKeys { entries.removeValue(forKey: key) }
+        // `suspectsMarked` and `unstampedDropped` are moved for render entries alone, in both drains, as they
+        // were when this sweep was written out in each.
         var staleSizeKeys: [SizeKey] = []
         for (key, entry) in sizeEntries {
-            switch unsafe verdict(entry.identity, stamped: entry.revalidation != nil) {
+            switch unsafe verdict(entry.identity, entry.revalidation != nil) {
             case .keep: continue
             case .drop, .dropUnrecorded: staleSizeKeys.append(key)
             case .suspect:
@@ -299,7 +286,7 @@ extension RenderCache {
             }
         }
         for key in staleSizeKeys { sizeEntries.removeValue(forKey: key) }
-        logDebug("CLEAR AFFECTED by \(writers.count) writers: \(staleKeys.count) of \(entries.count + staleKeys.count) entries")
+        return staleKeys.count
     }
 
     private func multiWriterTargets(
