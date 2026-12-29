@@ -35,6 +35,21 @@ struct PickerCurrentValueLabelTests {
         #expect(!drawn.contains("Large"))
     }
 
+    @Test("One longer than every option is shown whole, and measures as it draws")
+    func longerThanTheOptions() {
+        let picker = Picker("Sort", selection: .constant(1)) {
+            Text("Name").tag(1)
+            Text("Date").tag(2)
+        } currentValueLabel: {
+            Text("By name, ascending")
+        }
+        .pickerStyle(.menu)
+        let context = makeRenderContext(width: 40, height: 6)
+        let drawn = renderToBuffer(picker, context: context)
+        #expect(drawn.lines.map(\.stripped).joined().contains("By name, ascending "), "\(drawn.lines.map(\.stripped))")
+        #expect(measureChild(picker, proposal: .unspecified, context: context).width == drawn.width)
+    }
+
     @Test("Without one, the selected option's label is shown")
     func menuWithout() {
         let drawn = text(

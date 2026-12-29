@@ -105,10 +105,22 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         if let width = proposal.width { measureContext.availableWidth = width }
         if let height = proposal.height { measureContext.availableHeight = height }
         let labels = measuredOptionLabels(context: measureContext)
-        let inner = DropdownMenu.innerWidth(
-            for: dropdownEntries(labels: labels), context: measureContext)
+        let inner = closedInnerWidth(
+            options: dropdownEntries(labels: labels),
+            currentValueText: renderedCurrentValueLabel(context: measureContext), context: measureContext)
         let chrome = ControlFace.chrome(in: context.environment)
         return ViewSize.fixed(Self.titleWidth(innerWidth: inner) + chrome.width, chrome.rows)
+    }
+
+    /// The closed control's inner width: the options', as the menu it opens
+    /// is, or more where the `currentValueLabel` it shows is longer than any
+    /// of them. What both passes ask.
+    private func closedInnerWidth(
+        options: [DropdownMenu.Entry], currentValueText: String?, context: RenderContext
+    ) -> Int {
+        var shown = options
+        if let currentValueText { shown.append(.option(label: currentValueText.stripped, isSelected: false)) }
+        return DropdownMenu.innerWidth(for: shown, context: context)
     }
 
     /// Where the option labels and section titles render, off any scroll canvas.
@@ -211,8 +223,8 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
             guard case .option = entries[index] else { return nil }
             return renderedLabels[index] ?? ""
         }
-        // The collapsed control is drawn to the width of the menu it opens.
-        let innerWidth = DropdownMenu.innerWidth(for: menuEntries, context: context)
+        let currentValueText = renderedCurrentValueLabel(context: context)
+        let innerWidth = closedInnerWidth(options: menuEntries, currentValueText: currentValueText, context: context)
 
         // Never open with no options to draw: `resolveHandler` closes it.
         let isOpen = handler.isOpen
@@ -229,7 +241,7 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         var buffer = ControlFace.draw(
             collapsedTitle(
                 innerWidth: innerWidth, renderedLabels: renderedLabels,
-                currentValueText: renderedCurrentValueLabel(context: context), isOpen: isOpen),
+                currentValueText: currentValueText, isOpen: isOpen),
             focused: isFocused, hovered: isHovered, enabled: !isDisabled, context: context)
 
         attachCollapsedMouseHandlers(
