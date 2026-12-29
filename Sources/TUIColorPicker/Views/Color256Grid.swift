@@ -27,17 +27,9 @@ private enum Color256GridStateIndex {
 ///
 /// A "visual row" is a list of palette indices with `nil` marking a one-cell
 /// gap (between the two system groups, and between cube blocks). ``place(cellWidth:)``
-/// turns the rows into positioned ``Cell``s, centred within the widest row, so
+/// turns the rows into ``PlacedSwatch``es, centred within the widest row, so
 /// rendering, hit-testing, and arrow-key navigation all read the same geometry.
 enum Palette256Layout {
-    /// A placed swatch: its palette index and top-left position in the buffer.
-    struct Cell: Equatable, Sendable {
-        let index: Int
-        let x: Int
-        let y: Int
-        let width: Int
-    }
-
     /// How the palette's three sections are folded — the knob that lets the
     /// grid trade width for height when the space on offer is narrow.
     ///
@@ -144,16 +136,16 @@ enum Palette256Layout {
     /// width/height in cells.
     static func place(
         cellWidth: Int, arrangement: Arrangement = preferred
-    ) -> (cells: [Cell], width: Int, height: Int) {
+    ) -> (cells: [PlacedSwatch], width: Int, height: Int) {
         let rows = rows(arrangement)
         let gridWidth = (rows.map(\.count).max() ?? 0) * cellWidth
-        var cells: [Cell] = []
+        var cells: [PlacedSwatch] = []
         for (y, row) in rows.enumerated() {
             let lead = max(0, (gridWidth - row.count * cellWidth) / 2)
             var x = lead
             for entry in row {
                 if let index = entry {
-                    cells.append(Cell(index: index, x: x, y: y, width: cellWidth))
+                    cells.append(PlacedSwatch(index: index, x: x, y: y, width: cellWidth))
                 }
                 x += cellWidth
             }
@@ -190,7 +182,7 @@ final class Color256GridHandler: PersistedFocusable {
 
     /// The current frame's placed cells — set by the renderer so navigation
     /// matches exactly what's on screen.
-    var placements: [Palette256Layout.Cell] = []
+    var placements: [PlacedSwatch] = []
 
     init(focusID: String, cursor: Int, selection: Binding<Color>, canBeFocused: Bool = true) {
         self.focusID = focusID
@@ -271,7 +263,7 @@ final class Color256GridHandler: PersistedFocusable {
 
     /// Row distance dominates column distance, so a vertical move lands on the
     /// nearest row first, then the nearest column within it.
-    private func cost(_ cell: Palette256Layout.Cell, from: Palette256Layout.Cell) -> Int {
+    private func cost(_ cell: PlacedSwatch, from: PlacedSwatch) -> Int {
         abs(cell.y - from.y) * 1000 + abs(cell.x - from.x)
     }
 }
@@ -365,106 +357,27 @@ struct _Color256GridCore: View, Renderable {
         var buffer = FrameBuffer(lines: lines)
         // One run, over the cursor swatch alone: it is the only cell whose
         // appearance moves, and `cells` already says exactly where it landed.
-        if !context.isMeasuring, cycle.isAnimating,
-            let placement = cells.first(where: { $0.index == handler.cursor }),
-            case let cursorEnds = Self.cursorMarkEnds(
-                forIndex: placement.index, palette: context.environment.palette),
-            // Equal ends (a swatch or an ink with no RGB) are a still mark.
-            cycle.isAnimating(dim: cursorEnds.dim, bright: cursorEnds.bright)
+        if !context.isMeasuring, let placement = cells.first(where: { $0.index == handler.cursor }),
+            let run = placement.markRun(
+                cycle,
+                ends: Self.cursorMarkEnds(forIndex: placement.index, palette: context.environment.palette),
+                text: {
+                    Self.cellText(
+                        index: placement.index, cellWidth: cellWidth, mark: $0, showNumbers: showNumbers,
+                        palette: context.environment.palette, markGlyph: markGlyph)
+                })
         {
-            buffer.animatedCells = [
-                AnimatedCellRun(
-                    offsetX: placement.x, offsetY: placement.y, width: cellWidth,
-                    // One ramp for the run: the mark's two ends are the swatch
-                    // under the cursor, which does not change while the cycle
-                    // plays, so `colors` builds the ramp once where the old
-                    // `frames.map { cellText(indicator: $0) }` built one per
-                    // frame.
-                    frames: cycle.colors(
-                        dim: cursorEnds.dim, bright: cursorEnds.bright
-                    ).map {
-                        Self.cellText(
-                            index: placement.index, cellWidth: cellWidth,
-                            mark: (color: $0, isBold: cycle.isFocused), showNumbers: showNumbers,
-                            palette: context.environment.palette, markGlyph: markGlyph)
-                    },
-                    frameTicks: cycle.frameTicks, clock: cycle.clock)
-            ]
+            buffer.animatedCells = [run]
         }
 
-        // Mouse: clicking any swatch commits its index (fixes the grid ignoring
-        // clicks). One handler per cell so the click maps to an exact index
-        // without any event-coordinate arithmetic.
         if !isDisabled, !context.isMeasuring, let dispatcher = context.environment.mouseEventDispatcher {
-            let focusManager = context.environment.focusManager
-            for cell in cells {
-                let index = cell.index
-                let handlerID = dispatcher.register(in: context) { event in
-                    guard event.phase == .released, event.button == .left else {
-                        return event.phase == .pressed && event.button == .left
-                    }
-                    focusManager?.focus(id: persistedFocusID)
-                    handler.commit(to: index)
-                    return true
-                }
-                // A click: a release off the swatch picks nothing
-                // (decisions B89).
-                dispatcher.fileClickRecognizer(.plain, for: handlerID, in: context)
-                // Mouse-only: no `focusID`. Carrying it on all 256 identical
-                // one-line cells is what broke arrow-key reveal —
-                // `revealTarget` resolves a within-control move to the SMALLEST
-                // region under the id, and with 256 of the same height that is
-                // whichever came first (the top-left swatch), never the cursor.
-                // Nothing else reads a region's focusID, and the click closure
-                // focuses the grid explicitly, so dropping it costs nothing.
-                buffer.hitTestRegions.append(
-                    HitTestRegion(
-                        offsetX: cell.x, offsetY: cell.y, width: cell.width, height: 1,
-                        handlerID: handlerID))
-            }
-            publishRevealRegions(
-                to: &buffer, cells: cells, cursor: handler.cursor,
-                focusID: persistedFocusID, dispatcher: dispatcher, context: context)
+            PlacedSwatch.attachRegions(
+                for: cells, cursor: handler.cursor, to: &buffer, focusID: persistedFocusID,
+                dispatcher: dispatcher, context: context
+            ) { handler.commit(to: $0) }
         }
 
         return buffer
-    }
-
-    /// Publishes the two regions the reveal contract asks for — the same shape
-    /// `List` and `Table` publish, and for the same reason.
-    ///
-    /// `FrameBuffer.revealTarget` reads the UNION of the id's regions when focus
-    /// has just arrived (show the whole grid) and the SMALLEST when focus moved
-    /// WITHIN the control (show only what changed — here, the swatch the arrow
-    /// keys just landed on). So the grid needs exactly one whole-grid region and
-    /// one cursor-sized region, not one per swatch.
-    ///
-    /// Both carry an inert handler: these exist to be measured, not clicked —
-    /// the per-cell regions above own the mouse, and they are registered after
-    /// these so they win the hit test.
-    @MainActor
-    private func publishRevealRegions(
-        to buffer: inout FrameBuffer, cells: [Palette256Layout.Cell], cursor: Int,
-        focusID: String, dispatcher: MouseEventDispatcher, context: RenderContext
-    ) {
-        guard !cells.isEmpty else { return }
-        let inert = dispatcher.registerPassive(in: context) { _ in false }
-        let top = cells.map(\.y).min() ?? 0
-        let bottom = cells.map(\.y).max() ?? 0
-        let left = cells.map(\.x).min() ?? 0
-        let right = cells.map { $0.x + $0.width }.max() ?? 0
-        buffer.hitTestRegions.insert(
-            HitTestRegion(
-                offsetX: left, offsetY: top, width: max(1, right - left),
-                height: bottom - top + 1, handlerID: inert, focusID: focusID),
-            at: 0)
-        if let cell = cells.first(where: { $0.index == cursor }) {
-            buffer.hitTestRegions.insert(
-                HitTestRegion(
-                    offsetX: cell.x, offsetY: cell.y, width: cell.width, height: 1,
-                    handlerID: inert, focusID: focusID),
-                at: 1)
-        }
     }
 
     // MARK: Rendering
@@ -480,7 +393,7 @@ struct _Color256GridCore: View, Renderable {
         numbersBold: Bool = false, palette: any Palette,
         arrangement: Palette256Layout.Arrangement = Palette256Layout.preferred,
         markGlyph: String = _SwatchGridCore.selectionMark
-    ) -> (lines: [String], cells: [Palette256Layout.Cell]) {
+    ) -> (lines: [String], cells: [PlacedSwatch]) {
         let rows = Palette256Layout.rows(arrangement)
         let gridWidth = (rows.map(\.count).max() ?? 0) * cellWidth
         // Resolved once, outside the loop: one cell in the whole grid is the
@@ -490,7 +403,7 @@ struct _Color256GridCore: View, Renderable {
             color: indicator.color(dim: ends.dim, bright: ends.bright),
             isBold: indicator.isFocused)
         var lines: [String] = []
-        var cells: [Palette256Layout.Cell] = []
+        var cells: [PlacedSwatch] = []
         for (y, row) in rows.enumerated() {
             if row.isEmpty {
                 lines.append("")
@@ -505,7 +418,7 @@ struct _Color256GridCore: View, Renderable {
                         index: index, cellWidth: cellWidth,
                         mark: index == cursor ? cursorMark : nil, showNumbers: showNumbers,
                         numbersBold: numbersBold, palette: palette, markGlyph: markGlyph)
-                    cells.append(Palette256Layout.Cell(index: index, x: x, y: y, width: cellWidth))
+                    cells.append(PlacedSwatch(index: index, x: x, y: y, width: cellWidth))
                 } else {
                     line += String.spaces(cellWidth)  // gap
                 }

@@ -167,6 +167,7 @@
   "TUIColorPicker/Views/ColorPickerPanel.swift": "TUIColorPicker",
   "TUIColorPicker/Views/GradientEditorPanel.swift": "TUIColorPicker",
   "TUIColorPicker/Views/GradientEditorStopChip.swift": "TUIColorPicker",
+  "TUIColorPicker/Views/PlacedSwatch.swift": "TUIColorPicker",
   "TUIColorPicker/Views/SwatchGrid.swift": "TUIColorPicker",
   "TUIColorPicker/Views/SwatchPalettes.swift": "TUIColorPicker",
   "TUIColorPicker/Views/_EditorPanelChrome.swift": "TUIColorPicker",

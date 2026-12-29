@@ -441,7 +441,7 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
     /// option's takes the click and does nothing with it.
     ///
     /// Behind them, two regions carrying the picker's focus id, as a colour
-    /// grid's are (`Color256Grid.publishRevealRegions`): the cursor's segment
+    /// grid's are (`PlacedSwatch.publishRevealRegions`): the cursor's segment
     /// first, the region a reveal within the control and the terminal's text
     /// cursor go to, then the whole strip, which a reveal of the control just
     /// arrived at takes, and in which the focus following the pointer finds

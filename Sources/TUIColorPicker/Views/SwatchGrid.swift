@@ -202,107 +202,34 @@ struct _SwatchGridCore: View, Renderable {
         }
         var buffer = FrameBuffer(lines: lines)
         // One run, over the cursor swatch's marked sub-line alone: it is the
-        // only cell whose appearance moves. Its column is the cell's, its row
-        // the `markRow` sub-line of the cell's row — the same two numbers the
-        // draw above used.
-        if !context.isMeasuring, cycle.isAnimating, markerVisible,
-            handler.cursor >= 0, handler.cursor < entries.count,
-            // Non-nil exactly when the cursor is in range, which the two
-            // conditions above have just established — bound here so the run's
-            // ends are the same two colours the draw above used, with no
-            // second lookup and no fallback that could silently differ.
-            let ends = cursorMark,
-            // Equal ends (a swatch or an ink with no RGB) are a still mark.
-            cycle.isAnimating(dim: ends.dim, bright: ends.bright)
+        // only cell whose appearance moves.
+        if !context.isMeasuring, markerVisible, let cursorMark,
+            let run = placement(of: handler.cursor).markRun(
+                cycle, ends: cursorMark, line: markRow,
+                text: {
+                    Self.cellText(
+                        entries[handler.cursor], cellWidth: cellWidth, mark: $0, markGlyph: markGlyph)
+                })
         {
-            let row = handler.cursor / columns
-            let col = handler.cursor % columns
-            buffer.animatedCells = [
-                AnimatedCellRun(
-                    offsetX: col * cellWidth, offsetY: row * max(1, cellHeight) + markRow,
-                    width: cellWidth,
-                    // One ramp for the run: the mark's ends are the swatch
-                    // under the cursor, which does not change while the cycle
-                    // plays, so `colors` builds the ramp once where the old
-                    // `frames.map { cellText(indicator: $0) }` built one per
-                    // frame.
-                    frames: cycle.colors(dim: ends.dim, bright: ends.bright).map {
-                        Self.cellText(
-                            entries[handler.cursor], cellWidth: cellWidth,
-                            mark: (color: $0, isBold: cycle.isFocused), markGlyph: markGlyph)
-                    },
-                    frameTicks: cycle.frameTicks, clock: cycle.clock)
-            ]
+            buffer.animatedCells = [run]
         }
 
-        // Mouse: clicking a swatch commits it. One handler per cell.
         if !isDisabled, !context.isMeasuring, let dispatcher = context.environment.mouseEventDispatcher {
-            attachMouseHandlers(
-                to: &buffer, handler: handler, persistedFocusID: persistedFocusID,
-                dispatcher: dispatcher, context: context)
+            PlacedSwatch.attachRegions(
+                for: entries.indices.map(placement(of:)), cursor: handler.cursor, to: &buffer,
+                focusID: persistedFocusID, dispatcher: dispatcher, context: context
+            ) { handler.commit(to: $0) }
         }
 
         return buffer
     }
 
-    @MainActor
-    private func attachMouseHandlers(
-        to buffer: inout FrameBuffer, handler: SwatchGridHandler, persistedFocusID: String,
-        dispatcher: MouseEventDispatcher, context: RenderContext
-    ) {
-        let focusManager = context.environment.focusManager
-        for row in 0..<rows {
-            for col in 0..<columns {
-                let index = row * columns + col
-                guard index < entries.count else { break }
-                let handlerID = dispatcher.register(in: context) { event in
-                    guard event.phase == .released, event.button == .left else {
-                        return event.phase == .pressed && event.button == .left
-                    }
-                    focusManager?.focus(id: persistedFocusID)
-                    handler.commit(to: index)
-                    return true
-                }
-                dispatcher.fileClickRecognizer(.plain, for: handlerID, in: context)
-                buffer.hitTestRegions.append(
-                    HitTestRegion(
-                        offsetX: col * cellWidth, offsetY: row * cellHeight,
-                        width: cellWidth, height: cellHeight,
-                        handlerID: handlerID))
-            }
-        }
-        publishRevealRegions(
-            to: &buffer, cursor: handler.cursor,
-            focusID: persistedFocusID, dispatcher: dispatcher, context: context)
-    }
-
-    /// Publishes the whole-grid and cursor-swatch reveal regions so scrolling
-    /// onto or moving within the grid reveals the current cursor swatch rather
-    /// than snapping back to swatch 0.
-    @MainActor
-    private func publishRevealRegions(
-        to buffer: inout FrameBuffer, cursor: Int,
-        focusID: String, dispatcher: MouseEventDispatcher, context: RenderContext
-    ) {
-        let cellH = max(1, cellHeight)
-        let lastCol = min(columns, entries.count)
-        let gridWidth = max(1, lastCol * cellWidth)
-        let gridHeight = max(1, rows * cellH)
-        let inert = dispatcher.registerPassive(in: context) { _ in false }
-        buffer.hitTestRegions.insert(
-            HitTestRegion(
-                offsetX: 0, offsetY: 0, width: gridWidth, height: gridHeight,
-                handlerID: inert, focusID: focusID),
-            at: 0)
-        if cursor >= 0, cursor < entries.count {
-            let row = cursor / columns
-            let col = cursor % columns
-            buffer.hitTestRegions.insert(
-                HitTestRegion(
-                    offsetX: col * cellWidth, offsetY: row * cellH,
-                    width: cellWidth, height: cellH, handlerID: inert, focusID: focusID),
-                at: 1)
-        }
+    /// Where the swatch of that index is drawn.
+    private func placement(of index: Int) -> PlacedSwatch {
+        let height = max(1, cellHeight)
+        return PlacedSwatch(
+            index: index, x: index % columns * cellWidth, y: index / columns * height, width: cellWidth,
+            height: height)
     }
 
     /// The selected swatch's mark: a check, centred on the swatch. Drawn in the
