@@ -72,6 +72,9 @@ such view, and not from the container.
 patches of solid background along it, where every dot of a cell was touched. An opaque canvas still has its ground.
 
 **A gradient with no colours draws nothing, as in SwiftUI.** It drew solid black over what was behind it.
+**The keys bring the cursor's row into view in a `List` or a `Table` that is laid past its frame.** With `.padding(.horizontal, -1)` on one inside
+a `ScrollView`, or a frame narrower than it, End, Home and Page Down moved the cursor and left the page where it was.
+
 **A row with a `Spacer` in it draws its text whole at the width it says it needs.** `HStack(spacing: 2) { text; Spacer(minLength: 0); text }`
 measured itself without the gaps beside the spacer, and at that width then cut a text to keep them, so `ViewThatFits` picked a row that lost
 its end. A spacer of no minimum length now gives way, its gaps with it, before a text that otherwise fits is cut.

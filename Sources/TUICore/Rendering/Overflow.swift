@@ -460,6 +460,9 @@ extension FrameBuffer {
         // they float free of the flow already.
         var bare = self
         bare.overlays = []
+        // And a pulled control's cursor row, which may be marked past the
+        // cells: cut with them, a scroll view had nothing to go to.
+        let cursorRows = bare.takeCursorRowsPastTheLines()
         var whole = OverlayLayer(
             offsetX: position.x, offsetY: position.y, content: bare, level: .popover,
             zIndex: OverlayLayer.displacedDrawingZIndex, clampsToScreen: false, isOpaque: false)
@@ -486,6 +489,13 @@ extension FrameBuffer {
         }
         if !overlays.isEmpty {
             inside.overlays = shiftedOverlays(byX: position.x - origin.x, y: position.y - origin.y)
+        }
+        if !cursorRows.isEmpty {
+            inside.hitTestRegions.insert(
+                contentsOf: cursorRows.compactMap {
+                    $0.shifted(byX: position.x, y: position.y).cutAcross(toWidth: regionWidth)?
+                        .shifted(byX: -origin.x, y: -origin.y)
+                }, at: 0)
         }
         return OverflowingPlacement(inside: inside, insideOrigin: origin, overflow: overflow)
     }

@@ -87,9 +87,15 @@ extension FrameBuffer {
         result.opacityRegions = opacityRegions.compactMap { region -> OpacityRegion? in
             region.clipped(toColumns: 0..<maxWidth, rows: 0..<maxHeight)
         }
-        result.hitTestRegions = hitTestRegions.compactMap { region -> HitTestRegion? in
-            region.clipped(toColumns: 0..<maxWidth, rows: 0..<maxHeight)
-        }
+        // A pulled control's cursor row past the lines is in none of these
+        // cells, and still says where the scroll view round it has to go.
+        var inFlow = self
+        let cursorRows = inFlow.takeCursorRowsPastTheLines()
+        result.hitTestRegions =
+            cursorRows.compactMap { $0.cutAcross(toWidth: maxWidth) }
+            + inFlow.hitTestRegions.compactMap { region -> HitTestRegion? in
+                region.clipped(toColumns: 0..<maxWidth, rows: 0..<maxHeight)
+            }
         // Runs describe CELLS, so unlike the free-floating layers above they
         // follow the clip. A run whose ROW is clipped away is gone — scrolled
         // out of a viewport it must stop, or it keeps repainting over whatever

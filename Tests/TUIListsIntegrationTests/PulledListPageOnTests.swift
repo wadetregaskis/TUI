@@ -96,9 +96,59 @@ struct PulledListPageOnTests {
         #expect(shows("r40", app), "end, wheeled above the list:\n\(app.screen)")
     }
 
+    /// How a list drawn whole in a scroll view is laid past its frame, which
+    /// used to cut away the mark of a cursor row that is out of sight.
+    enum Past: CaseIterable {
+        case padding, frame
+    }
+
+    @Test("The keys bring the cursor's row into view in a list or a table laid past its frame",
+          arguments: [true, false], Past.allCases)
+    func pastItsFrame(_ table: Bool, _ past: Past) {
+        let app = TestApp(width: 40, height: 12) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Above")
+                    switch past {
+                    case .padding: PlainRows(table: table).padding(.horizontal, -1)
+                    case .frame: PlainRows(table: table).frame(width: 38).frame(width: 30)
+                    }
+                }
+            }
+        }
+        _ = app.press(.end)
+        #expect(shows("r40", app), "end:\n\(app.screen)")
+        _ = app.press(.home)
+        #expect(shows("r1", app), "home:\n\(app.screen)")
+        _ = app.press(.down, times: 20)
+        #expect(shows("r21", app), "down twenty:\n\(app.screen)")
+    }
+
     /// Whether a line of the screen holds `row` as a word of its own ("r1",
     /// not the "r1" of "r12").
     private func shows(_ row: String, _ app: TestApp) -> Bool {
         app.screen.lines.contains { $0.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).contains { $0 == row } }
+    }
+}
+
+/// Forty rows, r1 to r40, plain, in a list or a table.
+private struct PlainRows: View {
+    let table: Bool
+    @State private var selection: Int?
+
+    private struct Row: Identifiable {
+        let id: Int
+        var name: String { "r\(id)" }
+    }
+
+    private static let rows = (1...40).map { Row(id: $0) }
+
+    var body: some View {
+        if table {
+            Table(Self.rows, selection: $selection) { TableColumn("Name", value: \.name) }
+        } else {
+            List(Self.rows, selection: $selection) { Text($0.name) }
+                .listStyle(.plain)
+        }
     }
 }
