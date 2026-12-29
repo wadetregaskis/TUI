@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Table columns that share a `customizationID` move, drag and hide together.** A group of them couldn't be moved to the right, the
+keyboard stopped at it once for each column, and hiding it could leave the table with no columns.
+
 **A `TabView` keeps its height right after a resize.** If a tab's content grew and the window then went back to an earlier size, the
 panel could be too short until that tab was chosen.
 

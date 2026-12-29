@@ -105,15 +105,20 @@ public struct TableColumnCustomization<RowValue: Identifiable>: Equatable, Senda
     /// columns between them shifting one place toward where it came from —
     /// what dropping a dragged header on another does.
     ///
+    /// The columns of a group share one identifier, and move together: all of
+    /// `id`'s go past all of `target`'s.
+    ///
     /// - Parameter declared: The identifiers of the table's customisable
     ///   columns, in declaration order: what an order is laid over.
     mutating func move(_ id: String, toPlaceOf target: String, declared: [String]) {
         var current = currentOrder(declared: declared)
-        guard id != target, let from = current.firstIndex(of: id),
-            let to = current.firstIndex(of: target)
+        guard id != target, let from = current.firstIndex(of: id), let to = current.firstIndex(of: target)
         else { return }
-        current.remove(at: from)
-        current.insert(id, at: to)
+        let moved = current.filter { $0 == id }
+        current.removeAll { $0 == id }
+        // What `target` holds is still there, `id` being another.
+        let place = from < to ? current.lastIndex(of: target).map { $0 + 1 } : current.firstIndex(of: target)
+        current.insert(contentsOf: moved, at: place!)
         order = current
     }
 

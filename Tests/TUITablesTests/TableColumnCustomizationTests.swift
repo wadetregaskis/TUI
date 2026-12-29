@@ -138,6 +138,18 @@ struct TableColumnCustomizationTests {
         #expect(customization.currentOrder(declared: ["a", "b", "c"]) == ["c", "a", "b"] as [String])
     }
 
+    @Test("The columns of one identifier move past another's together, either way")
+    func aGroupMovesAsOne() {
+        let declared = ["a", "g", "g", "b"]
+        var customization = TableColumnCustomization<Row>()
+        customization.move("g", toPlaceOf: "b", declared: declared)
+        #expect(customization.currentOrder(declared: declared) == ["a", "b", "g", "g"] as [String])
+        customization.move("g", toPlaceOf: "a", declared: declared)
+        #expect(customization.currentOrder(declared: declared) == ["g", "g", "a", "b"] as [String])
+        customization.move("a", toPlaceOf: "g", declared: declared)
+        #expect(customization.currentOrder(declared: declared) == ["a", "g", "g", "b"] as [String])
+    }
+
     @Test("A modifier on a group of columns yields to one a column states itself")
     func nearestStatementWins() {
         let columns = tableColumns(

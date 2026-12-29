@@ -4969,16 +4969,25 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         guard columnCustomization != nil, column.allows(.reorder), let id = column.customizationID
         else { return nil }
         let shown = liveHeaderColumns(handler)
-        guard let own = shown.first(where: { $0.id == id })?.x,
+        // A group's columns share an identifier and move as one, so each of the
+        // two is as wide as all of its columns that stand together.
+        func block(around index: Int) -> Range<Int> {
+            func isOther(_ column: (id: String?, x: Range<Int>)) -> Bool { column.id != shown[index].id }
+            let first = shown[..<index].lastIndex(where: isOther).map { $0 + 1 } ?? 0
+            let end = shown[index...].firstIndex(where: isOther) ?? shown.count
+            return shown[first].x.lowerBound..<shown[end - 1].x.upperBound
+        }
+        guard let own = shown.firstIndex(where: { $0.id == id }).map(block(around:)),
             !own.contains(x),
-            let over = shown.first(where: { $0.x.contains(x) }),
-            let target = over.id, target != id,
+            let overIndex = shown.firstIndex(where: { $0.x.contains(x) }),
+            let target = shown[overIndex].id, target != id,
             declaredColumns.first(where: { $0.customizationID == target })?.allows(.reorder) == true
         else { return nil }
+        let over = block(around: overIndex)
         // After the swap the dragged column starts where the target started
         // (moving left) or ends where it ended (moving right).
-        let movingRight = over.x.lowerBound > own.lowerBound
-        let swapped = movingRight ? (over.x.upperBound - own.count)..<over.x.upperBound : over.x.lowerBound..<(over.x.lowerBound + own.count)
+        let movingRight = over.lowerBound > own.lowerBound
+        let swapped = movingRight ? (over.upperBound - own.count)..<over.upperBound : over.lowerBound..<(over.lowerBound + own.count)
         return swapped.contains(x) ? target : nil
     }
 
@@ -5215,11 +5224,13 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             // What the keys pick: the identified columns, those without an
             // identifier that may be resized (decisions B-D4T-7), and every
             // column where the table adds items to its header menu.
+            // Each key once: a group's columns share an identifier, and are
+            // picked, moved and resized as one.
             currentColumns: {
-                shown().filter { $0.customizationID != nil || $0.isResizable || addsItems }.map(\.columnKey)
+                Self.eachOnce(shown().filter { $0.customizationID != nil || $0.isResizable || addsItems }.map(\.columnKey))
             },
             move: { id, delta in
-                let ids = shown().compactMap(\.customizationID)
+                let ids = Self.eachOnce(shown().compactMap(\.customizationID))
                 guard let position = ids.firstIndex(of: id), ids.indices.contains(position + delta),
                     declaredColumns.first(where: { $0.customizationID == id })?.allows(.reorder) == true,
                     declaredColumns.first(where: { $0.customizationID == ids[position + delta] })?
@@ -5252,6 +5263,12 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 RowContextMenuHost.openByKeyboard(box, target: .row(AnyHashable(id)), onOpen: onOpen)
             },
             menuIsOpen: { box?.value.menu.isOpen ?? false })
+    }
+
+    /// `keys` without those that come again, in the order each first comes.
+    private static func eachOnce(_ keys: [String]) -> [String] {
+        var seen: Set<String> = []
+        return keys.filter { seen.insert($0).inserted }
     }
 
     /// The column keys of a table with no customisation binding: every shown
@@ -5374,10 +5391,15 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         var everything = binding.wrappedValue
         for id in declaredColumns.compactMap(\.customizationID) { everything[visibility: id] = .visible }
         let ordered = everything.shownColumns(declaredColumns)
-        let canHideOne = shown.count > 1
+        // Hiding by an identifier hides every column that has it.
+        func canHide(_ column: _TableColumnSpec<Value>) -> Bool {
+            declaredColumns.contains {
+                shown.contains($0.declarationIndex) && $0.customizationID != column.customizationID
+            }
+        }
         let entries = ordered.map { column -> _TableColumnMenu.Entry in
             let isShown = shown.contains(column.declarationIndex)
-            let toggles = column.allows(.visibility) && (!isShown || canHideOne)
+            let toggles = column.allows(.visibility) && (!isShown || canHide(column))
             let id = column.customizationID
             return _TableColumnMenu.Entry(
                 title: title(column), isShown: isShown,
@@ -5391,7 +5413,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let hide = target.flatMap { id in declaredColumns.first { $0.customizationID == id } }.map { column in
             _TableColumnMenu.Hide(
                 title: hideFormat.replacingOccurrences(of: "%@", with: title(column)),
-                action: column.allows(.visibility) && canHideOne && shown.contains(column.declarationIndex)
+                action: column.allows(.visibility) && canHide(column) && shown.contains(column.declarationIndex)
                     ? { binding.wrappedValue[visibility: column.customizationID ?? ""] = .hidden } : nil)
         }
         return _TableColumnMenu(hide: hide, added: added, entries: entries, copy: copy)
