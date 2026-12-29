@@ -80,7 +80,7 @@ extension SettingsTab {
         if let modified = view as? any SettingsTabsModifiedContent { return modified.settingsTabs(in: walk) }
         if let wrapper = view as? any ContentRewrapping { return tabs(inside: wrapper, walk) }
         guard walk.stateStorage != nil else { return nil }
-        let body = evaluateCompositeBody(of: view, context: walk)
+        let body = RenderWalk.evaluateCompositeBody(of: view, context: walk)
         return tabs(of: body, in: walk.withChildIdentity(type: V.Body.self))
     }
 

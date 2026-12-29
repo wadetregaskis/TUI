@@ -34,7 +34,7 @@ extension View {
     /// The test that decides where the overflow mark may go, because a column
     /// that stops answers for its height exactly and for its width and
     /// flexibility only as far as it measured. A view of the app's own measures
-    /// as its body does and nothing else (`measureCompositeBody`), so between it
+    /// as its body does and nothing else (`MeasureWalk.measureCompositeBody`), so between it
     /// and the column nothing reads those. Anything else might — a `fixedSize`
     /// that proposes the column its own ideal width back, a row that hands its
     /// children the width the others leave, a `ViewThatFits` that picks by width

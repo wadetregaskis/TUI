@@ -77,7 +77,7 @@ extension View {
     /// stacked in a column.
     ///
     /// `context` is the view's own — the identity it would draw at as one child.
-    /// Its body is evaluated as a render evaluates it (`evaluateCompositeBody`:
+    /// Its body is evaluated as a render evaluates it (`RenderWalk.evaluateCompositeBody`:
     /// `@State` bound at that identity, `@Environment` resolved, observed) and
     /// resolved one identity step in, where the render walk puts a body, each
     /// child pinned there: so the view keeps its `@State`, and every view of its
@@ -117,7 +117,7 @@ extension View {
         // after the content of the composite around the container, not after
         // these members: the container draws them among its other children
         // (decisions-DYNVFIX B-DYNVFIX-3, "Left").
-        let body = evaluateCompositeBody(of: self, context: context)
+        let body = RenderWalk.evaluateCompositeBody(of: self, context: context)
         let bodyContext = context.withChildIdentity(type: Body.self)
         return resolveChildViews(from: body, context: bodyContext).map {
             $0.pinningIdentity(to: bodyContext.identity)

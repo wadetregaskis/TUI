@@ -322,7 +322,7 @@ struct _DatePickerCore: View, Renderable, Layoutable {
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         guard let stateStorage = context.stateStorage else {
-            return measureFixedByRendering(self, proposal: proposal, context: context)
+            return MeasureWalk.measureFixedByRendering(self, proposal: proposal, context: context)
         }
         let measureContext = context.fixedMeasureContext(proposal: proposal)
         let isDisabled = self.isDisabled || !measureContext.environment.isEnabled

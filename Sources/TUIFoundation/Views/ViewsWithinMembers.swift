@@ -91,7 +91,7 @@ struct CompositeBody {
         guard V.Body.self != Never.self, !(V.self is any Renderable.Type), !(V.self is any ChildViewProvider.Type),
             scope.stateStorage != nil
         else { return nil }
-        self.view = evaluateCompositeBody(of: view, context: scope)
+        self.view = RenderWalk.evaluateCompositeBody(of: view, context: scope)
         self.scope = scope.withChildIdentity(type: V.Body.self)
     }
 }

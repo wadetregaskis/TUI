@@ -2,7 +2,7 @@
 //  _ToggleCore+Sizing.swift
 //
 //  Draw-free natural sizing for built-in toggle styles with rigid `Text` labels
-//  or hidden labels, falling back to `measureFixedByRendering` otherwise.
+//  or hidden labels, falling back to `MeasureWalk.measureFixedByRendering` otherwise.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -59,7 +59,7 @@ extension _ToggleCore {
                 }
             }
         }
-        let size = measureFixedByRendering(self, proposal: proposal, context: context)
+        let size = MeasureWalk.measureFixedByRendering(self, proposal: proposal, context: context)
         let fills = measuredTextFills ?? labelFills(proposal: proposal, context: context)
         return ViewSize(width: size.width, height: size.height, isWidthFlexible: fills)
     }

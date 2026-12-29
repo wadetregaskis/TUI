@@ -532,7 +532,7 @@ private struct _ButtonCore: View, Renderable, Layoutable {
         // configuration twice — once here and again inside the render. Measured:
         // that double resolve was `paneled` +1.3%, 0 of 9 reps faster.
         guard style.bodyCanMeasureItself else {
-            return measureFixedByRendering(self, proposal: proposal, context: context)
+            return MeasureWalk.measureFixedByRendering(self, proposal: proposal, context: context)
         }
         let resolved = resolve(context: context)
         return style.makeSize(

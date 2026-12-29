@@ -64,7 +64,7 @@ import TUIStyling
 ///   subtree evicts every memoised entry on the spine above it. Nesting
 ///   `.equatable()` buys less than it looks under churn.
 /// - Only ``EquatableView`` and `_MemoizedRow` consult the **buffer** memo —
-///   `renderChild` does not, so a tree with neither is re-rendered in full
+///   `RenderWalk.renderChild` does not, so a tree with neither is re-rendered in full
 ///   every frame, cache or no cache. That exclusivity is the buffer's alone;
 ///   the other three tables are not so narrow. Every measured child goes
 ///   through the measure memo (`measureChild`) and every provider's child
@@ -248,7 +248,7 @@ import TUIStyling
         var staleSizes: [SizeKey] = []
         for key in sizeEntries.keys where key.identityHash == hash { staleSizes.append(key) }
         for key in staleSizes { sizeEntries.removeValue(forKey: key) }
-        let folded = measureIdentityHash(identity, generation: measureGeneration)
+        let folded = MeasureWalk.measureIdentityHash(identity, generation: measureGeneration)
         var staleMeasures: [MeasureKey] = []
         for key in measureEntries.keys where key.identityHash == folded { staleMeasures.append(key) }
         for key in staleMeasures { measureEntries.removeValue(forKey: key) }
@@ -479,7 +479,7 @@ import TUIStyling
     /// wheel over a `List` measured rows in one, against these counters.
     package internal(set) var volatileReadTracker: VolatileReadTracker?
 
-    /// Whether a probe (`measureChildRememberingOnlyItself`) is measuring,
+    /// Whether a probe (`MeasureWalk.measureChildRememberingOnlyItself`) is measuring,
     /// with ``volatileReadTracker`` detached for the subtree beneath it.
     ///
     /// Beneath a probe the measure memo is READ, and nothing is stored: what

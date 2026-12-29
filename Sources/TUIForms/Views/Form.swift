@@ -669,12 +669,12 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
     // Profile: Instruments, release, 2026-09-22 (app-shapes/settings-form).
     /// Measures the column it is about to build, rather than BUILDING it.
     ///
-    /// This was `measureFixedByRendering(self, …)`, which renders the whole form
+    /// This was `MeasureWalk.measureFixedByRendering(self, …)`, which renders the whole form
     /// to report its size — so a form was assembled twice per frame, and each
     /// assembly is two measure walks over every row (the pillar and the content
     /// width) plus a render of the composed column. On the
     /// `app-shapes/settings-form` scenario — sixty bound controls, the shape of
-    /// an ordinary preferences window — `measureFixedByRendering` was 81% of
+    /// an ordinary preferences window — `MeasureWalk.measureFixedByRendering` was 81% of
     /// the frame and `_FormLayout.sizeThatFits` alone was 73.6% (Instruments,
     /// release).
     ///
@@ -693,7 +693,7 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
         else {
             // A custom style renders itself through `makeBuffer`, and there is
             // nothing structural here to measure.
-            return measureFixedByRendering(self, proposal: proposal, context: context)
+            return MeasureWalk.measureFixedByRendering(self, proposal: proposal, context: context)
         }
         let size = measureChild(composed, proposal: proposal, context: measureContext)
         return ViewSize.fixed(size.width, size.height)

@@ -1149,7 +1149,7 @@ baseline, not a cheap correct one.
 Counted, not estimated. There are **34** `_*Core` types in `Sources/`.
 Exactly **7** of them resolve child views at all
 (`resolveChildViews`/`childViews`); another **7** reach a single content
-view via `renderChild`/`measureChild`; the remaining **20 are leaves**.
+view via `RenderWalk.renderChild`/`measureChild`; the remaining **20 are leaves**.
 That distribution is the good news — the blast radius is small and it is
 concentrated in the stacks:
 
@@ -1268,7 +1268,7 @@ parameters — so SwiftUI source stays valid TUI source.
 | **0** ✅ | `focusID` survives the scroll clip | `ScrollRevealTests` (`df23e1f2`) |
 | **1** ✅ | `LayoutPlacing` + enumerate visitor on the stacks; focus becomes a directional query (§5d). **The 500-button bug is fixed.** | `focus(id:)` reaches row 499 — `LayoutPlacingTests`, `WindowedFocusReachTests` (`1e7dc2d9`, `e89b802e`) |
 | **2** | Locate visitor + reveal generation, conditional (§5c). Menu-in-ScrollView reveals. | reveal through 2 nested ScrollViews |
-| **3** ✅ | Remove `measureFixedByRendering` from the stacks; `sizeThatFits` = union of placements | measuring draws nothing (`4fc180bc`) — spacers excepted, see below |
+| **3** ✅ | Remove `MeasureWalk.measureFixedByRendering` from the stacks; `sizeThatFits` = union of placements | measuring draws nothing (`4fc180bc`) — spacers excepted, see below |
 | **4** ✅ | **Lazy `childViews`** (below) | 50M-row `ForEach` builds no array — `LazyChildViewsTests` (`1f609f57`) |
 | **5** | `ScrollPosition` anchors; hoist locate above `renderedContent` | scroll one line touches one row |
 | **6** ✅ | `renderedContent` draws only the window | 50M-row list renders O(visible) — `SlicedWindowTests` (`1ca37d88`) |
@@ -1317,11 +1317,11 @@ happens for the workloads that need 50M rows.
 ### Two more things that were false when this was written
 
 - `_VStackCore.windowSizeThatFits` (`VStack.swift:143`) — the sizing path
-  *for the windowed stack* — calls `measureFixedByRendering` →
+  *for the windowed stack* — calls `MeasureWalk.measureFixedByRendering` →
   `renderToBuffer(isMeasuring: true)` → but the windowing branch requires
   `!context.isMeasuring` (`:272-274`) → so it **falls through to the eager
   path and renders every child**. TUI's only windowing implementation is
-  defeated by its own measure pass. 16 files call `measureFixedByRendering`.
+  defeated by its own measure pass. 16 files call `MeasureWalk.measureFixedByRendering`.
   Until Stage 3, "measure is cheaper than render" is **false** — measure
   *is* render. (§5h's probe confirmed this from the outside: every
   off-window row's body evaluated every frame.) **Stage 3 fixed exactly this**

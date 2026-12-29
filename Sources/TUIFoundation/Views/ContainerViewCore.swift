@@ -110,7 +110,7 @@ struct _ContainerViewCore<Content: View, Footer: View>: View, Renderable, Layout
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         if let spelled = spelled(in: context) { return spelled.sizeThatFits(proposal: proposal, context: context) }
         // Resolve the space we were offered (proposal wins over the context,
-        // exactly as renderChild sets availableWidth/Height before rendering).
+        // exactly as RenderWalk.renderChild sets availableWidth/Height before rendering).
         var base = context
         base.availableWidth = proposal.width ?? context.availableWidth
         base.availableHeight = proposal.height ?? context.availableHeight

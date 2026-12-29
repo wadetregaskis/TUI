@@ -14,7 +14,7 @@ import TUICore
 // MARK: - Reads nothing keeps
 
 // A read is observed for what it can make stale: in a body
-// (`evaluateCompositeBody(of:context:)`), and beneath any result the cache
+// (`RenderWalk.evaluateCompositeBody(of:context:)`), and beneath any result the cache
 // keeps (`RenderObservation.observingKeptResult(of:kind:context:_:)`), each invalidating where it
 // was made. A read made outside both makes nothing stale — nothing keeps what
 // it drew, and the next walk reads it again — but it needs that next walk,

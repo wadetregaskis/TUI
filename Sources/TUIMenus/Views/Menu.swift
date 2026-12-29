@@ -389,7 +389,7 @@ private struct _MenuStyleBody: View, Renderable, Layoutable {
         // whichever way it is asked; going through the style would only build
         // it twice for the same answer.
         guard style.bodyCanMeasureItself else {
-            return measureFixedByRendering(self, proposal: proposal, context: context)
+            return MeasureWalk.measureFixedByRendering(self, proposal: proposal, context: context)
         }
         return style.makeSize(configuration: configuration, proposal: proposal, context: bodyContext(context))
     }

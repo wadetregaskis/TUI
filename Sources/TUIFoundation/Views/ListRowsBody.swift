@@ -38,7 +38,7 @@ extension ListRowsBody {
     /// taking no Delete, drop or pick-up.
     ///
     /// The body is evaluated exactly as a render evaluates it
-    /// (`evaluateCompositeBody(of:context:)`): `@Environment` resolved, `@State`
+    /// (`RenderWalk.evaluateCompositeBody(of:context:)`): `@Environment` resolved, `@State`
     /// bound at `context.identity` — the view's own identity, where drawing it as
     /// one row bound it too — and the evaluation observed, so a change to an
     /// `@Observable` it read invalidates the view, and with it every row below.
@@ -79,7 +79,7 @@ extension ListRowsBody {
             return nil
         }
         return ListRowsBody(
-            content: evaluateCompositeBody(of: view, context: context),
+            content: RenderWalk.evaluateCompositeBody(of: view, context: context),
             context: context.withChildIdentity(type: V.Body.self))
     }
 }

@@ -47,7 +47,7 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
         if let natural = measureTextItemsNaturally(proposal: proposal, context: context) {
             return natural
         }
-        return measureFixedByRendering(self, proposal: proposal, context: context)
+        return MeasureWalk.measureFixedByRendering(self, proposal: proposal, context: context)
     }
 
     private func measureTextItemsNaturally(proposal: ProposedViewSize, context: RenderContext) -> ViewSize? {

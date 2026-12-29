@@ -95,7 +95,7 @@ private struct _SettingsPanelContent: View {
             // The strip where all of it shows, and otherwise a menu of the same
             // tabs: a segmented control loses its last segments off its end.
             let asStrip =
-                measureChildRememberingOnlyItself(tabPicker(shown: 0).pickerStyle(.segmented), proposal: .unspecified, context: context).width
+                MeasureWalk.measureChildRememberingOnlyItself(tabPicker(shown: 0).pickerStyle(.segmented), proposal: .unspecified, context: context).width
                 <= context.availableWidth - Self.chromeWidth
             // The rows the border, the strip and the footer leave the tab,
             // measured with a one-row tab in its place, as the list of
@@ -104,7 +104,7 @@ private struct _SettingsPanelContent: View {
             // body against a budget well past the screen, and would otherwise
             // scroll the whole of it, strip and all, one offset for every tab.
             let chrome =
-                measureChildRememberingOnlyItself(
+                MeasureWalk.measureChildRememberingOnlyItself(
                     box(asStrip: asStrip) { Text(verbatim: " ") },
                     proposal: ProposedViewSize(width: context.availableWidth, height: context.availableHeight),
                     context: context

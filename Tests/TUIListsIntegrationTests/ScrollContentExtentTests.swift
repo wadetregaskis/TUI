@@ -95,7 +95,7 @@ struct ScrollContentExtentTests {
     @Test("Content that measures by RENDERING is unbounded too")
     func renderBasedMeasurePastTheBudget() {
         // A `Form` reports the height of a buffer it builds inside
-        // `availableHeight` (`measureFixedByRendering`) rather than summing its
+        // `availableHeight` (`MeasureWalk.measureFixedByRendering`) rather than summing its
         // children analytically like a stack. Both clamp to the budget, so both
         // have to grow past it — a fix that only taught the stacks would leave
         // every control that measures this way capped.

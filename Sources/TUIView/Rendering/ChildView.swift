@@ -18,7 +18,7 @@ import TUICore
 package struct ChildView {
     /// The wrapped child, stored as an existential so the (often large,
     /// deeply-generic) view value is boxed ONCE here rather than copied into a
-    /// pair of measure / render closure contexts. `measureChild` / `renderChild`
+    /// pair of measure / render closure contexts. `measureChild` / `RenderWalk.renderChild`
     /// open it back to a concrete type via implicit existential opening.
     private let view: any View
     /// The type whose name forms this child's identity-path component, or `nil`
@@ -925,11 +925,11 @@ package struct ChildView {
         // A drawing made to place a `scrollTo` key marks the view the key
         // names (`ScrollKeyLocate`); every other drawing pays one test.
         if let search = ScrollKeyLocate.search(in: context), search.marksTarget, matchesSeekKey(search.key) {
-            var buffer = renderChild(view, width: width, height: height, context: childContext(context))
+            var buffer = RenderWalk.renderChild(view, width: width, height: height, context: childContext(context))
             buffer.markSeekTarget()
             return buffer
         }
-        return renderChild(view, width: width, height: height, context: childContext(context))
+        return RenderWalk.renderChild(view, width: width, height: height, context: childContext(context))
     }
 
     /// The context to measure / render the child in: the identity resolved

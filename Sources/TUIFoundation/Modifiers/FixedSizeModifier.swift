@@ -215,7 +215,7 @@ nonisolated struct _FixedSizeView<Content: View>: View {
     // SCROLL-FIT P5b; scroll content: design 2f.
     /// The lines of content `height` lines tall that can show outside a
     /// scroll view: the height this view is offered, where its content is taller — every line past it is cut by the
-    /// clamp every drawn view's buffer goes through (`renderResolved`), at the
+    /// clamp every drawn view's buffer goes through (`RenderWalk.renderResolved`), at the
     /// container's edge. `nil` where all of it can show: content no taller
     /// than its offer; content a frame, an overlay or a background draws past
     /// them, which offer it its whole size (`View.ownSizePastOffer`) and place it by

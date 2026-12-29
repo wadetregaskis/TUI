@@ -58,7 +58,7 @@ final class CanvasViews {
     }
 
     func symbolCells(at index: Int, width: Int, height: Int) -> FrameBuffer {
-        renderChild(symbols[index], width: width, height: height, context: context.isolatedForBackground())
+        RenderWalk.renderChild(symbols[index], width: width, height: height, context: context.isolatedForBackground())
     }
 
     // MARK: Images
@@ -104,7 +104,7 @@ final class CanvasViews {
     func cells(of image: Image, width: Int, height: Int) -> FrameBuffer {
         imageCellsCount += 1
         let place = context.withChildIdentity(erasedType: CanvasViews.self, key: "canvas-image-cells-\(imageCellsCount)")
-        return renderChild(image, width: max(1, width), height: max(1, height), context: place)
+        return RenderWalk.renderChild(image, width: max(1, width), height: max(1, height), context: place)
     }
 
     // MARK: Text
@@ -129,9 +129,9 @@ final class CanvasViews {
             default: break
             }
         }
-        if let width, let height { return renderChild(text, width: width, height: height, context: drawingContext) }
+        if let width, let height { return RenderWalk.renderChild(text, width: width, height: height, context: drawingContext) }
         let size = measureChild(text, proposal: ProposedViewSize(width: width, height: height), context: drawingContext)
-        return renderChild(text, width: width ?? size.width, height: height ?? size.height, context: drawingContext)
+        return RenderWalk.renderChild(text, width: width ?? size.width, height: height ?? size.height, context: drawingContext)
     }
 
     /// The context the `index`th text drawn is measured and drawn in, a step

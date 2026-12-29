@@ -33,7 +33,7 @@ extension TypeSelectReading {
     ///   ideal widths, so none is cut: each is then drawn whole, one beside the
     ///   next, in its order, with the gaps the layout charges between them;
     /// - a view of the app's own with no dynamic property, through its `body`,
-    ///   evaluated as a render evaluates it (`evaluateCompositeBody(of:context:)`);
+    ///   evaluated as a render evaluates it (`RenderWalk.evaluateCompositeBody(of:context:)`);
     /// - and a `Label` of a
     ///   `Text` and a symbol in TUI's own label styles, a symbol
     ///   (`Image(systemName:)`), a `VStack` of one-line views, whose first line
@@ -149,7 +149,7 @@ extension TypeSelectLine {
                 !(V.self is any ChildViewProvider.Type), !(V.self is any Renderable.Type),
                 SlotPlan.propertyPlan(for: V.self) == nil, StackGuard.hasHeadroomUncounted()
             else { return nil }
-            let body = evaluateCompositeBody(of: view, context: context)
+            let body = RenderWalk.evaluateCompositeBody(of: view, context: context)
             return extent(of: body, context: context.withChildIdentity(type: V.Body.self), into: &pieces)
         }
         return read(view)

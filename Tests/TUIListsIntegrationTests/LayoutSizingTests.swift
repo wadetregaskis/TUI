@@ -99,7 +99,7 @@ struct FrameBufferClampedTests {
     }
 }
 
-// MARK: - renderChild clamps to its allocation
+// MARK: - RenderWalk.renderChild clamps to its allocation
 
 @MainActor
 @Suite("Stack child clamping")
@@ -109,27 +109,27 @@ struct StackChildClampingTests {
         RenderContext(availableWidth: width, availableHeight: height, tuiContext: TUIContext()).isolatingRenderCache()
     }
 
-    @Test("renderChild truncates a child that over-renders its width")
+    @Test("RenderWalk.renderChild truncates a child that over-renders its width")
     func childWidthClamped() {
-        let buffer = renderChild(
+        let buffer = RenderWalk.renderChild(
             OversizedView(renderWidth: 200, renderHeight: 3),
             width: 10, height: 5, context: context(width: 80, height: 24)
         )
         #expect(buffer.width <= 10, "child rendered \(buffer.width) wide, allocation was 10")
     }
 
-    @Test("renderChild truncates a child that over-renders its height")
+    @Test("RenderWalk.renderChild truncates a child that over-renders its height")
     func childHeightClamped() {
-        let buffer = renderChild(
+        let buffer = RenderWalk.renderChild(
             OversizedView(renderWidth: 4, renderHeight: 99),
             width: 10, height: 5, context: context(width: 80, height: 24)
         )
         #expect(buffer.height <= 5, "child rendered \(buffer.height) tall, allocation was 5")
     }
 
-    @Test("renderChild leaves a well-behaved child untouched")
+    @Test("RenderWalk.renderChild leaves a well-behaved child untouched")
     func wellBehavedChildUntouched() {
-        let buffer = renderChild(
+        let buffer = RenderWalk.renderChild(
             Text("hello"),
             width: 40, height: 10, context: context(width: 80, height: 24)
         )

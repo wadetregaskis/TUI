@@ -409,7 +409,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         }
 
         if hasSpacer {
-            let size = measureFixedByRendering(self, proposal: proposal, context: context)
+            let size = MeasureWalk.measureFixedByRendering(self, proposal: proposal, context: context)
             return ViewSize(
                 width: size.width, height: size.height,
                 isWidthFlexible: widthFlexible, isHeightFlexible: heightFlexible)

@@ -75,7 +75,7 @@ public struct RenderContext {
     ///
     /// This is the most-read service in the framework: `renderToBuffer` binds
     /// `@State` and marks the identity active for *every* composite view, and
-    /// `measureCompositeBody` binds again on the measure pass. Read through the
+    /// `MeasureWalk.measureCompositeBody` binds again on the measure pass. Read through the
     /// environment dictionary, `EnvironmentValues.stateStorage.getter` measured
     /// **5.2% of all CPU** on the `fanout` stress scenario — one service
     /// lookup, all of it hash, `Any` unbox and `swift_dynamicCast`.
@@ -91,7 +91,7 @@ public struct RenderContext {
     /// made for the one call would take what the control keeps and drop it at
     /// the end of the call, and the frame would be wrong with nothing to show
     /// why. (A composite's own `@State` is the one case with a behaviour for
-    /// no storage: see `evaluateCompositeBody`.)
+    /// no storage: see `RenderWalk.evaluateCompositeBody`.)
     @usableFromInline package var requiredStateStorage: StateStorage {
         guard let stateStorage else {
             preconditionFailure("\(identity.path): this RenderContext has no StateStorage")
@@ -192,7 +192,7 @@ public struct RenderContext {
     /// Whether this is a measurement pass (no side-effects should occur).
     ///
     /// Set for every measured child, `Layoutable` or not — and the `Layoutable`
-    /// path is the rule here, not the exception: `measureResolved` copies the
+    /// path is the rule here, not the exception: `MeasureWalk.measureResolved` copies the
     /// context and flips this before calling `sizeThatFits`, and the fallback
     /// that measures a `Renderable` by a single render flips it too. Containers
     /// that render a subtree only to size it (the stacks, `Table`, the windowed

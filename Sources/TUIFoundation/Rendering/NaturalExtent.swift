@@ -13,7 +13,7 @@ import TUIView
 //
 // A view's measure is clamped to the space it is offered. Every stack ends its
 // `sizeThatFits` with `min(total, proposal.height ?? context.availableHeight)`,
-// and every view that measures by rendering (`measureFixedByRendering` — Button,
+// and every view that measures by rendering (`MeasureWalk.measureFixedByRendering` — Button,
 // Form, Section, Menu, …) reports the height of a buffer built inside
 // `availableHeight`. That clamp is right for layout: over-reporting would make a
 // parent reserve room that does not exist.

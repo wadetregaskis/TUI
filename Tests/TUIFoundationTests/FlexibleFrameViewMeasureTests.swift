@@ -39,7 +39,7 @@ struct FlexibleFrameViewMeasureTests {
 
     /// What the frame actually draws under `proposal` — the ground truth the
     /// measure must match. Applies the proposal to the context the same way
-    /// `renderChild` applies an allocation.
+    /// `RenderWalk.renderChild` applies an allocation.
     private func renderedSize<V: View>(
         _ view: V, proposal: ProposedViewSize, context: RenderContext
     ) -> (width: Int, height: Int) {

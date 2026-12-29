@@ -125,7 +125,7 @@ private struct SplitMeasureDrawEnvironmentWrapper<Content: View>: View, Renderab
         let measureContext = context
             .settingNotedEnvironment(\.stampedAction, to: StampedAction(id: 1, tag: "measure"))
             .withChildIdentity(type: Content.self)
-        // Vary proposal width each pass so RenderCache.sizes cannot skip measureCompositeBody
+        // Vary proposal width each pass so RenderCache.sizes cannot skip MeasureWalk.measureCompositeBody
         // before draw runs (BodyKeep keys on view/identity/env, not proposal).
         let uniqueProposal = ProposedViewSize(width: 20 + Int(pass % 100), height: proposal.height)
         return measureChild(content, proposal: uniqueProposal, context: measureContext)

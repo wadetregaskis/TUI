@@ -79,7 +79,7 @@ extension RenderCache {
         /// is keyed from here but a size.
         ///
         /// The measure generation is NOT folded into this word, unlike the one
-        /// `measureIdentityHash` folds into `MeasureKey`: it has a stored field
+        /// `MeasureWalk.measureIdentityHash` folds into `MeasureKey`: it has a stored field
         /// of its own, ``measureGeneration`` below, for the reason given there.
         /// Set from `structuralHash` and nothing else, the word this hashes is
         /// bit-identical to the one the identity-carrying key hashed, so not one

@@ -412,7 +412,7 @@ extension RenderCache {
     ///
     /// A type seen to read for the first time asks for the whole cache to be
     /// dropped at the next pass. From here on its bodies are observed when
-    /// measured (`measureCompositeBody`); a result the cache kept from a
+    /// measured (`MeasureWalk.measureCompositeBody`); a result the cache kept from a
     /// measure made before — the hug of a `List` whose rows are of this type,
     /// the picture of an `.equatable()` view whose `ViewThatFits` measured one
     /// — was taken with those reads untracked, and dropping it once is how

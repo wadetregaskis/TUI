@@ -80,7 +80,7 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     /// The collapsed control is one line whose width is the menu's inner width
     /// plus its two caps — arithmetic, not a drawing.
     ///
-    /// This was `measureFixedByRendering`, which renders the whole control to
+    /// This was `MeasureWalk.measureFixedByRendering`, which renders the whole control to
     /// learn that: the focus registration, the handler resolution, the
     /// status-bar labels, the mouse handlers, the cap cycle, the contrast
     /// flooring and the `ClaimingRow` assembly, all discarded. On
@@ -97,7 +97,7 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     /// (``ControlFace``), round a title `fit(_:to:)`-padded to exactly the
     /// inner width less the two cells of padding the face adds.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        // The same context `measureFixedByRendering` would have rendered under,
+        // The same context `MeasureWalk.measureFixedByRendering` would have rendered under,
         // because `innerWidth` caps itself against `availableWidth`.
         var measureContext = context
         measureContext.isMeasuring = true

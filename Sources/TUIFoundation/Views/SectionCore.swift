@@ -106,7 +106,7 @@ struct _SectionCore<Parent: View, Content: View, Footer: View>: View, Renderable
             }
             return stackedSize(layout: stack.layout, proposal: proposal, context: drawing)
         }
-        let size = measureFixedByRendering(self, proposal: proposal, context: context)
+        let size = MeasureWalk.measureFixedByRendering(self, proposal: proposal, context: context)
         var widthFlexible = false
         var heightFlexible = false
         func note(_ childSize: ViewSize) {

@@ -319,7 +319,7 @@ struct _GridCore<Content: View>: View, Renderable, Layoutable, ImageAspectEnding
         // the final clamp and the row heights belonged to a width the grid was
         // never going to be drawn at. `_HStackCore.resolvedLayout` re-measures
         // a column it squeezed at `ProposedViewSize(width: allocated, height: nil)`
-        // and leaves `availableWidth` at the whole row's, while `renderChild`
+        // and leaves `availableWidth` at the whole row's, while `RenderWalk.renderChild`
         // DOES narrow it: "alpha beta gamma delta epsilon" beside "TAIL" in a
         // 20-cell row measured as 2 lines wrapped at 20, the row became 2 lines
         // tall, and the render built its lattice at the 15 cells it was given

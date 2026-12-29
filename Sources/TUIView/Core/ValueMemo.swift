@@ -613,7 +613,7 @@ extension ValueMemo {
     /// The key the size half files a size under.
     ///
     /// The generation is in the key for the same reason `measureChild`'s is (see
-    /// `measureIdentityHash`), and it has to be in BOTH or the pair is worse than
+    /// `MeasureWalk.measureIdentityHash`), and it has to be in BOTH or the pair is worse than
     /// useless. A container that changed an environment value its subtree's size
     /// depends on says so with `invalidatingMeasureMemo()`; the outer key then
     /// misses and this wrapper is re-entered — and without the generation here

@@ -85,7 +85,7 @@ struct DividerRenderTests {
         // `String(repeating:count:)` has `precondition(count >= 0)`, and the
         // horizontal branch passed `context.availableWidth` to it raw while the
         // vertical branch clamped its count. The universal safety net in
-        // `renderResolved` clamps the buffer a Renderable RETURNS, so it comes
+        // `RenderWalk.renderResolved` clamps the buffer a Renderable RETURNS, so it comes
         // too late to help here.
         let buffer = renderToBuffer(Divider(), context: context(width: -5))
         #expect(buffer.width == 0, "no cells to draw, got \(buffer.width)")

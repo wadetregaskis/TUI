@@ -274,7 +274,7 @@ struct ConditionalStateIdentityTests {
     /// A conditional invalidates the branch it left — but only when a frame is
     /// actually DRAWN. Doing it while measuring deletes live `@State` that no
     /// frame has replaced, and measures are not rare: every
-    /// `measureFixedByRendering` view (`Button` among them) measures by
+    /// `MeasureWalk.measureFixedByRendering` view (`Button` among them) measures by
     /// rendering, so a conditional inside a button's label was sweeping the
     /// state store on every measure of every frame.
     @Test("Measuring a conditional does not delete the other branch's @State")

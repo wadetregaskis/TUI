@@ -149,14 +149,14 @@ private struct _ViewThatFitsCore<Content: View>: View, Renderable, Layoutable {
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         // Ground the proposal into the context before anything below reads it —
         // the same two lines `_ContainerViewCore.sizeThatFits` opens with, and
-        // the same two `measureFixedByRendering` (the fallback a NON-Layoutable
+        // the same two `MeasureWalk.measureFixedByRendering` (the fallback a NON-Layoutable
         // view would get here) applies for free. Not a formality: this is the
         // one view whose ANSWER SHAPE changes with the extent, so reading the
         // on-screen width while the caller asked about a narrower one answered a
         // different question from the render that follows.
         // `_HStackCore.resolvedLayout` re-measures a column it squeezed at
         // `ProposedViewSize(width: allocated, height: nil)` and leaves
-        // `availableWidth` at the whole row's, while `renderChild` DOES narrow
+        // `availableWidth` at the whole row's, while `RenderWalk.renderChild` DOES narrow
         // it — so a 30-cell row allocating 9 cells here measured the WIDE
         // candidate (18x1) and made 1 the row height, then the render picked the
         // stacked fallback and had its 3 rows clamped to that 1. Two rows
@@ -188,7 +188,7 @@ private struct _ViewThatFitsCore<Content: View>: View, Renderable, Layoutable {
     ///
     /// The space fitted into is whatever `context` names, so the CALLER hands
     /// over a context already grounded in its proposal: `sizeThatFits` grounds
-    /// one, and `renderToBuffer` is handed one by `renderChild`. Deliberately
+    /// one, and `renderToBuffer` is handed one by `RenderWalk.renderChild`. Deliberately
     /// one source of truth rather than two — reading `proposal` here as well
     /// would give the two passes separate rules to drift apart, which is the
     /// shape of the bug `sizeThatFits` describes.

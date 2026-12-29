@@ -105,7 +105,7 @@ extension _FormElement {
             // As a stack's members are (`compositeMembers(context:)`): what the
             // walk hands a class property's `@Environment`s is put back after the
             // content of the composite around the form, not after these rows.
-            let body = evaluateCompositeBody(of: view, context: walk)
+            let body = RenderWalk.evaluateCompositeBody(of: view, context: walk)
             return elements(from: body, in: walk.withChildIdentity(type: V.Body.self))
         }
         return [.row(_FormRow(.plain(AnyView(view)), staticPlace: walk.identity))]

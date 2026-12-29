@@ -53,7 +53,7 @@ private struct Prober<Content: View>: View, Renderable, Layoutable {
     }
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureChildRememberingOnlyItself(
+        MeasureWalk.measureChildRememberingOnlyItself(
             content, proposal: proposal, context: context.withChildIdentity(type: Content.self))
     }
 }
@@ -79,7 +79,7 @@ struct ProbeMeasureMemoTests {
     @Test("A probe keeps its own answer and nothing it found on the way")
     func probeKeepsOneEntry() throws {
         let probing = probeMemoisedContext(width: Self.width)
-        let probed = measureChildRememberingOnlyItself(
+        let probed = MeasureWalk.measureChildRememberingOnlyItself(
             ProbedFillingLabel(), proposal: Self.proposal, context: probing)
         #expect(try #require(probing.renderCache).measureEntryCount == 1)
 
@@ -96,10 +96,10 @@ struct ProbeMeasureMemoTests {
     func repeatIsServed() throws {
         let context = probeMemoisedContext(width: Self.width)
         let cache = try #require(context.renderCache)
-        let first = measureChildRememberingOnlyItself(
+        let first = MeasureWalk.measureChildRememberingOnlyItself(
             ProbedFillingLabel(), proposal: Self.proposal, context: context)
         let before = cache.measureMemoTotals
-        let second = measureChildRememberingOnlyItself(
+        let second = MeasureWalk.measureChildRememberingOnlyItself(
             ProbedFillingLabel(), proposal: Self.proposal, context: context)
         #expect(second == first)
         #expect(cache.measureMemoTotals.hits == before.hits + 1)
@@ -112,7 +112,7 @@ struct ProbeMeasureMemoTests {
         let cache = try #require(context.renderCache)
         let measured = measureChild(ProbedFillingLabel(), proposal: Self.proposal, context: context)
         let before = cache.measureMemoTotals
-        let probed = measureChildRememberingOnlyItself(
+        let probed = MeasureWalk.measureChildRememberingOnlyItself(
             ProbedFillingLabel(), proposal: Self.proposal, context: context)
         #expect(probed == measured)
         #expect(cache.measureMemoTotals.hits == before.hits + 1)
@@ -132,7 +132,7 @@ struct ProbeMeasureMemoTests {
             context: context.withChildIdentity(type: ProbedFillingLabel.self))
         let entries = cache.measureEntryCount
         let before = cache.measureMemoTotals
-        let probed = measureChildRememberingOnlyItself(
+        let probed = MeasureWalk.measureChildRememberingOnlyItself(
             Prober(content: ProbedFillingLabel()), proposal: Self.proposal, context: context)
         #expect(probed == measured)
         // The prober itself misses and keeps its answer; its content is served.
@@ -149,7 +149,7 @@ struct ProbeMeasureMemoTests {
     func probeSubtreeStoresNothing() throws {
         let context = probeMemoisedContext(width: Self.width)
         let cache = try #require(context.renderCache)
-        _ = measureChildRememberingOnlyItself(
+        _ = MeasureWalk.measureChildRememberingOnlyItself(
             Prober(content: Prober(content: ProbedFillingLabel())), proposal: Self.proposal,
             context: context)
         #expect(cache.measureEntryCount == 1)
@@ -161,7 +161,7 @@ struct ProbeMeasureMemoTests {
     @Test("A probe inside a probe keeps nothing: only the outer answer is kept")
     func nestedProbeKeepsOnlyTheOuterAnswer() throws {
         let nested = probeMemoisedContext(width: Self.width)
-        _ = measureChildRememberingOnlyItself(
+        _ = MeasureWalk.measureChildRememberingOnlyItself(
             Prober(content: ProbedFillingLabel()), proposal: Self.proposal, context: nested)
         #expect(try #require(nested.renderCache).measureEntryCount == 1)
 
@@ -175,7 +175,7 @@ struct ProbeMeasureMemoTests {
     func holdIsReleased() throws {
         let context = probeMemoisedContext(width: Self.width)
         let cache = try #require(context.renderCache)
-        _ = measureChildRememberingOnlyItself(
+        _ = MeasureWalk.measureChildRememberingOnlyItself(
             ProbedFillingLabel(), proposal: Self.proposal, context: context)
         #expect(cache.volatileReadTracker != nil, "the memo was left detached")
         let afterProbe = cache.measureEntryCount
@@ -230,7 +230,7 @@ struct ProbeMeasureMemoTests {
         let counter = LeafMeasureCounter()
         let button = style.apply(
             to: Button(action: {}, label: { HStack(spacing: 1) { CountedLeaf(counter: counter); Spacer() } }))
-        _ = measureFixedByRendering(button, proposal: Self.proposal, context: probeMemoisedContext(width: Self.width))
+        _ = MeasureWalk.measureFixedByRendering(button, proposal: Self.proposal, context: probeMemoisedContext(width: Self.width))
         let drawing = (measures: counter.measures, draws: counter.draws, widths: counter.widths)
         #expect(drawing.draws == 1, "precondition: drawing the button draws its leaf")
         counter.measures = 0

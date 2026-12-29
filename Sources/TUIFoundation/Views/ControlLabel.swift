@@ -151,7 +151,7 @@ nonisolated package struct _CollapsingLabel<Label: View>: View, Renderable, Layo
     /// Size from one render (it drops to nothing for a blank label and adds a
     /// trailing space otherwise — both need the render), flexibility from the label.
     @MainActor package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        let size = measureFixedByRendering(self, proposal: proposal, context: context)
+        let size = MeasureWalk.measureFixedByRendering(self, proposal: proposal, context: context)
         // The label where the drawing draws it (`_ControlLabel.isFlexible`).
         let labelFlexible = label.map {
             _ControlLabel.isFlexible($0, proposal: proposal, context: context, controlDisabled: controlDisabled)

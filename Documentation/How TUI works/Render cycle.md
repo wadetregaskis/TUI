@@ -285,7 +285,7 @@ func renderToBuffer<V: View>(_ view: V, context: RenderContext) -> FrameBuffer {
         // evaluate view.body under observation tracking, mark the identity
         // active. (A `List` asking a view of your own which rows its body
         // holds evaluates that body through this same function.)
-        let body = evaluateCompositeBody(of: view, context: context)
+        let body = RenderWalk.evaluateCompositeBody(of: view, context: context)
         return renderToBuffer(body, context: childContext)
     }
 

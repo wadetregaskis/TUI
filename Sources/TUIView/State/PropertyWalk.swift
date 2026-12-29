@@ -32,9 +32,9 @@ extension SlotPlan {
     /// generic, so it allocated a stack slot of the view's run-time size, behind
     /// a stack-protector check, on every call, the branch that used it taken or
     /// not, and a measure fetched the metadata of `Optional` of the view and of
-    /// its body as well (release Stress, Xcode 6.2.4: `measureCompositeBody`
+    /// its body as well (release Stress, Xcode 6.2.4: `MeasureWalk.measureCompositeBody`
     /// gained two `Optional` metadata fetches and four `___chkstk_darwin` probes
-    /// per call, `evaluateCompositeBody`'s body closure two probes).
+    /// per call, `RenderWalk.evaluateCompositeBody`'s body closure two probes).
     ///
     /// `isMeasuring` says whether the body is evaluated for a measure. Not
     /// `context`'s: a measure asked for from a render — a `ViewThatFits` choosing

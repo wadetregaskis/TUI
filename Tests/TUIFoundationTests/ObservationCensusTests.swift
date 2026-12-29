@@ -86,7 +86,7 @@ struct ObservationCensusTests {
         tui.renderCache.observationCensus = census
         var context = RenderContext(availableWidth: 30, availableHeight: 2, tuiContext: tui)
         context.isMeasuring = true
-        _ = evaluateCompositeBody(of: Reader(model: model), context: context)
+        _ = RenderWalk.evaluateCompositeBody(of: Reader(model: model), context: context)
         #expect(census.snapshot.armed(.bodyMeasure) == 1)
         #expect(census.snapshot.armed(.bodyRender) == 0)
     }

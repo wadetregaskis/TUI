@@ -8,7 +8,7 @@
 //  inside a stored memo), that context names an earlier walk's volatile-read
 //  tracker than the one the render cache mirrored for the measure memo, which
 //  then stored what it measured against counters nothing was recording to.
-//  Debug builds trapped on `memoizedMeasure`'s assertion; release builds kept
+//  Debug builds trapped on `MeasureWalk.memoizedMeasure`'s assertion; release builds kept
 //  the size, whatever the row had read. Found in the Example's Lists page.
 //
 //  Created by Wade Tregaskis
@@ -95,7 +95,7 @@ struct ListWheelBetweenFramesTests {
             app.advance(by: .milliseconds(100))
             // Between frames no walk is running, so no tracker of one is
             // what the measure memo reads: what the wheel measures is kept
-            // nowhere. (Debug builds also trap in `memoizedMeasure` if it is.)
+            // nowhere. (Debug builds also trap in `MeasureWalk.memoizedMeasure` if it is.)
             #expect(app.renderCache.volatileReadTracker == nil, "a walk's tracker outlived it")
             try app.scroll(.down, by: 2, over: "Files")
         }

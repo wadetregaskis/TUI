@@ -451,7 +451,7 @@ struct DynamicPropertyTests {
 
     /// Each walk that evaluates a `body` runs `update()` first, and evaluates
     /// that body on what it wrote back: a measure — tracked or not, the two
-    /// branches of `measureCompositeBody` — sizes the body that is drawn.
+    /// branches of `MeasureWalk.measureCompositeBody` — sizes the body that is drawn.
     @Test("A measured body reads what update() wrote back, whether the measure is tracked or not")
     func measureReadsWriteBack() {
         let untracked = makeRenderContext(width: 20, height: 1)

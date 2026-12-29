@@ -55,7 +55,7 @@ nonisolated package struct _InlineMenuCore: View, Renderable, Layoutable {
     @MainActor package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         var measureContext = context
         measureContext.isMeasuring = true
-        // The same preparation `measureFixedByRendering` did before rendering:
+        // The same preparation `MeasureWalk.measureFixedByRendering` did before rendering:
         // the proposal becomes the space, and no explicit width, so the rows
         // hug rather than fill.
         measureContext.hasExplicitWidth = false

@@ -65,12 +65,12 @@ extension _ButtonStyleBody: Layoutable {
     }
 
     /// A `@ViewBuilder` label's button: drawn under the context
-    /// `measureFixedByRendering` draws in (``RenderContext/fixedMeasureContext(proposal:)``)
+    /// `MeasureWalk.measureFixedByRendering` draws in (``RenderContext/fixedMeasureContext(proposal:)``)
     /// for its size, and, when it drew its whole offer, asked whether it fills
     /// of the view it drew the label in.
     ///
     /// The standard variant is drawn here rather than through
-    /// `measureFixedByRendering` — the same row, resolved from the same ink,
+    /// `MeasureWalk.measureFixedByRendering` — the same row, resolved from the same ink,
     /// drawn by the same function its render uses — so that the row it drew
     /// is the row it asks. Every child of that row is then a view the drawing
     /// has just laid out, byte for byte, and the pass's memo serves the probe
@@ -108,7 +108,7 @@ extension _ButtonStyleBody: Layoutable {
                 isWidthFlexible: drawnViewFills(row, width: width, proposal: proposal, context: measureContext))
         }
         if appearance.isPlain || appearance.edges.caps == nil {
-            let size = measureFixedByRendering(self, proposal: proposal, context: context)
+            let size = MeasureWalk.measureFixedByRendering(self, proposal: proposal, context: context)
             guard size.width >= width else { return size }
             // A `.mini` face draws its label in the whole of its offer.
             let fills =
@@ -186,13 +186,13 @@ extension _ButtonStyleBody: Layoutable {
     /// the width it was drawn at, stated: a nil width under the ideal-width
     /// mark would ask a different question.
     ///
-    /// A probe, and measured as one (`measureChildRememberingOnlyItself`): the
+    /// A probe, and measured as one (`MeasureWalk.measureChildRememberingOnlyItself`): the
     /// pass's measure memo keeps its answer and nothing it finds on the way,
     /// and serves it what the drawing just measured.
     func drawnViewFills(
         _ drawn: some View, width: Int, proposal: ProposedViewSize, context: RenderContext
     ) -> Bool {
-        measureChildRememberingOnlyItself(
+        MeasureWalk.measureChildRememberingOnlyItself(
             drawn, proposal: ProposedViewSize(width: width, height: proposal.height), context: context
         ).isWidthFlexible
     }

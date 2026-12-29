@@ -109,7 +109,7 @@ nonisolated public enum ConditionalView<TrueContent: View, FalseContent: View>: 
 
         // A measure records nothing and invalidates NOTHING. Measuring must
         // not mutate persistent state, and a measure that reaches this path
-        // does — `_ButtonCore` (and every other `measureFixedByRendering`
+        // does — `_ButtonCore` (and every other `MeasureWalk.measureFixedByRendering`
         // view) measures by rendering, so a plain `Button` inside an `if` ran
         // a full sweep of the state store on every measure of every frame. It
         // was also pure waste: the branch that is about to flip is

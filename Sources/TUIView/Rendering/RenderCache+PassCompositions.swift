@@ -127,7 +127,7 @@ extension RenderCache {
         // that reads no layout: they say how a measure asks, not what it sees.
         let generation = readsLayout ? context.measureGeneration : context.measureGeneration & 0x3F
         let key = PassCompositionKey(
-            identityHash: measureIdentityHash(context.identity, generation: generation),
+            identityHash: MeasureWalk.measureIdentityHash(context.identity, generation: generation),
             availableWidth: readsLayout && comparing == .compared ? context.availableWidth : PassCompositionKey.anyWidth)
         if let kept = passCompositions[key], kept.viewType == ObjectIdentifier(V.self), kept.valueHash == valueHash,
             Self.stamp(kept.environment, serves: environment),
@@ -166,7 +166,7 @@ extension RenderCache {
     ) -> Composed? {
         guard volatileReadTracker != nil, !passCompositions.isEmpty else { return nil }
         let key = PassCompositionKey(
-            identityHash: measureIdentityHash(context.identity, generation: context.measureGeneration),
+            identityHash: MeasureWalk.measureIdentityHash(context.identity, generation: context.measureGeneration),
             availableWidth: PassCompositionKey.anyWidth)
         // The value is hashed last, where something kept at the place would
         // serve: it is the dear part.
@@ -189,7 +189,7 @@ extension RenderCache {
     /// kept its children, their views' boxes and its layout's arrays
     /// (~1.3 KB) until the pass ended, for a draw that never came:
     /// kitchensink's 2,000-row sidebar held 2.7 MB of them at its peak. Not
-    /// a probe (`measureChildRememberingOnlyItself`), which stores no size
+    /// a probe (`MeasureWalk.measureChildRememberingOnlyItself`), which stores no size
     /// beneath it either: the walk's sizes are what the window's rows, and
     /// any later measure of a row in the pass, are served.
     ///

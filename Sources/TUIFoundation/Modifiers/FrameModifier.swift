@@ -334,7 +334,7 @@ extension FlexibleFrameView: Equatable where Content: Equatable {
     /// The part of a `frame`-sized frame that is drawn, which its alignment
     /// places `content` in: the whole frame, unless the frame is larger than
     /// it was offered on an axis — a minimum or a pin past the offer — where
-    /// only what the universal clamp keeps (`renderResolved` cuts a buffer to
+    /// only what the universal clamp keeps (`RenderWalk.renderResolved` cuts a buffer to
     /// its offer, keeping the leading columns and the top rows), and never
     /// less than the content.
     ///

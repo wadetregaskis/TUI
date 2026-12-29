@@ -124,7 +124,7 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
                 proposal: ProposedViewSize(width: labelContext.availableWidth, height: labelContext.availableHeight),
                 context: labelContext)
             guard size.height <= 1, !size.isWidthFlexible else {
-                return measureFixedByRendering(self, proposal: proposal, context: context)
+                return MeasureWalk.measureFixedByRendering(self, proposal: proposal, context: context)
             }
             width += size.width + 2 * padding
         }
@@ -132,7 +132,7 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
         // can stop short of the space where a wide glyph straddles its edge:
         // drawn, then, as before.
         guard width <= measureContext.availableWidth, measureContext.availableHeight >= 1 else {
-            return measureFixedByRendering(self, proposal: proposal, context: context)
+            return MeasureWalk.measureFixedByRendering(self, proposal: proposal, context: context)
         }
         return ViewSize.fixed(width, 1)
     }
