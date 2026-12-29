@@ -609,7 +609,7 @@ final class Terminal: HostStateKeeping {
     ///
     /// Starts empty, grows via ``write(_:)`` calls, flushed by ``endFrame()``.
     /// Initial capacity of 16 KB covers typical frames without reallocation.
-    private var frameBuffer: [UInt8] = []
+    private(set) var frameBuffer: [UInt8] = []
 
     /// A copy of the last fully-assembled frame, as it was sent, saved just
     /// before it is flushed to the terminal. Used by
@@ -660,7 +660,7 @@ final class Terminal: HostStateKeeping {
     ///   from, and the host that decides ``keepsAutowrap``: the process's
     ///   own, unless a test poses another.
     init(environment: [String: String] = ProcessInfo.processInfo.environment) {
-        frameBuffer.reserveCapacity(16_384)
+        frameBuffer.reserveCapacity(Self.usualFrameCapacity)
         synchronizesOutput = Self.synchronizedOutputAllowed(environment: environment)
         let choices = HostChoices(environment: environment)
         keepsAutowrap = choices.keepsAutowrap
@@ -1414,7 +1414,7 @@ extension Terminal {
         guard let start = synchronizedUpdateStart else {
             flushBuffer()
             swap(&lastFrameData, &frameBuffer)
-            frameBuffer.removeAll(keepingCapacity: true)
+            Self.empty(&frameBuffer, afterFrameOf: lastFrameData.count)
             return
         }
         synchronizedUpdateStart = nil
@@ -1422,13 +1422,13 @@ extension Terminal {
             frameBuffer.append(contentsOf: Self.synchronizedUpdateEnd.utf8)
             flushBuffer(holdingDisplay: true)
             swap(&lastFrameData, &frameBuffer)
-            frameBuffer.removeAll(keepingCapacity: true)
+            Self.empty(&frameBuffer, afterFrameOf: lastFrameData.count)
         } else {
             let marker = start..<(start + Self.synchronizedUpdateBegin.utf8.count)
             flushBuffer(omitting: marker)
             swap(&lastFrameData, &frameBuffer)
             lastFrameData.removeSubrange(marker)
-            frameBuffer.removeAll(keepingCapacity: true)
+            Self.empty(&frameBuffer, afterFrameOf: lastFrameData.count)
         }
     }
 

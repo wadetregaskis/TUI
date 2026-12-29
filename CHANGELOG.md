@@ -17,6 +17,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **`TestApp.wait` finds a toast on a busy machine.** In a big suite a wait can look at the screen only every few seconds, and its clock moved on
 a frame each time, so a wait for a toast's words could time out with the toast still fading in. It now moves on by up to a tenth of a second.
+**An app that has shown a large picture gives its memory back.** TUI kept two buffers the size of the largest frame it had sent for as long as the app ran:
+4 MB after the Example's Images page.
+
 **An undo step in a long `TextEditor` over an `AttributedString` costs next to nothing to start.** The key that began one read the text before it and
 after it whole, to tell them apart: 4 ms for 10 MB, and now a third of one.
 
