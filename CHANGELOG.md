@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A split view under a `ForEach` or `.id(_:)` of your own type keeps its sizes between launches.** With an `enum` as the id, for
+instance, each launch lost them.
+
 **A table column's saved width stays within what the column allows.** After an app gave a column a fixed width, or new bounds, a width
 saved before that still won. The saved width is kept, for a column that allows it again.
 

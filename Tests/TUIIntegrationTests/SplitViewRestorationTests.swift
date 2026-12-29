@@ -186,6 +186,42 @@ struct SplitViewRestorationTests {
         #expect(splitsKept(restores: true) == 2)
         #expect(splitsKept(restores: false) == 0)
     }
+
+    /// Ids that hash alike, whose keys the app tells apart by which it met
+    /// first: what a hash seeded for each launch does to every id of a type
+    /// of the app's own, done in one process.
+    private enum Pane: Hashable {
+        case files, search
+
+        func hash(into hasher: inout Hasher) {}
+    }
+
+    /// `panes` in order, the files' one split.
+    private func page(_ panes: [Pane]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(panes, id: \.self) { pane in
+                if pane == .files { Panes() } else { Text("search") }
+            }
+        }
+    }
+
+    @Test("A split under an id of the app's own type is found again, whatever its key is in the next launch")
+    func relaunchUnderAnEnumID() {
+        let store = MockStorageBackend()
+        // Under the app's own state, as the run loop draws: its table tells the ids apart.
+        let first = launch(keepingStateIn: store)
+        AmbientApp.$renderState.withValue(first.tui.appState) {
+            first.frame(page([.files]))
+            first.play([KeyEvent(key: .right, shift: true), KeyEvent(key: .right)]) { page([.files]) }
+            #expect(column(of: "right", in: first.frame(page([.files]))) == 27)
+        }
+
+        let second = launch(keepingStateIn: store)
+        AmbientApp.$renderState.withValue(second.tui.appState) {
+            second.frame(page([.search, .files]))
+            #expect(column(of: "right", in: second.frame(page([.search, .files]))) == 27)
+        }
+    }
 }
 
 /// `.splitViewRestoresSizes(restores)`, or nothing where `restores` is `nil`.

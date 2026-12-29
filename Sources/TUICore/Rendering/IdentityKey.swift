@@ -99,6 +99,25 @@ package final class IdentityKeyTable {
         return key
     }
 
+    /// `path` with each key this table made in it spelled by its id's type and
+    /// value instead, which are the same in the next launch: a key is made of
+    /// the type's address and of a hash seeded for each process.
+    ///
+    /// Asked once in a long while (a split's sizes are looked up once), so it
+    /// looks through the ids held for each key it finds rather than have every
+    /// id filed a second way.
+    package func launchStablePath(_ path: String) -> String {
+        guard path.utf8.contains(UInt8(ascii: "#")) else { return path }
+        // The longest first: a key with a number after it starts with another's.
+        let inPath = buckets.values.joined().filter { path.contains($0.key) }
+            .sorted { $0.key.utf8.count > $1.key.utf8.count }
+        return inPath.reduce(path) { spelled, entry in
+            let base = entry.value.base
+            return spelled.replacingOccurrences(
+                of: entry.key, with: "#\(String(reflecting: Swift.type(of: base)))#\(String(reflecting: base))")
+        }
+    }
+
     /// Forgets every id that hashes like no other held, but the one at
     /// `asked`, which is about to be joined by an id that hashes like it: its
     /// key is the plain one, and forgetting it would hand that key to the

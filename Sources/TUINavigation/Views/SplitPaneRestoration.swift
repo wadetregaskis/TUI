@@ -39,9 +39,12 @@ struct SplitPaneRestoration {
 
     /// The key the split at `identity` keeps its sizes under: a digest of its
     /// path, the same from launch to launch while the app's views are, and
-    /// short whatever the depth of the split.
-    static func key(for identity: ViewIdentity) -> String {
-        "TUI.splitView." + identity.path.stableDigest
+    /// short whatever the depth of the split. A tab's value or a row's id in
+    /// the path is spelled as it will be then
+    /// (``IdentityKeyTable/launchStablePath(_:)``).
+    @MainActor static func key(for identity: ViewIdentity) -> String {
+        let path = AmbientApp.renderState?.identityKeyTable.launchStablePath(identity.path) ?? identity.path
+        return "TUI.splitView." + path.stableDigest
     }
 
     /// Whether a split drawn in `environment` keeps its sizes across
@@ -54,7 +57,7 @@ struct SplitPaneRestoration {
 
     /// The restoration of the split drawn in `context`, or `nil` where it
     /// keeps nothing across launches (``isOn(in:)``).
-    init?(context: RenderContext) {
+    @MainActor init?(context: RenderContext) {
         guard Self.isOn(in: context.environment) else { return nil }
         storage = SceneStorage(key: Self.key(for: context.identity), defaultValue: [], store: nil)
         refresh(context.environment)
