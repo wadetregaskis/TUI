@@ -78,6 +78,20 @@
 4. Am I duplicating logic? Refactor into a shared utility
 5. **Never implement features in isolation**: maximise consistency and minimise maintenance burden
 
+#### What may sit at the top level
+A guideline, not a hard rule (owner, 2026-12-28). A name inside a type is shorter, since it inherits its context, and autocomplete finds it there. It
+is cheaper too: anything added or changed at file scope, `private` or not, recompiles every file downstream that uses the module, while a change to a
+type's member recompiles only the files that use the type (measured).
+
+1. **A function or a value goes on the type it is about**: a method or property, a static member, or a caseless `enum` for a family with no type.
+2. **Extend a type you don't own (`Int`, `String`, `View`) only when it is the true subject**: the member would make sense to someone who had never
+   seen the code that calls it. An argument having that type isn't enough. Public only if the name is unlikely to clash with anybody else's.
+3. **Nest a type that means nothing without its parent, and drop the parent's name from it.** Written in the parent's own braces it also costs nothing
+   downstream; in an extension it counts as file scope. More than three levels deep, ask first. An environment key goes in the
+   `extension EnvironmentValues` that declares its property.
+4. **Stay at the top level** where SwiftUI has the name there, or Swift won't nest it (a type in a protocol, a static stored property in a generic type).
+   Something several types share may stay too, but consider whether it wants to be a protocol.
+
 #### Correctness before speed or tidiness (non-negotiable)
 Each of these was broken by a change that looked like an improvement.
 
