@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `ScrollViewReader`'s proxy reaches scroll views inside another reader.** `scrollTo(_:anchor:)` on the outer proxy did nothing for
+them.
+
 **A growing text field beside another view is as tall as its text.** In an `HStack`, a `TextField` with `axis: .vertical` was measured
 as if it had the whole row, and its last line was cut off.
 

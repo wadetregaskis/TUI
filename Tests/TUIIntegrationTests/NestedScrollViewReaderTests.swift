@@ -64,4 +64,33 @@ struct NestedScrollViewReaderTests {
         #expect(app.screen.contains("r399"), "\(app.screen)")
         #expect(!app.screen.contains("r300"), "\(app.screen)")
     }
+
+    @Test("A reader's proxy reaches the scroll views in a reader inside it, once each, and the inner one's too")
+    func readerInsideAReader() {
+        let (outer, inner) = (ProxyBox(), ProxyBox())
+        let app = TestApp(width: 30, height: 12) {
+            ScrollViewReader { proxy in
+                // swiftlint:disable:next redundant_discardable_let
+                let _ = outer.proxy = proxy
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("title")
+                    ScrollViewReader { proxy in
+                        // swiftlint:disable:next redundant_discardable_let
+                        let _ = inner.proxy = proxy
+                        ScrollView {
+                            LazyVStack(alignment: .leading, spacing: 0) {
+                                ForEach(0..<400, id: \.self) { Text(verbatim: "r\($0)") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        #expect(app.screen.lines[1].hasPrefix("r0"), "\(app.screen)")
+        for (proxy, row) in [(outer.proxy, 300), (inner.proxy, 50), (outer.proxy, 150)] {
+            proxy?.scrollTo(row, anchor: .top)
+            app.advance(by: .zero)
+            #expect(app.screen.lines[1].hasPrefix("r\(row)"), "\(app.screen)")
+        }
+    }
 }

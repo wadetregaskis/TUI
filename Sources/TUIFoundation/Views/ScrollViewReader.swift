@@ -76,6 +76,9 @@ public struct ScrollViewProxy {
 /// vertical scroll view in a vertical one's content, given no height, is its
 /// content's height and scrolls nothing; a reader in it scrolls the outer one.
 ///
+/// A reader in another reader's content takes nothing away from it: both
+/// proxies reach the scroll views in the inner one.
+///
 /// ```swift
 /// ScrollViewReader { proxy in
 ///     ScrollView {
@@ -99,6 +102,10 @@ public struct ScrollViewReader<Content: View> {
     /// nearest around it that scrolls (``EnvironmentValues/enclosingScrollToRegistry``).
     @Environment(\.enclosingScrollToRegistry) private var enclosingRegistry
 
+    /// The registry of the reader this one stands in, if any, whose proxy
+    /// reaches the scroll views in this one too (``ScrollToRegistry/outer``).
+    @Environment(\.scrollToRegistry) private var outerRegistry
+
     /// Creates a reader whose `content` receives the scrolling proxy.
     public init(@ViewBuilder content: @escaping (ScrollViewProxy) -> Content) {
         self.content = content
@@ -112,6 +119,8 @@ public struct ScrollViewReader<Content: View> {
         // not a bare assignment.
         // swiftlint:disable:next redundant_discardable_let
         let _ = registry.enclosing = enclosingRegistry
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = registry.outer = outerRegistry
         content(ScrollViewProxy(registry: registry))
             .environment(\.scrollToRegistry, registry)
     }
@@ -173,6 +182,13 @@ package final class ScrollToRegistry {
     /// that scroll view's state, and leaves with it.
     weak var enclosing: ScrollToRegistry?
 
+    // Measured: `Tools/SwiftUIProbes/Small parity items (1228)/smallbits.out`, "nested readers".
+    /// A reader's registry: the registry of the reader that one stands in,
+    /// which is told of every scroll view this one is, so that the outer
+    /// reader's proxy reaches them as SwiftUI's does. A request is not passed
+    /// on through it, so none reaches a scroll view twice.
+    weak var outer: ScrollToRegistry?
+
     /// Registers (or refreshes) a scrolling view for this frame.
     ///
     /// Only a NEW identity can grow the table, so only that sweeps, and only
@@ -186,6 +202,7 @@ package final class ScrollToRegistry {
     /// a scroll view served from a memo does not register, yet is live, and
     /// its entry must stay (see the `Equatable` conformance below).
     package func register(handler: any ScrollToTarget, identity: ViewIdentity, renderCache: RenderCache?) {
+        outer?.register(handler: handler, identity: identity, renderCache: renderCache)
         let entry = Entry(handler: handler, identity: identity, renderCacheLink: renderCache?.link)
         guard entries.updateValue(entry, forKey: identity.path) == nil, entries.count >= sweepThreshold
         else { return }
