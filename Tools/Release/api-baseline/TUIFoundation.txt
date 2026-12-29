@@ -3545,14 +3545,6 @@ SpringLoadingBehavior | struct SpringLoadingBehavior
 SpringLoadingBehavior.automatic | static let automatic: SpringLoadingBehavior
 SpringLoadingBehavior.disabled | static let disabled: SpringLoadingBehavior
 SpringLoadingBehavior.enabled | static let enabled: SpringLoadingBehavior
-StatusBarAlignment | conforms to Swift.Equatable
-StatusBarAlignment | conforms to Swift.Hashable
-StatusBarAlignment | conforms to Swift.Sendable
-StatusBarAlignment | enum StatusBarAlignment
-StatusBarAlignment.center | case center
-StatusBarAlignment.justified | case justified
-StatusBarAlignment.leading | case leading
-StatusBarAlignment.trailing | case trailing
 StatusBarItem | conforms to StatusBarItemProtocol
 StatusBarItem | conforms to Swift.Identifiable
 StatusBarItem | struct StatusBarItem

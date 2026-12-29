@@ -135,7 +135,6 @@ Define your app and its windows, and fill in their menu bar, toolbars and status
 - ``StatusBarItem``
 - ``StatusBarItemProtocol``
 - ``ChromeStyle``
-- ``StatusBarAlignment``
 - ``Shortcut``
 - ``StatusBarItemBuilder``
 - ``StatusBarItemOrder``

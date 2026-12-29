@@ -11,8 +11,10 @@ import TUIView
 
 // MARK: - Status Bar Alignment
 
+// Not public (owner, 2026-12-28): nothing public takes one, and only TUI's tests set it (``StatusBarState/alignment``).
+// It can come back with a modifier, once an app wants its bar aligned otherwise.
 /// The horizontal alignment of items within the status bar.
-public enum StatusBarAlignment: Sendable {
+package enum StatusBarAlignment: Sendable {
     /// Items are aligned to the left (leading edge).
     case leading
 
