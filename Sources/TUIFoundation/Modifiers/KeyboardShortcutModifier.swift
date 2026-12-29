@@ -427,8 +427,8 @@ extension Subview {
     @MainActor package var optionKeyboardShortcut: SubviewKeyboardShortcut? {
         var current = memberView
         while type(of: current) == AnyView.self, let erased = current as? AnyView { current = erased.erasedView }
-        if !mayCarryKeyboardShortcut(type(of: current)) {
-            guard let memo = current as? any _ValueMemoWrapping, mayCarryKeyboardShortcut(memo.memoizedContentType)
+        if !Self.mayCarryKeyboardShortcut(type(of: current)) {
+            guard let memo = current as? any _ValueMemoWrapping, Self.mayCarryKeyboardShortcut(memo.memoizedContentType)
             else { return nil }
             current = memo.memoizedContent
         }
@@ -447,19 +447,21 @@ extension Subview {
     }
 }
 
-@MainActor
-private func mayCarryKeyboardShortcut(_ type: any View.Type) -> Bool {
-    var current = type
-    while true {
-        if current is any KeyboardShortcutBinding.Type { return true }
-        guard let wrapper = current as? any SingleContentWrapper.Type else { return false }
-        current = wrappedShortcutContentType(of: wrapper)
+extension Subview {
+    @MainActor
+    private static func mayCarryKeyboardShortcut(_ type: any View.Type) -> Bool {
+        var current = type
+        while true {
+            if current is any KeyboardShortcutBinding.Type { return true }
+            guard let wrapper = current as? any SingleContentWrapper.Type else { return false }
+            current = wrappedShortcutContentType(of: wrapper)
+        }
     }
-}
 
-@MainActor
-private func wrappedShortcutContentType<Wrapper: SingleContentWrapper>(of _: Wrapper.Type) -> any View.Type {
-    Wrapper.WrappedContent.self
+    @MainActor
+    private static func wrappedShortcutContentType<Wrapper: SingleContentWrapper>(of _: Wrapper.Type) -> any View.Type {
+        Wrapper.WrappedContent.self
+    }
 }
 
 // MARK: - Removal Transitions

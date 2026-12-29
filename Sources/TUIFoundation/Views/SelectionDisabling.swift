@@ -30,8 +30,8 @@ extension Subview {
         // As container values are read: an `AnyView` is what it erases, and a
         // `ForEach` row's memo is asked for its type before the row is built.
         while type(of: current) == AnyView.self, let erased = current as? AnyView { current = erased.erasedView }
-        if !mayDisableSelection(type(of: current)) {
-            guard let memo = current as? any _ValueMemoWrapping, mayDisableSelection(memo.memoizedContentType)
+        if !Self.mayDisableSelection(type(of: current)) {
+            guard let memo = current as? any _ValueMemoWrapping, Self.mayDisableSelection(memo.memoizedContentType)
             else { return false }
             current = memo.memoizedContent
         }
@@ -44,22 +44,24 @@ extension Subview {
     }
 }
 
-/// Whether a view of `type` can hold a ``SelectionDisabling`` one, through the
-/// wrappers a container looks through: told from the types alone.
-@MainActor
-private func mayDisableSelection(_ type: any View.Type) -> Bool {
-    var current = type
-    while true {
-        if current is any SelectionDisabling.Type { return true }
-        guard let wrapper = current as? any SingleContentWrapper.Type else { return false }
-        current = contentType(of: wrapper)
+extension Subview {
+    /// Whether a view of `type` can hold a ``SelectionDisabling`` one, through the
+    /// wrappers a container looks through: told from the types alone.
+    @MainActor
+    private static func mayDisableSelection(_ type: any View.Type) -> Bool {
+        var current = type
+        while true {
+            if current is any SelectionDisabling.Type { return true }
+            guard let wrapper = current as? any SingleContentWrapper.Type else { return false }
+            current = wrappedContentType(of: wrapper)
+        }
     }
-}
 
-/// The type `wrapper` wraps.
-@MainActor
-private func contentType<Wrapper: SingleContentWrapper>(of wrapper: Wrapper.Type) -> any View.Type {
-    Wrapper.WrappedContent.self
+    /// The type `wrapper` wraps.
+    @MainActor
+    private static func wrappedContentType<Wrapper: SingleContentWrapper>(of wrapper: Wrapper.Type) -> any View.Type {
+        Wrapper.WrappedContent.self
+    }
 }
 
 // MARK: - Who Answers for It
