@@ -356,7 +356,8 @@ def swift64_warnings_gate(changes):
             return "fail", detail
         return "ok", "0 warnings"
     finally:
-        warned = quick.warned_files("\n".join(outputs), REPO)
+        own, _ = quick.compiler_warnings().parse("\n".join(outputs).splitlines())
+        warned = quick.warned_files(own, REPO)
         quick.remember_warned(warned_marker, warned or unattributed, built, remembered)
         for path in logs:
             if os.path.exists(path):

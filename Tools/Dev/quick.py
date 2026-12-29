@@ -131,13 +131,13 @@ def where():
     return _TREE[0]
 
 
-def warned_files(out, repo=REPO):
-    """The files of `repo` that the warnings in a build's output name, relative to it, sorted.
+def warned_files(own, repo=REPO):
+    """The files of `repo` that the warnings `own`, as `check-compiler-warnings.py`'s `parse` gives them, name,
+    relative to it, sorted.
 
     Its own files only, and ones that exist: not a dependency's (a checkout in a build directory), not one outside
     the tree, and not a warning that names no file (SwiftPM's own, the linker's), which there is nothing to touch
     for."""
-    own, _ = compiler_warnings().parse(out.splitlines())
     root = os.path.realpath(repo)
     files = set()
     for located in own.values():
@@ -188,7 +188,20 @@ def remember_warned(marker, files, built, before=()):
         os.unlink(marker)
 
 
+def errors(out):
+    """The errors in a build's output, each once: to show, as the exit code says whether it failed."""
+    checker = compiler_warnings()
+    lines = [checker.COLOUR.sub("", line).strip() for line in out.splitlines()]
+    return list(dict.fromkeys(line for line in lines if re.search(r"(^|\s)error: ", line)
+                              and not checker.EXCERPT.match(line)))
+
+
 def build():
+    """Build with tests; print what is wrong and a verdict; whether the build passed.
+
+    What a warning is, and whose, is `check-compiler-warnings.py`'s to say, as it is in CI and in preflight's Swift 6.4
+    gate. A pattern of this script's own passed a linker's warning that CI fails, failed a dependency's that CI lets
+    by, and counted one warning twice, by the source excerpt under it."""
     remembered = touch_warned(WARNED, REPO)
     # The swift parallel_test.py will ask where the test binaries are: `$SWIFT` when that is set, as CI's macOS lanes
     # set it. Built with plain `swift` instead, the tests ran from the other toolchain's build directory, where the
@@ -196,19 +209,22 @@ def build():
     swift = parallel_test().swift_command()
     code, out = run(swift + ["build", "--build-tests", "-j", str(max(1, (os.cpu_count() or 4) // 3))],
                     build_env(swift=swift))
-    remember_warned(WARNED, warned_files(out, REPO), code == 0, remembered)
-    problems = sorted({relative(l.strip()) for l in out.splitlines()
-                       if re.search(r"(error|warning): ", l) and "ld: warning" not in l})
+    own, dependencies = compiler_warnings().parse(out.splitlines())
+    remember_warned(WARNED, warned_files(own, REPO), code == 0, remembered)
+    failures = errors(out)
+    problems = [*failures, *sorted(own)]
     for line in problems[:40]:
-        print(line[:240])
+        print(relative(line)[:240])
     if len(problems) > 40:
         print(f"… {len(problems) - 40} more")
-    if code != 0 or any(" error: " in p or p.startswith("error:") for p in problems):
+    for line in sorted(dependencies)[:10]:
+        print("(a dependency's, not counted) " + relative(line)[:240])
+    if code != 0 or failures:
         print("build FAILED" + where())
         return False
-    if problems:
+    if own:
         # Zero warnings is the rule, so this fails; it once printed "build ok (N warnings)" and exited 1.
-        print(f"build FAILED ({len(problems)} warning{'' if len(problems) == 1 else 's'})" + where())
+        print(f"build FAILED ({len(own)} warning{'' if len(own) == 1 else 's'})" + where())
         return False
     print("build ok" + where())
     return True

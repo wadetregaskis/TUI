@@ -40,7 +40,8 @@ nothing to check says "nothing checked" and since what. With `all`, a first argu
 or without `--` (`all origin/main` once read it as a suite to test). A BASE given to `lint` or `preflight` that names
 no commit (`preflight fast` for `--fast`, `origin/mian`) is refused, with exit 2 from `preflight`: git's failure once
 read as "nothing changed", and both passed having checked no Swift. A warning fails the build, as zero is the rule:
-"build FAILED (N warnings)", then "tests not run: the build failed" rather than nothing. The files that warned are
+"build FAILED (N warnings)", then "tests not run: the build failed" rather than nothing. What counts as one is
+`Tools/check-compiler-warnings.py`'s to say, as in CI: a linker's does, and a dependency's is shown and does not. The files that warned are
 remembered in `.build/.warned-files` and touched before the next build, which then compiles them and warns again: an
 incremental build says nothing of a file it does not compile, so the same command run again, nothing fixed, said
 "build ok". A clean build forgets them, and one that fails keeps them. Preflight's Swift 6.4 gate does the same in

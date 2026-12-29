@@ -253,6 +253,45 @@ class TestSaysWhatItSkipped(unittest.TestCase):
         self.assertIsNone(quick.not_a_commit("HEAD"))
 
 
+class TestReadsWarningsAsCIDoes(unittest.TestCase):
+    """`quick.py build`, preflight's Swift 6.4 gate and CI's "No compiler warnings" count one log alike."""
+
+    UNSAFE = "\x1b[1;33mwarning: \x1b[1;39mexpression uses unsafe constructs"
+
+    def verdict(self, out, code=0):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said), mock.patch.object(quick, "where", lambda: ""), \
+                tempfile.TemporaryDirectory() as nowhere, \
+                mock.patch.object(quick, "WARNED", os.path.join(nowhere, ".warned-files")), \
+                mock.patch.object(quick, "run", return_value=(code, out)):
+            quick.build()
+        return said.getvalue().splitlines()
+
+    def test_each_kind_of_warning_counts_as_the_checker_counts_it(self):
+        for out in (
+            "ld: warning: ignoring duplicate libraries: '-lc++'\n",
+            # The excerpt under a warning repeats it, and was a second one.
+            "/w/A.swift:3:2: warning: unused\n 3 | let x = 1\n   |  `- warning: unused\n",
+            f"/w/A.swift:3:2: {self.UNSAFE}\x1b[0;0m\n",
+            f"\x1b[1;39mmacro expansion #expect:1:157: {self.UNSAFE}\x1b[0;0m\n"
+            "`- /w/A.swift:58:17: note: expanded code originates here\n",
+        ):
+            self.assertEqual(len(quick.compiler_warnings().parse(out.splitlines())[0]), 1, out)
+            self.assertEqual(self.verdict(out)[-1], "build FAILED (1 warning)", out)
+
+    def test_a_dependencys_warning_is_shown_and_passes(self):
+        theirs = quick.REPO + "/.build/checkouts/dep/Sources/D.swift:1:1: warning: theirs\n"
+        self.assertEqual(self.verdict(theirs), [
+            "(a dependency's, not counted) .build/checkouts/dep/Sources/D.swift:1:1: warning: theirs", "build ok"])
+
+    def test_a_failed_build_shows_each_error_once_before_the_warnings(self):
+        out = ("/w/A.swift:1:1: warning: unused\n/w/B.swift:2:2: \x1b[1;31merror: \x1b[1;39mno such thing\x1b[0;0m\n"
+               "   |  `- error: no such thing\nerror: fatalError\n")
+        self.assertEqual(self.verdict(out, code=1), [
+            "/w/B.swift:2:2: error: no such thing", "error: fatalError", "/w/A.swift:1:1: warning: unused",
+            "build FAILED"])
+
+
 class TestRemembersWarnings(unittest.TestCase):
     """A file that warned is compiled again by the next build, until a build is clean.
 
@@ -325,8 +364,11 @@ class TestRemembersWarnings(unittest.TestCase):
                      + self.repo + "/.build/checkouts/dep/Sources/D.swift:1:1: warning: theirs\n"
                      + self.repo + "/Sources/X/Gone.swift:1:1: warning: no such file\n"
                      + "warning: 'tui': found 1 file(s) which are unhandled\n")
-        self.assertEqual(quick.warned_files(elsewhere, self.repo), [])
-        self.assertEqual(quick.warned_files(self.warning, self.repo), ["Sources/X/A.swift"])
+        def files(out):
+            return quick.warned_files(quick.compiler_warnings().parse(out.splitlines())[0], self.repo)
+
+        self.assertEqual(files(elsewhere), [])
+        self.assertEqual(files(self.warning), ["Sources/X/A.swift"])
 
     def test_touching_skips_a_file_that_is_gone(self):
         self.assertEqual(quick.touch_files(["Sources/X/A.swift", "Sources/X/Deleted.swift"], repo=self.repo), 1)
