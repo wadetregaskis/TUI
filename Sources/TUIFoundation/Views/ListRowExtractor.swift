@@ -368,7 +368,7 @@ extension ListRowsPassThrough {
     /// drawn any other way starts it afresh, as SwiftUI does.
     package func noteLookedThrough(in context: RenderContext) {
         guard let label = identityBranchLabel else { return }
-        noteConditionalArm(label, in: context)
+        context.noteConditionalArm(label)
     }
 
     package static var listRowsContentTypes: [any View.Type] { [TrueContent.self, FalseContent.self] }

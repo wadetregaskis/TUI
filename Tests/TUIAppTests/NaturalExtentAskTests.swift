@@ -171,7 +171,7 @@ struct NaturalExtentAskTests {
         environment.applyRuntimeServices(from: tuiContext)
         let open = ProposedViewSize(width: nil, height: nil)
         func ask(_ context: RenderContext) -> Int? {
-            let children = resolveChildViewCollection(from: stack.content, context: context)
+            let children = ChildViewCollection.resolve(from: stack.content, context: context)
             return stack.contentWidthOverAllRows(
                 children, widthLimit: context.availableWidth,
                 ask: context.contentWidthAsk(

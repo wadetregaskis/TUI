@@ -186,7 +186,7 @@ struct RenderingTests {
         let context = RenderContext(availableWidth: 40, availableHeight: 10, tuiContext: TUIContext()).isolatingRenderCache()
 
         // Debug: Check child infos
-        let infos = resolveChildInfos(from: stack.content, context: context)
+        let infos = ChildInfo.infos(from: stack.content, context: context)
         try #require(infos.count == 3, "Should have 3 children: Text, Spacer, Text")
         #expect(infos[0].isSpacer == false, "First should be Text")
         #expect(infos[1].isSpacer == true, "Second should be Spacer")

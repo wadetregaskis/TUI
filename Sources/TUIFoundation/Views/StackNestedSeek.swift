@@ -188,7 +188,7 @@ extension ScrollFillColumn {
     func locateSizeThatFits(_ search: ScrollKeyLocate, proposal: ProposedViewSize, context: RenderContext)
         -> ViewSize
     {
-        let children = resolveChildViewCollection(from: content, context: context)
+        let children = ChildViewCollection.resolve(from: content, context: context)
         if children.seekOrdinal(forKey: search.key) != nil {
             search.found = true
             return .zero

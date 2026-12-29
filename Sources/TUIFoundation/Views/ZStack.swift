@@ -86,7 +86,7 @@ struct _ZStackCore<Content: View>: View, Renderable {
         // Children resolve through the two-pass `ChildView` API (as
         // `sizeThatFits` below already did), so `ChildViewProvider` content —
         // a `ForEach`, above all — expands to its individual layers with
-        // per-child identities. The legacy single-pass `resolveChildInfos`
+        // per-child identities. The legacy single-pass `ChildInfo.infos`
         // used here before only expanded `ChildInfoProvider`s, which `ForEach`
         // is not, so `ZStack { ForEach }` rendered nothing at all (the ZStack
         // face of issue #8).

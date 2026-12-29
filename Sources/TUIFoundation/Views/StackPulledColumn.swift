@@ -295,7 +295,7 @@ private enum PulledPlace {
         let spanRequest = targetSpanRequest(window: window, context: context)
         let reportsOwnRows = spanRequest?.layout == true
         if reportsOwnRows { childContext.environment.isScrollTargetLayout = false }
-        let children = resolveChildViewCollection(from: content, context: childContext)
+        let children = ChildViewCollection.resolve(from: content, context: childContext)
         guard !children.isEmpty else { return nil }
         let state = uniformWindowState(context: context)
         // Rows off the band leave the window, not the tree (§5h).

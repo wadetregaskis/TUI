@@ -222,7 +222,7 @@ struct LaidOutLoopRows {
         let spans = TargetLayoutSpans(
             placed: slots.enumerated().map { .init(origin: $1.y, length: $1.height, ordinal: $0) })
         let ids = StackRowIDs(
-            resolveChildViewCollection(from: content, context: rowsContext), content: content,
+            ChildViewCollection.resolve(from: content, context: rowsContext), content: content,
             sectionsWhole: rowsContext.keepsSectionsWhole)
         return LaidOutLoopRows(rows: PulledLoopRows(spans: spans, ids: { ids.id(at: $0) })) { key in
             slots.first { $0.child.matchesSeekKey(key) }.map { ($0.y, $0.height) }

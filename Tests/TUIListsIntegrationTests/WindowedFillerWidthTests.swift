@@ -391,7 +391,7 @@ struct WindowedFillerWidthTests {
         // the seed records a stack this size.
         let state = stack.uniformWindowState(context: context)
         state.hypothesisExtent = 1
-        let children = resolveChildViewCollection(from: stack.content, context: context)
+        let children = ChildViewCollection.resolve(from: stack.content, context: context)
         var narrow = context
         narrow.availableWidth = 35
         for ordinal in 0..<children.count {
@@ -430,7 +430,7 @@ struct WindowedFillerWidthTests {
 
         let state = stack.uniformWindowState(context: context)
         state.hypothesisExtent = 1
-        let children = resolveChildViewCollection(from: stack.content, context: context)
+        let children = ChildViewCollection.resolve(from: stack.content, context: context)
         var narrow = context
         narrow.availableWidth = 8
         var squeezed = 0

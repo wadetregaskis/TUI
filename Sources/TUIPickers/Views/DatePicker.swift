@@ -324,7 +324,7 @@ struct _DatePickerCore: View, Renderable, Layoutable {
         guard let stateStorage = context.stateStorage else {
             return measureFixedByRendering(self, proposal: proposal, context: context)
         }
-        let measureContext = fixedMeasureContext(proposal: proposal, context: context)
+        let measureContext = context.fixedMeasureContext(proposal: proposal)
         let isDisabled = self.isDisabled || !measureContext.environment.isEnabled
         let persistedFocusID = FocusRegistration.persistFocusID(
             context: measureContext, explicitFocusID: focusID,

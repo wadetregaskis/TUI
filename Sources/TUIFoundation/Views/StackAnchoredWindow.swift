@@ -1093,7 +1093,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         // anchor (`StackPulledColumn.swift`), whatever their count.
         if let pulled = renderPulledRows(context: context) { return pulled }
         if var window = consumableScrollWindow(context: context), !context.isMeasuring {
-            let collection = resolveChildViewCollection(from: content, context: context)
+            let collection = ChildViewCollection.resolve(from: content, context: context)
             if collection.isUniformlyKeyed {
                 // Both windowed paths refine the pitch this stack's measure
                 // estimates unmeasured rows at, so a measure the pass memoized

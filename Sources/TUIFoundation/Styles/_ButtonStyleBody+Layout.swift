@@ -65,7 +65,7 @@ extension _ButtonStyleBody: Layoutable {
     }
 
     /// A `@ViewBuilder` label's button: drawn under the context
-    /// `measureFixedByRendering` draws in (``fixedMeasureContext(proposal:context:)``)
+    /// `measureFixedByRendering` draws in (``RenderContext/fixedMeasureContext(proposal:)``)
     /// for its size, and, when it drew its whole offer, asked whether it fills
     /// of the view it drew the label in.
     ///
@@ -89,7 +89,7 @@ extension _ButtonStyleBody: Layoutable {
     private func viewLabelSize(
         _ labelView: AnyView, proposal: ProposedViewSize, context: RenderContext
     ) -> ViewSize {
-        let measureContext = fixedMeasureContext(proposal: proposal, context: context)
+        let measureContext = context.fixedMeasureContext(proposal: proposal)
         let width = measureContext.availableWidth
         if appearance.edges.isOutline {
             let ink = viewLabelInk(context: measureContext)

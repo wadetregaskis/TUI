@@ -93,7 +93,7 @@ nonisolated struct _FlowLine: View, Renderable, Layoutable {
     func windowedFlow(width: Int, context: RenderContext) -> (any Layoutable)? {
         guard let flow = layout as? FlowLayout, context.scrollContentOriginDepth != 0,
             !context.environment.drawsContainerRowsWhole,
-            resolveChildViewCollection(from: content, context: context).count
+            ChildViewCollection.resolve(from: content, context: context).count
                 > _VStackCore<EmptyView>.anchoredWindowThreshold
         else { return nil }
         // The items are measured for their lines at one height whatever the

@@ -355,7 +355,7 @@ private enum LayoutLineStateIndex {
         // all where they are few, as a `LazyVStack` of rows does, so a grid of
         // cards beside an animation draws the cards in sight, not all of them.
         // One line is laid out whole: there is nothing to leave out.
-        let children = resolveChildViewCollection(from: content, context: context)
+        let children = ChildViewCollection.resolve(from: content, context: context)
         guard let shape = lined.lineShape(proposal: proposal, subviewCount: children.count), shape.perLine > 0,
             children.count > shape.perLine
         else { return nil }

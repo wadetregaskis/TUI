@@ -75,7 +75,7 @@ struct SubviewMembers {
         if let loop = base as? any SubviewsLoop, loop.membersResolveLazily {
             self.init(
                 storage: .lazy(
-                    resolveChildViewCollection(from: base, context: scope), scope: scope.identity))
+                    ChildViewCollection.resolve(from: base, context: scope), scope: scope.identity))
             return
         }
         var members: [Member] = []

@@ -111,7 +111,7 @@ func contentWidthAsks<Row: View>(
             environment: environment, tuiContext: tuiContext
         ).askingIdealWidth()
         if underInvalidatedMemo { context = context.invalidatingMeasureMemo() }
-        let children = resolveChildViewCollection(from: stack.content, context: context)
+        let children = ChildViewCollection.resolve(from: stack.content, context: context)
         let proposal = ProposedViewSize(width: nil, height: nil)
         return stack.contentWidthOverAllRows(
             children, widthLimit: limit,

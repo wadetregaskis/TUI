@@ -54,7 +54,7 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
         guard !items.isEmpty, items.allSatisfy({ $0.contentBuilder == nil }),
             let stateStorage = context.stateStorage
         else { return nil }
-        let measureContext = fixedMeasureContext(proposal: proposal, context: context)
+        let measureContext = context.fixedMeasureContext(proposal: proposal)
         let (effectiveWidth, effectiveHeight) = (measureContext.availableWidth, measureContext.availableHeight)
         let groupDisabled = self.isDisabled || !measureContext.environment.isEnabled
         let palette = measureContext.environment.palette

@@ -145,7 +145,7 @@ extension _SectionCore {
         _ view: Part, part index: Int, layout: PinnedSectionLayout, width: Int, context: RenderContext
     ) -> FrameBuffer {
         guard Part.self != EmptyView.self else { return FrameBuffer() }
-        let measuring = fixedMeasureContext(proposal: ProposedViewSize(width: width, height: nil), context: context)
+        let measuring = context.fixedMeasureContext(proposal: ProposedViewSize(width: width, height: nil))
         var block = FrameBuffer()
         for child in SectionParts.children(view, part: index, in: measuring) {
             let height = child.measure(proposal: ProposedViewSize(width: width, height: nil), context: measuring).height

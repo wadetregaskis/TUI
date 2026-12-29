@@ -109,7 +109,7 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         let options = self.options
         guard !options.isEmpty, context.stateStorage != nil else { return ViewSize.fixed(0, 0) }
-        let measureContext = fixedMeasureContext(proposal: proposal, context: context)
+        let measureContext = context.fixedMeasureContext(proposal: proposal)
         let effect = measureContext.environment.paletteSelectionEffect
         let marksSelection = !isPalette || effect.drawsSelection
         let padding = measureContext.environment.controlSize.padding(regular: 1)

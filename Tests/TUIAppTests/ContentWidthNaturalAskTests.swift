@@ -165,7 +165,7 @@ struct ContentWidthNaturalAskTests {
             ).askingIdealWidth()
             let core = stack()
             return core.anchoredSizeThatFits(
-                resolveChildViewCollection(from: core.content, context: context),
+                ChildViewCollection.resolve(from: core.content, context: context),
                 proposal: ProposedViewSize(width: nil, height: nil), context: context)?.width
         }
         #expect(ask() == Self.wideRowWidth)
@@ -306,7 +306,7 @@ struct ContentWidthNaturalAskTests {
             })
         stack.uniformWindowState(context: context).hypothesisExtent = 1
         let size = stack.uniformSeekSizeThatFits(
-            resolveChildViewCollection(from: stack.content, context: context),
+            ChildViewCollection.resolve(from: stack.content, context: context),
             proposal: ProposedViewSize(width: nil, height: nil), context: context)
         #expect(size?.width == min(cells, 4_096), "the filler's offered width was counted")
         #expect(
@@ -346,7 +346,7 @@ struct ContentWidthNaturalAskTests {
         state.bandFillers = [0]
         state.bandFillReach = departed.width
         let size = stack.uniformSeekSizeThatFits(
-            resolveChildViewCollection(from: stack.content, context: context),
+            ChildViewCollection.resolve(from: stack.content, context: context),
             proposal: ProposedViewSize(width: nil, height: nil), context: context)
         #expect(size?.width == Self.wideRowWidth)
         #expect(size?.isWidthFlexible == false, "the filler's record outlived the filler")

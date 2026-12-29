@@ -366,7 +366,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         // `anchoredSizeThatFits` measures it over the rows its budget reaches
         // rather than estimating it: the render draws it whole, into the
         // height answered here.)
-        let collection = resolveChildViewCollection(from: content, context: measureContext)
+        let collection = ChildViewCollection.resolve(from: content, context: measureContext)
         if collection.isUniformlyKeyed {
             if let fast = uniformSeekSizeThatFits(collection, proposal: proposal, context: context) {
                 return filingPulled(fast, collection, measureContext: measureContext, context: context)
@@ -699,7 +699,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
     /// Children resolve through the two-pass `ChildView` API — the same one the
     /// `.clip` path uses — so `ChildViewProvider` content (a `ForEach`, above
     /// all) expands to its individual rows with per-child identities. The legacy
-    /// single-pass `resolveChildInfos` used here before only expanded
+    /// single-pass `ChildInfo.infos` used here before only expanded
     /// `ChildInfoProvider`s, which `ForEach` is not, so `LazyVStack { ForEach }`
     /// pushed the whole `ForEach` through the universal `renderToBuffer` and
     /// rendered nothing at all (issue #8).

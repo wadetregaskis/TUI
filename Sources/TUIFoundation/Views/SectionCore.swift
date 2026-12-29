@@ -226,9 +226,7 @@ struct _SectionCore<Parent: View, Content: View, Footer: View>: View, Renderable
         guard !(footer is EmptyView) else { return 0 }
         let drawn = TUIView.renderToBuffer(
             footer,
-            context: fixedMeasureContext(
-                proposal: ProposedViewSize(width: context.availableWidth, height: nil),
-                context: chromeContext(context, .sectionFooter)))
+            context: chromeContext(context, .sectionFooter).fixedMeasureContext(proposal: ProposedViewSize(width: context.availableWidth, height: nil)))
         return drawnChrome(drawn, context)?.height ?? 0
     }
 }

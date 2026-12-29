@@ -565,31 +565,33 @@ private func measureWithBodyKeep<V: View>(
 /// - Returns: The view's size, always reported as fixed.
 @MainActor
 package func measureFixedByRendering<V: View>(_ view: V, proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-    let buffer = renderToBuffer(view, context: fixedMeasureContext(proposal: proposal, context: context))
+    let buffer = renderToBuffer(view, context: context.fixedMeasureContext(proposal: proposal))
     return ViewSize.fixed(buffer.width, buffer.height)
 }
 
-/// The context ``measureFixedByRendering(_:proposal:context:)`` draws in:
-/// measuring, with no explicit width, and the proposal, where there is one, as
-/// the space.
-///
-/// For a view that draws to measure and then asks a second question of what
-/// it drew, which has to be asked under the same context for the two answers
-/// to be about one drawing.
-@MainActor
-package func fixedMeasureContext(proposal: ProposedViewSize, context: RenderContext) -> RenderContext {
-    var measureContext = context
-    measureContext.isMeasuring = true
-    // Clear hasExplicitWidth so the view reports its natural (minimum) size
-    // rather than expanding to fill the full available width.
-    measureContext.hasExplicitWidth = false
-    if let width = proposal.width {
-        measureContext.availableWidth = width
+extension RenderContext {
+    /// The context ``measureFixedByRendering(_:proposal:context:)`` draws in:
+    /// measuring, with no explicit width, and the proposal, where there is one, as
+    /// the space.
+    ///
+    /// For a view that draws to measure and then asks a second question of what
+    /// it drew, which has to be asked under the same context for the two answers
+    /// to be about one drawing.
+    @MainActor
+    package func fixedMeasureContext(proposal: ProposedViewSize) -> RenderContext {
+        var measureContext = self
+        measureContext.isMeasuring = true
+        // Clear hasExplicitWidth so the view reports its natural (minimum) size
+        // rather than expanding to fill the full available width.
+        measureContext.hasExplicitWidth = false
+        if let width = proposal.width {
+            measureContext.availableWidth = width
+        }
+        if let height = proposal.height {
+            measureContext.availableHeight = height
+        }
+        return measureContext
     }
-    if let height = proposal.height {
-        measureContext.availableHeight = height
-    }
-    return measureContext
 }
 
 /// Renders a child view with a specific size allocation.
@@ -612,22 +614,24 @@ package func renderChild<V: View>(_ view: V, width: Int, height: Int, context: R
 
 // MARK: - Child Info Resolution
 
-/// Resolves child infos from a view's content.
-///
-/// If the content conforms to `ChildInfoProvider` (e.g. TupleViews),
-/// it returns individual child infos. Otherwise it returns the content
-/// as a single-element array.
-///
-/// - Parameters:
-///   - content: The content view.
-///   - context: The rendering context.
-/// - Returns: An array of `ChildInfo`.
-@MainActor
-package func resolveChildInfos<V: View>(from content: V, context: RenderContext) -> [ChildInfo] {
-    if let provider = content as? ChildInfoProvider {
-        return provider.childInfos(context: context)
+extension ChildInfo {
+    /// Resolves child infos from a view's content.
+    ///
+    /// If the content conforms to `ChildInfoProvider` (e.g. TupleViews),
+    /// it returns individual child infos. Otherwise it returns the content
+    /// as a single-element array.
+    ///
+    /// - Parameters:
+    ///   - content: The content view.
+    ///   - context: The rendering context.
+    /// - Returns: An array of `ChildInfo`.
+    @MainActor
+    package static func infos<V: View>(from content: V, context: RenderContext) -> [ChildInfo] {
+        if let provider = content as? ChildInfoProvider {
+            return provider.childInfos(context: context)
+        }
+        return [make(for: content, context: context)]
     }
-    return [makeChildInfo(for: content, context: context)]
 }
 
 // MARK: - Two-Pass Layout Resolution
@@ -656,31 +660,33 @@ package func resolveChildViews<V: View>(from content: V, context: RenderContext)
     return resolveChildViews(from: content, as: provider, context: context)
 }
 
-// SwiftUI's fresh start: lane MODALS's probe.
-/// Records which arm of the `if`/`else` at `context.identity` a container
-/// taking it apart is drawing — `label`, its `ChildViewProvider/identityBranchLabel`
-/// — and, where that flipped since it was last drawn, drops the arm it left,
-/// the arm's own identity included: what `ConditionalView.renderToBuffer`
-/// does, which a stack or a list taking the conditional apart never calls.
-///
-/// The prune at the pass's end took the arm left wherever nothing retains it;
-/// under a container that keeps its subtree's — a lazy stack, a `List`, a
-/// `Table` — its views came back with their `@State`, where SwiftUI's start
-/// afresh. Not on a measure, and not inside
-/// `keepsStateWhileHidden()`, as for a conditional drawn whole. One access to
-/// the conditional's record a render, as that path pays.
-@MainActor
-package func noteConditionalArm(_ label: String, in context: RenderContext) {
-    guard let storage = context.stateStorage else { return }
-    // An arm left earlier in this walk loses its state before it draws again,
-    // as for a conditional drawn whole.
-    if storage.hasLeftBranches { storage.settleLeftBranch(beforeDrawing: context.identity.branch(label)) }
-    guard !context.isMeasuring else { return }
-    // The labels `identityBranchLabel` and `ConditionalView.renderToBuffer` use.
-    let isTrueBranch = label == "true"
-    guard storage.recordConditionalBranch(context.identity, isTrueBranch: isTrueBranch) else { return }
-    let left = context.identity.branch(isTrueBranch ? "false" : "true")
-    if context.environment.keepsHiddenState { storage.noteHiddenBranch(left) } else { storage.dropLeftBranch(left) }
+extension RenderContext {
+    // SwiftUI's fresh start: lane MODALS's probe.
+    /// Records which arm of the `if`/`else` at `identity` a container
+    /// taking it apart is drawing — `label`, its `ChildViewProvider/identityBranchLabel`
+    /// — and, where that flipped since it was last drawn, drops the arm it left,
+    /// the arm's own identity included: what `ConditionalView.renderToBuffer`
+    /// does, which a stack or a list taking the conditional apart never calls.
+    ///
+    /// The prune at the pass's end took the arm left wherever nothing retains it;
+    /// under a container that keeps its subtree's — a lazy stack, a `List`, a
+    /// `Table` — its views came back with their `@State`, where SwiftUI's start
+    /// afresh. Not on a measure, and not inside
+    /// `keepsStateWhileHidden()`, as for a conditional drawn whole. One access to
+    /// the conditional's record a render, as that path pays.
+    @MainActor
+    package func noteConditionalArm(_ label: String) {
+        guard let storage = stateStorage else { return }
+        // An arm left earlier in this walk loses its state before it draws again,
+        // as for a conditional drawn whole.
+        if storage.hasLeftBranches { storage.settleLeftBranch(beforeDrawing: identity.branch(label)) }
+        guard !isMeasuring else { return }
+        // The labels `identityBranchLabel` and `ConditionalView.renderToBuffer` use.
+        let isTrueBranch = label == "true"
+        guard storage.recordConditionalBranch(identity, isTrueBranch: isTrueBranch) else { return }
+        let left = identity.branch(isTrueBranch ? "false" : "true")
+        if environment.keepsHiddenState { storage.noteHiddenBranch(left) } else { storage.dropLeftBranch(left) }
+    }
 }
 
 /// ``resolveChildViews(from:context:)`` for content the caller has already
@@ -720,7 +726,7 @@ package func resolveChildViews<V: View>(
     // Ahead of the memo and never through it: its key knows nothing of
     // branches, and no conditional opts into memoising.
     if let branch = provider.identityBranchLabel {
-        noteConditionalArm(branch, in: context)
+        context.noteConditionalArm(branch)
         let branchContext = context.withBranchIdentity(branch)
         let branchIdentity = branchContext.identity
         return provider.childViews(context: branchContext).map {

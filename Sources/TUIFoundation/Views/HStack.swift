@@ -882,7 +882,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
     /// Children resolve through the two-pass `ChildView` API — the same one the
     /// `.clip` path uses — so `ChildViewProvider` content (a `ForEach`, above
     /// all) expands to its individual columns with per-child identities. The
-    /// legacy single-pass `resolveChildInfos` used here before only expanded
+    /// legacy single-pass `ChildInfo.infos` used here before only expanded
     /// `ChildInfoProvider`s, which `ForEach` is not, so `LazyHStack { ForEach }`
     /// rendered nothing at all (issue #8).
     @MainActor private func renderWindow(context: RenderContext) -> FrameBuffer {

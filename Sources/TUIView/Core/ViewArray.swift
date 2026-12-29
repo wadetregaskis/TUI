@@ -45,7 +45,7 @@ nonisolated public struct ViewArray<Element: View>: View {
 
     package func childInfos(context: RenderContext) -> [ChildInfo] {
         elements.enumerated().map { index, element in
-            makeChildInfo(
+            ChildInfo.make(
                 for: element,
                 context: context.withChildIdentity(type: type(of: element), index: index)
             )

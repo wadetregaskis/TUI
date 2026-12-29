@@ -94,7 +94,7 @@ extension ChildViewCollection {
         // The first row whose bottom lies past the sampled line (a line in an
         // inter-row gap belongs to the row below it), clamped to the last row.
         let ordinal = slots.firstIndex { line < $0.y + $0.height } ?? (slots.count - 1)
-        let ids = resolveChildViewCollection(from: content, context: childContext)
+        let ids = ChildViewCollection.resolve(from: content, context: childContext)
         reply.anchorID = ids.reportedID(at: ordinal, content: content, sectionsWhole: childContext.keepsSectionsWhole)
     }
 }

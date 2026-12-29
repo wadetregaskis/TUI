@@ -362,37 +362,39 @@ extension ChildViewProvider where Self: ContentRewrapping, WrappedContent: Child
     package func staysWhole(in context: RenderContext) -> Bool { wrappedContent.staysWhole(in: context) }
 }
 
-/// Creates a ChildInfo for a single view.
-///
-/// If the view conforms to `SpacerProtocol`, the returned info marks it as such
-/// with its minimum length. Otherwise the view is rendered into a
-/// ``FrameBuffer`` via ``renderToBuffer(_:context:)``.
-///
-/// - Parameters:
-///   - view: The child view.
-///   - context: The rendering context.
-/// - Returns: A `ChildInfo` describing the view.
-@MainActor
-package func makeChildInfo<V: View>(for view: V, context: RenderContext) -> ChildInfo {
-    // Static witnesses gate the rare conformance casts: only a z-index wrapper
-    // is cast to `ZIndexProviding`, only a spacer to `SpacerProtocol`. The common
-    // child (neither) does no speculative cast at all.
-    let zIndex = ChildView.zIndexInfo(of: view)
-    let spacer = ChildView.spacerInfo(of: view)
-    if spacer.isSpacer {
+extension ChildInfo {
+    /// Creates a ChildInfo for a single view.
+    ///
+    /// If the view conforms to `SpacerProtocol`, the returned info marks it as such
+    /// with its minimum length. Otherwise the view is rendered into a
+    /// ``FrameBuffer`` via ``renderToBuffer(_:context:)``.
+    ///
+    /// - Parameters:
+    ///   - view: The child view.
+    ///   - context: The rendering context.
+    /// - Returns: A `ChildInfo` describing the view.
+    @MainActor
+    package static func make<V: View>(for view: V, context: RenderContext) -> ChildInfo {
+        // Static witnesses gate the rare conformance casts: only a z-index wrapper
+        // is cast to `ZIndexProviding`, only a spacer to `SpacerProtocol`. The common
+        // child (neither) does no speculative cast at all.
+        let zIndex = ChildView.zIndexInfo(of: view)
+        let spacer = ChildView.spacerInfo(of: view)
+        if spacer.isSpacer {
+            return ChildInfo(
+                buffer: nil,
+                isSpacer: true,
+                spacerMinLength: spacer.minLength,
+                size: nil,
+                zIndex: zIndex
+            )
+        }
         return ChildInfo(
-            buffer: nil,
-            isSpacer: true,
-            spacerMinLength: spacer.minLength,
+            buffer: renderToBuffer(view, context: context),
+            isSpacer: false,
+            spacerMinLength: nil,
             size: nil,
             zIndex: zIndex
         )
     }
-    return ChildInfo(
-        buffer: renderToBuffer(view, context: context),
-        isSpacer: false,
-        spacerMinLength: nil,
-        size: nil,
-        zIndex: zIndex
-    )
 }

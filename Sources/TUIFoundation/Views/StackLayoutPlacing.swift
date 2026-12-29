@@ -313,7 +313,7 @@ extension ViewIdentity {
     package func placementCount(context: RenderContext) -> Int {
         // O(1) for lazy providers (a ForEach answers from its data's count);
         // eager content pays its (already-paid) resolution.
-        resolveChildViewCollection(from: content, context: placementContext(context)).count
+        ChildViewCollection.resolve(from: content, context: placementContext(context)).count
     }
 
     package func placement(at ordinal: Int, proposal: ProposedViewSize, context: RenderContext) -> Placement? {
@@ -329,7 +329,7 @@ extension ViewIdentity {
 
     package func ordinal(of target: ViewIdentity, context: RenderContext) -> Int? {
         guard let step = target.childStep(below: context.identity) else { return nil }
-        let children = resolveChildViewCollection(from: content, context: placementContext(context))
+        let children = ChildViewCollection.resolve(from: content, context: placementContext(context))
         if let key = step.key {
             // Keys come from the provider's data — no row views are built.
             guard let first = children.firstOrdinal(forKey: key) else { return nil }

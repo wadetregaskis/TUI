@@ -114,7 +114,7 @@ extension Group: StaticViewListCounting where Content: View {
 
 extension Group: ChildInfoProvider where Content: View {
     package func childInfos(context: RenderContext) -> [ChildInfo] {
-        resolveChildInfos(from: content, context: context)
+        ChildInfo.infos(from: content, context: context)
     }
 }
 

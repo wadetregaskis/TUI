@@ -303,7 +303,7 @@ private struct _ContentUnavailableViewCore<Label: View, Description: View, Actio
     /// layout). It is *not* flexible in the contract sense (it does not fill to
     /// the edge — only the left pad grows), so it reports `.fixed`.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        let drawn = slots(in: fixedMeasureContext(proposal: proposal, context: context))
+        let drawn = slots(in: context.fixedMeasureContext(proposal: proposal))
         guard !drawn.isEmpty else { return ViewSize.fixed(drawn.width, drawn.height) }
         return ViewSize(
             width: max(drawn.width, proposal.width ?? 0), height: drawn.height, isWidthFlexible: true, isHeightFlexible: false)

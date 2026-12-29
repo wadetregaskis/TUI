@@ -176,15 +176,17 @@ package protocol LazyChildViewProvider {
     func childViewCollection(context: RenderContext) -> ChildViewCollection
 }
 
-/// Resolves content into a child collection: lazily when the content can
-/// (`LazyChildViewProvider`), else by wrapping the eager resolution — so
-/// callers get one shape and providers opt into laziness independently.
-@MainActor
-package func resolveChildViewCollection<V: View>(
-    from content: V, context: RenderContext
-) -> ChildViewCollection {
-    if let lazyProvider = content as? LazyChildViewProvider {
-        return lazyProvider.childViewCollection(context: context)
+extension ChildViewCollection {
+    /// Resolves content into a child collection: lazily when the content can
+    /// (`LazyChildViewProvider`), else by wrapping the eager resolution — so
+    /// callers get one shape and providers opt into laziness independently.
+    @MainActor
+    package static func resolve<V: View>(
+        from content: V, context: RenderContext
+    ) -> ChildViewCollection {
+        if let lazyProvider = content as? LazyChildViewProvider {
+            return lazyProvider.childViewCollection(context: context)
+        }
+        return ChildViewCollection(eager: resolveChildViews(from: content, context: context))
     }
-    return ChildViewCollection(eager: resolveChildViews(from: content, context: context))
 }

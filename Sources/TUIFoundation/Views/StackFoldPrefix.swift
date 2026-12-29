@@ -43,7 +43,7 @@ import TUICore
         context: RenderContext
     ) -> (children: [ChildView], isRow: @MainActor (WindowedRow) -> Bool)? {
         guard context.isMeasuring || consumableScrollWindow(context: context) == nil else { return nil }
-        let collection = resolveChildViewCollection(from: content, context: context)
+        let collection = ChildViewCollection.resolve(from: content, context: context)
         guard collection.isUniformlyKeyed, estimatesRows(count: collection.count, context: context) else {
             return nil
         }

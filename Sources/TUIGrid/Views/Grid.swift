@@ -152,7 +152,7 @@ nonisolated public struct GridRow<Content: View>: View {
 
 @MainActor extension GridRow: ChildInfoProvider {
     package func childInfos(context: RenderContext) -> [ChildInfo] {
-        resolveChildInfos(from: content, context: context)
+        ChildInfo.infos(from: content, context: context)
     }
 }
 

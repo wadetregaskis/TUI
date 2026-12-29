@@ -298,7 +298,7 @@ struct LazyStackEquatableTests {
 /// Regression tests for GitHub issue #8: `LazyVStack`/`LazyHStack` (and
 /// `ZStack`) rendered nothing when their content was a `ForEach`. The window
 /// render path resolved children through the legacy single-pass
-/// `resolveChildInfos`, which only expands `ChildInfoProvider`s — and
+/// `ChildInfo.infos`, which only expands `ChildInfoProvider`s — and
 /// `ForEach` implements only the two-pass `ChildViewProvider` — so the whole
 /// `ForEach` fell through the universal `renderToBuffer` (body: Never, not
 /// Renderable) and yielded an empty buffer.

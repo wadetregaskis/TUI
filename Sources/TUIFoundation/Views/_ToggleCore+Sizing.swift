@@ -30,7 +30,7 @@ extension _ToggleCore {
             toggleStyle is DefaultToggleStyle || toggleStyle is CheckboxToggleStyle || toggleStyle is SwitchToggleStyle
         var measuredTextFills: Bool?
         if drawsBuiltInStyle, content == nil {
-            let measureContext = fixedMeasureContext(proposal: proposal, context: context)
+            let measureContext = context.fixedMeasureContext(proposal: proposal)
             let (effectiveWidth, effectiveHeight) = (measureContext.availableWidth, measureContext.availableHeight)
             let indWidth = indicatorWidth(
                 isSwitch: toggleStyle is SwitchToggleStyle, isOnValue: isOn.wrappedValue, context: measureContext)

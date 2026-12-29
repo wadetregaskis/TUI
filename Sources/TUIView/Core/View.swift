@@ -49,7 +49,7 @@ public protocol View {
     /// flexible filler — `Spacer`). `false` for every view but `Spacer`, which
     /// overrides it to `true`.
     ///
-    /// The child layout path (`ChildView.init`, `makeChildInfo`) reads this
+    /// The child layout path (`ChildView.init`, `ChildInfo.make`) reads this
     /// per-type instead of probing each child with `as? SpacerProtocol` — an
     /// almost-always-failing runtime conformance cast on a hot path (`Spacer` is
     /// the sole conformer). When the witness is `true`, the rare spacer is cast
@@ -64,7 +64,7 @@ public protocol View {
     /// wrapper `View.zIndex(_:)` produces). `false` for every view but
     /// `_ZIndexView`, which overrides it to `true`.
     ///
-    /// `makeChildInfo` reads this per-type instead of probing each child with
+    /// `ChildInfo.make` reads this per-type instead of probing each child with
     /// `as? ZIndexProviding` — an almost-always-failing runtime conformance cast
     /// (`_ZIndexView` is the sole conformer). When the witness is `true`, the
     /// rare z-index wrapper is cast to `ZIndexProviding` to read its

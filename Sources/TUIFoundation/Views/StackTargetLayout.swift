@@ -85,7 +85,7 @@
         let ordinal = rows.first { line < $0.bottom }?.ordinal ?? last.ordinal
         var childContext = context
         childContext.environment.scrollContentWindow = nil
-        reply.anchorID = resolveChildViewCollection(from: content, context: childContext)
+        reply.anchorID = ChildViewCollection.resolve(from: content, context: childContext)
             .reportedID(at: ordinal, content: content, sectionsWhole: childContext.keepsSectionsWhole)
     }
 
@@ -148,7 +148,7 @@
         var childContext = context
         childContext.environment.scrollContentWindow = nil
         return StackRowIDs(
-            resolveChildViewCollection(from: content, context: childContext), content: content,
+            ChildViewCollection.resolve(from: content, context: childContext), content: content,
             sectionsWhole: childContext.keepsSectionsWhole)
     }
 }
@@ -273,7 +273,7 @@ extension RenderContext {
         var childContext = context
         childContext.environment.scrollContentWindow = nil
         return StackRowIDs(
-            resolveChildViewCollection(from: content, context: childContext), content: content,
+            ChildViewCollection.resolve(from: content, context: childContext), content: content,
             sectionsWhole: childContext.keepsSectionsWhole)
     }
 }
@@ -369,7 +369,7 @@ extension RenderContext {
         let ordinal = columns.first { x < $0.end }?.ordinal ?? last.ordinal
         var childContext = context
         childContext.environment.scrollContentWindow = nil
-        reply.anchorID = resolveChildViewCollection(from: content, context: childContext)
+        reply.anchorID = ChildViewCollection.resolve(from: content, context: childContext)
             .reportedID(at: ordinal, content: content, sectionsWhole: childContext.keepsSectionsWhole)
     }
 

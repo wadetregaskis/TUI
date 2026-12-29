@@ -156,7 +156,7 @@ extension TupleView: @MainActor Equatable where repeat each V: Equatable {
             // 15.8.3, `Tools/SwiftUIProbes/AnyView type swap (H-08)/anyview.out`).
             // A provider's children are a step further in, so the two never meet.
             infos.append(
-                makeChildInfo(
+                ChildInfo.make(
                     for: child,
                     context: context.withChildIdentity(
                         type: type(of: child), index: slot)
@@ -281,7 +281,7 @@ extension TupleView: @MainActor Equatable where repeat each V: Equatable {
         // and the whole-view path agree on where a branch's children live.
         let branch = provider.identityBranchLabel
         if let branch {
-            noteConditionalArm(branch, in: providerContext)
+            providerContext.noteConditionalArm(branch)
             providerContext = providerContext.withBranchIdentity(branch)
         } else if provider.childViewsAreWorthMemoising, let cache = context.renderCache {
             if let valueHash = cache.valueHashPlans.viewValueHash(child) {
