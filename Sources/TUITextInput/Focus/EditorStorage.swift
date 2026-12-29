@@ -73,6 +73,10 @@ enum EditorStorage {
         }
     }
 
+    /// Whether the text's bytes lie in one run in memory: not a buffer's, nor
+    /// a bridged `NSString`'s.
+    var isContiguous: Bool { unsafe withContiguousBytes { _ in true } ?? false }
+
     /// The byte at `offset`, which lies before the end.
     func byte(at offset: Int) -> UInt8 {
         switch self {

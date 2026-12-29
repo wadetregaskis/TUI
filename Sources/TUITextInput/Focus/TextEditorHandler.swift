@@ -25,8 +25,11 @@ final class TextEditorHandler: PersistedFocusable {
     func repoint(focusID: String) { self.focusID = focusID }
 
     var canBeFocused: Bool
-    /// The text the editor is bound to.
+    /// The text the editor is bound to, read through ``boundText``.
     var text: EditorTextBinding
+
+    /// The copy of ``text`` the editor reads where it is a bridged `String`.
+    var bridgedCopy = BridgedTextCopy()
 
     // Decisions G3 L4.
     /// The `AttributedString` an editor bound to one edits, whose characters
@@ -368,7 +371,7 @@ final class TextEditorHandler: PersistedFocusable {
     /// The text as the undo history keeps it: the `String`, or the
     /// `AttributedString` of an editor bound to one.
     var undoText: EditorUndoText {
-        attributedSource.map { .attributed($0.currentValue) } ?? EditorUndoText(text.storage)
+        attributedSource.map { .attributed($0.currentValue) } ?? EditorUndoText(boundText)
     }
 
     /// The app's undo manager, which the editor's edits are registered with —
@@ -386,7 +389,7 @@ final class TextEditorHandler: PersistedFocusable {
         self.text = text
         self.canBeFocused = canBeFocused
         self.clipboard = clipboard
-        self.selectionText = text.storage
+        self.selectionText = bridgedCopy.native(text.storage)
     }
 
     /// A handler of an editor bound to a `String`.
@@ -436,13 +439,14 @@ final class TextEditorHandler: PersistedFocusable {
     /// The layout of the text the binding holds now: the one kept, while the
     /// text is the one it was made from, and a new one otherwise.
     func layout() -> EditorLayout {
-        layout(of: text.storage)
+        layout(of: boundText)
     }
 
     /// The layout of `current`, kept as the handler's: what a measure asks
     /// with the text of the view being measured, which its render will hand
     /// the handler next.
     func layout(of current: EditorStorage) -> EditorLayout {
+        let current = native(current)
         if let cachedLayout, cachedLayout.storage.hasSameBytes(as: current) {
             cachedLayout.adoptEqualStorage(current)
             return cachedLayout
@@ -472,13 +476,14 @@ final class TextEditorHandler: PersistedFocusable {
     /// character keeps every line and column where the text's own are, so
     /// the caret, the selection and the edits need no mapping.
     func displayLayout() -> EditorLayout {
-        displayLayout(of: text.storage)
+        displayLayout(of: boundText)
     }
 
     /// The display layout of `current` (``displayLayout()``), kept as the
     /// handler's, as ``layout(of:)`` keeps the text's.
     func displayLayout(of current: EditorStorage) -> EditorLayout {
         guard let glyph = hidingGlyph else { return layout(of: current) }
+        let current = native(current)
         if let kept = keptDisplayLayout(of: current, hiddenBy: glyph) { return kept }
         // The text's own layout made first: where it splices in the app's
         // write, it carries the hidden one with it (``laidOut(writing:)``).
@@ -509,7 +514,7 @@ final class TextEditorHandler: PersistedFocusable {
     /// another) marks ``refusedWrite``, and the key or insert that made it
     /// puts the caret and selection back (``restoreCaretIfRefused(_:)``).
     func write(_ newText: EditorStorage) {
-        let previous = text.storage
+        let previous = boundText
         // The caller's caret, put back: a walk made in the binding's setter
         // clamps it to the text there then, which may still be the old one.
         let placed = (cursor, selectionAnchor, block, desiredColumn)
@@ -517,7 +522,7 @@ final class TextEditorHandler: PersistedFocusable {
         text.write(newText)
         isWriting = false
         (cursor, selectionAnchor, block, desiredColumn) = placed
-        let kept = text.storage
+        let kept = boundText
         if kept.hasSameBytes(as: previous), !newText.hasSameBytes(as: previous) {
             refusedWrite = true
         } else {
@@ -585,10 +590,10 @@ final class TextEditorHandler: PersistedFocusable {
     func handleKeyEvent(_ event: KeyEvent) -> Bool {
         defer { publishSelection() }
         defer { forgetMovedRowEdgeHead() }
-        let before = (text: text.storage, caret: cursor)
+        let before = (text: boundText, caret: cursor)
         defer {
             caretLean = CaretLean.after(
-                event, edited: !text.storage.hasSameBytes(as: before.text), moved: cursor != before.caret,
+                event, edited: !boundText.hasSameBytes(as: before.text), moved: cursor != before.caret,
                 current: caretLean)
         }
         // Restores cursor/selection before `caretLean` and `publishSelection()` run.

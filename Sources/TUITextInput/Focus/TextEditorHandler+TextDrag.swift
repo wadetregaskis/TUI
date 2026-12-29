@@ -112,12 +112,12 @@ extension TextEditorHandler {
         normalizeStaleState()
         let saved = (cursor, selectionAnchor, block)
         let dropped = recordingUndoStep {
-            let before = text.storage
+            let before = boundText
             clearSelection()
             if let position { moveCursor(toLine: position.line, column: position.column) }
             let insertedAt = cursor
             insert(kept)
-            guard !text.storage.hasSameBytes(as: before) else { return false }
+            guard !boundText.hasSameBytes(as: before) else { return false }
             if cursor != insertedAt { selectionAnchor = insertedAt }
             return true
         }

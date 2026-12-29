@@ -4,6 +4,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
 @testable import TUIApp
@@ -296,4 +297,70 @@ struct EditorLayoutTests {
         #expect(adoptedAddress == secondAddress)
         #expect(adoptedAddress != firstAddress)
     }
+
+    // Only Apple platforms bridge an `NSString` to a `String` without copying it.
+    #if canImport(ObjectiveC)
+        /// `text` as a `String` that is an `NSString` still, an object of its own.
+        private static func bridged(_ text: String) -> String {
+            let string = NSMutableString(string: text).copy() as? NSString
+            return string.map { $0 as String } ?? text
+        }
+
+        private static func address(of storage: EditorStorage) -> UInt? {
+            unsafe storage.withContiguousBytes { UInt(bitPattern: $0.baseAddress) }
+        }
+
+        @Test("A text that is an NSString still is copied once, and the copy read while the binding holds that text")
+        func bridgedTextIsCopiedOnce() throws {
+            let native = String(repeating: "un café, naïvement\n", count: 100)
+            let box = Box(Self.bridged(native))
+            #expect(!EditorStorage.string(box.value).isContiguous, "precondition: the string is not native")
+            let handler = TextEditorHandler(
+                focusID: "e", text: Binding(get: { box.value }, set: { box.value = $0 }))
+            let initial = handler.layout()
+            let address = try #require(Self.address(of: initial.storage), "the layout kept the bridged string for its bytes")
+            #expect(initial.lines[99].string == "un café, naïvement")
+            #expect(Self.address(of: handler.boundText) == address)
+            #expect(Self.address(of: handler.selectionText) == address)
+
+            // The same text in an `NSString` of its own, as each read of `UserDefaults` may give.
+            box.value = Self.bridged(native)
+            #expect(Self.address(of: handler.boundText) == address)
+            #expect(handler.layout() === initial)
+            #expect(Self.address(of: handler.layout().storage) == address)
+        }
+
+        @Test("Another text, a canonically equal one among them, is read afresh; so is a native one")
+        func anotherBridgedText() {
+            let box = Box(Self.bridged("un caf\u{E9}\nnoir"))
+            let handler = TextEditorHandler(
+                focusID: "e", text: Binding(get: { box.value }, set: { box.value = $0 }))
+            for text in ["un cafe\u{301}\nnoir", "un caf\u{E9}\nnoir", "", "un thé", "un caf\u{E9}\nnoir\u{0}"] {
+                for value in [Self.bridged(text), text] {
+                    box.value = value
+                    #expect(Array(handler.boundText.string.utf8) == Array(text.utf8))
+                    #expect(Array(handler.layout().text.utf8) == Array(text.utf8))
+                    #expect(handler.layout().lines == EditorLayout(text: text).lines)
+                }
+            }
+        }
+
+        @Test("Keys edit a text that is an NSString still as they edit a native one")
+        func keysOverBridgedText() {
+            let text = "un café\r\nnaïf 語\r\n"
+            let keys: [KeyEvent] = [
+                KeyEvent(key: .down), KeyEvent(key: .end), KeyEvent(key: .character("é")), KeyEvent(key: .backspace),
+                KeyEvent(key: .backspace), KeyEvent(key: .enter), KeyEvent(key: .character("z"), ctrl: true),
+            ]
+            let boxes = [Box(Self.bridged(text)), Box(text)]
+            let handlers = boxes.map { box in
+                TextEditorHandler(focusID: "e", text: Binding(get: { box.value }, set: { box.value = $0 }))
+            }
+            for key in keys {
+                for handler in handlers { _ = handler.handleKeyEvent(key) }
+                #expect(Array(boxes[0].value.utf8) == Array(boxes[1].value.utf8), "\(key)")
+                #expect(handlers[0].cursor == handlers[1].cursor, "\(key)")
+            }
+        }
+    #endif
 }

@@ -17,6 +17,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **The help key brings the focused control back into view.** With the control scrolled out of sight, `?` did nothing. It now scrolls the control back
 and shows its tooltip.
+**A `TextEditor` whose text comes from Foundation is as quick as any other.** A string from an `NSString`, as some of `UserDefaults`' and
+the pasteboard's are, was read again a character at a time, several times a frame. 64 KB of it took 20 ms a frame.
+
 **Keys that arrive while an action is being drawn no longer keep a processor busy.** Keys typed quickly after a Return or a click wait
 for its frame, and the app span round until then: most of a core for a held Return at a low frame rate.
 

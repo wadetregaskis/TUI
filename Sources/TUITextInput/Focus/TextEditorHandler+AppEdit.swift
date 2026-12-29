@@ -27,7 +27,7 @@ extension TextEditorHandler {
     /// is taken after this (``adoptSelectionFromApp()``), and wins.
     func followAppEdit() {
         guard !isWriting else { return }
-        let current = text.storage
+        let current = boundText
         let seen = selectionText
         guard !seen.hasSameBytes(as: current) else { return }
         // The layout of the text the caret is in: the one drawn last — kept
@@ -187,7 +187,7 @@ extension TextEditorHandler {
         guard attributedSource == nil else { return nil }
         guard let wrapWidth else { return .lines }
         let drawn = hidingGlyph.map { glyph in
-            layout.storage.hasSameBytes(as: text.storage)
+            layout.storage.hasSameBytes(as: boundText)
                 ? displayLayout() : EditorLayout(text: Self.hiding(layout.text, with: glyph))
         } ?? layout
         return .wrapped(drawn.wrapped(width: wrapWidth, tabWidth: tabWidth))

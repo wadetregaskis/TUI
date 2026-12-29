@@ -64,12 +64,12 @@ extension TextEditorHandler {
     func droppingSelection(for event: KeyEvent, _ act: () -> Bool) -> Bool {
         guard selectionAnchor != nil || block != nil else { return act() }
         let kept = (anchor: selectionAnchor, block: block)
-        let before = (text: text.storage, caret: cursor)
+        let before = (text: boundText, caret: cursor)
         clearSelection()
         let handled = act()
         let editsNothing =
             editingCommand(for: event)?.editsAtCaret == true && cursor == before.caret
-            && text.storage.hasSameBytes(as: before.text)
+            && boundText.hasSameBytes(as: before.text)
         if !handled || editsNothing { (selectionAnchor, block) = kept }
         return handled
     }

@@ -203,12 +203,12 @@ extension TextEditorHandler {
     @MainActor
     func recordingUndoStep(typing: Bool = false, continuingTyping: Bool = false, _ edit: () -> Bool) -> Bool {
         followAppWriteInHistory()
-        let textBefore = text.storage
+        let textBefore = boundText
         let undoBefore = attributedSource.map { EditorUndoText.attributed($0.value) } ?? EditorUndoText(textBefore)
         let caretBefore = caretByte
         let handled = edit()
         if !refusedWrite { followAppEdit() }
-        if !text.storage.hasSameBytes(as: textBefore) {
+        if !boundText.hasSameBytes(as: textBefore) {
             if continuingTyping { undoHistory.endTypingRun(unlessNewestIn: undoManager) }
             let canReuse = undoHistory.lastStepIsNewest(in: undoManager)
             if let mark = undoHistory.record(

@@ -385,7 +385,7 @@ extension TextEditor: View {}
         if let attributed, let source = (menuTarget.handler as? TextEditorHandler)?.attributedSource {
             return .string(source.string(for: attributed.text.wrappedValue))
         }
-        return text.storage
+        return (menuTarget.handler as? TextEditorHandler)?.native(text.storage) ?? text.storage
     }
 
     /// Whether an app shortcut is on `press`'s chord, and takes it from the

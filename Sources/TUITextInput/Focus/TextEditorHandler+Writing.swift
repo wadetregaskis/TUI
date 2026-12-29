@@ -64,7 +64,7 @@ extension TextEditorHandler {
         // The splice must be the step's text exactly, as writing that text
         // whole made it: compared by memcmp, and the edit's text that string,
         // so the undo makes no second copy of the document.
-        guard let layout = cachedLayout, layout.storage.hasSameBytes(as: text.storage),
+        guard let layout = cachedLayout, layout.storage.hasSameBytes(as: boundText),
             let lines = layout.lines(after: step)
         else { return nil }
         return layout.replacing(lines, known: result)
@@ -112,7 +112,7 @@ extension TextEditorHandler {
         write(edit.storage)
         // Unless the binding kept something else: that is laid out afresh by
         // the next read.
-        guard !edit.isUnchanged, text.storage.hasSameBytes(as: edit.storage) else {
+        guard !edit.isUnchanged, boundText.hasSameBytes(as: edit.storage) else {
             return EditedLines(base: before.lines, replacing: edit.replaced, with: edit.lines)
         }
         // The layout before is the edit's alone once the handler lets go,
@@ -212,7 +212,7 @@ extension TextEditorHandler {
         // is given), which the next read lays out afresh.
         // Each line as its string's characters, as an edit spliced in keeps
         // them (``EditorLayout/segmented(_:)``): made from the text's bytes.
-        if text.storage.hasSameBytes(as: joined) {
+        if boundText.hasSameBytes(as: joined) {
             cachedLayout = written
             if drawsLineStyles { lineStyleCache.removeAll() }
             keptLineGaps = nil
