@@ -76,6 +76,15 @@ nonisolated package struct TransformEnvironmentModifier<Content: View, V>: View 
     /// be held across the caller's closure, and a closure that reads that same
     /// property (`{ $0 = model.count + 1 }`) would trap for exclusivity.
     @MainActor package func transformed(_ context: RenderContext) -> RenderContext {
+        /// `transform` applied to `value` in place, and the value it leaves.
+        ///
+        /// What lets this read, transform and write back through ONE access to
+        /// `&environment[keyPath:]` and still have the value to note: the copy is
+        /// taken inside that access.
+        func applied(to value: inout V) -> V {
+            transform(&value)
+            return value
+        }
         var environment = context.environment
         let value: V
         if keyPath is ReferenceWritableKeyPath<EnvironmentValues, V> {
@@ -84,9 +93,9 @@ nonisolated package struct TransformEnvironmentModifier<Content: View, V>: View 
             environment[keyPath: keyPath] = copy
             value = copy
         } else {
-            value = applying(transform, to: &environment[keyPath: keyPath])
+            value = applied(to: &environment[keyPath: keyPath])
         }
-        switch noteEnvironmentChange(value, at: keyPath, context: context) {
+        switch context.noteEnvironmentChange(value, at: keyPath) {
         case .comparable: break
         case .uncomparable: environment.hasUncomparableEnvironmentValue = true
         case .handler(let latest): environment[keyPath: keyPath] = latest
@@ -96,16 +105,6 @@ nonisolated package struct TransformEnvironmentModifier<Content: View, V>: View 
         modified.environmentApplicationDepth += 1
         return modified
     }
-}
-
-/// `transform` applied to `value` in place, and the value it leaves.
-///
-/// What lets ``TransformEnvironmentModifier`` read, transform and write back
-/// through ONE access to `&environment[keyPath:]` and still have the value
-/// to note: the copy is taken inside that access.
-private func applying<V>(_ transform: (inout V) -> Void, to value: inout V) -> V {
-    transform(&value)
-    return value
 }
 
 @MainActor extension TransformEnvironmentModifier: Renderable {
@@ -199,7 +198,7 @@ extension EnvironmentValues {
     /// which compare as an environment stamp compares them.
     ///
     /// Change detection at the modifier is what lets the render cache key stay
-    /// free of the environment (see `EnvironmentModifier.noteEnvironmentChange`),
+    /// free of the environment (see `RenderContext.noteEnvironmentChange(_:at:paint:)`),
     /// and it needs a comparison. A value that cannot be compared could change
     /// under a memoised subtree with nothing to notice, so subtrees below one
     /// decline to cache — losing memoisation there, rather than serving pixels

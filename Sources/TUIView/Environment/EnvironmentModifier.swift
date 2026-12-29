@@ -52,7 +52,7 @@ import TUIStyling
     }
 
     /// The context the content is drawn in: `context` with the value written
-    /// — and noted, for the caches below (``noteEnvironmentChange``). For the
+    /// — and noted, for the caches below (``RenderContext/noteEnvironmentChange(_:at:paint:)``). For the
     /// render, and for a caller that takes the content apart instead of
     /// drawing it whole: a `List` reading the rows of a `Section` this wraps.
     package func contentContext(_ context: RenderContext) -> RenderContext {
@@ -92,7 +92,7 @@ extension RenderContext {
             return modified
         }
         var modifiedEnvironment: EnvironmentValues
-        switch noteEnvironmentChange(value, at: keyPath, context: self, paint: paint) {
+        switch noteEnvironmentChange(value, at: keyPath, paint: paint) {
         case .comparable: modifiedEnvironment = environment.setting(keyPath, to: value)
         case .handler(let latest): modifiedEnvironment = environment.setting(keyPath, to: latest)
         case .uncomparable:
@@ -109,101 +109,104 @@ extension RenderContext {
 
 // MARK: - Cache Coherency
 
-/// Drops cached buffers below an environment modifier when the value it
-/// injects at `keyPath` has changed since the last pass — for
-/// ``EnvironmentModifier`` and ``TransformEnvironmentModifier`` alike, the one
-/// place it is implemented.
-///
-/// A free function generic over the VALUE alone, so neither caller has to
-/// name the other's type to reach it: a transform calling a static on
-/// `EnvironmentModifier<Content, V>` would instantiate that type's metadata —
-/// a hashed runtime lookup — on every visit, for nothing.
-///
-/// The render cache keys on identity, view value and size — not on the
-/// environment. That is what makes it cheap, and it is why a **scoped**
-/// style change is invisible to it: `.foregroundStyle(x)` applied *above* an
-/// `.equatable()` boundary leaves the view value identical, so the lookup
-/// hits and hands back the buffer rendered under the old style. Wrong
-/// pixels, not merely stale work.
-///
-/// Detecting it here rather than in the key is the cheaper half of the
-/// trade: one comparison per environment modifier per pass, against a
-/// dictionary walk per memoised view per pass. The `@State`-driven case was
-/// already covered by accident (the declaring view's identity is an ancestor
-/// of the cached one, so `clearAffected(by:)` reaches it); this covers the
-/// rest — a preference written by a sibling, an `@AppStorage` value, a
-/// binding threaded down from somewhere that is not an ancestor.
-///
-/// A value that is not `Equatable` is compared as an environment stamp
-/// compares it — an object by identity, an `Optional`'s `nil` as such — and
-/// one that even a stamp cannot compare (a closure, a non-`Equatable` struct)
-/// cannot be compared at all, so the subtree declares itself cache-unsafe
-/// instead: `EquatableView` already refuses to
-/// store a buffer whose render tripped the tracker. Memoization is lost
-/// under such a modifier, which is a performance cost rather than a
-/// correctness one — the right way round.
-///
-/// - Parameters:
-///   - value: The value the modifier injects.
-///   - keyPath: Where it injects it — the slot it is noted under.
-///   - context: The modifier's own context: its identity, its depth, and the
-///     environment ABOVE it, whose tracker an uncomparable value trips.
-/// - Returns: What the caller passes down: the value, marking the environment
-///   where it is uncomparable, or the copy of a handler to pass instead.
-func noteEnvironmentChange<V>(
-    _ value: V, at keyPath: WritableKeyPath<EnvironmentValues, V>, context: RenderContext, paint: Bool = false
-) -> NotedEnvironmentValue<V> {
-    guard let cache = context.renderCache else { return .comparable }
-    // A palette is noted as every other keeper of one compares it —
-    // `ComparablePalette`: by value where it is `Equatable`, through its
-    // derivation for the framework's own wrappers, by its id otherwise, as
-    // `Palette`'s documentation asks of a palette whose colours change. Noted
-    // raw, a palette with no `Equatable` of its own — the Theming guide's
-    // shape, and the Terminal palette once the environment has grounded it —
-    // answered `.incomparable`, and `.palette(_:)` turned off every memo below
-    // it for good. `.theme(_:)` and the render loop's snapshot already compare
-    // it this way.
-    //
-    // Handed over as the expression, not a value made here: the parameter
-    // is an autoclosure, so the cast and the `Any` box happen only on the
-    // visits that compare — once a pass — and not on the repeat visits of
-    // two-pass layout, which the once-per-pass check answers without them.
-    switch cache.noteAppliedEnvironment(
-        (value as? any Palette).map(ComparablePalette.init) ?? value, identity: context.identity,
-        keyPath: keyPath, depth: context.environmentApplicationDepth)
-    {
-    case .changed:
-        // A paint moves no cell: the memoized sizes below stay, as
-        // `.foregroundStyle(_:)`'s own clear keeps them.
-        cache.clearAffected(by: context.identity, keepingSizes: paint)
-    case .incomparable:
-        // A handler only events call: the subtree gets one box a modifier, which
-        // compares equal to itself (`_LatestHandlerEnvironmentValue`). wym's own
-        // `\.openURL`, round its window, turned off every memo in it.
-        if let handler = value as? any _LatestHandlerEnvironmentValue,
-            let latest = cache.latestHandler(
-                handler, identity: context.identity, keyPath: keyPath, depth: context.environmentApplicationDepth) as? V
+extension RenderContext {
+    /// Drops cached buffers below an environment modifier when the value it
+    /// injects at `keyPath` has changed since the last pass — for
+    /// ``EnvironmentModifier`` and ``TransformEnvironmentModifier`` alike, the one
+    /// place it is implemented.
+    ///
+    /// On the context, and generic over the VALUE alone, so neither caller has to
+    /// name the other's type to reach it: a transform calling a static on
+    /// `EnvironmentModifier<Content, V>` would instantiate that type's metadata —
+    /// a hashed runtime lookup — on every visit, for nothing.
+    ///
+    /// The render cache keys on identity, view value and size — not on the
+    /// environment. That is what makes it cheap, and it is why a **scoped**
+    /// style change is invisible to it: `.foregroundStyle(x)` applied *above* an
+    /// `.equatable()` boundary leaves the view value identical, so the lookup
+    /// hits and hands back the buffer rendered under the old style. Wrong
+    /// pixels, not merely stale work.
+    ///
+    /// Detecting it here rather than in the key is the cheaper half of the
+    /// trade: one comparison per environment modifier per pass, against a
+    /// dictionary walk per memoised view per pass. The `@State`-driven case was
+    /// already covered by accident (the declaring view's identity is an ancestor
+    /// of the cached one, so `clearAffected(by:)` reaches it); this covers the
+    /// rest — a preference written by a sibling, an `@AppStorage` value, a
+    /// binding threaded down from somewhere that is not an ancestor.
+    ///
+    /// A value that is not `Equatable` is compared as an environment stamp
+    /// compares it — an object by identity, an `Optional`'s `nil` as such — and
+    /// one that even a stamp cannot compare (a closure, a non-`Equatable` struct)
+    /// cannot be compared at all, so the subtree declares itself cache-unsafe
+    /// instead: `EquatableView` already refuses to
+    /// store a buffer whose render tripped the tracker. Memoization is lost
+    /// under such a modifier, which is a performance cost rather than a
+    /// correctness one — the right way round.
+    ///
+    /// This context is the modifier's own: its identity, its depth, and the
+    /// environment ABOVE it, whose tracker an uncomparable value trips.
+    ///
+    /// - Parameters:
+    ///   - value: The value the modifier injects.
+    ///   - keyPath: Where it injects it — the slot it is noted under.
+    /// - Returns: What the caller passes down: the value, marking the environment
+    ///   where it is uncomparable, or the copy of a handler to pass instead.
+    func noteEnvironmentChange<V>(
+        _ value: V, at keyPath: WritableKeyPath<EnvironmentValues, V>, paint: Bool = false
+    ) -> NotedEnvironmentValue<V> {
+        guard let cache = renderCache else { return .comparable }
+        // A palette is noted as every other keeper of one compares it —
+        // `ComparablePalette`: by value where it is `Equatable`, through its
+        // derivation for the framework's own wrappers, by its id otherwise, as
+        // `Palette`'s documentation asks of a palette whose colours change. Noted
+        // raw, a palette with no `Equatable` of its own — the Theming guide's
+        // shape, and the Terminal palette once the environment has grounded it —
+        // answered `.incomparable`, and `.palette(_:)` turned off every memo below
+        // it for good. `.theme(_:)` and the render loop's snapshot already compare
+        // it this way.
+        //
+        // Handed over as the expression, not a value made here: the parameter
+        // is an autoclosure, so the cast and the `Any` box happen only on the
+        // visits that compare — once a pass — and not on the repeat visits of
+        // two-pass layout, which the once-per-pass check answers without them.
+        switch cache.noteAppliedEnvironment(
+            (value as? any Palette).map(ComparablePalette.init) ?? value, identity: identity,
+            keyPath: keyPath, depth: environmentApplicationDepth)
         {
-            return .handler(latest)
+        case .changed:
+            // A paint moves no cell: the memoized sizes below stay, as
+            // `.foregroundStyle(_:)`'s own clear keeps them.
+            cache.clearAffected(by: identity, keepingSizes: paint)
+        case .incomparable:
+            // A handler only events call: the subtree gets one box a modifier, which
+            // compares equal to itself (`_LatestHandlerEnvironmentValue`). wym's own
+            // `\.openURL`, round its window, turned off every memo in it.
+            if let handler = value as? any _LatestHandlerEnvironmentValue,
+                let latest = cache.latestHandler(
+                    handler, identity: identity, keyPath: keyPath, depth: environmentApplicationDepth) as? V
+            {
+                return .handler(latest)
+            }
+            // Two routes, because a memoizing view can sit on either side of
+            // this modifier. Below it: the tracker exists by then, and
+            // `EquatableView` already declines to store when it is tripped.
+            // Above it — the usual arrangement, `.equatable().foregroundStyle(…)`
+            // — there is no tracker here yet, so the signal has to travel *down*
+            // the environment instead. Hence the flag as well.
+            environment.volatileReadTracker?.recordRenderSideEffect()
+            // And with no memo below to serve a body, a measure's is kept for the
+            // draw, so each runs once a frame rather than twice (`BodyKeep`).
+            cache.bodyKeep.noteUnservableEnvironment()
+            return .uncomparable
+        case .first, .unchanged:
+            break
         }
-        // Two routes, because a memoizing view can sit on either side of
-        // this modifier. Below it: the tracker exists by then, and
-        // `EquatableView` already declines to store when it is tripped.
-        // Above it — the usual arrangement, `.equatable().foregroundStyle(…)`
-        // — there is no tracker here yet, so the signal has to travel *down*
-        // the environment instead. Hence the flag as well.
-        context.environment.volatileReadTracker?.recordRenderSideEffect()
-        // And with no memo below to serve a body, a measure's is kept for the
-        // draw, so each runs once a frame rather than twice (`BodyKeep`).
-        cache.bodyKeep.noteUnservableEnvironment()
-        return .uncomparable
-    case .first, .unchanged:
-        break
+        return .comparable
     }
-    return .comparable
 }
 
-/// What ``noteEnvironmentChange(_:at:context:paint:)`` found a value to be.
+/// What ``RenderContext/noteEnvironmentChange(_:at:paint:)`` found a value to be.
 enum NotedEnvironmentValue<V> {
     /// The caches below can tell when it changes.
     case comparable
