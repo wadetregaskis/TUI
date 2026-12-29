@@ -71,6 +71,7 @@ menu's never did, though they could be clicked all along.
 wrote it did not compile. Now it reads the most lines text may take, or `nil` for no limit, and `.environment(\.lineLimit, 3)` does
 what `.lineLimit(3)` does. The `lineLimit` modifiers, with their ranges and `reservesSpace:`, draw as before. `LineLimit` and
 `LineRange` are no longer public: code that matched `.lines(3)` or `.unlimited` should compare with `3` or `nil`.
+
 **An app moves its quit key and its help key on the scene.** `WindowGroup { … }.quitShortcut(.q)` and `.helpKey(.f1)`, with `nil` for no
 help key, are new. A view reads the keys in force from `\.quitShortcut` and `\.helpKey`, and a key held in the app's state can change as the
 app runs. They replace `\.statusBar` and `\.tooltipState`, which gave a view TUI's own objects: those, `StatusBarState`, `TooltipState` and
