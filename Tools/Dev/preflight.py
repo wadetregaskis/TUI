@@ -2,7 +2,7 @@
 """preflight.py: local CI gate that mirrors CI's fast, cross-toolchain, and cross-platform checks.
 
     Tools/Dev/preflight.py [BASE]           # default gate (validators, builds, 6.4 warnings, WASI, tests)
-    Tools/Dev/preflight.py --fast [BASE]    # static validators, SwiftLint, and Tools/ Python tests (~15 s)
+    Tools/Dev/preflight.py --fast [BASE]    # static validators, SwiftLint, and Tools/ Python tests (a minute or two)
     Tools/Dev/preflight.py --full [BASE]    # default + release build, Span check, DedupCheck, PTY smoke, DocC, Linux
     Tools/Dev/preflight.py --no-tests       # everything in default except the full parallel test suite
     Tools/Dev/preflight.py --linux          # also cross-build for Static Linux
