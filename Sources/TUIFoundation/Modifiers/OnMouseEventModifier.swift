@@ -84,7 +84,7 @@ nonisolated package struct OnMouseEventModifier<Content: View>: View {
         if let spaceOrigin {
             let local = self.handler
             handler = { event in
-                let cell = pointerCell(of: event, in: space, origin: spaceOrigin)
+                let cell = event.cell(in: space, origin: spaceOrigin)
                 return local(
                     event.movedTo(x: cell.x, y: cell.y, subcellX: event.subcellX, subcellY: event.subcellY))
             }

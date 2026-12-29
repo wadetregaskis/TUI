@@ -105,26 +105,26 @@ package final class PointerSpaceOrigin {
     }
 }
 
-/// Where `event`, measured from its region's top-left, is in `space`: moved by
-/// where `origin` found the region's view there (the global space for a name
-/// no owner found it in) — or left where it is when nothing says, a handler
-/// with no region to measure from. In `.local`, a row is `localUnitsPerRow`
-/// of the view's units: a canvas's square ones (``FrameBuffer/canvasUnitsPerRow``),
-/// otherwise one, a cell; every other space is another view's, in cells.
-func pointerLocation(
-    of event: MouseEvent, in space: CoordinateSpace, origin: PointerSpaceOrigin?, localUnitsPerRow: Double = 1
-) -> CGPoint {
-    let cell = pointerCell(of: event, in: space, origin: origin)
-    let y = Double(cell.y) + event.subcellY
-    return CGPoint(x: Double(cell.x) + event.subcellX, y: space == .local ? y * localUnitsPerRow : y)
-}
-
-/// The cell of ``pointerLocation(of:in:origin:)``.
-func pointerCell(of event: MouseEvent, in space: CoordinateSpace, origin: PointerSpaceOrigin?) -> CellPoint {
-    guard space != .local, let offset = origin?.offset(in: space) else {
-        return CellPoint(x: event.x, y: event.y)
+extension MouseEvent {
+    /// Where this event, measured from its region's top-left, is in `space`:
+    /// moved by where `origin` found the region's view there (the global space for a name
+    /// no owner found it in) — or left where it is when nothing says, a handler
+    /// with no region to measure from. In `.local`, a row is `localUnitsPerRow`
+    /// of the view's units: a canvas's square ones (``FrameBuffer/canvasUnitsPerRow``),
+    /// otherwise one, a cell; every other space is another view's, in cells.
+    func location(in space: CoordinateSpace, origin: PointerSpaceOrigin?, localUnitsPerRow: Double = 1) -> CGPoint {
+        let cell = cell(in: space, origin: origin)
+        let y = Double(cell.y) + subcellY
+        return CGPoint(x: Double(cell.x) + subcellX, y: space == .local ? y * localUnitsPerRow : y)
     }
-    return CellPoint(x: event.x + offset.x, y: event.y + offset.y)
+
+    /// The cell of ``MouseEvent/location(in:origin:)``.
+    func cell(in space: CoordinateSpace, origin: PointerSpaceOrigin?) -> CellPoint {
+        guard space != .local, let offset = origin?.offset(in: space) else {
+            return CellPoint(x: x, y: y)
+        }
+        return CellPoint(x: x + offset.x, y: y + offset.y)
+    }
 }
 
 extension CoordinateSpace {

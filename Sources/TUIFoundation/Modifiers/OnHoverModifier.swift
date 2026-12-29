@@ -100,7 +100,7 @@ nonisolated package struct OnHoverModifier<Content: View>: View {
         let handlerID = dispatcher.registerHoverObserver(
             in: context, reentersAfterReshape: reentersAfterReshape
         ) { event in
-            let location = pointerLocation(of: event, in: space, origin: spaceOrigin, localUnitsPerRow: unitsPerRow)
+            let location = event.location(in: space, origin: spaceOrigin, localUnitsPerRow: unitsPerRow)
             switch event.phase {
             case .entered:
                 capturedObserve(.entered(location))
