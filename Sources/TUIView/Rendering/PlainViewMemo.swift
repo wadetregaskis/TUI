@@ -7,7 +7,7 @@
 //  in Documentation/Historical/State and dynamic properties/When a body runs -
 //  the plain-body memo.md.
 //
-//  It is the value memo (`renderValueMemoized`, `measureValueMemoized`), and so
+//  It is the value memo (`ValueMemo.renderMemoized`, `ValueMemo.measureMemoized`), and so
 //  its journal, its leases, its verifiers, its store gates and its invalidations
 //  apply as they do to an `.equatable()` view. What is new is the key.
 //
@@ -386,7 +386,7 @@ extension PlainMemo {
         }
         let plans = cache.valueHashPlans
         let renderedBefore = unsafe cache.rowWork.rendered
-        let buffer = renderValueMemoized(
+        let buffer = ValueMemo.renderMemoized(
             key: PlainKey(
                 view: view, comparison: comparison, plans: plans,
                 stamp: cache.revalidation.stamps.stamp(of: context.environment)),
@@ -424,7 +424,7 @@ extension PlainMemo {
             return measure(view, context)
         }
         let plans = cache.valueHashPlans
-        return measureValueMemoized(
+        return ValueMemo.measureMemoized(
             key: PlainKey(
                 view: view, comparison: comparison, plans: plans,
                 stamp: cache.revalidation.stamps.stamp(of: context.environment)),

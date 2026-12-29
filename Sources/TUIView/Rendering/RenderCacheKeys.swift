@@ -107,7 +107,7 @@ extension RenderCache {
         ///
         /// Without it ``RenderContext/invalidatingMeasureMemo()`` did not mean
         /// what it says. `MeasureKey` misses on a bump, so a value-memoized
-        /// wrapper IS re-entered — and then `measureValueMemoized`'s probe hit on
+        /// wrapper IS re-entered — and then `ValueMemo.measureMemoized`'s probe hit on
         /// the pre-change size and short-circuited before the subtree was
         /// measured at all. This table is the cross-frame one (only
         /// `clearAffected`/`clearAll` drop an entry), so the stale size stood

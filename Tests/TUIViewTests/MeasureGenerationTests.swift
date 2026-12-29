@@ -91,7 +91,7 @@ struct MeasureGenerationTests {
 
     /// The same two asks with the leaf behind the VALUE memo. `.equatable()`
     /// here; the production shape is `_MemoizedRow`, which every `ForEach` row
-    /// over an `Equatable` element becomes — same `measureValueMemoized`, same
+    /// over an `Equatable` element becomes — same `ValueMemo.measureMemoized`, same
     /// `RenderCache.SizeKey`.
     ///
     /// The `beginRenderPass()` between the asks is LOAD-BEARING, and not for the
@@ -175,7 +175,7 @@ struct MeasureGenerationTests {
     }
 
     /// The half of the mechanism this suite did not cover. `RenderCache.SizeKey`
-    /// carried no generation, so `measureValueMemoized` answered the post-bump
+    /// carried no generation, so `ValueMemo.measureMemoized` answered the post-bump
     /// ask out of the pre-bump entry — 3 cells where the hinted leaf is 9 — even
     /// though the outer `measureChild` had correctly missed and re-entered the
     /// wrapper. And `sizeEntries` is the cross-frame table, so that answer stood

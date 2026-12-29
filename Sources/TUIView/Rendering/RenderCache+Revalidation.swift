@@ -707,7 +707,7 @@ extension RenderCache {
     /// and, unchanged, unmarked and `true` — the lookup goes on to its usual
     /// checks; otherwise dropped and `false`. Dropped DIRECTLY, not through
     /// a clear: ``Stats/subtreeClears`` does not move, so the memo around it
-    /// still stores what it draws (`renderValueMemoized`'s
+    /// still stores what it draws (`ValueMemo.renderMemoized`'s
     /// `invalidatedDuringRender`).
     func resolveSuspect(_ entry: CacheEntry, recheck: (Revalidation) -> RecheckVerdict, drop: () -> Void) -> Bool {
         let verdict = unsafe entry.revalidation.map(recheck) ?? .off

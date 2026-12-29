@@ -1059,7 +1059,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // the check and filled in every frame: a false "(cross-frame)"
         // report, and a fresh width, the one handed back, taken over
         // rows no frame draws.
-        return verifyServedSize(
+        return ValueMemo.verifyServedSize(
             cached, label: "\(Self.self) widest row",
             proposal: ProposedViewSize(width: context.availableWidth, height: nil), context: context
         ) { checkContext in

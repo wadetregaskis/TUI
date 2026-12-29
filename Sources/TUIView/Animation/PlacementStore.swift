@@ -332,7 +332,7 @@ extension PlacementStore {
     /// containers below it are on screen as they last drew, so their records
     /// are kept though none of them rendered.
     ///
-    /// Called where a memo serves (`renderValueMemoized`) — beside
+    /// Called where a memo serves (`ValueMemo.renderMemoized`) — beside
     /// `StateStorage.retainSubtree(_:)`, which a window that skips its rows
     /// calls too, and that one is not this: see "What keeps a record alive".
     package func retainServedSubtree(_ root: ViewIdentity) {

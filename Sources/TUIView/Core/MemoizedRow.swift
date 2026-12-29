@@ -189,7 +189,7 @@ nonisolated package struct _MemoizedRow<Element: Equatable, Source, Content: Vie
     }
 
     /// Memoized by the row's DATA ELEMENT, through the shared value memo — see
-    /// `renderValueMemoized(key:viewType:context:build:render:)`.
+    /// `ValueMemo.renderMemoized(key:viewType:context:build:render:)`.
     ///
     /// The soundness argument is this type's own, and it is the weaker of the
     /// two the shared memo serves. `EquatableView` keys on the whole view value,
@@ -209,7 +209,7 @@ nonisolated package struct _MemoizedRow<Element: Equatable, Source, Content: Vie
     /// scenarios.
     @MainActor package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         guard isMemoized else { return TUIView.renderToBuffer(content, context: context) }
-        return renderValueMemoized(
+        return ValueMemo.renderMemoized(
             key: element, viewType: Content.self, context: context, build: { content },
             rebuild: { rebuiltContent(at: context) }, builder: { pureBuilder },
             render: { TUIView.renderToBuffer($0, context: $1) })
@@ -225,7 +225,7 @@ nonisolated package struct _MemoizedRow<Element: Equatable, Source, Content: Vie
     /// all of it thrown away.
     @MainActor package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         guard isMemoized else { return measureChild(content, proposal: proposal, context: context) }
-        return measureValueMemoized(
+        return ValueMemo.measureMemoized(
             key: element, proposal: proposal, context: context, build: { content },
             rebuild: { rebuiltContent(at: context) }, builder: { pureBuilder },
             measure: { measureChild($0, proposal: proposal, context: $1) })
@@ -237,7 +237,7 @@ nonisolated package struct _MemoizedRow<Element: Equatable, Source, Content: Vie
     /// one.
     @MainActor package func keptSize(proposal: ProposedViewSize, context: RenderContext) -> ViewSize? {
         guard isMemoized else { return nil }
-        return keptValueMemoizedSize(
+        return ValueMemo.keptSize(
             key: element, proposal: proposal, context: context, build: { content },
             rebuild: { rebuiltContent(at: context) }, builder: { pureBuilder },
             measure: { measureChild($0, proposal: proposal, context: $1) })

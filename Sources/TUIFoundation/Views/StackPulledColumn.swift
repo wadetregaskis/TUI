@@ -267,7 +267,7 @@ private enum PulledPlace {
     /// holds it, when a render has moved the pitch its measure estimates
     /// rows at: a pulled stack is measured by that estimate wherever it
     /// stands, and a `ForEach` row holding one — a section of a feed — keeps
-    /// its size from frame to frame as a row does (`measureValueMemoized`),
+    /// its size from frame to frame as a row does (`ValueMemo.measureMemoized`),
     /// so it would go on being served the height the old pitch priced.
     /// Buffers below are kept: they hold rows, which a pitch does not move.
     func forgetKeptSizes(context: RenderContext) {

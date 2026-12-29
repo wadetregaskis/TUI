@@ -604,7 +604,7 @@ extension RenderObservation {
     /// which reports hard, every row the builder read for was dropped.
     ///
     /// Only for a row that can be re-checked, while re-checked rows are served
-    /// (`renderValueMemoized`); any other keeps its builder under its kept scope.
+    /// (`ValueMemo.renderMemoized`); any other keeps its builder under its kept scope.
     @inline(__always)
     @MainActor
     package static func observingRowBuild<T>(

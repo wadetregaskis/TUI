@@ -7250,7 +7250,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 // Scanned again, on the check's own tracker, and the fresh
                 // width is the one laid out: the check the value memo's sizes
                 // get, for the size this table keeps in the same store.
-                return verifyServedSize(
+                return ValueMemo.verifyServedSize(
                     cached, label: "\(Self.self) column \(column.declarationIndex) fit width",
                     proposal: ProposedViewSize(width: cap, height: nil), context: context
                 ) {
@@ -8055,7 +8055,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// Re-composes a served row and reports a disagreement, under
     /// `TUI_VERIFY_RENDER_MEMO`.
     ///
-    /// The value memo gets this from `verifyServe`; a store that lives outside
+    /// The value memo gets this from `ValueMemo.verifyServe`; a store that lives outside
     /// the render cache has to say it, and saying it is the price of living
     /// outside. It costs more than the memo saves, so it is never on in an app
     /// — the flag is for the standing CI lane and the contract suite, both of

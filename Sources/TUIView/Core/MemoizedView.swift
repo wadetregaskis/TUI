@@ -71,7 +71,7 @@ private struct MemoKey<ID: Hashable>: Equatable {
 // reason.
 @MainActor extension _MemoizedView: Renderable {
     public func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        renderValueMemoized(
+        ValueMemo.renderMemoized(
             key: memoKey, viewType: Content.self, context: context, build: { content },
             render: { TUIView.renderToBuffer($0, context: $1) })
     }
@@ -81,7 +81,7 @@ private struct MemoKey<ID: Hashable>: Equatable {
 
 @MainActor extension _MemoizedView: Layoutable {
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureValueMemoized(
+        ValueMemo.measureMemoized(
             key: memoKey, proposal: proposal, context: context, build: { content },
             measure: { measureChild($0, proposal: proposal, context: $1) })
     }

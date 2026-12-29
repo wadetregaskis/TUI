@@ -1332,7 +1332,7 @@ happens for the workloads that need 50M rows.
   has rendered, so it is a property of the fill, not of any one child
   (`VStack.swift:235-240`).
 - **No general measure cache.** `lookupSize`/`storeSize` are called from three
-  places in the whole codebase — `measureValueMemoized` in
+  places in the whole codebase — `ValueMemo.measureMemoized` in
   `ValueMemo.swift`, reached only by `EquatableView` and `_MemoizedRow` (it used
   to be the same code written twice, in those two types); since
   `32b87838` (2026-09-05), `_ListCore.widestRowWidth`

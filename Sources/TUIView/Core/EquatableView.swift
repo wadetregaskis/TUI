@@ -94,7 +94,7 @@ nonisolated public struct EquatableView<Content: View & Equatable>: View {
 
 @MainActor extension EquatableView: Renderable {
     /// Memoized by the whole VIEW value, through the shared value memo — see
-    /// `renderValueMemoized(key:viewType:context:build:render:)`.
+    /// `ValueMemo.renderMemoized(key:viewType:context:build:render:)`.
     ///
     /// The soundness argument is this type's own, and it is the strong form: the
     /// key IS the view, so a hit means the very thing that would have been
@@ -108,7 +108,7 @@ nonisolated public struct EquatableView<Content: View & Equatable>: View {
     /// so a removal transition written on it plays, as under a `body`.
     public func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let inner = contentContext(context)
-        let buffer = renderValueMemoized(
+        let buffer = ValueMemo.renderMemoized(
             key: content, viewType: Content.self, context: inner, comparesBytes: comparesBytes(context),
             build: { content }, render: { TUIView.renderToBuffer($0, context: $1) })
         context.noteDepartureDrawnWhole(of: Content.self, at: inner.identity, by: Self.self)
@@ -131,7 +131,7 @@ nonisolated public struct EquatableView<Content: View & Equatable>: View {
     /// value comparison is exactly why this is safe where an identity-keyed
     /// measure memo is not.
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureValueMemoized(
+        ValueMemo.measureMemoized(
             key: content, proposal: proposal, context: contentContext(context), comparesBytes: comparesBytes(context),
             build: { content }, measure: { measureChild($0, proposal: proposal, context: $1) })
     }

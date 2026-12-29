@@ -7,7 +7,7 @@
 //  A covered screen is rendered for what its body declares and for nothing it
 //  draws, and every frame of the stack walked it, the root's included: a still
 //  stack eight deep ran nine bodies for each of them. This is the value memo
-//  (`renderValueMemoized`) round that render, so its journal, its leases, its
+//  (`ValueMemo.renderMemoized`) round that render, so its journal, its leases, its
 //  retention and its invalidations are the ones every kept view has: a write at
 //  the screen, below it or above it, or to an `@Observable` it read, drops what
 //  is kept, and a hit keeps its state and says its presence again. What is new
@@ -113,7 +113,7 @@ extension RenderContext {
             return
         }
         let plans = cache.valueHashPlans
-        _ = renderValueMemoized(
+        _ = ValueMemo.renderMemoized(
             key: CoveredScreenKey(
                 view: view, declaration: declaration, path: path, plans: plans,
                 stamp: cache.revalidation.stamps.stamp(of: environment)),

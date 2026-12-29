@@ -227,7 +227,7 @@ package final class ObservationLeases {
     /// ``endComputation(_:)``'s caller lets go of what it returns, and every
     /// scope armed beneath it with it. What a memo verifier re-evaluates a
     /// served result in, so that its fresh evaluation observes nothing past
-    /// the check — see `verifyServe`.
+    /// the check — see `ValueMemo.verifyServe`.
     @inline(__always)
     package func beginDetachedComputation() -> Int? {
         guard isActive else { return nil }

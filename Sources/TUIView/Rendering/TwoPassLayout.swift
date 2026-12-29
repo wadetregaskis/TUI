@@ -246,7 +246,7 @@ private func servedMeasure<V: View>(
     if RenderCache.verifiesMeasureMemo {
         // The fresh size, not the served one: a debugging aid the layout
         // shows, as the render verifier draws its fresh render. Observing
-        // nothing past the check (see `verifyServe`).
+        // nothing past the check (see `ValueMemo.verifyServe`).
         let checkMark = cache.leases.beginDetachedComputation()
         let fresh = measureChildUncached(view, proposal: proposal, context: context)
         _ = cache.leases.endComputation(checkMark)

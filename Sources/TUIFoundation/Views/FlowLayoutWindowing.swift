@@ -9,7 +9,7 @@
 //
 //  Measuring every item is what a line break needs: a line's first item
 //  depends on every item before it. A loop over equatable data keeps each
-//  row's measure from frame to frame (`measureValueMemoized`), so a frame that
+//  row's measure from frame to frame (`ValueMemo.measureMemoized`), so a frame that
 //  changes neither the data nor the width builds no item to measure it; the
 //  first frame, and one after a change, measures them all, with no `onAppear`
 //  (a measure runs none). Lines are always the ones a top-down wrap makes.

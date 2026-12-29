@@ -281,7 +281,7 @@ struct EquatableViewEffectGateTests {
     /// Every decline condition above, run through the OTHER memo wrapper too.
     ///
     /// `EquatableView` and `_MemoizedRow` are one implementation now
-    /// (`renderValueMemoized`), and the reason they are is that written twice
+    /// (`ValueMemo.renderMemoized`), and the reason they are is that written twice
     /// they drifted: `_MemoizedRow` was missing the uncomparable-environment
     /// clause its twin had. This is what would notice a wrapper that stopped
     /// going through the shared path — the ten conditions asserted once are
