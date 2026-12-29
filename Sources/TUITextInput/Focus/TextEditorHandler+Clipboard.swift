@@ -204,7 +204,7 @@ extension TextEditorHandler {
     func recordingUndoStep(typing: Bool = false, continuingTyping: Bool = false, _ edit: () -> Bool) -> Bool {
         followAppWriteInHistory()
         let textBefore = boundText
-        let undoBefore = attributedSource.map { EditorUndoText.attributed($0.value) } ?? EditorUndoText(textBefore)
+        let undoBefore = attributedSource?.undoText ?? EditorUndoText(textBefore)
         let caretBefore = caretByte
         let handled = edit()
         if !refusedWrite { followAppEdit() }
@@ -243,9 +243,9 @@ extension TextEditorHandler {
             let spliced = if case .plain(let step) = state.edit { writeStep(step, leaving: .buffer(text)) } else { false }
             if !spliced { write(.buffer(text)) }
         // The value the step kept, its attributes with it.
-        case .attributed(let value):
-            attributedSource?.stageWhole(value)
-            write(.string(AttributedTextSource.characters(of: value)))
+        case .attributed(let kept):
+            attributedSource?.stageWhole(kept.value)
+            write(.string(AttributedTextSource.characters(of: kept.value)))
         }
         guard !isOffScreen else { return }
         // An undo from the status bar or a button of the app's is no key of

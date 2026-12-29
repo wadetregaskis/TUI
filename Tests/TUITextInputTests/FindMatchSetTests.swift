@@ -201,16 +201,16 @@ struct FindMatchSetTests {
         #expect(handler.findColumns(ofLine: 100) == [5..<8, 9..<12] as [Range<Int>])
         #expect(handler.findColumns(ofLine: 101) == [0..<3])
         // The app's own value, written whole, is searched once, and read by
-        // the editor's source as it takes it and twice by the undo history
-        // telling it from the text it last wrote (`EditorUndoText.sameContent`):
-        // not by the bar as well, which read it twice more, once in its body and
-        // once again after the walk (`BindingReads`).
+        // the editor's source as it takes it. Not by the undo history, which
+        // tells it from the text it last wrote by its length
+        // (`EditorUndoText.sameContent`), nor by the bar, which read it twice
+        // more, once in its body and once again after the walk (`BindingReads`).
         text.value = AttributedString("two\n" + characters)
         reads.withLock { $0 = 0 }
         AttributedTextSource.$readReporter.withValue(TaskLocalReporter { reads.withLock { $0 += 1 } }) {
             harness.frame(view())
         }
-        #expect(reads.withLock { $0 } as Int == 3, "the app's value read \(reads.withLock { $0 }) times")
+        #expect(reads.withLock { $0 } as Int == 1, "the app's value read \(reads.withLock { $0 }) times")
         #expect(cache.searches == searches + 1)
         #expect(cache.current?.count == 203)
     }

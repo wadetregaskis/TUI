@@ -371,7 +371,9 @@ final class TextEditorHandler: PersistedFocusable {
     /// The text as the undo history keeps it: the `String`, or the
     /// `AttributedString` of an editor bound to one.
     var undoText: EditorUndoText {
-        attributedSource.map { .attributed($0.currentValue) } ?? EditorUndoText(boundText)
+        guard let attributedSource else { return EditorUndoText(boundText) }
+        attributedSource.sync(with: attributedSource.binding.wrappedValue)
+        return attributedSource.undoText
     }
 
     /// The app's undo manager, which the editor's edits are registered with —
@@ -531,7 +533,7 @@ final class TextEditorHandler: PersistedFocusable {
             selectionText = newText
         }
         if let attributedSource {
-            undoHistory.noteWritten(.attributed(attributedSource.value))
+            undoHistory.noteWritten(attributedSource.undoText)
             // The app's selection was made in the value before: written anew
             // with the caret, however little it moved (``publishSelection()``).
             exchangedSelection = nil

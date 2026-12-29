@@ -106,6 +106,10 @@ final class AttributedTextSource {
         return value
     }
 
+    /// ``value`` as the undo history keeps it: whichever was last written or
+    /// taken, without looking for one the app wrote since.
+    var undoText: EditorUndoText { .attributed(.init(value: value, utf8Count: string.utf8.count)) }
+
     /// The characters of `current`, the value a measure's binding holds.
     func string(for current: AttributedString) -> String {
         sync(with: current)

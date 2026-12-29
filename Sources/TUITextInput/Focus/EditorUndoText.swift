@@ -26,8 +26,31 @@ import Foundation
 /// whole, is a version of the buffer, which shares its chunks.
 enum EditorUndoText: UndoableText {
     case plain(String)
-    case attributed(AttributedString)
+    case attributed(Attributed)
     case buffer(TextBuffer)
+
+    /// An attributed editor's value, and how many UTF-8 bytes its characters
+    /// are.
+    ///
+    /// The count is there because Foundation gives no cheap way to ask for it,
+    /// and most comparisons end on it: the value before an edit and the one
+    /// after it are in different storage, so telling them apart by their
+    /// characters copied both out whole at each new undo step. A `String`
+    /// answers the same question by its length.
+    struct Attributed {
+        let value: AttributedString
+        let utf8Count: Int
+
+        /// Whether the two have the same characters, byte for byte. Read whole
+        /// only where they are as long as each other: a value the app
+        /// recoloured, or an edit that kept the length.
+        static func sameContent(_ a: Self, _ b: Self) -> Bool {
+            if AttributedTextSource.isIdentical(a.value, b.value) { return true }
+            guard a.utf8Count == b.utf8Count else { return false }
+            return TextEdit.sameBytes(
+                AttributedTextSource.characters(of: a.value), AttributedTextSource.characters(of: b.value))
+        }
+    }
 
     typealias UndoEdit = EditorUndoEdit
 
@@ -45,9 +68,7 @@ enum EditorUndoText: UndoableText {
     static func sameContent(_ a: Self, _ b: Self) -> Bool {
         switch (a, b) {
         case (.plain(let a), .plain(let b)): String.sameContent(a, b)
-        case (.attributed(let a), .attributed(let b)):
-            AttributedTextSource.isIdentical(a, b)
-                || TextEdit.sameBytes(AttributedTextSource.characters(of: a), AttributedTextSource.characters(of: b))
+        case (.attributed(let a), .attributed(let b)): Attributed.sameContent(a, b)
         case (.buffer(let a), .buffer(let b)): a == b
         default: false
         }
@@ -85,7 +106,7 @@ enum EditorUndoText: UndoableText {
 /// `String`'s or a buffer's as the bytes it changed.
 enum EditorUndoEdit: UndoableTextEdit {
     case plain(TextEdit)
-    case attributed(before: AttributedString, after: AttributedString)
+    case attributed(before: EditorUndoText.Attributed, after: EditorUndoText.Attributed)
     /// Between texts of two kinds, which no editor makes:
     /// neither undone nor redone.
     case none
@@ -130,7 +151,7 @@ enum EditorUndoEdit: UndoableTextEdit {
     var changesNothing: Bool {
         switch self {
         case .plain(let edit): edit.changesNothing
-        case .attributed(let before, let after): EditorUndoText.sameContent(.attributed(before), .attributed(after))
+        case .attributed(let before, let after): EditorUndoText.Attributed.sameContent(before, after)
         case .none: false
         }
     }

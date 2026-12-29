@@ -59,7 +59,7 @@ extension TextEditorHandler {
                 lineStyleCache.removeAll()
                 keptLineGaps = nil
                 // Only recoloured: still the text the history's edits left.
-                if sameCharacters, let value = attributedSource?.value { undoHistory.noteWritten(.attributed(value)) }
+                if sameCharacters, let undoText = attributedSource?.undoText { undoHistory.noteWritten(undoText) }
             }
             replaceLineStyler { [weak self] line in
                 MainActor.assumeIsolated { self?.attributedStyles(ofLine: line) ?? [] }
