@@ -40,7 +40,7 @@ not checked on its last line. On a machine that will never have it, `--allow-ski
 passes, and still names it: `preflight ok, NOT CHECKED: WebAssembly (wasm32) --build-tests (…)`.
 
 The last line also repeats what a gate that passed leaves to do, marked `note`: Stress counts lower than recorded, which
-want recording again while the reason is known.
+want recording again while the reason is known, and a ratchet's limit above its count, which can come down.
 
 The builds for Swift 6.4, WebAssembly and Linux keep their folders (`.build-preflight-*`) from run to run. When one
 fails to link for an undefined symbol, which SwiftPM's incremental build can cause by itself after a signature changes,

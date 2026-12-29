@@ -255,6 +255,19 @@ def checked(script):
     return gate
 
 
+def ratchets_gate():
+    """The ratchets, and any limit that can come down: slack left in one is room for the next thing it should stop."""
+    if exec_cmd([sys.executable, "Tools/check-ratchets.py", "--self-test"])[0] != "ok":
+        return "fail", "self-test failed"
+    code, out = quick.run([sys.executable, "Tools/check-ratchets.py"])
+    status, detail = judged(code, out)
+    slack = re.findall(r"(?m)^(\d+ .*), under the limit of (\d+): lower it", out)
+    if status == "ok" and slack:
+        return "note", "lower the limit in Tools/check-ratchets.py: " + ", ".join(
+            f"{found} (limit {limit})" for found, limit in slack)
+    return status, detail
+
+
 def python_suites():
     """The folders under Tools/ with Python tests of their own. Found, not listed: from a list, the test runner's own
     suite and two more had been left out."""
@@ -311,7 +324,7 @@ def fast_gates(base, full=False):
         ("package manifest (self-test + check)", checked("Tools/validate-package-manifest.sh")),
         ("RowFillValues generated check", lambda: exec_cmd([py, "Tools/RowFillValues/generate.py", "--check"])),
         ("markdown tables (self-test + check)", checked("Tools/validate-markdown-tables.py")),
-        ("ratchets (self-test + check)", checked("Tools/check-ratchets.py")),
+        ("ratchets (self-test + check)", ratchets_gate),
         ("windows filenames (self-test + check)", checked("Tools/validate-filenames.py")),
         ("markdown links (self-test + check)", checked("Tools/validate-markdown-links.py")),
         ("doc links (self-test + check)", checked("Tools/validate-doc-links.py")),

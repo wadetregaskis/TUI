@@ -8,9 +8,15 @@ Usage: check-ratchets.py [--self-test]
 Exit status: 0 if no count is over its limit, 1 otherwise.
 """
 
+import os
 import re
 import subprocess
 import sys
+import tempfile
+
+# The checkout this script is in, whatever the current directory: from Tools/, `git ls-files Sources` lists nothing, so
+# every count was 0, and the check passed and advised lowering each limit to 0.
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 RATCHETS = [
     # The exceptions to the SwiftLint rule `concurrency_escape`, each with its reason
@@ -174,17 +180,33 @@ def count(pattern, lines, code_only=False):
 def tracked_lines(paths, exclude=None):
     """Every line of the Swift files git tracks under `paths`, less files whose path matches `exclude`."""
     listed = subprocess.run(
-        ["git", "ls-files", "-z", "--"] + paths, capture_output=True, text=True, check=True
+        ["git", "-C", ROOT, "ls-files", "-z", "--"] + paths, capture_output=True, text=True, check=True
     ).stdout
+    swift = [path for path in listed.split("\0") if path.endswith(".swift")]
+    for folder in paths:
+        if not any(path.startswith(folder + "/") for path in swift):
+            sys.exit(f"error: git tracks no Swift file in {folder}, so there is nothing to count.")
     lines = []
-    for path in listed.split("\0"):
-        if path.endswith(".swift") and not (exclude and re.search(exclude, path)):
-            with open(path, encoding="utf-8", errors="replace") as source:
+    for path in swift:
+        if not (exclude and re.search(exclude, path)):
+            with open(os.path.join(ROOT, path), encoding="utf-8", errors="replace") as source:
                 lines.extend(source)
     return lines
 
 
 def self_test():
+    here = os.getcwd()
+    with tempfile.TemporaryDirectory() as elsewhere:
+        os.chdir(elsewhere)
+        try:
+            assert tracked_lines(["Sources"])
+        finally:
+            os.chdir(here)
+    try:
+        tracked_lines(["Sources", "NoSuchFolder"])
+        raise AssertionError("a folder with nothing in it counted as 0")
+    except SystemExit as refused:
+        assert "NoSuchFolder" in str(refused)
     sleeps = next(ratchet for ratchet in RATCHETS if "sleep" in ratchet["name"])
     assert count(sleeps["pattern"], ["try await Task.sleep(for: .seconds(1))"]) == 1
     assert count(sleeps["pattern"], ["    // Task.sleep here would race"]) == 0

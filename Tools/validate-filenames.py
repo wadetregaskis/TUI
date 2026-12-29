@@ -10,9 +10,14 @@ Usage: validate-filenames.py [--self-test]
 Exit status: 0 if every path is fine, 1 otherwise.
 """
 
+import os
 import re
 import subprocess
 import sys
+import tempfile
+
+# The checkout this script is in: `git ls-files` run from a folder of it lists that folder alone.
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 INVALID_CHARACTERS = re.compile(r'[<>:"|?*\\\x00-\x1f]')
 RESERVED_NAME = re.compile(r"^(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])(\..*)?$", re.IGNORECASE)
@@ -35,7 +40,20 @@ def problems(paths: list[str]) -> list[str]:
     return out
 
 
+def tracked_paths() -> list[str]:
+    """Every path git tracks in this checkout, whatever the current directory."""
+    listed = subprocess.run(["git", "-C", ROOT, "ls-files", "-z"], capture_output=True, text=True, check=True).stdout
+    return [path for path in listed.split("\0") if path]
+
+
 def self_test() -> None:
+    here = os.getcwd()
+    with tempfile.TemporaryDirectory() as elsewhere:
+        os.chdir(elsewhere)
+        try:
+            assert "Package.swift" in tracked_paths()
+        finally:
+            os.chdir(here)
     assert not problems(["Sources/A b/C.swift", "con.txt.md".replace("con", "icon")])
     for bad in ["a/b: c.md", "a/b?.md", "dir./x", "a/name ", "NUL", "x/com1.txt", "x\\y"]:
         assert problems([bad]), bad
@@ -47,8 +65,7 @@ def main() -> int:
         self_test()
         print("validate-filenames: self-test passed")
         return 0
-    listed = subprocess.run(["git", "ls-files", "-z"], capture_output=True, text=True, check=True).stdout
-    found = problems([path for path in listed.split("\0") if path])
+    found = problems(tracked_paths())
     for problem in found:
         print(problem)
     if found:

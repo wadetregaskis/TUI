@@ -605,6 +605,18 @@ class TestRunGatesAndPlan(unittest.TestCase):
         self.assertTrue(gate(matched)[1].startswith("preflight ok (1 ok"))
         self.assertEqual(gate("check-counts: FAILED", code=1)[0], 1)
 
+    def test_slack_in_a_ratchet_is_told_on_the_last_line(self):
+        def gate(said, code=0):
+            with mock.patch.object(preflight.quick, "run", side_effect=[(0, ""), (code, said)]):
+                return self.run_main([("ratchets (self-test + check)", preflight.ratchets_gate)])
+
+        code, last = gate("0 @safe exceptions, at the limit.\n"
+                          "6 sleeps in tests, under the limit of 7: lower it in Tools/check-ratchets.py.\n")
+        self.assertEqual(code, 0)
+        self.assertIn("lower the limit in Tools/check-ratchets.py: 6 sleeps in tests (limit 7)", last)
+        self.assertTrue(gate("7 sleeps in tests, at the limit.\n")[1].startswith("preflight ok (1 ok"))
+        self.assertEqual(gate("error: 8 sleeps in tests, and the limit is 7: wait.\n", code=1)[0], 1)
+
     def test_nothing_to_check_still_passes(self):
         code, last = self.run_main([("Swift builds & tests", lambda: ("skip", "no Swift files changed"))])
         self.assertEqual(code, 0)
