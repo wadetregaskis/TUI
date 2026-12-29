@@ -186,9 +186,37 @@ struct TypeSelectMemo {
         }
     }
 
+    /// Each cell's reading, by its slot (row by row), `nil` until read.
+    ///
+    /// In blocks, each made when a slot of its own is first written: a burst's
+    /// first key makes the memo before it looks for its match, which may be
+    /// the next row, and one array of a slot for every cell cost it a write to
+    /// each of them.
+    struct Readings {
+        private static let blockBits = 10
+
+        /// Each block's slots, or no slots until one is written.
+        private var blocks: [[TypeSelectReading?]]
+
+        init(slots: Int) {
+            blocks = Array(repeating: [], count: (slots + (1 << Self.blockBits) - 1) >> Self.blockBits)
+        }
+
+        subscript(slot: Int) -> TypeSelectReading? {
+            get {
+                let block = slot >> Self.blockBits
+                return blocks[block].isEmpty ? nil : blocks[block][slot & ((1 << Self.blockBits) - 1)]
+            }
+            set {
+                let block = slot >> Self.blockBits
+                if blocks[block].isEmpty { blocks[block] = Array(repeating: nil, count: 1 << Self.blockBits) }
+                blocks[block][slot & ((1 << Self.blockBits) - 1)] = newValue
+            }
+        }
+    }
+
     let stamp: Stamp
-    /// Each cell's reading, row by row, `nil` until read.
-    var readings: [TypeSelectReading?]
+    var readings: Readings
 
     /// The leases of the scans that read ``readings``, one a key of the
     /// burst. The memo is kept outside the render cache and learns that a
@@ -202,6 +230,6 @@ struct TypeSelectMemo {
 
     init(stamp: Stamp, slots: Int) {
         self.stamp = stamp
-        readings = Array(repeating: nil, count: slots)
+        readings = Readings(slots: slots)
     }
 }
