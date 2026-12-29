@@ -213,7 +213,7 @@ extension ModifiedContent: AppliedModifierHolder where Content: View, Modifier: 
         // No step for it: the modifier holds no property. A step that is not
         // a struct's fields (an enum's case, an object): none can be named.
         var states: [(name: String, key: StateStorage.StateKey)]? = []
-        if let plan = propertyPlan(for: Self.self), case .fields(let fields) = plan.action,
+        if let plan = SlotPlan.propertyPlan(for: Self.self), case .fields(let fields) = plan.action,
             let step = fields.steps.first(where: \.appliesModifier)
         {
             if case .fields(let modifier) = step.slot.action {

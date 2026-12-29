@@ -248,11 +248,11 @@ extension ViewSpacing {
         // where the stack runs short and says it found nothing.
         guard V.Body.self != Never.self, !(view is Renderable), StackGuard.hasHeadroomUncounted() else { return nil }
         let bodyContext = context.withChildIdentity(type: V.Body.self)
-        guard let plan = propertyPlan(for: V.self) else {
+        guard let plan = SlotPlan.propertyPlan(for: V.self) else {
             return stated(ofView: view.body, context: bodyContext)
         }
         return stated(
-            ofView: preparedBody(of: view, plan: plan, context: context, isMeasuring: true), context: bodyContext)
+            ofView: plan.preparedBody(of: view, context: context, isMeasuring: true), context: bodyContext)
     }
 
     /// ``ViewSpacing/stated(ofView:context:)`` of `wrapper`'s content, the existential

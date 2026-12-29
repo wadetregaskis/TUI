@@ -381,11 +381,11 @@ extension AlignmentGuideQuery {
         // The body as the measure walk evaluates it: `@Environment` resolved and
         // `@State` bound at this view's identity, so it is the body that is drawn.
         let childContext = context.withChildIdentity(type: V.Body.self)
-        guard let plan = propertyPlan(for: V.self) else {
+        guard let plan = SlotPlan.propertyPlan(for: V.self) else {
             return explicitValue(of: view.body, in: dimensions, context: childContext)
         }
         return explicitValue(
-            of: preparedBody(of: view, plan: plan, context: context, isMeasuring: true), in: dimensions,
+            of: plan.preparedBody(of: view, context: context, isMeasuring: true), in: dimensions,
             context: childContext)
     }
 }

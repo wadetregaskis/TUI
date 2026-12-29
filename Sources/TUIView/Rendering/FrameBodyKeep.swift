@@ -323,14 +323,14 @@ func frameKeptBody<V: View>(of view: V, context: RenderContext) -> V.Body? {
         let taken = cache.plainMemo.frameBodies.take(
             key, identity: context.identity, leases: cache.leases, isMeasuring: context.isMeasuring)
     else { return nil }
-    if let plan = propertyPlan(for: V.self) {
+    if let plan = SlotPlan.propertyPlan(for: V.self) {
         var prepared = taken.preparedView
-        prepareProperties(
-            of: &prepared, plan: plan, identity: context.identity, storage: context.stateStorage,
+        plan.prepareProperties(
+            of: &prepared, identity: context.identity, storage: context.stateStorage,
             environment: context.environment, isMeasuring: context.isMeasuring)
         var incoming = view
-        prepareProperties(
-            of: &incoming, plan: plan, identity: context.identity, storage: context.stateStorage,
+        plan.prepareProperties(
+            of: &incoming, identity: context.identity, storage: context.stateStorage,
             environment: context.environment, isMeasuring: context.isMeasuring, updates: .none)
     }
     context.stateStorage?.markActive(context.identity)

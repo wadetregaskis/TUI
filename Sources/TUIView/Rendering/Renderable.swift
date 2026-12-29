@@ -322,13 +322,13 @@ private func renderCompositeWhileTimelinesLive<V: View>(_ view: V, context: Rend
 private func evaluateAndKeepFrameBody<V: View>(
     of view: V, plan: FrameBodyPlan<V>, context: RenderContext
 ) -> (body: V.Body, kept: Bool) {
-    let propPlan = propertyPlan(for: V.self)
+    let propPlan = SlotPlan.propertyPlan(for: V.self)
     let sentinel = context.renderCache?.scopeSentinel(forReader: V.self, at: context.identity)
     let (body, preparedView) = withObservationTracking(
         {
             sentinel?.touch()
             guard let propPlan else { return (view.body, view) }
-            return preparedBodyWithView(of: view, plan: propPlan, context: context, isMeasuring: context.isMeasuring)
+            return propPlan.preparedBodyWithView(of: view, context: context, isMeasuring: context.isMeasuring)
         },
         onChange: observedChange(
             of: context, kind: context.isMeasuring ? .bodyMeasure : .bodyRender, reader: V.self,
@@ -345,18 +345,18 @@ private func evaluateAndKeepFrameBody<V: View>(
 @MainActor
 private func keptBody<V: View>(of view: V, context: RenderContext) -> V.Body? {
     guard let cache = context.renderCache, !context.isMeasuring, cache.bodyKeep.hasKept else { return nil }
-    let plan = propertyPlan(for: V.self)
+    let plan = SlotPlan.propertyPlan(for: V.self)
     guard cache.bodyKeep.mayKeep(view, plan: plan),
         let taken = cache.bodyKeep.take(view, context: context, cache: cache)
     else { return nil }
     if let plan {
         var prepared = taken.preparedView
-        prepareProperties(
-            of: &prepared, plan: plan, identity: context.identity, storage: context.stateStorage,
+        plan.prepareProperties(
+            of: &prepared, identity: context.identity, storage: context.stateStorage,
             environment: context.environment, isMeasuring: false)
         var incoming = view
-        prepareProperties(
-            of: &incoming, plan: plan, identity: context.identity, storage: context.stateStorage,
+        plan.prepareProperties(
+            of: &incoming, identity: context.identity, storage: context.stateStorage,
             environment: context.environment, isMeasuring: false, updates: .none)
     }
     context.stateStorage?.markActive(context.identity)
@@ -429,7 +429,7 @@ private func keptBody<V: View>(of view: V, context: RenderContext) -> V.Body? {
 @inline(__always)
 @MainActor
 package func evaluateCompositeBody<V: View>(of view: V, context: RenderContext) -> V.Body {
-    let plan = propertyPlan(for: V.self)
+    let plan = SlotPlan.propertyPlan(for: V.self)
     // Read inside the scope, so the lease the scope is armed under can
     // cancel it: `nil` — nothing extra read, and a scope that reads nothing
     // arms nothing — until the type is known to read and leases are on.
@@ -439,11 +439,11 @@ package func evaluateCompositeBody<V: View>(of view: V, context: RenderContext) 
             sentinel?.touch()
             // A view holding a property is evaluated on a copy the property
             // walk prepared; any other — nearly all of them — as it is, and
-            // pays for no copy (`preparedBody(of:plan:context:isMeasuring:)`). Inside the
+            // pays for no copy (`SlotPlan.preparedBody(of:context:isMeasuring:)`). Inside the
             // scope: what an app property's `update()` reads is observed as
             // what `body` reads is, as SwiftUI observes it.
             guard let plan else { return view.body }
-            return preparedBody(of: view, plan: plan, context: context, isMeasuring: context.isMeasuring)
+            return plan.preparedBody(of: view, context: context, isMeasuring: context.isMeasuring)
         },
         onChange: observedChange(
             of: context, kind: context.isMeasuring ? .bodyMeasure : .bodyRender, reader: V.self,

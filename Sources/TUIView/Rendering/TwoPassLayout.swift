@@ -444,7 +444,7 @@ private func measureCompositeBody<V: View>(
     // `@Environment` read that happened to consult its box got the default. A
     // view branching on `\.terminalWidth` would measure the subtree it would
     // have rendered at 80 columns, whatever the terminal actually was.
-    let plan = propertyPlan(for: V.self)
+    let plan = SlotPlan.propertyPlan(for: V.self)
     // What the body's walk hands the `@Environment`s inside a class property
     // lasts while the body's content is measured, and is put back after, as
     // the render path puts it back (`StateStorage.restoreEnvironments(to:)`).
@@ -472,7 +472,7 @@ private func measureCompositeBody<V: View>(
     // is one: see `evaluateCompositeBody`.
     guard let cache = context.renderCache, cache.readingTypes.contains(V.self) else {
         let started = context.renderCache?.bodyKeep.startTiming()
-        let body = plan.map { preparedBody(of: view, plan: $0, context: context, isMeasuring: true) } ?? view.body
+        let body = plan.map { $0.preparedBody(of: view, context: context, isMeasuring: true) } ?? view.body
         context.renderCache?.bodyKeep.noteEvaluation(of: V.self, since: started)
         BodyChangeReport.noteBodyEvaluated(view, context: context)
         return measureChild(body, proposal: proposal, context: childContext)
@@ -483,7 +483,7 @@ private func measureCompositeBody<V: View>(
         {
             sentinel?.touch()
             guard let plan else { return view.body }
-            return preparedBody(of: view, plan: plan, context: context, isMeasuring: true)
+            return plan.preparedBody(of: view, context: context, isMeasuring: true)
         },
         onChange: observedChange(of: context, kind: .bodyMeasure, reader: V.self, sentinel: sentinel))
     cache.bodyKeep.noteEvaluation(of: V.self, since: started)
@@ -504,8 +504,8 @@ private func measureWithBodyKeep<V: View>(
     if let taken = cache.bodyKeep.take(view, context: context, cache: cache) {
         if let plan {
             var prepared = taken.preparedView
-            prepareProperties(
-                of: &prepared, plan: plan, identity: context.identity, storage: context.stateStorage,
+            plan.prepareProperties(
+                of: &prepared, identity: context.identity, storage: context.stateStorage,
                 environment: context.environment, isMeasuring: true)
         }
         return measureChild(taken.body, proposal: proposal, context: childContext)
@@ -523,7 +523,7 @@ private func measureWithBodyKeep<V: View>(
         {
             sentinel?.touch()
             guard let plan else { return (view.body, view) }
-            return preparedBodyWithView(of: view, plan: plan, context: context, isMeasuring: true)
+            return plan.preparedBodyWithView(of: view, context: context, isMeasuring: true)
         },
         onChange: observedChange(of: context, kind: .bodyMeasure, reader: V.self, sentinel: sentinel))
     let lease = cache.leases.endComputation(mark)

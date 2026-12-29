@@ -111,7 +111,7 @@ package enum BodyChangeReport {
         guard let request = pending else { return }
         pending = nil
         if ObjectIdentifier(request.type) == ObjectIdentifier(V.self) {
-            let states = propertyPlan(for: V.self).map { ownStates(of: V.self, plan: $0, at: context.identity) } ?? []
+            let states = SlotPlan.propertyPlan(for: V.self).map { ownStates(of: V.self, plan: $0, at: context.identity) } ?? []
             report(on: view, states: states, request: request, context: context)
         } else if let holder = view as? any AppliedModifierHolder,
             ObjectIdentifier(type(of: holder).appliedModifierType) == ObjectIdentifier(request.type)

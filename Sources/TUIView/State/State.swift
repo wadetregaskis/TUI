@@ -57,7 +57,7 @@ import TUICore
 public struct State<Value> {
     /// Reference-typed backing whose `box` is bound to the persistent
     /// `StateStorage` slot at render time — see ``StateBacking`` and
-    /// ``prepareProperties(of:plan:identity:storage:environment:isMeasuring:)``. A `var`
+    /// ``SlotPlan/prepareProperties(of:identity:storage:environment:isMeasuring:)``. A `var`
     /// because a value drawn at a second place has its backing replaced, in
     /// that place's copy, by one of its own.
     private var backing: StateBacking<Value>

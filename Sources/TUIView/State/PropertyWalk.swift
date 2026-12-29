@@ -11,93 +11,95 @@
 
 import TUICore
 
-/// The plan for `V`'s values when a body is evaluated on one, or `nil` when
-/// no value of `V` holds anything the property walk acts on — nearly every
-/// view, which then pays this one lookup, and `body` is evaluated on the
-/// value as it is.
-@MainActor
-@inline(__always)
-package func propertyPlan<V>(for _: V.Type) -> SlotPlan? {
-    PropertyPlans.root(V.self)
-}
-
-/// `view`'s `body`, evaluated on a copy of `view` that the property walk has
-/// prepared (``prepareProperties(of:plan:identity:storage:environment:isMeasuring:)``)
-/// with `plan`, its type's (``propertyPlan(for:)``).
-///
-/// Never inlined, so the copy is made here and nowhere else. Held by the
-/// caller instead — the copy, or an optional of it — it was paid for by every
-/// composite view, holding a property or not: the caller is an unspecialised
-/// generic, so it allocated a stack slot of the view's run-time size, behind
-/// a stack-protector check, on every call, the branch that used it taken or
-/// not, and a measure fetched the metadata of `Optional` of the view and of
-/// its body as well (release Stress, Xcode 6.2.4: `measureCompositeBody`
-/// gained two `Optional` metadata fetches and four `___chkstk_darwin` probes
-/// per call, `evaluateCompositeBody`'s body closure two probes).
-///
-/// `isMeasuring` says whether the body is evaluated for a measure. Not
-/// `context`'s: a measure asked for from a render — a `ViewThatFits` choosing
-/// its candidate — evaluates a composite's body with the render's context.
-@MainActor
-@inline(never)
-package func preparedBody<V: View>(
-    of view: V, plan: SlotPlan, context: RenderContext, isMeasuring: Bool
-) -> V.Body {
-    // A view whose fields say by their values whether the walk acts on them,
-    // all holding nothing: evaluated as it is, with no copy made.
-    if let probes = plan.probes, !probesFindSomething(in: view, probes) {
-        return view.body
+extension SlotPlan {
+    /// The plan for `V`'s values when a body is evaluated on one, or `nil` when
+    /// no value of `V` holds anything the property walk acts on — nearly every
+    /// view, which then pays this one lookup, and `body` is evaluated on the
+    /// value as it is.
+    @MainActor
+    @inline(__always)
+    package static func propertyPlan<V>(for _: V.Type) -> SlotPlan? {
+        PropertyPlans.root(V.self)
     }
-    var prepared = view
-    prepareProperties(
-        of: &prepared, plan: plan, identity: context.identity, storage: context.stateStorage,
-        environment: context.environment, isMeasuring: isMeasuring)
-    return prepared.body
-}
 
-/// Like ``preparedBody(of:plan:context:isMeasuring:)``, also returning the
-/// prepared copy of `view` whose `@Environment` boxes `body`'s closures
-/// captured, so a kept-body cache (``FrameBodyKeep``, ``BodyKeep``) can
-/// refresh those boxes on later walks that reuse `body`.
-@MainActor
-@inline(never)
-package func preparedBodyWithView<V: View>(
-    of view: V, plan: SlotPlan, context: RenderContext, isMeasuring: Bool
-) -> (body: V.Body, prepared: V) {
-    if let probes = plan.probes, !probesFindSomething(in: view, probes) {
-        return (view.body, view)
+    /// `view`'s `body`, evaluated on a copy of `view` that the property walk has
+    /// prepared (``prepareProperties(of:identity:storage:environment:isMeasuring:)``)
+    /// with this plan, its type's (``propertyPlan(for:)``).
+    ///
+    /// Never inlined, so the copy is made here and nowhere else. Held by the
+    /// caller instead — the copy, or an optional of it — it was paid for by every
+    /// composite view, holding a property or not: the caller is an unspecialised
+    /// generic, so it allocated a stack slot of the view's run-time size, behind
+    /// a stack-protector check, on every call, the branch that used it taken or
+    /// not, and a measure fetched the metadata of `Optional` of the view and of
+    /// its body as well (release Stress, Xcode 6.2.4: `measureCompositeBody`
+    /// gained two `Optional` metadata fetches and four `___chkstk_darwin` probes
+    /// per call, `evaluateCompositeBody`'s body closure two probes).
+    ///
+    /// `isMeasuring` says whether the body is evaluated for a measure. Not
+    /// `context`'s: a measure asked for from a render — a `ViewThatFits` choosing
+    /// its candidate — evaluates a composite's body with the render's context.
+    @MainActor
+    @inline(never)
+    package func preparedBody<V: View>(
+        of view: V, context: RenderContext, isMeasuring: Bool
+    ) -> V.Body {
+        // A view whose fields say by their values whether the walk acts on them,
+        // all holding nothing: evaluated as it is, with no copy made.
+        if let probes, !probesFindSomething(in: view, probes) {
+            return view.body
+        }
+        var prepared = view
+        prepareProperties(
+            of: &prepared, identity: context.identity, storage: context.stateStorage,
+            environment: context.environment, isMeasuring: isMeasuring)
+        return prepared.body
     }
-    var prepared = view
-    prepareProperties(
-        of: &prepared, plan: plan, identity: context.identity, storage: context.stateStorage,
-        environment: context.environment, isMeasuring: isMeasuring)
-    return (prepared.body, prepared)
-}
 
-/// Prepares `value` for its `body`: binds every `@State` to the storage kept
-/// for `identity` (and `@FocusState` and `@Namespace` to ids from it), hands
-/// every `@Environment` `environment`, and runs each app property's
-/// ``DynamicProperty/update()``, innermost first, writing back what it
-/// changed — wherever `plan` (``propertyPlan(for:)``) says one may be.
-///
-/// `value` is not constrained to `View`: the render loop prepares an `App`
-/// with it too, at the root identity, before evaluating `App.body`. Without
-/// `storage` (a guide asked for outside a render), no `@State` is bound.
-/// `isMeasuring` says whether the body is evaluated for a measure, which
-/// makes, moves and drops nothing a view's key holds for a class property's
-/// object (``State/bindObjectState(at:to:key:in:isMeasuring:)``).
-@MainActor
-package func prepareProperties<V>(
-    of value: inout V, plan: SlotPlan, identity: ViewIdentity, storage: StateStorage?,
-    environment: EnvironmentValues, isMeasuring: Bool, updates: UpdateMode = .inPlace
-) {
-    var walk = PropertyWalk(identity: identity, storage: storage, environment: environment, isMeasuring: isMeasuring)
-    // `&value` goes as a typed pointer argument, not through a closure passed
-    // to `withUnsafeMutablePointer`: in a release build such a closure
-    // carries a run-time check that it runs on the main actor, where a call
-    // with a pointer argument carries none. Typed, because `&value` to a raw
-    // pointer draws a warning for a type that may hold a reference.
-    unsafe walk.applyRoot(plan, at: &value, updates: updates)
+    /// Like ``preparedBody(of:context:isMeasuring:)``, also returning the
+    /// prepared copy of `view` whose `@Environment` boxes `body`'s closures
+    /// captured, so a kept-body cache (``FrameBodyKeep``, ``BodyKeep``) can
+    /// refresh those boxes on later walks that reuse `body`.
+    @MainActor
+    @inline(never)
+    package func preparedBodyWithView<V: View>(
+        of view: V, context: RenderContext, isMeasuring: Bool
+    ) -> (body: V.Body, prepared: V) {
+        if let probes, !probesFindSomething(in: view, probes) {
+            return (view.body, view)
+        }
+        var prepared = view
+        prepareProperties(
+            of: &prepared, identity: context.identity, storage: context.stateStorage,
+            environment: context.environment, isMeasuring: isMeasuring)
+        return (prepared.body, prepared)
+    }
+
+    /// Prepares `value` for its `body`: binds every `@State` to the storage kept
+    /// for `identity` (and `@FocusState` and `@Namespace` to ids from it), hands
+    /// every `@Environment` `environment`, and runs each app property's
+    /// ``DynamicProperty/update()``, innermost first, writing back what it
+    /// changed — wherever the plan (``propertyPlan(for:)``) says one may be.
+    ///
+    /// `value` is not constrained to `View`: the render loop prepares an `App`
+    /// with it too, at the root identity, before evaluating `App.body`. Without
+    /// `storage` (a guide asked for outside a render), no `@State` is bound.
+    /// `isMeasuring` says whether the body is evaluated for a measure, which
+    /// makes, moves and drops nothing a view's key holds for a class property's
+    /// object (``State/bindObjectState(at:to:key:in:isMeasuring:)``).
+    @MainActor
+    package func prepareProperties<V>(
+        of value: inout V, identity: ViewIdentity, storage: StateStorage?,
+        environment: EnvironmentValues, isMeasuring: Bool, updates: UpdateMode = .inPlace
+    ) {
+        var walk = PropertyWalk(identity: identity, storage: storage, environment: environment, isMeasuring: isMeasuring)
+        // `&value` goes as a typed pointer argument, not through a closure passed
+        // to `withUnsafeMutablePointer`: in a release build such a closure
+        // carries a run-time check that it runs on the main actor, where a call
+        // with a pointer argument carries none. Typed, because `&value` to a raw
+        // pointer draws a warning for a type that may hold a reference.
+        unsafe walk.applyRoot(self, at: &value, updates: updates)
+    }
 }
 
 /// Whether the app properties' `update()` runs where the walk is.

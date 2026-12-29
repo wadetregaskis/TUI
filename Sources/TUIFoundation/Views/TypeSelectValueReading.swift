@@ -147,7 +147,7 @@ extension TypeSelectLine {
             // whose properties the render would prepare is drawn instead.
             guard V.Body.self != Never.self, context.stateStorage != nil,
                 !(V.self is any ChildViewProvider.Type), !(V.self is any Renderable.Type),
-                propertyPlan(for: V.self) == nil, StackGuard.hasHeadroomUncounted()
+                SlotPlan.propertyPlan(for: V.self) == nil, StackGuard.hasHeadroomUncounted()
             else { return nil }
             let body = evaluateCompositeBody(of: view, context: context)
             return extent(of: body, context: context.withChildIdentity(type: V.Body.self), into: &pieces)

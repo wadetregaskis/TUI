@@ -581,9 +581,9 @@ struct DynamicPropertyTests {
     /// no walk and no copy; one whose modifier holds one is walked.
     @Test("A modifier holding no property leaves its ModifiedContent with nothing to walk")
     func plainModifierHasNothingToWalk() {
-        #expect(propertyPlan(for: ModifiedContent<Text, EmptyModifier>.self) == nil)
-        #expect(propertyPlan(for: ModifiedContent<Text, AccentTag>.self) != nil)
-        #expect(propertyPlan(for: ModifiedContent<Text, OptionalAccentTag>.self) != nil)
+        #expect(SlotPlan.propertyPlan(for: ModifiedContent<Text, EmptyModifier>.self) == nil)
+        #expect(SlotPlan.propertyPlan(for: ModifiedContent<Text, AccentTag>.self) != nil)
+        #expect(SlotPlan.propertyPlan(for: ModifiedContent<Text, OptionalAccentTag>.self) != nil)
     }
 
     /// The second review of the write-back: a field is loaded only if its

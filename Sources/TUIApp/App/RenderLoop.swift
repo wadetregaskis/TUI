@@ -1396,7 +1396,7 @@ extension RenderLoop {
         // and a memoized view below the scene (a `ForEach` row drawing the value
         // from its closure) kept its old buffer. Bound here, a write clears
         // `rootIdentity` and everything below it, as a root view's `@State` would.
-        let plan = propertyPlan(for: A.self)
+        let plan = SlotPlan.propertyPlan(for: A.self)
         // The environment is published around `body` too, for a read the walk
         // cannot reach. The scope ends with the call, so nothing outside it
         // ever sees this value. An app property's `update()` runs inside it,
@@ -1405,8 +1405,8 @@ extension RenderLoop {
         let scene = StateRegistration.withHydration(environment: environment) {
             guard let plan else { return app.body }
             var prepared = app
-            prepareProperties(
-                of: &prepared, plan: plan, identity: rootIdentity, storage: tuiContext.stateStorage,
+            plan.prepareProperties(
+                of: &prepared, identity: rootIdentity, storage: tuiContext.stateStorage,
                 environment: environment, isMeasuring: false)
             return prepared.body
         }

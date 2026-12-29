@@ -150,10 +150,10 @@ struct CommandsCollector {
     /// `commands`' body, its properties resolved first.
     private func bodyPrepared<C: Commands>(of commands: C) -> C.Body {
         var prepared = commands
-        if let plan = propertyPlan(for: C.self) {
+        if let plan = SlotPlan.propertyPlan(for: C.self) {
             let identity = identity.child(erasedType: C.self, key: pathKey)
-            prepareProperties(
-                of: &prepared, plan: plan, identity: identity, storage: storage, environment: environment,
+            plan.prepareProperties(
+                of: &prepared, identity: identity, storage: storage, environment: environment,
                 isMeasuring: false)
             storage?.markActive(identity)
         }

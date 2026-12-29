@@ -82,7 +82,7 @@ package final class SlotPlan {
     /// so — an existential, a plain class however it is held, or an
     /// optional of either — what is read of each field before the view is
     /// copied: if none finds anything, `body` is evaluated on the view as it
-    /// is (``preparedBody(of:plan:context:isMeasuring:)``).
+    /// is (``preparedBody(of:context:isMeasuring:)``).
     let probes: [RootProbe]?
 
     init(

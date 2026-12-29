@@ -248,7 +248,7 @@ final class EmptyTypes {
 /// existential holding a property, a plain class field holding a subclass
 /// that is one — read before the view is copied, so a view whose such fields
 /// hold nothing is evaluated as it is
-/// (``preparedBody(of:plan:context:isMeasuring:)``).
+/// (``SlotPlan/preparedBody(of:context:isMeasuring:)``).
 struct RootProbe {
     enum Kind {
         /// An existential (or an optional of one) laid out so.

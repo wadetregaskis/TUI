@@ -11,7 +11,7 @@
 ///
 /// `@State` no longer self-hydrates here: it binds to its view's *own* render
 /// identity in `renderToBuffer` / `measureChild` (see
-/// `prepareProperties(of:plan:identity:storage:environment:isMeasuring:)`), not by construction order in
+/// `SlotPlan.prepareProperties(of:identity:storage:environment:isMeasuring:)`), not by construction order in
 /// an enclosing scope.
 package enum StateRegistration {
     /// The environment of the `body` currently being evaluated, or `nil`

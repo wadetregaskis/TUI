@@ -19,9 +19,9 @@ func prepareForBody<V>(
     _ value: inout V, identity: ViewIdentity, storage: StateStorage,
     environment: EnvironmentValues = EnvironmentValues()
 ) {
-    guard let plan = propertyPlan(for: V.self) else { return }
-    prepareProperties(
-        of: &value, plan: plan, identity: identity, storage: storage, environment: environment, isMeasuring: false)
+    guard let plan = SlotPlan.propertyPlan(for: V.self) else { return }
+    plan.prepareProperties(
+        of: &value, identity: identity, storage: storage, environment: environment, isMeasuring: false)
 }
 
 #endif
