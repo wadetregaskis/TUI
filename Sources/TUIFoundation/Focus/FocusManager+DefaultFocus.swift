@@ -186,7 +186,16 @@ extension FocusManager {
 
     /// Per-handler render identity record, keyed by `ObjectIdentifier(handler)`
     /// so steady-state registration hashes a pointer rather than a long path.
+    ///
+    /// It holds the handler, because the address is the key: a frame may walk
+    /// the page more than once, and a handler that only an earlier walk filed
+    /// can go before the next. Its address could then be given to another
+    /// control's handler, whose record would replace this one's, and the
+    /// focus, unable to find its control, would go to the first. The record
+    /// goes when the frame ends without the control (`pruneFocusRegistry`),
+    /// and the handler with it.
     struct FocusIdentityEntry {
+        let handler: any Focusable
         let focusID: String
         let identity: ViewIdentity
         let generation: UInt64
@@ -228,7 +237,7 @@ extension FocusManager {
         renderCacheHandle = cache?.handle
         focusIdentityOrder &+= 1
         focusIdentities[ObjectIdentifier(handler)] = FocusIdentityEntry(
-            focusID: focusID, identity: identity, generation: focusRenderGeneration,
+            handler: handler, focusID: focusID, identity: identity, generation: focusRenderGeneration,
             drawnBelow: drawnBelow, order: focusIdentityOrder)
     }
 

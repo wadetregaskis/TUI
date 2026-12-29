@@ -174,6 +174,9 @@ types (`GradientPaint`, `GradientGeometry`, `MeshPaint`, `ImagePaintSource`) are
 so a new kind of paint can arrive without breaking a `switch`. The requirement of `ShapeStyle` that SwiftUI does not
 have is spelled `_paint(in:)`, to say that it is not for an app to call. A `ShapeStyle` of your own is written with
 `resolve(in:)`, as in SwiftUI. A view that draws its own cells reads `foregroundStyle?.representative`, as before.
+**Tab to a control that is off screen no longer goes to the page's first control now and then.** A Tab into a lazy
+stack or a scroll view whose next control had to be scrolled to could, very occasionally, leave the focus on the first
+control of the page. It now always lands where it should.
 
 **In the colour picker's swatch grids, Left and Right stop at the end of a row.** Right from a row's last swatch
 used to go to the first of the next row, and Left from a first swatch to the end of the row before; now neither

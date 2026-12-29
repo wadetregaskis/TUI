@@ -145,4 +145,42 @@ struct FocusIdentityInvalidationTests {
         tui.renderCache.beginRenderPass()
         #expect(tui.renderCache.stats.delta(since: before).subtreeClears == 2)
     }
+
+    /// A frame may walk the page twice, and a handler only the first walk
+    /// filed is freed before the second: the next handler made is often given
+    /// its address, which is what a control's place is filed under. A Tab to a
+    /// row off screen then went to the page's first control now and then.
+    @Test("A control's place is kept when its handler goes and another is made in the same frame")
+    func placeOutlivesHandler() {
+        let focus = FocusManager()
+        focus.beginRenderPass()
+        let row = ViewIdentity(path: "Root/Row")
+        focus.noteFocusIdentity(row, for: MockFocusable(id: "row"), focusID: "row", cachedIn: nil)
+        focus.beginSceneRender()
+        for index in 0..<100 {
+            focus.noteFocusIdentity(
+                ViewIdentity(path: "Root/\(index)"), for: MockFocusable(id: "\(index)"), focusID: "\(index)",
+                cachedIn: nil)
+        }
+        #expect(focus.renderedIdentity(ofFocusID: "row") == row)
+        #expect(focus.focusIdentities.count == 101)
+    }
+
+    @Test("A control's place, and its handler, are let go when a frame ends without the control")
+    func placeGoesWithTheFrame() {
+        let focus = FocusManager()
+        weak var handler: MockFocusable?
+        focus.beginRenderPass()
+        do {
+            let made = MockFocusable(id: "row")
+            handler = made
+            focus.noteFocusIdentity(ViewIdentity(path: "Root/Row"), for: made, focusID: "row", cachedIn: nil)
+        }
+        focus.endRenderPass()
+        #expect(handler != nil)
+        focus.beginRenderPass()
+        focus.endRenderPass()
+        #expect(handler == nil)
+        #expect(focus.renderedIdentity(ofFocusID: "row") == nil)
+    }
 }
