@@ -100,6 +100,11 @@ struct TextWrappingFoldWhitespaceTests {
                 + String(repeating: "extra ", count: 30), 20),
             (longProse, 80),
             (longLog, 80),
+            // A run of spaces at a break in the lines kept, and a wide character past them.
+            ("aa   bb cc dd 日本", 4),
+            ("  aa   bb   cc “dd” 👍 ee", 6),
+            // A link whose address holds a newline, in the tail.
+            ("aa bb \u{1B}]8;;https://example.com/a\nb\u{1B}\\link\u{1B}]8;;\u{1B}\\ cc dd ee ff", 6),
         ]
         for (text, width) in corpus {
             for maxLines in [1, 2, 4] {
@@ -119,6 +124,46 @@ struct TextWrappingFoldWhitespaceTests {
                 }
             }
         }
+    }
+
+    @Test("A line-limited fit doesn't hang on whether the whole text was wrapped first")
+    func boundedFitDoesNotHangOnTheMemo() {
+        let text = "aa   bb cc dd 日本"
+        TextWrapping.clearWrapCache()
+        let cold = TextWrapping.fit(text, width: 4, maxLines: 2, mode: .tail)
+        TextWrapping.clearWrapCache()
+        _ = TextWrapping.wrap(text, width: 4)
+        #expect(TextWrapping.fit(text, width: 4, maxLines: 2, mode: .tail) == cold)
+        #expect(cold.first == "aa")
+    }
+
+    @Test("What is passed over in looking for a wide character is never part of one")
+    func narrowScalarsMakeNoWideCharacter() {
+        let passedOver = [UInt32](0x20..<0x600) + [UInt32](0x2000...0x22FF)
+        let scalars = passedOver.compactMap(Unicode.Scalar.init)
+        for scalar in scalars {
+            for other in ["a", "\u{E9}", "\u{301}", "\u{200D}", "\u{20E3}"] {
+                for text in ["\(scalar)\(other)", "\(other)\(scalar)"] {
+                    #expect(text.allSatisfy { $0.terminalWidth < 2 }, "U+\(String(scalar.value, radix: 16))")
+                }
+            }
+        }
+    }
+
+    @Test("The bytes say a paragraph may hold a wide character wherever it does")
+    func bytesFindWideCharacters() {
+        func mayHold(_ text: String) -> Bool {
+            var text = text
+            return text.withUTF8 { unsafe TextWrapping.mayHoldWideCharacter(from: 0, in: $0) }
+        }
+        for value in (0x20 as UInt32)...0x2FFFF {
+            guard let scalar = Unicode.Scalar(value), !scalar.properties.isNoncharacterCodePoint else { continue }
+            if Character(scalar).terminalWidth >= 2 {
+                #expect(mayHold("ab \(scalar)"), "U+\(String(value, radix: 16))")
+                #expect(TextWrapping.holdsWideCharacter("ab \(scalar)"), "U+\(String(value, radix: 16))")
+            }
+        }
+        #expect(!mayHold("“dé” — … ∑ €\n日本"), "the next paragraph is another's")
     }
 
     @Test("Cold bounded tail fit does not pollute full wrap cache")

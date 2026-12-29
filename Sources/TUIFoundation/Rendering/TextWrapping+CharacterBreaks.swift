@@ -47,9 +47,44 @@ extension TextWrapping {
         return Wrapped(lines: lines, widths: lines.map(\.strippedLength))
     }
 
+    /// Whether `paragraph` holds a character two or more cells wide, and so
+    /// takes the wide walk.
+    ///
+    /// Asked of the whole paragraph, however few of its lines are wanted: the
+    /// two walks treat a run of spaces at a break differently, so a walk chosen
+    /// by what the lines wanted hold gives other lines than the full wrap's,
+    /// and which of the two a `Text` got would hang on what the memo held.
+    static func holdsWideCharacter(_ paragraph: Substring) -> Bool {
+        paragraph.unicodeScalars.contains { mayBeWide($0.value) } && paragraph.contains { $0.terminalWidth >= 2 }
+    }
+
+    /// Whether the scalar `value` may be part of a wide character, by itself or
+    /// joined to others. The rest are passed over without finding where the
+    /// characters are: everything before Arabic, and punctuation, currency,
+    /// arrows and maths, which is all most prose has besides ASCII.
+    private static func mayBeWide(_ value: UInt32) -> Bool {
+        value >= 0x600 && !(0x2000...0x22FF).contains(value)
+    }
+
+    /// ``holdsWideCharacter(_:)``'s first question, of a paragraph's bytes from
+    /// `offset` to its break: `false` where nothing left of it can be wide.
+    static func mayHoldWideCharacter(from offset: Int, in bytes: UnsafeBufferPointer<UInt8>) -> Bool {
+        var index = offset
+        while index < bytes.count {
+            let byte = unsafe bytes[index]
+            if byte == 0x0A || byte == 0x0D { return false }
+            // U+0600 is `D8 80`, and U+2000 to U+22FF are `E2 80` to `E2 8B`.
+            // No byte after a scalar's first is as high.
+            if byte >= 0xD8 {
+                guard byte == 0xE2, unsafe bytes[index + 1] < 0x8C else { return true }
+            }
+            index += 1
+        }
+        return false
+    }
+
     /// Bounded twin of `wrapParagraph`: stops as soon as `lineLimit` lines are
-    /// emitted, avoiding splitting or scanning the entire paragraph for wide
-    /// characters up front.
+    /// emitted, avoiding splitting the entire paragraph.
     static func wrapParagraphBounded(
         _ text: Substring, width: Int, firstLineWidth: Int? = nil, lineLimit: Int
     ) -> (wrapped: Wrapped, stoppedEarly: Bool) {
@@ -68,6 +103,9 @@ extension TextWrapping {
         }
 
         let firstBudget = firstLineWidth ?? width
+        if holdsWideCharacter(text) {
+            return wrapWithWideBreaks(text, width: width, firstLineWidth: firstBudget, lineLimit: lineLimit)
+        }
         var lines: [String] = []
         var widths: [Int] = []
         var currentLine = ""
@@ -78,22 +116,7 @@ extension TextWrapping {
         var finished = false
 
         while !finished {
-            var wordEnd = cursor
-            var hasWide = false
-            while wordEnd < text.endIndex {
-                let ch = text[wordEnd]
-                if ch == " " { break }
-                if ch.terminalWidth >= 2 {
-                    hasWide = true
-                    break
-                }
-                wordEnd = text.index(after: wordEnd)
-            }
-            if hasWide {
-                return wrapWithWideBreaks(
-                    text, width: width, firstLineWidth: firstBudget, lineLimit: lineLimit)
-            }
-
+            let wordEnd = text[cursor...].firstIndex(of: " ") ?? text.endIndex
             let wordStr = String(text[cursor..<wordEnd])
             let wordWidth = wordStr.strippedLength
             let hasMoreWords = wordEnd < text.endIndex

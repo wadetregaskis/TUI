@@ -122,9 +122,11 @@ extension TextWrapping {
             switch unsafe wrapParagraph(&state, bytes: bytes) {
             case .finished:
                 state.isAtBreak = true
-            case .hitLimit:
+            case .hitLimit where unsafe !mayHoldWideCharacter(from: state.cursor, in: bytes):
                 return .hitLimit
-            case .needsCharacters:
+            case .hitLimit, .needsCharacters:
+                // A wide character past the limit has the whole paragraph
+                // broken another way, its first lines too.
                 state.lines.removeSubrange(lineCount...)
                 state.widths.removeSubrange(lineCount...)
                 state.brokeAWord = brokeAWord

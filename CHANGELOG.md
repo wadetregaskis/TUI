@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `Text` with a line limit wraps the same way every time.** One with two or more spaces at a line break, and a wide character past the lines it shows, could
+end that line with spaces or without them, depending on what had been drawn before.
+
 **Growing a long selection in a `List` or `Table` a row at a time is quicker.** Each Shift-Down asked about, and selected, every row
 of the selection again: with 4,800 of them it takes 3 ms where it took 7.
 

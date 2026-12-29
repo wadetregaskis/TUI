@@ -453,12 +453,13 @@ package enum TextWrapping {
         while index < text.endIndex {
             if scalars[index].value == 0x1B {
                 let escEnd = escapeEnd(startingAt: index, in: scalars)
-                if !text[index..<escEnd].contains(where: { $0 == "\n" || $0 == "\r\n" || $0 == "\r" }) {
-                    inBreak = false
-                    out.append(contentsOf: text[index..<escEnd])
-                    index = escEnd
-                    continue
-                }
+                // Whole, and no cells: one with a newline in it, as a link's
+                // address may have, is joined up like the rest of the tail.
+                inBreak = false
+                out += String(text[index..<escEnd]).replacingOccurrences(
+                    of: "[\r\n]+", with: " ", options: .regularExpression)
+                index = escEnd
+                continue
             }
             let ch = text[index]
             if ch == "\n" || ch == "\r\n" || ch == "\r" {
@@ -562,7 +563,7 @@ package enum TextWrapping {
         // takes the wide-aware walk. ASCII-and-narrow prose — the hot path —
         // keeps the allocation-lean space split below.
         let firstBudget = firstLineWidth ?? width
-        if text.contains(where: { $0.terminalWidth >= 2 }) {
+        if holdsWideCharacter(text[...]) {
             return wrapWithWideBreaks(text[...], width: width, firstLineWidth: firstBudget).wrapped
         }
 
