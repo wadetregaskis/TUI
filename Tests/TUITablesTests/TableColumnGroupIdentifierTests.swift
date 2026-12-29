@@ -31,13 +31,14 @@ private struct GroupPage: View {
             TableColumn("Bravo") { (_: Item) in Text("b") }.width(6).customizationID("b")
         }
         .frame(width: 50, height: 8)
+        .environment(\.horizontalSizeClass, .regular)
     }
 }
 
 @MainActor
 @Suite("Columns that share a customization identifier")
 struct TableColumnGroupIdentifierTests {
-    private let app = TestApp(width: 50, height: 16) { GroupPage().environment(\.horizontalSizeClass, .regular) }
+    private let app = TestApp(width: 50, height: 16) { GroupPage() }
 
     /// The titles shown, in order.
     private var titles: [String] {
