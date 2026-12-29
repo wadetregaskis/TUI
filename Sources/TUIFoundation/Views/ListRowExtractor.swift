@@ -623,19 +623,19 @@ extension ListRowsPassThrough {
         // The row's type-select text, asked only when the user types to find a
         // row: its stated equivalent, else a plain `Text`'s own words, else —
         // where type select reads the view first — what the row's views say
-        // without being drawn (`typeSelectReading(ofRowValue:context:)`), else
+        // without being drawn (`TypeSelectReading.reading(ofRowValue:context:)`), else
         // its first line drawn as a measure, which registers nothing — the row
         // may be far out of sight.
         box.typeSelectProbe = { [content] readsValue in
             let view = content(element)
-            if let stated = statedTypeSelectEquivalent(of: view), let stated { return .whole(stated) }
+            if let stated = TypeSelectReading.statedEquivalent(of: view), let stated { return .whole(stated) }
             if let plain = LazyListRowContent.typeSelectText(ofPlainText: view, context: rowContext) {
                 return .whole(plain)
             }
-            if let labelled = typeSelectText(ofLabelledRow: view, context: rowContext) { return .whole(labelled) }
+            if let labelled = TypeSelectReading.text(ofLabelledRow: view, context: rowContext) { return .whole(labelled) }
             var probe = rowContext
             probe.isMeasuring = true
-            if readsValue, let read = typeSelectReading(ofRowValue: view, context: probe) { return read }
+            if readsValue, let read = TypeSelectReading.reading(ofRowValue: view, context: probe) { return read }
             return .whole(
                 TUIView.renderToBuffer(view, context: probe).lines.first.map {
                     $0.stripped.trimmingCharacters(in: .whitespaces)

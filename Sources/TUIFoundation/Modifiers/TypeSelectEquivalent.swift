@@ -56,13 +56,15 @@ nonisolated struct _TypeSelectEquivalentModifier<Content: View>: View, Renderabl
 /// written inside it plays.
 @MainActor extension _TypeSelectEquivalentModifier: DrawsContentUnchanged {}
 
-/// The stated type-select text of `row`, looking through the single-content
-/// wrappers around it: `.some(nil)` for a row stating none — derive it — and
-/// `nil` for one with no modifier at all.
-@MainActor
-package func statedTypeSelectEquivalent(of row: any View) -> String?? {
-    guard let carrier = throughWrappers(row, as: (any _TypeSelectEquivalentCarrying).self) else { return nil }
-    return .some(carrier.typeSelectEquivalent)
+extension TypeSelectReading {
+    /// The stated type-select text of `row`, looking through the single-content
+    /// wrappers around it: `.some(nil)` for a row stating none — derive it — and
+    /// `nil` for one with no modifier at all.
+    @MainActor
+    package static func statedEquivalent(of row: any View) -> String?? {
+        guard let carrier = throughWrappers(row, as: (any _TypeSelectEquivalentCarrying).self) else { return nil }
+        return .some(carrier.typeSelectEquivalent)
+    }
 }
 
 /// What a row a child walk holds states for type select, seeing past
@@ -91,10 +93,10 @@ private enum TypeSelectStatement {
 
     @MainActor
     init(of row: any View) {
-        if let stated = statedTypeSelectEquivalent(of: row) {
+        if let stated = TypeSelectReading.statedEquivalent(of: row) {
             self = .stated(stated)
         } else if let memo = row as? any _ValueMemoWrapping,
-            viewTypeStatesTypeSelectEquivalent(memo.memoizedContentType)
+            TypeSelectReading.typeStatesEquivalent(memo.memoizedContentType)
         {
             self = .behindMemo(memo)
         } else {
@@ -103,17 +105,19 @@ private enum TypeSelectStatement {
     }
 }
 
-/// Whether a view of `type` states a type-select equivalent, at its outside or
-/// inside any number of single-content wrappers — the static twin of the
-/// instance walk in ``statedTypeSelectEquivalent(of:)``, answered from the
-/// type alone.
-@MainActor
-func viewTypeStatesTypeSelectEquivalent(_ type: any View.Type) -> Bool {
-    var current = type
-    while true {
-        if current is any _TypeSelectEquivalentCarrying.Type { return true }
-        guard let wrapper = current as? any SingleContentWrapper.Type else { return false }
-        current = wrapper.wrappedContentType
+extension TypeSelectReading {
+    /// Whether a view of `type` states a type-select equivalent, at its outside or
+    /// inside any number of single-content wrappers — the static twin of the
+    /// instance walk in ``TypeSelectReading/statedEquivalent(of:)``, answered from the
+    /// type alone.
+    @MainActor
+    static func typeStatesEquivalent(_ type: any View.Type) -> Bool {
+        var current = type
+        while true {
+            if current is any _TypeSelectEquivalentCarrying.Type { return true }
+            guard let wrapper = current as? any SingleContentWrapper.Type else { return false }
+            current = wrapper.wrappedContentType
+        }
     }
 }
 
@@ -123,31 +127,33 @@ extension SingleContentWrapper {
     fileprivate static var wrappedContentType: any View.Type { WrappedContent.self }
 }
 
-/// The type-select text `row` states, as a row's probe, else what `ownText`
-/// finds — for a row a list draws only when it must, so its own text is a
-/// measure's. A looped row behind `ForEach`'s value memo is seen through it,
-/// and built only when the probe is asked: when the user types, not on every
-/// frame (see `TypeSelectStatement`).
-@MainActor
-package func typeSelectProbe(
-    statedBy row: any View, otherwise ownText: @escaping (_ readsValue: Bool) -> TypeSelectReading
-) -> (_ readsValue: Bool) -> TypeSelectReading {
-    switch TypeSelectStatement(of: row) {
-    case .none, .stated(nil):
-        return ownText
-    case .stated(let text?):
-        return { _ in .whole(text) }
-    case .behindMemo(let memo):
-        return { readsValue in statedText(of: memo).map { .whole($0) } ?? ownText(readsValue) }
+extension TypeSelectReading {
+    /// The type-select text `row` states, as a row's probe, else what `ownText`
+    /// finds — for a row a list draws only when it must, so its own text is a
+    /// measure's. A looped row behind `ForEach`'s value memo is seen through it,
+    /// and built only when the probe is asked: when the user types, not on every
+    /// frame (see `TypeSelectStatement`).
+    @MainActor
+    package static func probe(
+        statedBy row: any View, otherwise ownText: @escaping (_ readsValue: Bool) -> TypeSelectReading
+    ) -> (_ readsValue: Bool) -> TypeSelectReading {
+        switch TypeSelectStatement(of: row) {
+        case .none, .stated(nil):
+            return ownText
+        case .stated(let text?):
+            return { _ in .whole(text) }
+        case .behindMemo(let memo):
+            return { readsValue in statedText(of: memo).map { .whole($0) } ?? ownText(readsValue) }
+        }
     }
-}
 
-/// The text the row behind `memo` states, built to ask — `nil` where it states
-/// none, so its own text is used.
-@MainActor
-private func statedText(of memo: any _ValueMemoWrapping) -> String? {
-    guard let stated = statedTypeSelectEquivalent(of: memo.memoizedContent) else { return nil }
-    return stated
+    /// The text the row behind `memo` states, built to ask — `nil` where it states
+    /// none, so its own text is used.
+    @MainActor
+    private static func statedText(of memo: any _ValueMemoWrapping) -> String? {
+        guard let stated = statedEquivalent(of: memo.memoizedContent) else { return nil }
+        return stated
+    }
 }
 
 // PLAIN-LIST-IDS, 2026-11-30.
@@ -162,18 +168,20 @@ package protocol TypeSelectLabelled {
     var typeSelectLabel: any View { get }
 }
 
-/// The type-select text of `row` when it is a ``TypeSelectLabelled`` control,
-/// at its outside or inside single-content wrappers: its label's, read as a
-/// plain `Text`'s is, else its label's first line drawn as a measure. `nil`
-/// for any other row, which is read as it draws.
-@MainActor
-package func typeSelectText(ofLabelledRow row: any View, context: RenderContext) -> String? {
-    guard let labelled = throughWrappers(row, as: (any TypeSelectLabelled).self) else { return nil }
-    let label = labelled.typeSelectLabel
-    if let plain = LazyListRowContent.typeSelectText(ofPlainText: label, context: context) { return plain }
-    var probe = context.withChildIdentity(erasedType: type(of: label), index: 0)
-    probe.isMeasuring = true
-    return LazyListRowContent.typeSelectText(drawnIn: TUIView.renderToBuffer(label, context: probe))
+extension TypeSelectReading {
+    /// The type-select text of `row` when it is a ``TypeSelectLabelled`` control,
+    /// at its outside or inside single-content wrappers: its label's, read as a
+    /// plain `Text`'s is, else its label's first line drawn as a measure. `nil`
+    /// for any other row, which is read as it draws.
+    @MainActor
+    package static func text(ofLabelledRow row: any View, context: RenderContext) -> String? {
+        guard let labelled = throughWrappers(row, as: (any TypeSelectLabelled).self) else { return nil }
+        let label = labelled.typeSelectLabel
+        if let plain = LazyListRowContent.typeSelectText(ofPlainText: label, context: context) { return plain }
+        var probe = context.withChildIdentity(erasedType: type(of: label), index: 0)
+        probe.isMeasuring = true
+        return LazyListRowContent.typeSelectText(drawnIn: TUIView.renderToBuffer(label, context: probe))
+    }
 }
 
 extension View {

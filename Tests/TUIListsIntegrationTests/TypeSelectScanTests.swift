@@ -7,7 +7,7 @@
 //  it passes for its text. A list's plain `Text` row is read for it rather
 //  than drawn as a measure (`LazyListRowContent.typeSelectText(ofPlainText:context:)`),
 //  and so is a view the app built of texts and spacers where its views say what
-//  they draw (`typeSelectReading(ofRowValue:context:)`, `TypeSelectValueReadingTests`);
+//  they draw (`TypeSelectReading.reading(ofRowValue:context:)`, `TypeSelectValueReadingTests`);
 //  any other view is drawn, there being no other way to its words.
 //
 //  Created by Wade Tregaskis

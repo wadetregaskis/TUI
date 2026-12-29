@@ -128,10 +128,10 @@ import TUIView
             let childContext = child.renderContext(under: context)
             let line: TypeSelectLine.Extent?
             if first == nil {
-                line = TUIFoundation.typeSelectLine(of: child.wrappedView, context: childContext, into: &pieces)
+                line = TypeSelectLine.extent(of: child.wrappedView, context: childContext, into: &pieces)
             } else {
                 later.removeAll(keepingCapacity: true)
-                line = TUIFoundation.typeSelectLine(of: child.wrappedView, context: childContext, into: &later)
+                line = TypeSelectLine.extent(of: child.wrappedView, context: childContext, into: &later)
             }
             guard let line, !line.isColumn, line.width > 0, line.width <= context.availableWidth else { return nil }
             if first == nil { first = line }
@@ -147,7 +147,7 @@ import TUIView
     /// Its content's line: the badge is a value in the environment, which a
     /// list draws at the row's trailing edge, not in its content.
     func typeSelectLine(context: RenderContext, into pieces: inout [TypeSelectLine.Piece]) -> TypeSelectLine.Extent? {
-        TUIFoundation.typeSelectLine(of: content, context: badgeContext(context), into: &pieces)
+        TypeSelectLine.extent(of: content, context: badgeContext(context), into: &pieces)
     }
 }
 
@@ -156,6 +156,6 @@ import TUIView
     /// actions are drawn over the row only as it is swiped.
     func typeSelectLine(context: RenderContext, into pieces: inout [TypeSelectLine.Piece]) -> TypeSelectLine.Extent? {
         guard context.isMeasuring else { return nil }
-        return TUIFoundation.typeSelectLine(of: content, context: context, into: &pieces)
+        return TypeSelectLine.extent(of: content, context: context, into: &pieces)
     }
 }

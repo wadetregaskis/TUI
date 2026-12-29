@@ -233,7 +233,7 @@ extension _TableCellSource {
             let view = content(row)
             // Asked for its type-select text: the text the view states, if it
             // states one (`View.typeSelectEquivalent(_:)`).
-            if context.environment.isTypeSelectProbe, let stated = statedTypeSelectEquivalent(of: view),
+            if context.environment.isTypeSelectProbe, let stated = TypeSelectReading.statedEquivalent(of: view),
                 let stated
             {
                 return FrameBuffer(lines: [stated])

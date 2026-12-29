@@ -111,7 +111,7 @@ enum FilePanelColumns {
     /// the view's task part-way through the read.
     ///
     /// Typing finds a row by its name, stated outside the cell's two forms,
-    /// where the table's probe looks for it (`statedTypeSelectEquivalent`): it
+    /// where the table's probe looks for it (`TypeSelectReading.statedEquivalent`): it
     /// does not see into a conditional, and found the drawn text instead,
     /// which begins with the icon. A placeholder is out of type select. The
     /// columns beside it are out of it too (``fitting(_:browser:)``): a table

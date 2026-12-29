@@ -237,7 +237,7 @@ struct TypeSelectValueReadingTests {
                 let row = shape(a, b, c)
                 let drawn = Self.drawn(row, in: context)
                 let label = "\(name) of \(a.debugDescription), \(b.debugDescription) at \(width)"
-                switch typeSelectReading(ofRowValue: row, context: context) {
+                switch TypeSelectReading.reading(ofRowValue: row, context: context) {
                 case nil:
                     read.drawn += 1
                 case .whole(let text):
@@ -285,11 +285,11 @@ struct TypeSelectValueReadingTests {
         var context = makeRenderContext(width: 40, height: 4)
         context.isMeasuring = true
         #expect(
-            typeSelectReading(ofRowValue: TitledRow(title: "Alpha", detail: "ok"), context: context)
+            TypeSelectReading.reading(ofRowValue: TitledRow(title: "Alpha", detail: "ok"), context: context)
                 == .beginning("Alpha"))
-        #expect(typeSelectReading(ofRowValue: HStack { Text(verbatim: "Alpha"); Spacer() }, context: context) == .whole("Alpha"))
+        #expect(TypeSelectReading.reading(ofRowValue: HStack { Text(verbatim: "Alpha"); Spacer() }, context: context) == .whole("Alpha"))
         let long = String(repeating: "word ", count: 12)
-        #expect(typeSelectReading(ofRowValue: TitledRow(title: long, detail: "ok"), context: context) == nil)
+        #expect(TypeSelectReading.reading(ofRowValue: TitledRow(title: long, detail: "ok"), context: context) == nil)
     }
 
     @Test("An icon and a title, a label, a column and a badged or swiped row are read whole (TYPESELECT-REST)")
@@ -297,7 +297,7 @@ struct TypeSelectValueReadingTests {
         var context = makeRenderContext(width: 40, height: 4)
         context.isMeasuring = true
         context.environment.drawsSFSymbols = false
-        func reading(_ row: some View) -> TypeSelectReading? { typeSelectReading(ofRowValue: row, context: context) }
+        func reading(_ row: some View) -> TypeSelectReading? { TypeSelectReading.reading(ofRowValue: row, context: context) }
         #expect(reading(HStack(spacing: 1) { Text(verbatim: "▸"); Text(verbatim: "Alpha") }) == .whole("▸ Alpha"))
         #expect(reading(HStack(spacing: 0) { Text(verbatim: "a"); Text(verbatim: "b") }) == .whole("ab"))
         #expect(reading(HStack(spacing: 2) { Text(verbatim: "a"); Text(verbatim: ""); Text(verbatim: "b") }) == .whole("a  b"))

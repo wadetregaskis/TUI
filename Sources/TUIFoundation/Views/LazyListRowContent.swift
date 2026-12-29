@@ -325,13 +325,13 @@ package final class LazyListRowContent {
     /// The row's type-select text when the row's view is at hand to ask —
     /// its stated equivalent, or its first line drawn as a measure — or `nil`
     /// for a row handed over already drawn, whose drawn first line is its text
-    /// (``typeSelectText``).
+    /// (``TypeSelectReading/text``).
     ///
     /// Asked with `readsValue`, it reads the row's view first where the view
     /// says its words without being drawn
-    /// (`typeSelectReading(ofRowValue:context:)`), and may answer with how
+    /// (`TypeSelectReading.reading(ofRowValue:context:)`), and may answer with how
     /// they begin: what type select asks first
-    /// (``typeSelectReading``). Asked without, it answers with the whole text.
+    /// (``TypeSelectReading/reading``). Asked without, it answers with the whole text.
     /// One closure for both: a second would be one more allocation for every
     /// row of every frame, asked of none but the rows type select reads.
     package var typeSelectProbe: ((_ readsValue: Bool) -> TypeSelectReading)? {
@@ -351,7 +351,7 @@ package final class LazyListRowContent {
     /// already drawn, which reported as it drew and whose buffer is its text.
     ///
     /// One closure for both purposes: a second would be one more allocation
-    /// for every row of every frame, as ``typeSelectProbe`` says of its own.
+    /// for every row of every frame, as ``TypeSelectReading/probe`` says of its own.
     package var measureProbe: ((_ purpose: RowMeasurePurpose) -> FrameBuffer?)? {
         get { _measureProbe }
         set { _measureProbe = newValue }
@@ -402,8 +402,8 @@ package final class LazyListRowContent {
     package var hasRendered: Bool { cached != nil }
 
     /// What type select reads of this row first: what its view says without
-    /// being drawn, else its whole text (``typeSelectText``), drawn as a
-    /// measure where it must be (``typeSelectProbe``).
+    /// being drawn, else its whole text (``TypeSelectReading/text``), drawn as a
+    /// measure where it must be (``TypeSelectReading/probe``).
     package var typeSelectReading: TypeSelectReading {
         if let typeSelectProbe { return typeSelectProbe(true) }
         return .whole(Self.typeSelectText(drawnIn: buffer))

@@ -11,7 +11,7 @@ import TUICore
 
 /// What type select knows of a row's text: all of it, or how its drawn line
 /// begins, read off the row's view without drawing it
-/// (`typeSelectReading(ofRowValue:context:)`).
+/// (`TypeSelectReading.reading(ofRowValue:context:)`).
 ///
 /// A row of the app's own drawn as a title, a space-filling `Spacer` and a
 /// detail draws its line as the title, as many spaces as the row's width
