@@ -197,7 +197,7 @@ package enum ScrollExtentEstimator {
     /// Kept fractional: rounding a 2.4-line mean down to 2 understates a
     /// 10,000-row extent by 17%, which is a visibly wrong thumb size. The
     /// rounding happens once, on the product.
-    private static func meanRowHeight(count: Int, height: (Int) -> Int) -> Double {
+    static func meanRowHeight(count: Int, height: (Int) -> Int) -> Double {
         let samples = min(count, ScrollExtentPrecision.sampleCount)
         guard samples > 0 else { return 1 }
         var total = 0

@@ -339,6 +339,10 @@ extension ScrollPosition {
 
     /// Asks the scroll view to scroll `y` rows down from the top of the
     /// content, leaving the columns where they are. Clamped to the content.
+    ///
+    /// A `List` or `Table` of more than a few hundred rows, of uneven heights,
+    /// scrolls to about that line: it doesn't draw every row above to find
+    /// where it is. Use ``scrollTo(id:anchor:)`` to reach a row exactly.
     public mutating func scrollTo(y: Int) {
         ask(for: .offset(x: nil, y: y))
     }

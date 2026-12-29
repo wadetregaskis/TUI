@@ -220,4 +220,64 @@ struct ListMultiLineScrollTests {
             #expect(handler.scrollTopClipLines == 0, "trial \(trial): no clip at the top")
         }
     }
+
+    // MARK: - Scrolling to a line of the content
+
+    /// A handler of `count` rows as tall as `height` says, which counts the rows
+    /// it asks.
+    private func makeAsking(
+        _ count: Int, height: @escaping (Int) -> Int
+    ) -> (handler: ItemListHandler<Int>, asked: () -> Int) {
+        final class Count { var asked = 0 }
+        let counted = Count()
+        let handler = ItemListHandler<Int>(
+            focusID: "lines", itemCount: count, viewportHeight: 10, selectionMode: .single)
+        handler.contentHeight = 10
+        handler.showsScrollbar = true
+        handler.rowHeight = {
+            counted.asked += 1
+            return height($0)
+        }
+        return (handler, { counted.asked })
+    }
+
+    @Test("A line far down a long list is reached without asking every row above it its height")
+    func aFarLineAsksFewRows() {
+        let (handler, asked) = makeAsking(100_000) { _ in 3 }
+        handler.scroll(toLine: 90_001)
+        #expect(handler.scrollOffset == 30_000)
+        #expect(handler.scrollTopClipLines == 1)
+        #expect(asked() < 1_000, "asked \(asked()) rows")
+
+        handler.scroll(toLine: .max)
+        #expect(handler.scrollOffset == handler.settledMaxOffset)
+        #expect(handler.scrollOffset > 99_990)
+    }
+
+    @Test("Among rows of uneven height a far line is found nearly, and a near one exactly")
+    func aFarLineAmongUnevenRows() {
+        let (handler, asked) = makeAsking(100_000) { $0.isMultiple(of: 7) ? 4 : 1 }
+        // Seven rows are ten lines, so line 200 is where row 140 starts.
+        handler.scroll(toLine: 200)
+        #expect(handler.scrollOffset == 140)
+        #expect(handler.scrollTopClipLines == 0)
+
+        handler.scroll(toLine: 100_000)
+        #expect((66_000...74_000).contains(handler.scrollOffset), "\(handler.scrollOffset)")
+        #expect(asked() < 1_000, "asked \(asked()) rows")
+    }
+
+    @Test("Every line of a list short enough to be measured is found exactly", arguments: [1, 40, 256])
+    func everyLineOfAShortList(count: Int) {
+        let height: (Int) -> Int = { 1 + ($0 * 7) % 4 }
+        let (handler, _) = makeAsking(count, height: height)
+        let bottom = { (handler: ItemListHandler<Int>) in
+            (0..<handler.scrollOffset).reduce(handler.scrollTopClipLines) { $0 + height($1) }
+        }
+        let total = (0..<count).reduce(0) { $0 + height($1) }
+        for line in 0..<max(1, total - 10) {
+            handler.scroll(toLine: line)
+            #expect(bottom(handler) == line)
+        }
+    }
 }

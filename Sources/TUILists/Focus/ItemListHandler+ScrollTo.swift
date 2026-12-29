@@ -148,21 +148,44 @@ extension ItemListHandler {
     }
 
     /// Scrolls so the content's line `line` is the first the rows show.
+    ///
+    /// Exactly, where it is in the first
+    /// ``ScrollExtentPrecision/exactRowLimit`` rows. Asking a row its height
+    /// draws it, so past those the row is found as the scroll bar finds its
+    /// place, by the mean height of a sample of rows: on the line asked for
+    /// where the rows are all as tall as each other, and near it otherwise.
     func scroll(toLine line: Int) {
         guard itemCount > 0 else { return }
         clearOverscroll()
-        let rowHeight = self.rowHeight ?? { _ in 1 }
-        var top = 0
-        for row in 0..<itemCount {
-            let height = max(1, rowHeight(row))
-            if line < top + height || row == itemCount - 1 {
-                place(row: row, linesAbove: -max(0, min(line - top, height - 1)), rowHeight: rowHeight)
-                break
-            }
-            top += height
+        if let rowHeight {
+            let (row, clip) = self.row(atContentLine: line, rowHeight: rowHeight)
+            place(row: row, linesAbove: -clip, rowHeight: rowHeight)
+        } else {
+            place(row: max(0, min(line, itemCount - 1)), linesAbove: 0, rowHeight: { _ in 1 })
         }
         clampScrollOffset()
         clampTopClip()
+    }
+
+    /// The row the content's line `line` is in, and how many of that row's own
+    /// lines are above it, for ``scroll(toLine:)``. There is at least one row.
+    private func row(atContentLine line: Int, rowHeight: (Int) -> Int) -> (row: Int, clip: Int) {
+        var top = 0
+        for row in 0..<min(itemCount, ScrollExtentPrecision.exactRowLimit) {
+            let height = max(1, rowHeight(row))
+            if line < top + height || row == itemCount - 1 { return (row, max(0, min(line - top, height - 1))) }
+            top += height
+        }
+        let mean: Double
+        if case .mean(let kept)? = extentProfileCache?.profile, kept >= 1 {
+            mean = kept
+        } else {
+            mean = max(1, ScrollExtentEstimator.meanRowHeight(count: itemCount, height: rowHeight))
+        }
+        let rowsPast = Double(line - top) / mean
+        let row = min(itemCount - 1, ScrollExtentPrecision.exactRowLimit + Int(cells: rowsPast.rounded(.down)))
+        let clip = Int(cells: (rowsPast.truncatingRemainder(dividingBy: 1) * mean).rounded())
+        return (row, min(clip, max(1, rowHeight(row)) - 1))
     }
 
     /// The row on the rows' line `line`, counted from the first line they
