@@ -63,19 +63,19 @@ struct ScrollIndicatorApproximationTests {
 
     @Test("Approximate labels compress magnitude with a tilde")
     func approximateLabels() {
-        #expect(approximateCountLabel(7) == "~7")
-        #expect(approximateCountLabel(897) == "~897")
-        #expect(approximateCountLabel(1_000) == "~1K")
-        #expect(approximateCountLabel(5_432) == "~5.4K")
-        #expect(approximateCountLabel(9_949) == "~9.9K")
-        #expect(approximateCountLabel(9_950) == "~10K", "ten of a unit drops the decimal")
-        #expect(approximateCountLabel(54_321) == "~54K")
-        #expect(approximateCountLabel(999_499) == "~999K")
-        #expect(approximateCountLabel(999_500) == "~1M", "rounding to a unit's ceiling promotes")
-        #expect(approximateCountLabel(200_000_903) == "~200M", "the reported 100M-row case")
-        #expect(approximateCountLabel(1_500_000_000) == "~1.5B")
+        #expect(ScrollIndicatorLine.approximateCountLabel(7) == "~7")
+        #expect(ScrollIndicatorLine.approximateCountLabel(897) == "~897")
+        #expect(ScrollIndicatorLine.approximateCountLabel(1_000) == "~1K")
+        #expect(ScrollIndicatorLine.approximateCountLabel(5_432) == "~5.4K")
+        #expect(ScrollIndicatorLine.approximateCountLabel(9_949) == "~9.9K")
+        #expect(ScrollIndicatorLine.approximateCountLabel(9_950) == "~10K", "ten of a unit drops the decimal")
+        #expect(ScrollIndicatorLine.approximateCountLabel(54_321) == "~54K")
+        #expect(ScrollIndicatorLine.approximateCountLabel(999_499) == "~999K")
+        #expect(ScrollIndicatorLine.approximateCountLabel(999_500) == "~1M", "rounding to a unit's ceiling promotes")
+        #expect(ScrollIndicatorLine.approximateCountLabel(200_000_903) == "~200M", "the reported 100M-row case")
+        #expect(ScrollIndicatorLine.approximateCountLabel(1_500_000_000) == "~1.5B")
         #if _pointerBitWidth(_64)  // past a 32-bit Int (wasm32's)
-            #expect(approximateCountLabel(2_000_000_000_000) == "~2T")
+            #expect(ScrollIndicatorLine.approximateCountLabel(2_000_000_000_000) == "~2T")
         #endif
     }
 
@@ -86,7 +86,7 @@ struct ScrollIndicatorApproximationTests {
             _ count: Int, _ unit: ScrollIndicatorUnit, width: Int,
             direction: ScrollIndicatorDirection = .down, approximate: Bool = false
         ) -> String {
-            renderScrollIndicator(
+            ScrollIndicatorLine.render(
                 direction: direction, count: count, unit: unit,
                 width: width, palette: palette, approximate: approximate,
                 cycle: nil, over: palette.background, locale: Locale(identifier: "en")

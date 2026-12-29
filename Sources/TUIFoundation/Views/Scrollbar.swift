@@ -1079,7 +1079,7 @@ package enum ScrollbarRenderer {
     @MainActor
     package static func verticalScrollbarRuns(frames: [ClaimingColumn], pulse: ScrollbarPulse) -> [AnimatedCellRun] {
         guard let first = frames.first else { return [] }
-        assertFramesOweOneClaim(frames.map(\.claims), "a scrollbar's pulse")
+        ClaimingRow.assertFramesOweOneClaim(frames.map(\.claims), "a scrollbar's pulse")
         return (0..<first.count).compactMap { row in
             let cells = frames.map { $0.lines.indices.contains(row) ? $0.lines[row] : "" }
             guard Set(cells).count > 1 else { return nil }
@@ -1100,7 +1100,7 @@ package enum ScrollbarRenderer {
     static func horizontalScrollbarRun(frames rows: [ClaimingRow], pulse: ScrollbarPulse) -> AnimatedCellRun? {
         // The drawn bar is one of these frames — its colour is `colorNow`, which
         // indexes the same cycle — so asking the frames is asking the drawn bar.
-        assertFramesOweOneClaim(rows.map(\.claims), "a scrollbar's pulse")
+        ClaimingRow.assertFramesOweOneClaim(rows.map(\.claims), "a scrollbar's pulse")
         let frames = rows.map(\.text)
         guard let first = frames.first, Set(frames).count > 1 else { return nil }
         return AnimatedCellRun(

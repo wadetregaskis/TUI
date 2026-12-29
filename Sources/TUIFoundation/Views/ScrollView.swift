@@ -1159,7 +1159,7 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
                 // building a cycle is cheap but not free, and a scroll view
                 // that scrolls only horizontally has no vertical indicators.
                 cycle: chrome.reservesIndicatorLines || handler.hasContentAbove || handler.hasContentBelow
-                    ? scrollIndicatorCycle(isFocused: isFocused, context: context) : nil,
+                    ? ScrollIndicatorLine.cycle(isFocused: isFocused, context: context) : nil,
                 flash: flash,
                 locale: context.environment.locale,
                 // Reserved is drawn at every offset: the two are one answer.

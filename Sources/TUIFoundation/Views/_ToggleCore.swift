@@ -298,7 +298,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
             if !isMeasuring, cycle.isAnimating {
                 // Every frame's claims, built for the assertion — as the scrollbar's and
                 // the scroll indicator's are.
-                assertFramesOweOneClaim(
+                ClaimingRow.assertFramesOweOneClaim(
                     cycle.colors(dim: dim, bright: bright).map(claimsAt), "a toggle's indicator")
             }
             return claimsAt(now)

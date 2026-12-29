@@ -2942,7 +2942,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let drawsIndicator = drawsText && (window.showsAbove || window.showsBelow)
         let indicatorCycle =
             drawsIndicator
-            ? scrollIndicatorCycle(isFocused: tableHasFocus, context: context) : nil
+            ? ScrollIndicatorLine.cycle(isFocused: tableHasFocus, context: context) : nil
         // A flash (`scrollIndicatorsFlash`), asked only when a line is drawn.
         let indicatorFlash = drawsIndicator ? handler.indicatorFlash.strength(context: context) : nil
         let numberLocale = context.environment.locale
@@ -2958,7 +2958,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // Drawn iff a line was RESERVED — see `ScrollRowWindow.reservesAbove`. The
         // count is legitimately 0 under `alwaysShowsVerticalTextIndicators`.
         if window.reservesAbove {
-            let indicator = renderScrollIndicator(
+            let indicator = ScrollIndicatorLine.render(
                 // At least one whenever anything IS hidden — a top clip hides
                 // part of the first row, so the whole-row count can be 0 with a
                 // row genuinely off screen. See the `List` twin.
@@ -3039,7 +3039,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             rowPayload, slide: -handler.overscrollState.excursion, topOffset: rowsTop,
             lineCount: rowsEnd)
         if window.reservesBelow {
-            let indicator = renderScrollIndicator(
+            let indicator = ScrollIndicatorLine.render(
                 direction: .down, count: data.count - window.range.upperBound,
                 unit: .rows,
                 width: contentWidth, palette: palette, cycle: indicatorCycle, flash: indicatorFlash,
@@ -3913,7 +3913,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
 
         let indicatorCycle =
             indicators.above || indicators.below
-            ? scrollIndicatorCycle(isFocused: tableHasFocus, context: context) : nil
+            ? ScrollIndicatorLine.cycle(isFocused: tableHasFocus, context: context) : nil
         // A flash (`scrollIndicatorsFlash`), asked only when a line is drawn.
         let indicatorFlash =
             indicators.above || indicators.below ? handler.indicatorFlash.strength(context: context) : nil
@@ -3930,7 +3930,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         /// …and their claims, placed the same way.
         var chromeClaims: [OpacityRegion] = []
         if indicators.above {
-            let indicator = renderScrollIndicator(
+            let indicator = ScrollIndicatorLine.render(
                 direction: .up, count: drawnAbove, unit: .rows, width: contentWidth,
                 palette: palette, cycle: indicatorCycle, flash: indicatorFlash, over: indicatorSurface,
                 locale: numberLocale)
@@ -4039,7 +4039,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let payload = rowPayloads(
             rowPayload, slide: slide, topOffset: rowsTop, lineCount: rowsTop + rowLines.count)
         if indicators.below {
-            let indicator = renderScrollIndicator(
+            let indicator = ScrollIndicatorLine.render(
                 direction: .down, count: drawnBelow, unit: .rows, width: contentWidth,
                 palette: palette, cycle: indicatorCycle, flash: indicatorFlash, over: indicatorSurface,
                 locale: numberLocale)

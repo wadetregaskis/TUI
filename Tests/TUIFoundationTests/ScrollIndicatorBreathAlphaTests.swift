@@ -47,9 +47,9 @@ struct ScrollIndicatorBreathAlphaTests {
             environment.palette = palette
             environment.selectionIndicatorStyle = animation
             let cycle = SelectionEmphasisClock(environment: environment).cycle(true)
-            let ends = scrollIndicatorBreath(palette: palette, over: palette.background)
+            let ends = ScrollIndicatorLine.breath(palette: palette, over: palette.background)
             let colors = cycle.colors(dim: ends.dim, bright: ends.bright)
-            let line = renderScrollIndicator(
+            let line = ScrollIndicatorLine.render(
                 direction: .down, count: 3, unit: .rows, width: 30, palette: palette,
                 cycle: cycle, over: palette.background)
             if !colors.allSatisfy(\.isOpaque) || !line.drawn.claims.isEmpty || line.animation == nil {
@@ -69,7 +69,7 @@ struct ScrollIndicatorBreathAlphaTests {
         // A tertiary that owes an alpha no other slot does, so a line drawn from the
         // wrong slot shows: under `FadedAll` the tertiary IS the foreground.
         let palette = FadedNavigation()
-        let line = renderScrollIndicator(
+        let line = ScrollIndicatorLine.render(
             direction: .down, count: 3, unit: .rows, width: 30, palette: palette,
             cycle: nil, over: palette.background)
         var buffer = FrameBuffer(lines: [line.text])
@@ -102,7 +102,7 @@ struct ScrollIndicatorBreathAlphaTests {
         let reported = TerminalColors(slots: TerminalColors.Slots(UnreportedANSISlots.appleBasic))
         TerminalColors.withCurrent(reported) {
             for palette in palettes {
-                let ends = scrollIndicatorBreath(palette: palette, over: palette.background)
+                let ends = ScrollIndicatorLine.breath(palette: palette, over: palette.background)
                 #expect(ends.dim == palette.foregroundTertiary, "\(palette.name)'s dim end was re-spelled")
                 #expect(ends.bright == palette.accent, "\(palette.name)'s bright end was re-spelled")
             }

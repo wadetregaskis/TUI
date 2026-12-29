@@ -950,7 +950,7 @@ extension _ScrollViewCore {
                 // "▲ 0 more" (owner ruling B-D2S-6). `.visible` asked for the
                 // pair, and keeps its counts.
                 if blanksAtZero, count == 0 { return ScrollIndicatorLine(drawn: ClaimingRow(), animation: nil) }
-                return renderScrollIndicator(
+                return ScrollIndicatorLine.render(
                     direction: direction, count: count, unit: .lines, width: width,
                     palette: palette, approximate: handler.contentHeightIsEstimate,
                     cycle: cycle, flash: flash, over: surface, locale: locale)
@@ -971,7 +971,7 @@ extension _ScrollViewCore {
             // Indicator rows are padded to full viewport width
             // — without padding the resulting buffer's effective
             // width collapses to the indicator's own length.
-            let indicator = renderScrollIndicator(
+            let indicator = ScrollIndicatorLine.render(
                 direction: .up,
                 count: handler.rowsAbove,
                 unit: .lines,
@@ -990,7 +990,7 @@ extension _ScrollViewCore {
         }
 
         if always || handler.hasContentBelow, lines.count >= 1 {
-            let indicator = renderScrollIndicator(
+            let indicator = ScrollIndicatorLine.render(
                 direction: .down,
                 count: handler.rowsBelow,
                 unit: .lines,

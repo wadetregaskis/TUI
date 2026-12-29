@@ -23,29 +23,29 @@ struct ScrollIndicatorLocaleTests {
 
     @Test("localizedInteger groups by locale")
     func groupsByLocale() {
-        #expect(localizedInteger(12000, locale: Locale(identifier: "en")) == "12,000")
-        #expect(localizedInteger(12000, locale: Locale(identifier: "de")) == "12.000")
+        #expect(ScrollIndicatorLine.localizedInteger(12000, locale: Locale(identifier: "en")) == "12,000")
+        #expect(ScrollIndicatorLine.localizedInteger(12000, locale: Locale(identifier: "de")) == "12.000")
         // fr uses a narrow no-break space (U+202F/U+00A0) — assert it's neither
         // a comma nor a dot, and that the digits survive.
-        let fr = localizedInteger(12000, locale: Locale(identifier: "fr"))
+        let fr = ScrollIndicatorLine.localizedInteger(12000, locale: Locale(identifier: "fr"))
         #expect(fr.filter(\.isNumber) == "12000")
         #expect(!fr.contains(","), "fr does not group with a comma: \(fr)")
         #expect(!fr.contains("."), "fr does not group with a dot: \(fr)")
         // Small numbers are ungrouped everywhere.
-        #expect(localizedInteger(42, locale: Locale(identifier: "en")) == "42")
+        #expect(ScrollIndicatorLine.localizedInteger(42, locale: Locale(identifier: "en")) == "42")
     }
 
     @Test("The indicator label carries the grouped count")
     func indicatorLabelGrouped() {
         let palette = EnvironmentValues().palette
-        let en = renderScrollIndicator(
+        let en = ScrollIndicatorLine.render(
             direction: .down, count: 12000, unit: .lines, width: 40,
             palette: palette, cycle: nil, over: palette.background,
             locale: Locale(identifier: "en")
         ).text
         #expect(en.stripped.contains("12,000"), "en grouping in the label: \(en.stripped)")
 
-        let de = renderScrollIndicator(
+        let de = ScrollIndicatorLine.render(
             direction: .down, count: 12000, unit: .lines, width: 40,
             palette: palette, cycle: nil, over: palette.background,
             locale: Locale(identifier: "de")
@@ -59,7 +59,7 @@ struct ScrollIndicatorLocaleTests {
         _ identifier: String, approximate: Bool = false
     ) -> String {
         let palette = EnvironmentValues().palette
-        return renderScrollIndicator(
+        return ScrollIndicatorLine.render(
             direction: direction, count: count, unit: unit, width: width, palette: palette, approximate: approximate,
             cycle: nil, over: palette.background, locale: Locale(identifier: identifier)
         ).text.stripped.trimmingCharacters(in: .whitespaces)
@@ -95,7 +95,7 @@ struct ScrollIndicatorLocaleTests {
         let palette = EnvironmentValues().palette
         for language in ["ja", "zh", "de", "fr"] {
             for width in 1...30 {
-                let drawn = renderScrollIndicator(
+                let drawn = ScrollIndicatorLine.render(
                     direction: .down, count: 14, unit: .rows, width: width, palette: palette,
                     cycle: nil, over: palette.background, locale: Locale(identifier: language)
                 ).text
@@ -107,8 +107,8 @@ struct ScrollIndicatorLocaleTests {
     @Test("The approximate label localises its decimal separator")
     func approximateDecimalLocalised() {
         // 5400 → "~5.4K" (en) / "~5,4K" (de).
-        #expect(approximateCountLabel(5400, locale: Locale(identifier: "en")) == "~5.4K")
-        #expect(approximateCountLabel(5400, locale: Locale(identifier: "de")) == "~5,4K")
+        #expect(ScrollIndicatorLine.approximateCountLabel(5400, locale: Locale(identifier: "en")) == "~5.4K")
+        #expect(ScrollIndicatorLine.approximateCountLabel(5400, locale: Locale(identifier: "de")) == "~5,4K")
     }
 
     @Test("A List renders its 'N more' count grouped, in the environment's locale")

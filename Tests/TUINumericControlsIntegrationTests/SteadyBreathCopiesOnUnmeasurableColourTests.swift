@@ -85,7 +85,7 @@ struct SteadyBreathCopiesOnUnmeasurableColourTests {
         case crumb
         /// `ScrollbarPulse`: the separated accent, to its lift.
         case scrollbar
-        /// `scrollIndicatorBreath`: the tertiary tier, to the accent.
+        /// `ScrollIndicatorLine.breath`: the tertiary tier, to the accent.
         case scrollIndicator
         /// `_SwatchGridCore.markEnds`: the swatch, to the ink that reads on it.
         case swatchMark

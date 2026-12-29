@@ -44,7 +44,7 @@ extension ItemListHandler {
         context: RenderContext, bar: () -> ClaimingColumn
     ) -> Int? {
         if overlaysTextIndicators, rows.lines.count >= ResolvedScrollIndicators.minimumTextHeight {
-            (rows.lines, rows.runs, rows.claims) = overlayingScrollIndicatorLines(
+            (rows.lines, rows.runs, rows.claims) = OverlaidScrollIndicators.overlayingLines(
                 (rows.lines, rows.runs, rows.claims), hidden: hidden, width: width, isFocused: isFocused,
                 context: context)
             let top = hidden.above > 0 ? 1 : 0
@@ -54,7 +54,7 @@ extension ItemListHandler {
         guard overlaysScrollbar else { return nil }
         var cells = bar()
         cells.fit(toCount: rows.lines.count, field: ScrollbarColors.track(in: context.environment.palette))
-        guard let overlaid = overlayingVerticalScrollbar((rows.lines, rows.runs, rows.claims), bar: cells, width: width)
+        guard let overlaid = OverlaidScrollIndicators.overlayingVerticalScrollbar((rows.lines, rows.runs, rows.claims), bar: cells, width: width)
         else { return nil }
         (rows.lines, rows.runs, rows.claims) = (overlaid.lines, overlaid.runs, overlaid.claims)
         rows.payload = rows.payload.clipped(toColumns: 0..<overlaid.column)

@@ -14,7 +14,7 @@ func scrollIndicatorWidth(
     direction: ScrollIndicatorDirection, count: Int, unit: ScrollIndicatorUnit,
     width: Int, approximate: Bool = false, locale: Locale = .current
 ) -> Int {
-    scrollIndicatorParts(
+    ScrollIndicatorLine.parts(
         direction: direction, count: count, unit: unit, width: width,
         approximate: approximate, locale: locale
     ).width

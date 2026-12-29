@@ -3009,7 +3009,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             && (origin.offset > 0 || origin.topClip > 0 || handler.hasContentBelow)
         let indicatorCycle =
             drawsIndicator
-            ? scrollIndicatorCycle(isFocused: listHasFocus, context: context) : nil
+            ? ScrollIndicatorLine.cycle(isFocused: listHasFocus, context: context) : nil
         // A flash (`scrollIndicatorsFlash`), asked only when a line is drawn.
         let indicatorFlash = drawsIndicator ? handler.indicatorFlash.strength(context: context) : nil
         let numberLocale = context.environment.locale
@@ -3024,7 +3024,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             // row 0, so the whole-row count is 0 while a row is genuinely off
             // screen. Exactly 0 only where nothing is hidden at all, which is the
             // `always` case.
-            topIndicator = renderScrollIndicator(
+            topIndicator = ScrollIndicatorLine.render(
                 direction: .up, count: (origin.offset > 0 || origin.topClip > 0) ? max(1, origin.offset) : 0,
                 unit: .rows, width: rowWidth, palette: palette, cycle: indicatorCycle, flash: indicatorFlash,
                 over: indicatorSurface, locale: numberLocale)
@@ -3123,7 +3123,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         }
 
         if origin.reservesBelow {
-            bottomIndicator = renderScrollIndicator(
+            bottomIndicator = ScrollIndicatorLine.render(
                 direction: .down, count: handler.rowsBelow, unit: .rows, width: rowWidth, palette: palette,
                 cycle: indicatorCycle, flash: indicatorFlash, over: indicatorSurface, locale: numberLocale)
         }
@@ -3137,7 +3137,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // is drawn over their last column (`OverlaidScrollIndicators.swift`).
         var overlaid = (lines: wrapped.lines, runs: wrapped.runs, claims: wrapped.claims)
         if handler.overlaysTextIndicators {
-            overlaid = overlayingScrollIndicatorLines(
+            overlaid = OverlaidScrollIndicators.overlayingLines(
                 overlaid, hidden: (origin.offset > 0 || origin.topClip > 0 ? max(1, origin.offset) : 0,
                                    handler.hasContentBelow ? max(1, handler.rowsBelow) : 0),
                 width: rowWidth, isFocused: listHasFocus, context: context)

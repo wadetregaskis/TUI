@@ -63,7 +63,7 @@ struct ScrollGeometryUnitTests {
     func indicatorLadderBoundaries() {
         let palette = EnvironmentValues().palette
         func label(_ width: Int) -> String {
-            renderScrollIndicator(
+            ScrollIndicatorLine.render(
                 direction: .down, count: 14, unit: .lines,
                 width: width, palette: palette, cycle: nil, over: palette.background, locale: english
             ).text.stripped.trimmingCharacters(in: .whitespaces)
@@ -84,7 +84,7 @@ struct ScrollGeometryUnitTests {
         // edge, where nothing is hidden, and "0 more lines below" is what is true
         // there. It used to say a countless "more below", which at zero is false.
         func zero(_ width: Int) -> String {
-            renderScrollIndicator(
+            ScrollIndicatorLine.render(
                 direction: .down, count: 0, unit: .lines,
                 width: width, palette: palette, cycle: nil, over: palette.background, locale: english
             ).text.stripped.trimmingCharacters(in: .whitespaces)
@@ -100,7 +100,7 @@ struct ScrollGeometryUnitTests {
             #expect(body.count <= width, "width \(width) overflows: '\(body)'")
             // `Table`'s measure asks for the width without drawing: it must be the
             // width the drawn line has, or the column is sized to a line never drawn.
-            let drawn = renderScrollIndicator(
+            let drawn = ScrollIndicatorLine.render(
                 direction: .down, count: 14, unit: .lines, width: width, palette: palette,
                 cycle: nil, over: palette.background, locale: english)
             #expect(
@@ -117,7 +117,7 @@ struct ScrollGeometryUnitTests {
         // 下にあと14行 is 7 Characters and 12 cells: fitted by Characters, the line
         // chose it at widths 10 to 14 and drew past them.
         for width in 3...30 {
-            let drawn = renderScrollIndicator(
+            let drawn = ScrollIndicatorLine.render(
                 direction: .down, count: 14, unit: .rows, width: width, palette: palette,
                 cycle: nil, over: palette.background, locale: japanese)
             let measured = scrollIndicatorWidth(direction: .down, count: 14, unit: .rows, width: width, locale: japanese)
@@ -125,7 +125,7 @@ struct ScrollGeometryUnitTests {
             #expect(measured <= width, "width \(width) overflows: '\(drawn.text.stripped)'")
         }
         #expect(
-            renderScrollIndicator(
+            ScrollIndicatorLine.render(
                 direction: .down, count: 14, unit: .rows, width: 15, palette: palette,
                 cycle: nil, over: palette.background, locale: japanese
             ).text.stripped.contains("下にあと14行"))

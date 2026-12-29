@@ -51,7 +51,7 @@ extension _ScrollViewCore {
                 to: visibleBuffer, handler: handler, width: contentWidth, palette: environment.palette,
                 surface: environment.enclosingSurface,
                 cycle: handler.hasContentAbove || handler.hasContentBelow
-                    ? scrollIndicatorCycle(isFocused: isFocused, context: context) : nil,
+                    ? ScrollIndicatorLine.cycle(isFocused: isFocused, context: context) : nil,
                 flash: nil, locale: environment.locale, always: false, reserving: false, blanksAtZero: true)
             attachIndicatorMouseHandlers(to: &visibleBuffer, contentWidth: contentWidth, handler: handler, context: context)
         }

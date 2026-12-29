@@ -48,7 +48,7 @@ extension _TextEditorCore {
         let barWidth = context.environment.scrollbarWidth
         guard handler.isPointerOver, contentWidth > barWidth else { return nil }
         let column = contentWidth - barWidth
-        let cut = clearingTrailingColumns((drawn.lines, drawn.caret.map { [$0] } ?? [], drawn.claims), keeping: column)
+        let cut = OverlaidScrollIndicators.clearingTrailingColumns((drawn.lines, drawn.caret.map { [$0] } ?? [], drawn.claims), keeping: column)
         drawn = _EditorDrawnRows(lines: cut.lines, claims: cut.claims, caret: cut.runs.first)
         return column
     }
