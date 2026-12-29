@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `TabView` keeps its height right after a resize.** If a tab's content grew and the window then went back to an earlier size, the
+panel could be too short until that tab was chosen.
+
 **On a case-sensitive disk, a save panel lets you save `notes` beside a folder called `Notes`.** Its Save button was off.
 
 **A menu in a toolbar closes when it's disabled while open,** as a `Menu` anywhere else does.

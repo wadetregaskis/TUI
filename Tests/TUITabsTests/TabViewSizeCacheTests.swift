@@ -139,4 +139,23 @@ struct TabViewSizeCacheTests {
         let second = render(tui: tui, width: 30, selection: 0)
         #expect(first == second, "a steady-state frame renders identically")
     }
+
+    @Test("A tab that grew at another size is measured again at this one")
+    func contentChangedElsewhere() {
+        func tabs(rows: Int, selection: Int) -> some View {
+            TabView(selection: .constant(selection)) {
+                Tab("A", value: 0) { VStack(spacing: 0) { ForEach(0..<rows, id: \.self) { Text(verbatim: "row \($0)") } } }
+                Tab("B", value: 1) { Text("b") }
+            }
+        }
+        let tui = TUIContext()
+        _ = render(tabs(rows: 3, selection: 0), tui: tui, width: 60, height: 24)
+        // Narrower, the selected tab grows, and is left.
+        _ = render(tabs(rows: 3, selection: 0), tui: tui, width: 40, height: 24)
+        _ = render(tabs(rows: 12, selection: 0), tui: tui, width: 40, height: 24)
+        _ = render(tabs(rows: 12, selection: 1), tui: tui, width: 40, height: 24)
+        let back = render(tabs(rows: 12, selection: 1), tui: tui, width: 60, height: 24)
+        let cold = render(tabs(rows: 12, selection: 1), tui: TUIContext(), width: 60, height: 24)
+        #expect(back.count == cold.count, "\(back)")
+    }
 }

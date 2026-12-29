@@ -258,6 +258,11 @@ private struct TabSizeCache {
         sizes[extent] = entry
         while order.count > Self.capacity { sizes.removeValue(forKey: order.removeFirst()) }
     }
+
+    /// Drops the size of the tab filed under `key` at every extent.
+    mutating func forget(_ key: AnyHashable) {
+        for extent in order { sizes[extent]?[key] = nil }
+    }
 }
 
 // TABMEMO (2026-12-01): the redraws a @State write caused.
@@ -421,10 +426,12 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     /// own `@State` (e.g. the 256-grid's "show numbers"), and the panel holds the
     /// widest/tallest of all tabs without re-rendering them.
     ///
-    /// The cache is a pure memo keyed by content identity **and the extent it
-    /// was measured in** (it can only ever equal what a measure would compute),
-    /// so writing it during a measure pass is benign — it doesn't perturb layout,
-    /// only avoids recomputation. A single `measureChild` already yields both
+    /// The cache is keyed by the tab **and the extent it was measured in**, not
+    /// by what the tab shows: a size is the tab's as it was when it was last
+    /// measured there. The selected tab's is measured each pass, and one that
+    /// has moved is dropped at every other extent, whose size of it is as old:
+    /// a tab that grew while a sidebar was hidden is measured again when the
+    /// sidebar is back. Writing it during a measure pass is benign. A single `measureChild` already yields both
     /// axes, so caching the full ``ViewSize`` (rather than only the width) lets
     /// the panel size to the tallest tab too, at no extra measure cost.
     ///
@@ -453,8 +460,11 @@ struct _TabViewCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         // The space `measureTab` measures in.
         let extent = TabSizeCache.Extent(
             width: available, height: contentMeasureHeight(available: available, context: context))
+        let selectedKey = tabs[selectedIndex].memoKey
+        let selectedSize = measureTab(selectedIndex)
+        if let held = memo.cache[extent]?[selectedKey], held != selectedSize { memo.cache.forget(selectedKey) }
         var entry = memo.cache[extent] ?? [:]
-        entry[tabs[selectedIndex].memoKey] = measureTab(selectedIndex)
+        entry[selectedKey] = selectedSize
         for (i, tab) in tabs.enumerated() where entry[tab.memoKey] == nil {
             entry[tab.memoKey] = measureTab(i)  // one-time seed per tab, per extent
         }
