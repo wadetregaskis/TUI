@@ -619,11 +619,11 @@ extension Unicode.Scalar {
         // both the cheap ordering and the safe one: those glyphs return above
         // and so can never be widened, which is the rule the mechanism is
         // bounded by. The window is spelled as literals rather than read from
-        // `chromeOverhangFloor`/`Ceiling` because this is a per-scalar path
+        // `TerminalWidthTraits.ChromeOverhang.floor`/`ceiling` because this is a per-scalar path
         // where a global's one-time-initialization check is not free; the two
         // comparisons reject everything above (CJK starts at U+2E80) and
         // `ChromeOverhangTests` pins the table inside them.
-        if scalarValue >= 0x2190, scalarValue <= 0x25EF, isChromeOverhangCodepoint(scalarValue) {
+        if scalarValue >= 0x2190, scalarValue <= 0x25EF, TerminalWidthTraits.ChromeOverhang.isOverhangingCodepoint(scalarValue) {
             return 2
         }
 

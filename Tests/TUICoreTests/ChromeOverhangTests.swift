@@ -71,12 +71,12 @@ struct ChromeOverhangTests {
 
     @Test("The hot path's union shortcut lists exactly what the per-host sets do")
     func theUnionIsDerivedFromTheSets() {
-        // `isChromeOverhangCodepoint` rejects against `chromeOverhangUnion`
+        // `TerminalWidthTraits.ChromeOverhang.isOverhangingCodepoint` rejects against `TerminalWidthTraits.ChromeOverhang.union`
         // before reading the traits, so a union that lost a row would make that
         // row's host claim one cell and shear — silently, since the per-host
         // set would still say two.
-        #expect(Set(chromeOverhangUnion) == Self.union)
-        #expect(chromeOverhangUnion.count == Self.union.count, "a codepoint is listed twice")
+        #expect(Set(TerminalWidthTraits.ChromeOverhang.union) == Self.union)
+        #expect(TerminalWidthTraits.ChromeOverhang.union.count == Self.union.count, "a codepoint is listed twice")
     }
 
     // MARK: - The reading
@@ -100,11 +100,11 @@ struct ChromeOverhangTests {
         // the window as literals rather than reading the globals, because both
         // are per-scalar paths. This is what stops that duplication drifting.
         #expect(
-            chromeOverhangFloor == 0x2190 && chromeOverhangCeiling == 0x25EF,
+            TerminalWidthTraits.ChromeOverhang.floor == 0x2190 && TerminalWidthTraits.ChromeOverhang.ceiling == 0x25EF,
             "the window moved: update the literals in `loneTerminalWidth` and in `Character.isOverhangingChromeGlyph`")
         for value in Self.union {
             #expect(
-                value >= chromeOverhangFloor && value <= chromeOverhangCeiling,
+                value >= TerminalWidthTraits.ChromeOverhang.floor && value <= TerminalWidthTraits.ChromeOverhang.ceiling,
                 "U+\(String(value, radix: 16, uppercase: true)) is outside the overhang window")
         }
     }
@@ -288,7 +288,7 @@ struct ChromeOverhangTests {
 
     @Test("The gate mask's bit is the glyph's own second UTF-8 byte")
     func theGateMaskFormulaFindsTheGlyph() {
-        // `chromeOverhangGateMask` sets bit `(value >> 6) & 0x3F` and the gate
+        // `TerminalWidthTraits.ChromeOverhang.gateMask` sets bit `(value >> 6) & 0x3F` and the gate
         // tests bit `secondByte & 0x3F`. Those are the same bit only because a
         // three-byte UTF-8 scalar's second byte is `0x80 | ((value >> 6) &
         // 0x3F)` — asserted here on the glyphs the card is about, whether or
@@ -308,7 +308,7 @@ struct ChromeOverhangTests {
     func theMaskTracksEveryTable() {
         var expected: UInt64 = 0
         for value in Self.union { expected |= 1 << UInt64((value >> 6) & 0x3F) }
-        #expect(chromeOverhangGateMask == expected)
+        #expect(TerminalWidthTraits.ChromeOverhang.gateMask == expected)
         // The union is what makes the gate safe to leave host-independent: it
         // decides only whether the walk RUNS, so admitting a row whose glyph
         // this host draws contained costs a walk that changes nothing, while

@@ -75,7 +75,7 @@ extension String {
     /// widening their claim gives them a shortfall to compensate, so the gate
     /// has to admit them or the walk never sees them and the widened claim
     /// shears the row. Their second bytes come from
-    /// ``chromeOverhangGateMask``, derived from the tables themselves so the
+    /// ``TerminalWidthTraits/ChromeOverhang/gateMask``, derived from the tables themselves so the
     /// two cannot drift, and it is the UNION of every host's set even though
     /// the claim is per host: this gate decides only whether the walk runs, and
     /// the walk asks the claim in force per character. Admitting a row whose
@@ -101,8 +101,8 @@ extension String {
         // Hoisted out of the byte loop on purpose: reading a global costs a
         // one-time-initialization check, and this loop runs per byte of every
         // rebuilt row. Once, per row, it is free.
-        let overhangMask = chromeOverhangGateMask
-        let overhangPairs = chromeOverhangUTF8Pairs
+        let overhangMask = TerminalWidthTraits.ChromeOverhang.gateMask
+        let overhangPairs = TerminalWidthTraits.ChromeOverhang.utf8Pairs
         return utf8.withContiguousStorageIfAvailable { buffer -> Bool in
             guard let base = buffer.baseAddress else { return true }
             let count = buffer.count

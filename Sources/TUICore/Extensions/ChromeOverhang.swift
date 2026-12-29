@@ -160,95 +160,97 @@ extension TerminalWidthTraits.ChromeOverhang {
     }
 }
 
-/// The window every listed codepoint must fall in: the keyboard symbols the
-/// status bar draws (U+2190…U+2423) through the geometric shapes its radio
-/// buttons, disclosure triangles and steppers are drawn from (U+25A0…U+25EF).
-///
-/// The two hot callers — `Unicode.Scalar.loneTerminalWidth` and
-/// `Character.isOverhangingChromeGlyph` — spell these bounds as
-/// literals rather than reading these globals, because a width path pays a
-/// one-time-initialization check for every global it touches and this one runs
-/// per scalar. `ChromeOverhangTests` pins every host's table inside the
-/// literals, so the duplication cannot drift silently.
-let chromeOverhangFloor: UInt32 = 0x2190
-let chromeOverhangCeiling: UInt32 = 0x25EF
+extension TerminalWidthTraits.ChromeOverhang {
+    /// The window every listed codepoint must fall in: the keyboard symbols the
+    /// status bar draws (U+2190…U+2423) through the geometric shapes its radio
+    /// buttons, disclosure triangles and steppers are drawn from (U+25A0…U+25EF).
+    ///
+    /// The two hot callers — `Unicode.Scalar.loneTerminalWidth` and
+    /// `Character.isOverhangingChromeGlyph` — spell these bounds as
+    /// literals rather than reading these globals, because a width path pays a
+    /// one-time-initialization check for every global it touches and this one runs
+    /// per scalar. `ChromeOverhangTests` pins every host's table inside the
+    /// literals, so the duplication cannot drift silently.
+    static let floor: UInt32 = 0x2190
+    static let ceiling: UInt32 = 0x25EF
 
-/// Whether `value` is a chrome codepoint the host in force was measured to
-/// paint two cells wide while advancing one.
-///
-/// Reads ``TerminalWidthTraits/current`` — the CLAIM in force, which is what
-/// this question is about. It is not a lookup keyed by the host doing the
-/// painting: the shortfall a widened claim opens is owed by whichever advance
-/// model emits the row, so all five models ask this same question and get the
-/// same answer (see `Character.isOverhangingChromeGlyph`).
-///
-/// Out of line deliberately: the callers gate it behind the two-comparison
-/// window above, so the common answer costs those two comparisons and this
-/// function's body never grows the inlinable width path that calls it.
-@inline(never)
-func isChromeOverhangCodepoint(_ value: UInt32) -> Bool {
-    // The host-INDEPENDENT union first, and this ordering is about cost rather
-    // than correctness: before the sets followed the host this function was one
-    // walk of one constant array, and ▶ ● ◯ ▲ — the geometric shapes a page is
-    // full of — are inside the window and in no host's set. Rejecting them
-    // against the union leaves that case exactly as cheap as it was, and only
-    // the eight glyphs that COULD be widened pay for the task-local read that
-    // asks whose terminal this is.
-    guard chromeOverhangUnion.contains(value) else { return false }
-    return TerminalWidthTraits.current.chromeOverhang.overhangs(value)
-}
-
-/// Every codepoint ANY measured host smears — the constant the hot path tests
-/// before it asks which host is painting.
-///
-/// Not a second table: derived from the per-host sets, like
-/// ``chromeOverhangGateMask``, so it cannot name a codepoint no host lists.
-let chromeOverhangUnion: [UInt32] = TerminalWidthTraits.ChromeOverhang.allCases
-    .flatMap(\.codepoints)
-
-/// The UTF-8 continuation bytes `String.utf8MayNeedCompensation` must
-/// admit for the tables' codepoints: bit *n* is set when a lead `0xE2`
-/// followed by `0x80 + n` can carry an overhanging glyph on ANY host.
-///
-/// The union of every host's set, and host-independent on purpose. The gate
-/// decides only whether the per-`Character` walk RUNS; the walk then asks the
-/// claim in force, per character, what to emit. So a false positive costs a
-/// walk that finds nothing, while a false negative skips a row that needed a
-/// `CUF` and shears it — and a per-host mask would have to be re-read whenever
-/// the traits moved, in a gate whose whole job is to be a byte test cheap
-/// enough to run on every rebuilt row.
-///
-/// Derived from the tables rather than written beside them. The gate and the
-/// tables have to agree — `CompensationGateTests` fails when a walk would
-/// change a string the gate skipped — and a hand-maintained second list is
-/// exactly how that pairing would drift.
-///
-/// A `UInt64` because a UTF-8 continuation byte is `0x80…0xBF`: sixty-four
-/// values, one bit each, and the gate's test is a shift and an `AND` on a
-/// value it hoists out of its byte loop.
-let chromeOverhangGateMask: UInt64 = TerminalWidthTraits.ChromeOverhang.allCases
-    .flatMap(\.codepoints)
-    .reduce(into: UInt64(0)) { (mask: inout UInt64, value: UInt32) in
-        // A U+0800…U+FFFF scalar encodes as `1110xxxx 10xxxxxx 10xxxxxx`, so
-        // its SECOND byte is `0x80 | ((value >> 6) & 0x3F)` — the byte the
-        // gate can test without decoding anything.
-        mask |= 1 << UInt64((value >> 6) & 0x3F)
+    /// Whether `value` is a chrome codepoint the host in force was measured to
+    /// paint two cells wide while advancing one.
+    ///
+    /// Reads ``TerminalWidthTraits/current`` — the CLAIM in force, which is what
+    /// this question is about. It is not a lookup keyed by the host doing the
+    /// painting: the shortfall a widened claim opens is owed by whichever advance
+    /// model emits the row, so all five models ask this same question and get the
+    /// same answer (see `Character.isOverhangingChromeGlyph`).
+    ///
+    /// Out of line deliberately: the callers gate it behind the two-comparison
+    /// window above, so the common answer costs those two comparisons and this
+    /// function's body never grows the inlinable width path that calls it.
+    @inline(never)
+    static func isOverhangingCodepoint(_ value: UInt32) -> Bool {
+        // The host-INDEPENDENT union first, and this ordering is about cost rather
+        // than correctness: before the sets followed the host this function was one
+        // walk of one constant array, and ▶ ● ◯ ▲ — the geometric shapes a page is
+        // full of — are inside the window and in no host's set. Rejecting them
+        // against the union leaves that case exactly as cheap as it was, and only
+        // the eight glyphs that COULD be widened pay for the task-local read that
+        // asks whose terminal this is.
+        guard union.contains(value) else { return false }
+        return TerminalWidthTraits.current.chromeOverhang.overhangs(value)
     }
 
-/// Exact `(secondByte << 8) | thirdByte` pairs for every 3-byte `0xE2` scalar
-/// in ``chromeOverhangUnion``, derived from the tables so the byte gate and
-/// overhang tables cannot drift.
-let chromeOverhangUTF8Pairs: [UInt16] = {
-    var pairs: [UInt16] = []
-    for group in TerminalWidthTraits.ChromeOverhang.allCases {
-        for value in group.codepoints {
-            let second: UInt16 = 0x80 | UInt16((value >> 6) & 0x3F)
-            let third: UInt16 = 0x80 | UInt16(value & 0x3F)
-            pairs.append((second << 8) | third)
+    /// Every codepoint ANY measured host smears — the constant the hot path tests
+    /// before it asks which host is painting.
+    ///
+    /// Not a second table: derived from the per-host sets, like
+    /// ``gateMask``, so it cannot name a codepoint no host lists.
+    static let union: [UInt32] = TerminalWidthTraits.ChromeOverhang.allCases
+        .flatMap(\.codepoints)
+
+    /// The UTF-8 continuation bytes `String.utf8MayNeedCompensation` must
+    /// admit for the tables' codepoints: bit *n* is set when a lead `0xE2`
+    /// followed by `0x80 + n` can carry an overhanging glyph on ANY host.
+    ///
+    /// The union of every host's set, and host-independent on purpose. The gate
+    /// decides only whether the per-`Character` walk RUNS; the walk then asks the
+    /// claim in force, per character, what to emit. So a false positive costs a
+    /// walk that finds nothing, while a false negative skips a row that needed a
+    /// `CUF` and shears it — and a per-host mask would have to be re-read whenever
+    /// the traits moved, in a gate whose whole job is to be a byte test cheap
+    /// enough to run on every rebuilt row.
+    ///
+    /// Derived from the tables rather than written beside them. The gate and the
+    /// tables have to agree — `CompensationGateTests` fails when a walk would
+    /// change a string the gate skipped — and a hand-maintained second list is
+    /// exactly how that pairing would drift.
+    ///
+    /// A `UInt64` because a UTF-8 continuation byte is `0x80…0xBF`: sixty-four
+    /// values, one bit each, and the gate's test is a shift and an `AND` on a
+    /// value it hoists out of its byte loop.
+    static let gateMask: UInt64 = TerminalWidthTraits.ChromeOverhang.allCases
+        .flatMap(\.codepoints)
+        .reduce(into: UInt64(0)) { (mask: inout UInt64, value: UInt32) in
+            // A U+0800…U+FFFF scalar encodes as `1110xxxx 10xxxxxx 10xxxxxx`, so
+            // its SECOND byte is `0x80 | ((value >> 6) & 0x3F)` — the byte the
+            // gate can test without decoding anything.
+            mask |= 1 << UInt64((value >> 6) & 0x3F)
         }
-    }
-    return pairs
-}()
+
+    /// Exact `(secondByte << 8) | thirdByte` pairs for every 3-byte `0xE2` scalar
+    /// in ``union``, derived from the tables so the byte gate and
+    /// overhang tables cannot drift.
+    static let utf8Pairs: [UInt16] = {
+        var pairs: [UInt16] = []
+        for group in TerminalWidthTraits.ChromeOverhang.allCases {
+            for value in group.codepoints {
+                let second: UInt16 = 0x80 | UInt16((value >> 6) & 0x3F)
+                let third: UInt16 = 0x80 | UInt16(value & 0x3F)
+                pairs.append((second << 8) | third)
+            }
+        }
+        return pairs
+    }()
+}
 
 extension Character {
     /// Whether this cluster is a single chrome scalar whose ink overhangs the
@@ -270,10 +272,10 @@ extension Character {
         let scalars = unicodeScalars
         guard scalars.count == 1, let only = scalars.first else { return false }
         let value = only.value
-        // The window from `chromeOverhangFloor`/`Ceiling`, as literals — see
+        // The window from `TerminalWidthTraits.ChromeOverhang.floor`/`ceiling`, as literals — see
         // their note.
         guard value >= 0x2190, value <= 0x25EF else { return false }
-        return isChromeOverhangCodepoint(value)
+        return TerminalWidthTraits.ChromeOverhang.isOverhangingCodepoint(value)
     }
 
     /// The columns an UNIDENTIFIED host moves the cursor by — the fifth entry
