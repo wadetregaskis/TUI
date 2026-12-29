@@ -1047,6 +1047,50 @@ class KillStalledTests(unittest.TestCase):
                 fh.write(b'Test "finalTail()" started.\n\n')
             self.assertEqual(pt.last_log_line(large), 'Test "finalTail()" started.')
 
+    def test_stacks_are_counted_once_a_kind_and_cut_to_the_innermost_calls(self):
+        report = """Call graph:
+    786 Thread_1   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 786 start  (in dyld) + 6076  [0x18b]
+    +   786 mach_msg2_trap  (in libsystem_kernel.dylib) + 8  [0x18c]
+    786 Thread_2
+    + 786 thread_start  (in libsystem_pthread.dylib) + 8  [0x18d]
+    +   786 Server.run()  (in Tests) + 40  [0x100]  Server.swift:12
+    +     786 __accept  (in libsystem_kernel.dylib) + 8  [0x18e]
+    786 Thread_3
+      786 thread_start  (in libsystem_pthread.dylib) + 8  [0x18d]
+        786 Server.run()  (in Tests) + 40  [0x100]  Server.swift:12
+          786 __accept  (in libsystem_kernel.dylib) + 8  [0x18e]
+
+Total number in stack (recursive counted multiple, when >=5):
+"""
+        self.assertEqual(pt.thread_stacks(report, depth=2), [
+            (1, ["start [dyld]", "mach_msg2_trap [libsystem_kernel.dylib]"]),
+            (2, ["Server.run() [Tests]", "__accept [libsystem_kernel.dylib]"]),
+        ])
+        self.assertEqual(pt.thread_stacks("sample cannot examine process 1"), [])
+
+    @unittest.skipUnless(os.path.exists(pt.SAMPLE), "`sample` is a Mac's")
+    def test_a_stuck_child_is_sampled_before_it_is_killed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            log = os.path.join(folder, "g0.log")
+            open(log, "wb").close()
+            child = subprocess.Popen([sys.executable, "-c", "import time; print(flush=True); time.sleep(60)"],
+                                     stdout=subprocess.PIPE)
+            try:
+                child.stdout.readline()  # up, and about to sleep
+                running = {child.pid: (0, {"p": child, "log": log, "tag": "g0"})}
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    pt.kill_stalled(running, now=lambda: 100.0, limit=10)
+                    pt.kill_stalled(running, now=lambda: 120.0, limit=10)
+                self.assertEqual(child.wait(timeout=5), -signal.SIGKILL)
+                self.assertRegex(out.getvalue(), r"g0, 1 thread in:\n(    .*\n)*.*(select|sleep)")
+            finally:
+                child.stdout.close()
+                if child.poll() is None:
+                    child.kill()
+                    child.wait()
+
     def test_kill_stalled_prints_last_log_line_before_killing(self):
         with tempfile.TemporaryDirectory() as folder:
             log = os.path.join(folder, "g0.log")

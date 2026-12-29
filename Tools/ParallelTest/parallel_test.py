@@ -1198,6 +1198,54 @@ def parse_cpu_time(text):
     return seconds + 86400 * int(days or 0)
 
 
+# Where `sample` is, on a Mac.
+SAMPLE = "/usr/bin/sample"
+
+
+def thread_stacks(report, depth=14):
+    """What `sample`'s report says each thread was at: the innermost `depth` calls, outermost first, one list a kind of
+    stack, with how many threads were there. Threads with the same stack are one entry, so that a server's ten waiting
+    threads don't hide the one that matters."""
+    start, end = report.find("Call graph:"), report.find("Total number in stack")
+    if start < 0:
+        return []
+    counts = {}
+    for thread in re.split(r"\n {4}(?=\d+ Thread_)", report[start:end if end > 0 else None])[1:]:
+        calls = []
+        for line in thread.splitlines()[1:]:
+            call = re.match(r"[ +!:|]*\d+ (.*?)  \(in ([^)]*)\)", line)
+            if call:
+                calls.append("%s [%s]" % call.groups())
+        if calls:
+            counts[tuple(calls[-depth:])] = counts.get(tuple(calls[-depth:]), 0) + 1
+    return [(count, list(calls)) for calls, count in counts.items()]
+
+
+def say_where_it_stands(pid, tag, tool=SAMPLE):
+    """Prints what each thread of a stuck child is waiting in, before it is killed and nobody can say.
+
+    A deadlock's log ends at some test that has nothing to do with it: one of 2026-12-28, tests that held every thread
+    of the pool in `accept`, took two runs of CI to place, and one look at the threads named it. A Mac only.
+    """
+    if not os.path.exists(tool):
+        return
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "sample.txt")
+            subprocess.run([tool, str(pid), "1", "-file", path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=30, check=False)
+            with open(path, encoding="utf-8", errors="replace") as handle:
+                stacks = thread_stacks(handle.read())
+    except (OSError, subprocess.SubprocessError) as error:
+        print("parallel-test: %s could not be sampled: %s" % (tag, error), flush=True)
+        return
+    for count, calls in stacks:
+        print("parallel-test: %s, %d thread%s in:" % (tag, count, "" if count == 1 else "s"))
+        for call in calls:
+            print("    " + call)
+    sys.stdout.flush()
+
+
 def kill_stalled(running, now=time.time, limit=None, busy_limit=None, cpu=cpu_seconds):
     """Kills any child whose log has not grown for the stall limit, or for the longer one if it is working.
 
@@ -1255,6 +1303,7 @@ def kill_stalled(running, now=time.time, limit=None, busy_limit=None, cpu=cpu_se
             else:
                 print("parallel-test: %s wrote nothing for %d s: killing it"
                       % (r["tag"], silent), flush=True)
+            say_where_it_stands(r["p"].pid, r["tag"])
             if WINDOWS:
                 r["p"].kill()  # TerminateProcess; Windows' `reap` is `poll` itself
             else:
