@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A row of a lazy stack that makes itself wider widens the stack.** Where a long `LazyVStack` was as wide as its rows, one that grew
+from its own `@State` was cut off at the old width.
+
 **A `.contextMenu` on a container keeps its own Tab stop when a view inside is `.focusable()`.** The menu used to open from the first
 such view, and not from the container.
 

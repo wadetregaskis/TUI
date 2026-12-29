@@ -204,7 +204,10 @@ import TUIStyling
     /// Beside ``clearGeneration`` for the same reason: something that keeps a
     /// size OUTSIDE this cache, and needs to hear when one in it would have
     /// been dropped, carries this number and compares it.
-    package internal(set) var sizeClearGeneration = 0
+    package var sizeClearGeneration: Int { sizeClears.count }
+
+    /// The clears ``sizeClearGeneration`` counts.
+    var sizeClears = SizeClears()
 
     /// How many clears this cache has made, whole or of a subtree, sizes kept
     /// or not: every `@State` and `@Observable` write drained, every focus move

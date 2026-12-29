@@ -67,6 +67,20 @@ private struct AnchoredSamplePage: View {
     }
 }
 
+/// A row that widens itself, which nothing outside it hears of.
+private struct SelfWideningRow: View {
+    let index: Int
+    @State private var isWide = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button(isWide ? "ROW\(index)-WIDENED-TO-TWENTY-SIX" : "row\(index)") { isWide.toggle() }
+                .buttonStyle(.plain)
+            if index.isMultiple(of: 2) { Text("x") }
+        }
+    }
+}
+
 private struct AnchoredSampleApp: App {
     let model: SampleCacheModel
     let tracker: SampleBuildTracker
@@ -123,5 +137,27 @@ struct AnchoredSampleCacheTests {
         model.widenRow3 = true
         app.frame(atNanos: 33_333_334)
         #expect(app.screen.lines.contains { $0.contains("ROW3-WIDENED-TO-TWENTY-SIX") })
+    }
+
+    @Test("A row that widens itself widens the stack, its builder capturing nothing")
+    func rowsOwnStateUpdatesMeasuredWidth() throws {
+        let app = TestApp(width: 60, height: 12) {
+            // As wide as the rows, with a mark after it.
+            HStack(spacing: 0) {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(0..<300, id: \.self) { SelfWideningRow(index: $0) }
+                    }
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                Text("|")
+            }
+        }
+        let before = try #require(app.screen.location(of: "|")?.x)
+        try app.click("row3")
+        app.advance(by: .milliseconds(20))
+        #expect(app.screen.contains("ROW3-WIDENED-TO-TWENTY-SIX"), "\(app.screen)")
+        let after = try #require(app.screen.location(of: "|")?.x)
+        #expect(after > before, "\(before), \(after):\n\(app.screen)")
     }
 }

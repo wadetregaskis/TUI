@@ -22,6 +22,9 @@ struct AnchoredSampleRecord {
     let hasExplicitWidth: Bool
     let hasExplicitHeight: Bool
     let sizes: [ViewSize]
+    /// Where the sampled rows are drawn: what a write inside one of them is
+    /// told by (`RenderCache.sizesWereCleared(in:since:)`).
+    let identities: [ViewIdentity]
     let pureRowBuilder: PureRowBuilder?
     let sampleTotal: Int
     let widestOrdinal: Int
@@ -326,6 +329,12 @@ struct AnchoredSampleRecord {
             // state; re-sample all 16 unless the builder is capture-free.
             let isPure = record.pureRowBuilder != nil && record.pureRowBuilder == children.pureRowBuilder
             guard isPure || count > record.rowsCount else { return nil }
+            // A capture-free builder makes the same row of the same element,
+            // and says nothing of what the row keeps itself: a write INSIDE a
+            // sampled row (its own `@State`, a model its body reads) can have
+            // moved that row, which the one row measured below need not be.
+            guard context.renderCache?.sizesWereCleared(in: record.identities, since: record.verifiedGeneration) != true
+            else { return nil }
             // Verify one row to confirm no captured or inherited state shifted
             // row widths, and keep that row's size entry active across walks.
             let verified: (SizeHold, ObservationLease?)? = withSampleTracker(context) { checkContext, tracker in
@@ -402,6 +411,8 @@ struct AnchoredSampleRecord {
         var widestOrdinal = 0
         var sampled: [ViewSize] = []
         sampled.reserveCapacity(sample.count)
+        var identities: [ViewIdentity] = []
+        identities.reserveCapacity(sample.count)
 
         let capture: (SizeHold?, ObservationLease?, Bool) = withSampleTracker(context) { samplingContext, tracker in
             let mark = signature != nil ? tracker.beginScope() : nil
@@ -410,7 +421,9 @@ struct AnchoredSampleRecord {
                 let size = child.measure(proposal: proposal, context: samplingContext)
                 // Sample rows are measured but never rendered — keep their memo
                 // entries alive (see `AnchoredWindowFrame.pitch`).
-                context.renderCache?.markActive(child.identity(under: samplingContext))
+                let identity = child.identity(under: samplingContext)
+                context.renderCache?.markActive(identity)
+                identities.append(identity)
                 // Each row with the gap below it, the last too, as the running
                 // pitch counts it (`AnchoredWindowFrame.pitch`): the total below
                 // takes the last gap off once. Left out of the last row, a sample
@@ -451,7 +464,7 @@ struct AnchoredSampleRecord {
                 availableWidth: context.availableWidth,
                 hasExplicitWidth: context.hasExplicitWidth,
                 hasExplicitHeight: context.hasExplicitHeight,
-                sizes: sampled,
+                sizes: sampled, identities: identities,
                 pureRowBuilder: children.pureRowBuilder, sampleTotal: sampleTotal, widestOrdinal: widestOrdinal,
                 widthGeneration: TerminalWidthTraits.generation,
                 measureGeneration: context.measureGeneration,

@@ -79,7 +79,7 @@ extension RenderCache {
         by identity: ViewIdentity, extraTargets: Set<ViewIdentity>, keepingSizes: Bool,
         includingDescendants: Bool, includingAncestors: Bool
     ) {
-        if !keepingSizes { sizeClearGeneration &+= 1 }
+        if !keepingSizes { sizeClears.note(by: CollectionOfOne(identity)) }
         invalidationGeneration &+= 1
         stats.subtreeClears &+= 1
         // A body kept across frames goes with its view and what is below it,
@@ -159,7 +159,7 @@ extension RenderCache {
         }
         // It marks afresh: what a re-check verified before says nothing of it.
         revalidation.forgetVerifiedRoots()
-        sizeClearGeneration &+= 1
+        sizeClears.note(by: CollectionOfOne(writer))
         invalidationGeneration &+= 1
         stats.subtreeClears &+= 1
         plainMemo.frameBodies.drop(at: writer, includingDescendants: true)
@@ -218,7 +218,7 @@ extension RenderCache {
     func clearAffected(
         byEachOf writers: Set<ViewIdentity>, softly soft: Set<ViewIdentity> = [], keptOnly: Set<ViewIdentity> = []
     ) {
-        sizeClearGeneration &+= writers.count
+        sizeClears.note(by: writers)
         invalidationGeneration &+= writers.count
         stats.subtreeClears &+= writers.count
         let targets = multiWriterTargets(writers: writers, softly: soft, keptOnly: keptOnly)
