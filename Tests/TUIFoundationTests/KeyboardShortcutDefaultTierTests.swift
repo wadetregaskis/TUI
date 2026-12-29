@@ -119,4 +119,18 @@ struct KeyboardShortcutFunctionKeyTests {
         #expect(KeyPress(KeyEvent(key: .f20))?.key == KeyEquivalent("\u{F717}"))
         #expect(KeyPress(KeyEvent(key: .menu))?.key == KeyEquivalent("\u{F735}"))
     }
+
+    @Test("The keypad's 0 and 5 with Num Lock off are AppKit's Insert and Begin keys, and shortcuts fire on them")
+    func keypadWithoutNumLock() {
+        let insert = KeyPress(KeyEvent(key: .insert, numericPad: true))
+        #expect(insert?.key == .insert && insert?.characters == "\u{F727}" && insert?.modifiers == .numericPad)
+        let begin = KeyPress(KeyEvent(key: .begin, numericPad: true))
+        #expect(begin?.key == .begin && begin?.characters == "\u{F72A}" && begin?.modifiers == .numericPad)
+
+        let registry = KeyboardShortcutRegistry()
+        var fired = 0
+        registry.register(KeyboardShortcut(.begin, modifiers: [])) { fired += 1 }
+        #expect(registry.trigger(for: KeyEvent(key: .begin, numericPad: true)))
+        #expect(fired == 1)
+    }
 }

@@ -400,6 +400,14 @@ struct KittyKeyDecoderTests {
             ("57404;129;53u", KeyEvent(key: .character("5"), numericPad: true)),
             ("57414u", KeyEvent(key: .enter, numericPad: true)),
             ("57419u", KeyEvent(key: .up, numericPad: true)),
+            // The keypad's 0 and 5 with Num Lock off, in each spelling the
+            // protocol has, and the main keyboard's Insert
+            ("57425u", KeyEvent(key: .insert, numericPad: true)),
+            ("57427u", KeyEvent(key: .begin, numericPad: true)),
+            ("57427;5~", KeyEvent(key: .begin, ctrl: true, numericPad: true)),
+            ("E", KeyEvent(key: .begin, numericPad: true)),
+            ("1;2:3E", KeyEvent(key: .begin, shift: true, phase: .release, numericPad: true)),
+            ("2~", KeyEvent(key: .insert)),
             // Private-use F13–F20 and Menu
             ("57376u", KeyEvent(key: .f13)),
             ("57363u", KeyEvent(key: .menu)),
@@ -411,7 +419,7 @@ struct KittyKeyDecoderTests {
 
     @Test(
         "Keys TUI has no Key case for decode to an empty event list",
-        arguments: ["2~", "57361u", "57430u"]
+        arguments: ["57361u", "57430u"]
     )
     func unsupportedFunctionalKeysDecodeEmpty(body: String) {
         #expect(decode(body)?.isEmpty == true)

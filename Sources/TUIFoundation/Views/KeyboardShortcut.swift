@@ -58,6 +58,19 @@ public struct KeyEquivalent: Hashable, Sendable, ExpressibleByExtendedGraphemeCl
     public static let home = Self("\u{F729}")
     /// End.
     public static let end = Self("\u{F72B}")
+    // AppKit's `NSInsertFunctionKey` and `NSBeginFunctionKey`, for which SwiftUI has no names.
+    /// Insert, on a PC keyboard, and the numeric keypad's 0 with Num Lock off.
+    ///
+    /// TUI's own name for a key SwiftUI has none for. A press from the keypad
+    /// has ``EventModifiers/numericPad`` among its modifiers, where the terminal
+    /// reports that.
+    public static let insert = Self("\u{F727}")
+    /// The numeric keypad's 5 with Num Lock off, the key in the middle of its
+    /// arrows.
+    ///
+    /// TUI's own name for a key SwiftUI has none for. Not every terminal sends
+    /// anything for it.
+    public static let begin = Self("\u{F72A}")
     /// Forward delete.
     public static let deleteForward = Self("\u{F728}")
     /// Backspace / delete-backwards.
@@ -465,7 +478,7 @@ public struct KeyboardShortcut: Hashable, Sendable {
             .enter: .return, .escape: .escape, .tab: .tab, .space: .space,
             .up: .upArrow, .down: .downArrow, .left: .leftArrow, .right: .rightArrow,
             .pageUp: .pageUp, .pageDown: .pageDown, .home: .home, .end: .end,
-            .backspace: .delete, .delete: .deleteForward,
+            .backspace: .delete, .delete: .deleteForward, .insert: .insert, .begin: .begin,
         ]
         let functionKeys: [Key] = [
             .f1, .f2, .f3, .f4, .f5, .f6, .f7, .f8, .f9, .f10,

@@ -2091,6 +2091,7 @@ KeyEquivalent | struct KeyEquivalent
 KeyEquivalent.ExtendedGraphemeClusterLiteralType | typealias ExtendedGraphemeClusterLiteralType = Character
 KeyEquivalent.UnicodeScalarLiteralType | typealias UnicodeScalarLiteralType = Character
 KeyEquivalent._isLess(_:_:) | static func _isLess(_ lhs: KeyEquivalent, _ rhs: KeyEquivalent) -> Bool
+KeyEquivalent.begin | static let begin: KeyEquivalent
 KeyEquivalent.character | var character: Character
 KeyEquivalent.delete | static let delete: KeyEquivalent
 KeyEquivalent.deleteForward | static let deleteForward: KeyEquivalent
@@ -2100,6 +2101,7 @@ KeyEquivalent.escape | static let escape: KeyEquivalent
 KeyEquivalent.home | static let home: KeyEquivalent
 KeyEquivalent.init(_:) | init(_ character: Character)
 KeyEquivalent.init(extendedGraphemeClusterLiteral:) | init(extendedGraphemeClusterLiteral value: Character)
+KeyEquivalent.insert | static let insert: KeyEquivalent
 KeyEquivalent.leftArrow | static let leftArrow: KeyEquivalent
 KeyEquivalent.pageDown | static let pageDown: KeyEquivalent
 KeyEquivalent.pageUp | static let pageUp: KeyEquivalent

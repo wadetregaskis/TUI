@@ -41,6 +41,9 @@ whole text wrapped a character at a time: a new 100 KB `Text` took 13 ms or more
 fit. It now shows it for the row the keyboard is on, follows you from row to row, and hides it on a second press. Type select still gets `?` on a row
 with nothing to show, and part-way through typing a row's name.
 
+**The number pad's 5 and 0 have names with Num Lock off.** `KeyEquivalent.begin` and `.insert`, and `Key.begin` and `.insert`, are new, for
+`onKeyPress`, `onKeyEvent` and `keyboardShortcut`. TUI dropped both keys until now. `.insert` is a PC keyboard's Insert too.
+
 **The help key brings the focused control back into view.** With the control scrolled out of sight, `?` did nothing. It now scrolls the control back
 and shows its tooltip.
 

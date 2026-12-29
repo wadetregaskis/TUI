@@ -212,6 +212,16 @@ public enum Key: Hashable, Sendable {
     case pageUp
     case pageDown
 
+    /// Insert, which a PC keyboard has and a Mac's doesn't, and the numeric
+    /// keypad's 0 with Num Lock off.
+    case insert
+
+    /// The numeric keypad's 5 with Num Lock off, the key in the middle of its
+    /// arrows: AppKit's Begin key, and the kitty keyboard protocol's `KP_BEGIN`.
+    ///
+    /// Not every terminal sends anything for it.
+    case begin
+
     // Function keys
     case f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12
 
@@ -296,6 +306,7 @@ private enum ASCIIByte {
     static let arrowRight: UInt8 = 0x43  // 'C'
     static let arrowLeft: UInt8 = 0x44  // 'D'
     static let home: UInt8 = 0x48  // 'H'
+    static let begin: UInt8 = 0x45  // 'E' (the keypad's 5 with Num Lock off)
     static let end: UInt8 = 0x46  // 'F'
     static let tilde: UInt8 = 0x7E  // '~' (extended key terminator)
     static let shiftTab: UInt8 = 0x5A  // 'Z' (Shift+Tab / backtab)
@@ -540,8 +551,7 @@ extension KeyEvent {
     ///   keypad keys do: `p`…`y` the digits, `j` `k` `l` `m` `n` `o` the
     ///   operators `* + , - . /`, `X` its `=`, `M` its Enter, `I` its Tab and
     ///   a space its Space.
-    /// - `E`, the keypad's Begin (its 5 with Num Lock off), is consumed as a
-    ///   key this framework has no `Key` for.
+    /// - `E`, the keypad's Begin (its 5 with Num Lock off).
     ///
     /// A modifier rides between the `O` and the key's byte where a terminal
     /// sends one, as the CSI forms carry it: `ESC O 2 P` (xterm's older
@@ -557,7 +567,6 @@ extension KeyEvent {
         }
         // rxvt's Control-arrows, `ESC O a` … `ESC O d`, with no modifier.
         if body.count == 1, let arrow = rxvtArrow(final, ctrl: true, shift: false) { return arrow }
-        // 'E', the keypad's Begin, and anything else: a key with no `Key`.
         guard let (key, numericPad) = ss3Keys[final] else { return nil }
         return KeyEvent(
             key: key, ctrl: modifiers.ctrl, alt: modifiers.alt, shift: modifiers.shift,
@@ -565,12 +574,12 @@ extension KeyEvent {
     }
 
     /// Whether `byte`, after `ESC O` and any modifier, ends an SS3 key: one
-    /// of ``ss3Keys``, or `E`, the keypad's Begin, consumed as a key with no
-    /// `Key`, or, straight after the `O`, rxvt's Control-arrows' `a` to `d`.
+    /// of ``ss3Keys``, or, straight after the `O`, rxvt's Control-arrows' `a`
+    /// to `d`.
     /// The input extractor asks, so that `ESC O` and a byte that ends none is
     /// read as Alt-Shift-O and typing, not dropped as a key no one sends.
     package static func endsSS3Key(_ byte: UInt8, afterModifier: Bool) -> Bool {
-        ss3Keys[byte] != nil || byte == 0x45 || (!afterModifier && (0x61...0x64).contains(byte))
+        ss3Keys[byte] != nil || (!afterModifier && (0x61...0x64).contains(byte))
     }
 
     /// The key each SS3 byte stands for, and whether it is on the keypad: see
@@ -581,7 +590,7 @@ extension KeyEvent {
             ASCIIByte.arrowRight: (.right, false), ASCIIByte.arrowLeft: (.left, false),
             ASCIIByte.home: (.home, false), ASCIIByte.end: (.end, false),
             0x50: (.f1, false), 0x51: (.f2, false), 0x52: (.f3, false), 0x53: (.f4, false),  // P Q R S
-            0x4D: (.enter, true), 0x49: (.tab, true), 0x20: (.space, true),  // M I space
+            ASCIIByte.begin: (.begin, true), 0x4D: (.enter, true), 0x49: (.tab, true), 0x20: (.space, true),  // M I space
             0x58: (.character("="), true),  // X
         ]
         // 'j'…'y': the keypad's * + , - . / and then its digits.
@@ -628,6 +637,9 @@ extension KeyEvent {
             return KeyEvent(key: .home, ctrl: modifiers.ctrl, alt: modifiers.alt, shift: modifiers.shift)
         case ASCIIByte.end:
             return KeyEvent(key: .end, ctrl: modifiers.ctrl, alt: modifiers.alt, shift: modifiers.shift)
+        case ASCIIByte.begin:
+            return KeyEvent(
+                key: .begin, ctrl: modifiers.ctrl, alt: modifiers.alt, shift: modifiers.shift, numericPad: true)
         case ASCIIByte.tilde, 0x24:  // '~', and rxvt's '$'
             return parseNumberedKey(params, modifiers: modifiers)
         case 0x75:  // 'u': `CSI code ; mods u`, the other spelling
@@ -798,7 +810,7 @@ extension KeyEvent {
         switch number {
         // Navigation keys
         case 1, 7: return KeyEvent(key: .home, ctrl: ctrl, alt: alt, shift: shift)  // 7: rxvt's
-        case 2: return nil  // Insert - not commonly used in TUI apps
+        case 2: return KeyEvent(key: .insert, ctrl: ctrl, alt: alt, shift: shift)
         case 3: return KeyEvent(key: .delete, ctrl: ctrl, alt: alt, shift: shift)
         case 4, 8: return KeyEvent(key: .end, ctrl: ctrl, alt: alt, shift: shift)  // 8: rxvt's
         case 5: return KeyEvent(key: .pageUp, ctrl: ctrl, alt: alt, shift: shift)

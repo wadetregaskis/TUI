@@ -38,7 +38,8 @@ import TUICore
 ///   in the app's language: `Space`, `Leertaste`, `Espace`, `Barra
 ///   spaziatrice`, `Espacio`, `空格键` — and `Space` in Japanese, as macOS
 ///   has it. A PC keyboard's Menu key, which a Mac's keyboard does not have
-///   and macOS draws no symbol for, is the word `Menu`.
+///   and macOS draws no symbol for, is the word `Menu`, and so are `Insert`
+///   and the keypad's `Begin`.
 ///
 /// Every symbol claims one cell by TUI's width tables, the East Asian
 /// Ambiguous ones (⇧, the arrows, ↖ and ↘) included, as the box drawing does.
@@ -95,8 +96,8 @@ enum KeySymbols {
         }
     }
 
-    /// Escape, Return, Tab, the two deletes, Menu and the function keys: the
-    /// rest of ``key(_:)``, apart so neither switch outgrows the other.
+    /// Escape, Return, Tab, the two deletes, Menu, Insert, Begin and the
+    /// function keys: the rest of ``key(_:)``, apart so neither switch outgrows the other.
     private static func editingOrFunctionKey(_ key: Key) -> String {
         switch key {
         case .escape: "⎋"
@@ -105,6 +106,8 @@ enum KeySymbols {
         case .backspace: "⌫"
         case .delete: "⌦"
         case .menu: "Menu"
+        case .insert: "Insert"
+        case .begin: "Begin"
         default:
             // F1…F20 — and pasted text, which is not a key and has no name.
             functionKeys.firstIndex(of: key).map { "F\($0 + 1)" } ?? ""

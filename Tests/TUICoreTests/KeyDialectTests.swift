@@ -125,7 +125,7 @@ struct KeyDialectTests {
 
     /// ncurses' terminfo entry `rxvt` (`infocmp -x rxvt`): `kHOM=\E[7$`,
     /// `kEND=\E[8$`, `kDC=\E[3$`, `kPRV=\E[5$`, `kNXT=\E[6$`, `kf21=\E[23$`,
-    /// `kf22=\E[24$`; `kIC=\E[2$` is Shift-Insert, which TUI has no key for.
+    /// `kf22=\E[24$`; `kIC=\E[2$` is Shift-Insert.
     @Test(
         "rxvt's Shift with an editing key, which ends in a dollar sign, is the key with Shift",
         arguments: [
@@ -133,7 +133,7 @@ struct KeyDialectTests {
             ("[3$", KeyEvent(key: .delete, shift: true)), ("[5$", KeyEvent(key: .pageUp, shift: true)),
             ("[6$", KeyEvent(key: .pageDown, shift: true)), ("[23$", KeyEvent(key: .f11, shift: true)),
             ("[24$", KeyEvent(key: .f12, shift: true)),
-            ("[2$", nil), ("[$", nil), ("[9$", nil), ("[7;5$", nil), ("[+7$", nil),
+            ("[2$", KeyEvent(key: .insert, shift: true)), ("[$", nil), ("[9$", nil), ("[7;5$", nil), ("[+7$", nil),
         ] as [(String, KeyEvent?)])
     func rxvtShiftedEditingKeys(sequence: String, key: KeyEvent?) {
         #expect(parse(sequence) == key)

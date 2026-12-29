@@ -218,6 +218,7 @@ Key | conforms to Swift.Hashable
 Key | conforms to Swift.Sendable
 Key | enum Key
 Key.backspace | case backspace
+Key.begin | case begin
 Key.character(_:) | case character(Character)
 Key.delete | case delete
 Key.down | case down
@@ -245,6 +246,7 @@ Key.f7 | case f7
 Key.f8 | case f8
 Key.f9 | case f9
 Key.home | case home
+Key.insert | case insert
 Key.left | case left
 Key.menu | case menu
 Key.pageDown | case pageDown

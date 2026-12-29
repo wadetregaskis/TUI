@@ -43,10 +43,10 @@ struct KeyEnumTests {
         let keys: [Key] = [
             .escape, .enter, .tab, .backspace, .delete,
             .up, .down, .left, .right,
-            .home, .end, .pageUp, .pageDown,
+            .home, .end, .pageUp, .pageDown, .insert, .begin,
         ]
         let set = Set(keys)
-        #expect(set.count == 13)
+        #expect(set.count == keys.count)
     }
 }
 
@@ -214,6 +214,10 @@ struct KeyEventParseTests {
             ("[F", KeyEvent(key: .end)),
             ("[Z", KeyEvent(key: .tab, shift: true)),
             ("[1~", KeyEvent(key: .home)),
+            ("[2~", KeyEvent(key: .insert)),
+            ("[2;5~", KeyEvent(key: .insert, ctrl: true)),
+            ("[E", KeyEvent(key: .begin, numericPad: true)),
+            ("[1;2E", KeyEvent(key: .begin, shift: true, numericPad: true)),
             ("[3~", KeyEvent(key: .delete)),
             ("[4~", KeyEvent(key: .end)),
             ("[5~", KeyEvent(key: .pageUp)),
@@ -226,7 +230,7 @@ struct KeyEventParseTests {
 
     @Test(
         "Parse unrecognised or incomplete CSI sequences returns nil",
-        arguments: ["[", "[X", "[2~"]
+        arguments: ["[", "[X", "[9~"]
     )
     func parseInvalidCSIReturnsNil(tail: String) {
         #expect(KeyEvent.parse([0x1B] + Array(tail.utf8)) == nil)
@@ -480,9 +484,14 @@ struct ApplicationModeKeyTests {
         #expect(SS3Modifier(Array(parameters.utf8)) == shape)
     }
 
-    @Test("The keypad's Begin, and a byte that is no key, decode to nothing")
+    @Test("The keypad's 5 with Num Lock off is Begin, with its modifiers")
+    func keypadBegin() {
+        #expect(parse("OE") == KeyEvent(key: .begin, numericPad: true))
+        #expect(parse("O1;5E") == KeyEvent(key: .begin, ctrl: true, numericPad: true))
+    }
+
+    @Test("A byte that is no key decodes to nothing")
     func keysWithoutAKey() {
-        #expect(parse("OE") == nil)
         #expect(parse("OZ") == nil)
     }
 

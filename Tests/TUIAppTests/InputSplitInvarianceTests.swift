@@ -169,7 +169,8 @@ struct InputSplitInvarianceTests {
         cases += [
             ("shift-f1-old", esc + Array("O2P".utf8), [.key(KeyEvent(key: .f1, shift: true))]),
             ("ctrl-up-ss3", esc + Array("O1;5A".utf8), [.key(KeyEvent(key: .up, ctrl: true))]),
-            ("begin-then-text", esc + Array("OEx".utf8), [.key(KeyEvent(character: "x"))]),
+            ("begin-then-text", esc + Array("OEx".utf8),
+             [.key(KeyEvent(key: .begin, numericPad: true)), .key(KeyEvent(character: "x"))]),
             ("ss3-then-text", esc + Array("OAb".utf8), [.key(KeyEvent(key: .up)), .key(KeyEvent(character: "b"))]),
             ("two-ss3", esc + Array("OB".utf8) + esc + Array("OC".utf8),
              [.key(KeyEvent(key: .down)), .key(KeyEvent(key: .right))]),

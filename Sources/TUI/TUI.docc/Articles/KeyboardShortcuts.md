@@ -840,6 +840,11 @@ Uppercase detection: when a capital letter is typed, the resulting ``KeyEvent`` 
 | `.end` | End |
 | `.pageUp` | Page Up |
 | `.pageDown` | Page Down |
+| `.insert` | Insert on a PC keyboard, and the number pad's 0 with Num Lock off |
+| `.begin` | The number pad's 5 with Num Lock off; not every terminal sends it |
+
+With Num Lock off, the other keys of the number pad are the arrows, Home, End, Page Up,
+Page Down and Delete.
 
 ### Function Keys
 

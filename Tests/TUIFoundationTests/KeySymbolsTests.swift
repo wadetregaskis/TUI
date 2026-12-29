@@ -147,6 +147,8 @@ struct KeySymbolsTests {
         #expect(KeyEvent(key: .f5, shift: true).displayString == "⇧F5")
         // The PC keyboard's Menu key, which a Mac's has no symbol for.
         #expect(KeySymbols.key(.menu) == "Menu")
+        #expect(KeySymbols.key(.insert) == "Insert")
+        #expect(KeySymbols.key(.begin) == "Begin")
     }
 
     // MARK: - One table

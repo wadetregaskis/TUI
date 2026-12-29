@@ -102,12 +102,14 @@ package enum KittyKeyDecoder {
         case 0x7E:  // '~'
             guard let number = value(fields, 0, 0) else { return nil }
             guard let key = Self.tildeKey(number) else { return nil }
-            decoded = decodeFunctionalKey(key, fields: fields)
+            decoded = decodeFunctionalKey(key, fields: fields, numericPad: isKeypad(number))
         default:
             guard let key = Self.letterKey(final) else { return nil }
             // `CSI 1 ; mods A`, or the bare `CSI A`: the number is always 1.
             if let number = value(fields, 0, 0), number != 1 { return nil }
-            decoded = decodeFunctionalKey(key, fields: fields)
+            // The arrows and Home and End are sent so from the main keyboard
+            // alone, and Begin is on the keypad alone.
+            decoded = decodeFunctionalKey(key, fields: fields, numericPad: key == .begin)
         }
         guard let decoded, let (bits, _) = modifiers(fields) else { return nil }
         return resynced(decoded, bits: bits, memory: &memory)
@@ -282,11 +284,10 @@ package enum KittyKeyDecoder {
     }
 
     /// A key reported in the legacy `~` or letter form.
-    private static func decodeFunctionalKey(_ key: Key?, fields: [[Int?]]) -> [TerminalInput]? {
+    private static func decodeFunctionalKey(_ key: Key, fields: [[Int?]], numericPad: Bool) -> [TerminalInput]? {
         guard let (bits, phase) = modifiers(fields) else { return nil }
         if holdsUndeliverableModifier(bits) { return [.modifierKeys(state(bits))] }
-        guard let key else { return [] }
-        return [.key(event(key, bits: bits, phase: phase))]
+        return [.key(event(key, bits: bits, phase: phase, numericPad: numericPad))]
     }
 
     /// A modifier or lock key's own report: the state it leaves.
@@ -540,11 +541,11 @@ package enum KittyKeyDecoder {
         case 57_399...57_408:  // KP_0…KP_9
             return (.character(Character(Unicode.Scalar(UInt8(0x30 + code - 57_399)))), true)
         case 57_409...57_427:
-            let keypad: [Key?] = [
+            let keypad: [Key] = [
                 .character("."), .character("/"), .character("*"), .character("-"),
                 .character("+"), .enter, .character("="), .character(","),
                 .left, .right, .up, .down, .pageUp, .pageDown, .home, .end,
-                nil, .delete, nil,  // KP_INSERT, KP_DELETE, KP_BEGIN
+                .insert, .delete, .begin,
             ]
             return (keypad[code - 57_409], true)
         case privateUseStart...privateUseEnd:
@@ -558,29 +559,26 @@ package enum KittyKeyDecoder {
     }
 
     /// The key a `CSI number ~` report stands for; `nil` for a number the
-    /// protocol does not use there, and a `nil` key for Insert and the keypad's
-    /// Begin, which this framework has no key for.
-    private static func tildeKey(_ number: Int) -> Key?? {
-        if number == 2 || number == 57_427 { return .some(nil) }
-        return tildeKeys[number].map { .some($0) }
-    }
+    /// protocol does not use there.
+    private static func tildeKey(_ number: Int) -> Key? { tildeKeys[number] }
 
-    /// The `CSI number ~` keys this framework has a key for.
+    /// The `CSI number ~` keys. The keypad's Begin is sent so or as `CSI E`.
     private static let tildeKeys: [Int: Key] = [
-        3: .delete, 5: .pageUp, 6: .pageDown, 7: .home, 8: .end,
+        2: .insert, 3: .delete, 5: .pageUp, 6: .pageDown, 7: .home, 8: .end,
         11: .f1, 12: .f2, 13: .f3, 14: .f4, 15: .f5,
         17: .f6, 18: .f7, 19: .f8, 20: .f9, 21: .f10, 23: .f11, 24: .f12,
+        57_427: .begin,
     ]
 
     /// The key a `CSI 1 ; mods <letter>` report stands for; `nil` for a letter
-    /// the protocol does not use, and a `nil` key for the keypad's Begin.
-    private static func letterKey(_ final: UInt8) -> Key?? {
+    /// the protocol does not use.
+    private static func letterKey(_ final: UInt8) -> Key? {
         switch final {
         case 0x41: return .up  // A
         case 0x42: return .down  // B
         case 0x43: return .right  // C
         case 0x44: return .left  // D
-        case 0x45: return .some(nil)  // E: KP_BEGIN
+        case 0x45: return .begin  // E
         case 0x46: return .end  // F
         case 0x48: return .home  // H
         case 0x50: return .f1  // P
