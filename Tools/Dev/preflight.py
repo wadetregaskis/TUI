@@ -280,11 +280,15 @@ ISOLATED_SUITES = {"Tools/TerminalProfiles"}
 
 
 def python_tests_gate():
+    # As CI runs them: with CI unset, Tools/Profiling adds a drive of the last build's Example, whose key timings a
+    # busy machine misses.
+    environment = {**quick.env(), "CI": "true"}
     suites = python_suites()
     for folder in suites:
         isolated = ["-I"] if folder in ISOLATED_SUITES else []
         status, detail = exec_cmd(
-            [sys.executable, *isolated, "-m", "unittest", "discover", "-q", "-s", folder, "-p", "test_*.py"])
+            [sys.executable, *isolated, "-m", "unittest", "discover", "-q", "-s", folder, "-p", "test_*.py"],
+            environment)
         if status != "ok":
             return "fail", f"{folder} tests ({detail})"
     return "ok", f"{len(suites)} suites"

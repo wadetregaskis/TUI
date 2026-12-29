@@ -375,6 +375,12 @@ class TestSameChecksAsCI(unittest.TestCase):
         for folder in ("Tools", "Tools/Dev", "Tools/ParallelTest", "Tools/Profiling", "Tools/SwiftTUIComparison"):
             self.assertIn(("tests", folder), run)
 
+    def test_the_suites_run_as_cis_do(self):
+        # Tools/Profiling's drive of a built Example is skipped in CI, being timed; here it failed on a busy machine.
+        with mock.patch.object(preflight.quick, "run", return_value=(0, "")) as ran:
+            self.assertEqual(preflight.python_tests_gate()[0], "ok")
+        self.assertEqual({call[0][1].get("CI") for call in ran.call_args_list}, {"true"})
+
     def test_no_xcode_to_compare_the_prose_with_is_an_absence(self):
         said = "apple_prose_check: no Xcode macOS SDK with SwiftUI's .swiftdoc found; nothing to compare with, skipping."
         with mock.patch.object(preflight.quick, "run", return_value=(0, said)):
