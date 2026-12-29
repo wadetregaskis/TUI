@@ -82,6 +82,8 @@ struct _TableFitSource: Hashable {
 ///   not move. The residue is `ContentWidthRecord`'s, stated there: a write
 ///   that changes what a cell closure draws without changing the rows, and
 ///   widens some undrawn row past the runner-up, is not seen until a walk.
+/// * An edit in place makes it challenged too, by the rows it changed
+///   (``changedRows(in:count:)``).
 /// * An `@Observable` change a cell closure read — the scopes the walks armed
 ///   report at the table's identity, and the record keeps their leases so they
 ///   live as long as it does — drops every record of the table, and the next
@@ -89,7 +91,7 @@ struct _TableFitSource: Hashable {
 ///   samples.
 struct _TableFitRecord {
     /// The rows the maximum was taken over, as compared.
-    let rows: AnyEquatableBox
+    var rows: AnyEquatableBox
     /// How many there were: what an extension walks on from.
     let covered: Int
     /// The width a `Text` or view cell was laid out at; `nil` for a string
@@ -151,6 +153,26 @@ struct _TableFitRecord {
         guard wraps == self.wraps else { return false }
         if wraps { return mine == probeWidth }
         return widest < mine && widest < probeWidth
+    }
+
+    /// The rows of `rows`, `count` of them, that are not the ones this record
+    /// was taken over, where those are as many and only a few differ: an edit
+    /// in place, whose other rows this record still speaks for. `nil` for any
+    /// other change (rows put in or taken out, a sort, most of them edited),
+    /// for rows that cannot be compared one by one, and where the edits before
+    /// it have left as many leases as a walk is worth letting go of.
+    func changedRows(in rows: AnyEquatableBox, count: Int) -> [Int]? {
+        guard covered == count, walkLeases.count < 256,
+            let isUnchanged = self.rows.elementEquality(with: rows, count: count)
+        else { return nil }
+        // Past an eighth of the rows, the walk that reads them all is as soon done.
+        let most = max(1, min(64, count / 8))
+        var changed: [Int] = []
+        for row in 0..<count where !isUnchanged(row) {
+            guard changed.count < most else { return nil }
+            changed.append(row)
+        }
+        return changed
     }
 
     /// Whether this record's maximum, with `header`, is the answer a walk from

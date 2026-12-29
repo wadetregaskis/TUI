@@ -123,6 +123,55 @@ struct TableFitRecordTests {
         #expect(frame(table(data), in: context) == cold(data), "the narrowed row")
     }
 
+    @Test("A row edited in place is the only undrawn row read, and the column is as a cold one's", arguments: [
+        // A row out of sight made wider, narrower, as wide as the widest.
+        ("Maximilian Augustus", 110), ("a", 110), ("Wolfgang", 110),
+        // The widest row out of sight made wider still, and one on screen.
+        ("Bartholomew Longname", 90), ("Maximilian Augustus", 1),
+    ])
+    func editReadsOnlyTheRow(name: String, row: Int) {
+        var data = rows(200)
+        data[3].name = "ab"
+        data[90].name = "Wolfgang"
+        let calls = Calls()
+        let context = settled(data, calls: calls)
+        data[row].name = name
+        calls.count = 0
+        let drawn = frame(table(data, calls: calls), in: context)
+        #expect(calls.count < 40, "read \(calls.count) cells for one edited row")
+        #expect(drawn == cold(data), "the column drew at a width a cold table does not")
+    }
+
+    @Test("Edits in place one after another, of rows at random, draw as a cold table does")
+    func editsAtRandom() {
+        var random = SplitMix64(seed: 1_229)
+        let names = ["", "a", "ab", "Wolfgang", "日本語", "e\u{301}e\u{301}", "Maximilian Augustus", "👩‍👩‍👧 family"]
+        var data = rows(150)
+        let context = settled(data)
+        for step in 0..<60 {
+            for _ in 0...Int.random(in: 0..<3, using: &random) {
+                data[Int.random(in: 0..<data.count, using: &random)].name = names.randomElement(using: &random)!
+            }
+            // With and without a write that clears what is kept.
+            let drawn = frame(table(data), in: context, written: Bool.random(using: &random))
+            #expect(drawn == cold(data), "step \(step)")
+        }
+    }
+
+    @Test("What an edited row's cell observes still widens the column once other rows are edited")
+    func editedRowObserves() {
+        let model = TableFitRecordModel()
+        var data = rows(200)
+        let context = settled(data, model: model)
+        data[150].name = "abc"
+        _ = frame(table(data, model: model), in: context)
+        data[120].name = "abc"
+        _ = frame(table(data, model: model), in: context)
+        model.note = " a note much longer than any name"
+        let drawn = frame(table(data, model: model), in: context, written: false)
+        #expect(drawn == cold(data, model: model))
+    }
+
     @Test("Removing the widest row narrows the column")
     func removingTheWidestNarrows() {
         var data = rows(120)

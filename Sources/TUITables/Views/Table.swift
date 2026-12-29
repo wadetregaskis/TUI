@@ -7364,8 +7364,10 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// The width a `.fit` column needs, answered from its kept record
     /// (``_TableFitRecord``) where that can be done exactly, and walking only
     /// what it cannot: nothing for rows already read, the new rows for a
-    /// collection that only grew, and every row for one that lost or changed
-    /// rows — so a removed widest row narrows the column, as a walk would.
+    /// collection that only grew, the changed ones for one edited in place
+    /// (``_TableFitRecord/changedRows(in:count:)``), and every row for one that
+    /// lost, gained or reordered rows — so a removed widest row narrows the
+    /// column, as a walk would.
     ///
     /// What ``fitWidth(of:cappedAt:context:)`` asks on a miss of its render
     /// cache entry, under the same observation and lease, which holds what
@@ -7394,12 +7396,21 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             record.source == _TableFitSource(valueKeyPath: column.valueKeyPath, cellFormat: column.cellFormat),
             record.answers(header: header, cap: cap)
         {
-            let whole = record.covered == count && record.rows == signature
+            var whole = record.covered == count && record.rows == signature
+            var changed: [Int] = []
+            // Not a column that draws an outline's triangles: a row's cell
+            // there is as wide as its depth, which its value does not say.
+            if !whole, !disclosesOutline, let rows = record.changedRows(in: signature, count: count) {
+                (whole, changed) = (true, rows)
+            }
             if whole || (record.covered <= count && signature.extends(record.rows)) {
                 // The drawn rows only when the collection did not move: a
                 // collection that grew has its new rows walked below.
                 let drawn = whole ? records.drawn : 0..<0
-                if challengeFitRecord(&record, of: column, drawn: drawn, header: header, cappedAt: cap, context: context) {
+                if challengeFitRecord(
+                    &record, of: column, drawn: drawn, changed: changed, header: header, cappedAt: cap, context: context)
+                {
+                    if !changed.isEmpty { record.rows = signature }
                     records.columns[place] = record
                     record.use(in: context)
                     if whole { return max(header, record.widest) }
@@ -7445,11 +7456,18 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// challenge (`_VStackCore.challenge`), whose reasoning and residue this
     /// shares. `true`, with the record moved to what was read, when the
     /// maximum is still known exactly; `false` when only a walk can say.
+    ///
+    /// And after an edit in place the rows it `changed`, whether or not
+    /// anything was cleared: every other row is at most the runner-up, so the
+    /// widest of those read is the widest of all wherever it is at least that.
+    /// What they read is held with the walks' leases, not the challenge's,
+    /// which the next challenge, reading other rows, lets go.
     private func challengeFitRecord(
-        _ record: inout _TableFitRecord, of column: _TableColumnSpec<Value>, drawn: Range<Int>, header: Int,
-        cappedAt cap: Int?, context: RenderContext
+        _ record: inout _TableFitRecord, of column: _TableColumnSpec<Value>, drawn: Range<Int>, changed: [Int],
+        header: Int, cappedAt cap: Int?, context: RenderContext
     ) -> Bool {
-        guard record.verifiedGeneration != (context.renderCache?.sizeClearGeneration ?? 0) else { return true }
+        guard !changed.isEmpty || record.verifiedGeneration != (context.renderCache?.sizeClearGeneration ?? 0)
+        else { return true }
         // What this challenge reads lives under a lease of its own, which the
         // record keeps once the challenge answers — replacing the last one's.
         let leaseMark = context.renderCache?.leases.beginComputation()
@@ -7465,7 +7483,9 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         let keepable = readingNothingVolatile(context) { context in
             // Every row read here is known exactly; every other row is at most
             // the runner-up, on the challenge's premise that it did not move.
-            var ordinals = drawn.clamped(to: 0..<reach).filter { $0 != widestOrdinal }
+            // The changed rows are few, and in order.
+            var ordinals = drawn.clamped(to: 0..<reach).filter { $0 != widestOrdinal && !changed.contains($0) }
+            ordinals += changed.filter { $0 != widestOrdinal }
             if let widestOrdinal {
                 guard widestOrdinal < data.count else { return known = false }
                 ordinals.insert(widestOrdinal, at: 0)
@@ -7482,8 +7502,17 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // Narrower than the bound on the rows NOT read: one of them may be the
         // widest now, and only a walk can say which.
         guard known, read.widestOrdinal == nil || read.widest >= record.runnerUp else { return false }
+        // A changed row whose cell moves on its own, or was read under an
+        // environment that cannot be compared, is known for this frame only.
+        guard changed.isEmpty || (keepable && !context.environment.hasUncomparableEnvironmentValue) else { return false }
         leaseTaken = true
-        record.challengeLease = context.renderCache?.leases.endComputation(leaseMark)
+        let lease = context.renderCache?.leases.endComputation(leaseMark)
+        if !changed.isEmpty, let lease {
+            record.walkLeases.append(lease)
+            record.challengeLease = nil
+        } else {
+            record.challengeLease = lease
+        }
         record.widest = read.widest
         record.widestOrdinal = read.widestOrdinal
         record.runnerUp = read.runnerUp
