@@ -272,7 +272,8 @@ One more key quits, after asking, where nothing takes it first: ⌃\\ (see "Quit
 ### The help key, and the one place it cannot reach
 
 `?` toggles the tooltip for whatever holds the focus: its help or, if it has none, the
-whole of any text that was cut to fit in it. In a list or a table that's the row the
+whole of any text that was cut to fit in it. If you've scrolled that control out of
+sight, `?` brings it back first. In a list or a table that's the row the
 keyboard is on, and the tooltip follows you from row to row. There, though, `?` is a
 typed character like any other and goes to type select, so move the help key, or turn
 type select off with ``View/typeSelectDisabled(_:)``. Move the key with

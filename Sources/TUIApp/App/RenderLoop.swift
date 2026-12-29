@@ -1581,6 +1581,7 @@ extension RenderLoop {
         StackGuard.endWalk()
         tuiContext.renderCache.logFrameStats()
         tuiContext.tooltipState.endFrame()
+        tuiContext.tooltipState.noteBroughtBack(on: tuiContext.mouseEventDispatcher)
     }
 
     /// Clears the render cache when environment values affecting visual output changed.

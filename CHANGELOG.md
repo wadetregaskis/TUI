@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**The help key brings the focused control back into view.** With the control scrolled out of sight, `?` did nothing. It now scrolls the control back
+and shows its tooltip.
+
 **Your items can replace the list of columns in a table's title menu.** `tableColumnMenu(forSelectionType:replacesColumnList:menu:)`
 takes `replacesColumnList: true`, for a table with so many columns that submenus or a sheet serve better.
 

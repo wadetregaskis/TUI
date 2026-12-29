@@ -263,6 +263,10 @@ package final class TooltipState {
     /// The focus identity `keyboardRevealed` was granted for.
     private var revealedFocusID: String?
 
+    /// The control the last press of the help key brought back into view, until
+    /// a frame has shown it (``runHelpKey(focusManager:screen:)``).
+    var broughtBackFocusID: String?
+
     // The alternative was an F-key, declined by the project owner because F-keys
     // are frequently claimed system-wide and would fail differently and less
     // visibly.
@@ -750,9 +754,15 @@ package final class TooltipState {
             return true
         }
         guard focused != nil else { return false }
+        reveal(focusID: focusID)
+        return true
+    }
+
+    /// Asks for the tooltip of the control `focusID` names, shown or not now:
+    /// what it says is known once the control is drawn.
+    func reveal(focusID: String?) {
         keyboardRevealed = true
         revealedFocusID = focusID
-        return true
     }
 
     /// Drops the focus candidate and the reveal when they belong to a view the

@@ -362,6 +362,12 @@ deviations W6a). `CutText.swift` has it, and `RenderLoop+CutText.swift` draws it
   2026-10-23), so a row's cut texts show from the keyboard only where type select
   is off or the help key moved. Whether `?` should come first there when the row
   has something to show is the owner's to say.
+- **A focused control scrolled out of sight** is brought back by the help key,
+  with its tooltip (`TooltipState.runHelpKey(focusManager:screen:)`). "Out of
+  sight" is asked of the frame's regions, not of whether help was published: an
+  eager stack draws, and publishes for, what the viewport has clipped away. A view
+  that takes no click has no region wherever it is, so its first press may scroll,
+  which does nothing where it's in sight already, and its second hides the help.
 - A box's title, in its border or above a box with none, is one too: it is cut
   with an ellipsis, as a `Text` is, and has the pointer's route only, as a box
   takes no focus.
