@@ -260,7 +260,7 @@ def fast_gates(base, full=False):
 
     gates.extend([
         ("dedup lint rules", lambda: exec_cmd(["Tools/DedupCheck/test-lint-rules.sh"])),
-        ("test module boundaries", lambda: exec_cmd(["./Tools/validate-test-boundaries.sh"])),
+        ("test module boundaries (self-test + check)", checked("Tools/validate-test-boundaries.sh")),
         ("target imports (self-test + check)", checked("Tools/validate-target-imports.py")),
         ("windows targets (self-test + check)", checked("Tools/validate-windows-targets.py")),
         ("package manifest (self-test + check)", checked("Tools/validate-package-manifest.sh")),

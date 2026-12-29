@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Unit tests for Tools/package_manifest.py, which the target validators read Package.swift with.
+Unit tests for Tools/package_manifest.py, which the target validators read Package.swift with, and the self-test of
+validate-test-boundaries.sh, whose CI step runs the check alone.
 
     python3 -m unittest discover -s Tools/Dev -p 'test_*.py'
 
@@ -10,6 +11,7 @@ Here, as Tools/ itself has no suite of its own that CI runs. No toolchain.
 import importlib.util
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -49,6 +51,14 @@ class TestDumpPackage(unittest.TestCase):
                 mock.patch.object(package_manifest.sys, "stderr"), self.assertRaises(SystemExit) as stopped:
             package_manifest.dump_package([])
         self.assertEqual(stopped.exception.code, 2)
+
+
+@unittest.skipIf(os.name == "nt", "a shell script")
+class TestBoundaries(unittest.TestCase):
+    def test_the_boundary_check_finds_each_break_it_looks_for(self):
+        script = os.path.join(_TOOLS, "validate-test-boundaries.sh")
+        ran = subprocess.run([script, "--self-test"], capture_output=True, text=True)
+        self.assertEqual((ran.returncode, ran.stdout), (0, "validate-test-boundaries: self-test passed\n"), ran.stderr)
 
 
 if __name__ == "__main__":

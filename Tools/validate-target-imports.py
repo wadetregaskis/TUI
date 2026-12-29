@@ -21,8 +21,8 @@ What it checks: for every target, each `import M` in its Swift sources (any attr
 `@_exported`, `@testable`, `@_spi(...)`, `import struct M.T`, inside `#if` or not) where M is a target of this
 package must be M itself or one of the target's own `dependencies:` (by name or `.target`). A platform condition
 counts as a dependency, so an import that needs the condition is accepted; keep the condition the import's. Modules
-from other packages and the SDK are not this check's business. `validate-test-boundaries.sh` is a further rule for
-the per-module test targets, and runs beside this.
+from other packages and the SDK are not this check's business. `validate-test-boundaries.py` has further rules for
+the test targets, and takes this one from here.
 
 Usage: Tools/validate-target-imports.py [DUMP.json]  (reads `swift package dump-package` when no file is given)
        Tools/validate-target-imports.py --self-test
