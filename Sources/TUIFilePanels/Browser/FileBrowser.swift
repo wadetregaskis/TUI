@@ -108,6 +108,14 @@ final class FileBrowser {
     /// The last folder read, kept so that re-sorting it needs no second read.
     @ObservationIgnored var listed: (directory: URL, generation: Int, entries: [FileEntry])?
 
+    /// Whether the volume a folder is on tells names apart by their case. A
+    /// test's own in a test, which has no such volume to hand.
+    @ObservationIgnored var volumeDistinguishesCase: (URL) -> Bool = FileBrowser.volumeDistinguishesCase
+
+    /// What ``volumeDistinguishesCase`` said of the folder it was last asked
+    /// about.
+    @ObservationIgnored private var caseRule: (directory: URL, distinguishes: Bool)?
+
     /// Other folders read — the outline's branches and the column view's
     /// columns — as read, by path, so a new order or the hidden-files switch
     /// arranges them again without reading them again.
@@ -434,12 +442,35 @@ final class FileBrowser {
     /// disk when the user confirms.
     func hasFolder(named name: String) -> Bool {
         guard let listed, listed.directory == directory else { return false }
-        #if os(macOS) || os(Windows)
-            return listed.entries.contains {
-                $0.isFolder && $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame
-            }
+        if listed.entries.contains(where: { $0.isFolder && $0.name == name }) { return true }
+        // By case only: whether that is the same folder is the volume's to
+        // say, and it is asked only then.
+        guard listed.entries.contains(where: { $0.isFolder && $0.name.caseInsensitiveCompare(name) == .orderedSame })
+        else { return false }
+        return !distinguishesCase(in: listed.directory)
+    }
+
+    /// Whether the volume `directory` is on tells names apart by their case,
+    /// kept for the folder last asked about: a mounted volume's answer does
+    /// not change, and it is asked for as each letter of a name is typed.
+    private func distinguishesCase(in directory: URL) -> Bool {
+        if let known = caseRule, known.directory == directory { return known.distinguishes }
+        let distinguishes = volumeDistinguishesCase(directory)
+        caseRule = (directory, distinguishes)
+        return distinguishes
+    }
+
+    /// The volume's own answer, where the system gives one, and what its
+    /// file systems are by default otherwise.
+    nonisolated static func volumeDistinguishesCase(_ directory: URL) -> Bool {
+        #if canImport(Darwin)
+            let values = try? directory.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey])
+            return values?.volumeSupportsCaseSensitiveNames ?? false
+        #elseif os(Windows)
+            return false
         #else
-            return listed.entries.contains { $0.isFolder && $0.name == name }
+            // Foundation there answers nothing for the key.
+            return true
         #endif
     }
 

@@ -157,4 +157,25 @@ struct FileBrowserArrangementTests {
         #expect(arranged.heard.count { $0 == rootPath } == 1, "expected one arrangement of root, got \(arranged.heard)")
         #expect(browser.entry(for: fixture.url(".hidden")) == nil)
     }
+
+    @Test("A folder of the name but for its case is the volume's to tell apart, asked once a folder")
+    func folderByCase() async throws {
+        let fixture = try FilePanelFixture()
+        defer { fixture.remove() }
+        for distinguishes in [false, true] {
+            let browser = FileBrowser(directory: fixture.root, rule: FileChoiceRule())
+            var asked = 0
+            browser.volumeDistinguishesCase = { _ in
+                asked += 1
+                return distinguishes
+            }
+            await browser.refresh()
+            #expect(browser.hasFolder(named: "Alpha"))
+            #expect(!browser.hasFolder(named: "beta"))
+            #expect(asked == 0, "nothing by case yet")
+            #expect(browser.hasFolder(named: "alpha") == !distinguishes)
+            #expect(browser.hasFolder(named: "ALPHA") == !distinguishes)
+            #expect(asked == 1)
+        }
+    }
 }

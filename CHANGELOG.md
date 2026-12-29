@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**On a case-sensitive disk, a save panel lets you save `notes` beside a folder called `Notes`.** Its Save button was off.
+
 **A menu in a toolbar closes when it's disabled while open,** as a `Menu` anywhere else does.
 
 **Tab finds a scroll view of text far down a lazy stack.** One 17 rows or more past the focus was passed by.
