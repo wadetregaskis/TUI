@@ -601,7 +601,7 @@ struct AlertButtonColumn: View, Renderable {
         let namespace = Namespace.ID(framework: "dialog-default::\(context.identity.path)")
         // Said before any button is drawn, so a button before it (an alert's
         // Cancel) does not take the focus by itself for the first frame.
-        if focused != nil, !context.isMeasuring { announceDefaultFocusPreference(in: namespace, context: context) }
+        if focused != nil, !context.isMeasuring { context.announceDefaultFocusPreference(in: namespace) }
         return actions.enumerated().map { index, action in
             TUIView.renderToBuffer(
                 action.view(prefersFocus: index == focused, in: namespace),

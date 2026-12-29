@@ -504,7 +504,7 @@ nonisolated struct _PrefersDefaultFocusModifier<Content: View>: View {
         guard prefers, !context.isMeasuring else {
             return TUIView.renderToBuffer(content, context: context)
         }
-        announceDefaultFocusPreference(in: namespace, context: context)
+        context.announceDefaultFocusPreference(in: namespace)
         // A fresh offer per render: the claim is this render's. The control
         // that claims it declines the memos (an offered declaration), so no
         // subtree holding the claim is ever served — which is also why this
@@ -515,21 +515,23 @@ nonisolated struct _PrefersDefaultFocusModifier<Content: View>: View {
     }
 }
 
-/// Says that a control drawn below `context`'s view this walk will prefer the
-/// focus in `namespace` (`.prefersDefaultFocus(_:in:)`), so that no control
-/// drawn before it takes the focus by itself in the meantime
-/// (``FocusScopeRegistry/holdsAutoFocus``). What the modifier says as it draws;
-/// a container whose preferred control is not its first, a dialog's default
-/// button, says it before it draws any, so the controls before it do not take
-/// the focus for a frame.
-@MainActor
-package func announceDefaultFocusPreference(in namespace: Namespace.ID, context: RenderContext) {
-    context.stateStorage?.markActive(context.identity)
-    guard let manager = context.environment.focusManager, !manager.isBackdrop, !manager.suppressesAutoFocus else {
-        return
+extension RenderContext {
+    /// Says that a control drawn below this context's view this walk will prefer the
+    /// focus in `namespace` (`.prefersDefaultFocus(_:in:)`), so that no control
+    /// drawn before it takes the focus by itself in the meantime
+    /// (``FocusScopeRegistry/holdsAutoFocus``). What the modifier says as it draws;
+    /// a container whose preferred control is not its first, a dialog's default
+    /// button, says it before it draws any, so the controls before it do not take
+    /// the focus for a frame.
+    @MainActor
+    package func announceDefaultFocusPreference(in namespace: Namespace.ID) {
+        stateStorage?.markActive(identity)
+        guard let manager = environment.focusManager, !manager.isBackdrop, !manager.suppressesAutoFocus else {
+            return
+        }
+        if let storage = stateStorage { manager.stateStorage = storage }
+        manager.focusScopes.noteOffer(namespace, at: identity)
     }
-    if let storage = context.stateStorage { manager.stateStorage = storage }
-    manager.focusScopes.noteOffer(namespace, at: context.identity)
 }
 
 @MainActor extension _PrefersDefaultFocusModifier: Layoutable {

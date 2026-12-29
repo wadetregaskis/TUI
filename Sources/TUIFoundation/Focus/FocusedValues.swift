@@ -110,7 +110,7 @@ public struct FocusedValues: Equatable {
 
     /// Whether two entries hold the same value, as far as can be told.
     private static func sameValue(_ lhs: Entry, _ rhs: Entry) -> Bool {
-        if let equal = equalIfEquatable(lhs.value, rhs.value) { return equal }
+        if let equal = Self.equalIfEquatable(lhs.value, rhs.value) { return equal }
         if type(of: lhs.value) is AnyClass, type(of: rhs.value) is AnyClass {
             return (lhs.value as AnyObject) === (rhs.value as AnyObject)
         }
@@ -118,11 +118,13 @@ public struct FocusedValues: Equatable {
     }
 }
 
-/// `==` on two values of unknown type, if the first is `Equatable`; `nil`
-/// when it is not, and `false` when the second is of another type.
-private func equalIfEquatable(_ lhs: Any, _ rhs: Any) -> Bool? {
-    guard let equatable = lhs as? any Equatable else { return nil }
-    return equatable.isEqual(toAny: rhs)
+extension FocusedValues {
+    /// `==` on two values of unknown type, if the first is `Equatable`; `nil`
+    /// when it is not, and `false` when the second is of another type.
+    private static func equalIfEquatable(_ lhs: Any, _ rhs: Any) -> Bool? {
+        guard let equatable = lhs as? any Equatable else { return nil }
+        return equatable.isEqual(toAny: rhs)
+    }
 }
 
 extension Equatable {
