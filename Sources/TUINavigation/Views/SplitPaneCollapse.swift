@@ -39,7 +39,7 @@ struct SplitPaneCollapse {
             }
             if let wrapper = current as? any SingleContentWrapper {
                 current = wrapper.wrappedContent
-            } else if let content = contentDrawnUnchanged(by: current) {
+            } else if let content = current.contentDrawnUnchanged {
                 current = content
             } else {
                 return nil

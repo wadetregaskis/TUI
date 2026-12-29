@@ -167,7 +167,7 @@ struct ChildFade {
         let departures = storage.departures
         guard !departures.isEmpty else { return nil }
         let identity = entry.step.identity(under: context.identity)
-        let type = departingPictureType(heldAs: entry.step.type ?? entry.viewType)
+        let type = ChildView.departingPictureType(heldAs: entry.step.type ?? entry.viewType)
         guard departures.hasEntry(at: identity, leftBy: type),
             departures.hasDeparture(at: identity, ofType: type, nowNanos: nowNanos, frameAnimation: animation)
         else { return nil }

@@ -189,7 +189,7 @@ nonisolated public struct ModifiedView<Content: View, Modifier: BufferModifier>:
         // A `nil` under `.id`, whose view drew a step below where a `nil` asks. Only
         // a key: a modifier that moves its content or draws has a picture of its own.
         if children.isEmpty, modifier._explicitIDKey != nil,
-            let slot = departingSlot(throughStep: modifier.adjustContext, of: Content.self, context: context)
+            let slot = ChildView.departingSlot(throughStep: modifier.adjustContext, of: Content.self, context: context)
         {
             return [slot.modified(by: modifier)]
         }

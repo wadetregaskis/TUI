@@ -65,7 +65,7 @@ extension SplitPaneBounds {
             if let provider = current as? SplitPaneBoundsProviding {
                 return provider.splitPaneBounds(along: axis)
             }
-            guard let content = contentDrawnUnchanged(by: current) else { return .free }
+            guard let content = current.contentDrawnUnchanged else { return .free }
             current = content
         }
     }

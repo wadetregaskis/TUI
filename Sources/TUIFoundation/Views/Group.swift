@@ -137,7 +137,7 @@ extension Group: DepartingSlotAddressing where Content: View {
     package static func departingSlot(
         context: RenderContext, transparentAtScope: Bool
     ) -> ChildView? {
-        TUIView.departingSlot(
+        ChildView.departingSlot(
             heldAs: Content.self, context: context, transparentAtScope: transparentAtScope)
     }
 }

@@ -31,7 +31,7 @@
 /// on exactly the address the present view rendered at and finds what that view
 /// left behind. It is claimed only when the store confirms a live departure at
 /// that address, LEFT BY a view of that type or by one inside it that it draws
-/// unchanged (`departingPictureType(heldAs:)`) — the transition must be the
+/// unchanged (`ChildView.departingPictureType(heldAs:)`) — the transition must be the
 /// view the `if` held, give or take wrappers that draw nothing of their own,
 /// or the picture would be drawn without what stood around it (see
 /// `DepartureStore.departing(at:ofType:nowNanos:frameAnimation:)`). The
@@ -84,7 +84,7 @@ extension Optional: ChildViewProvider where Wrapped: View {
                     return members
                 }
                 let child = ChildView(wrapped, childIndex: 0)
-                let pictureType = departingPictureType(heldAs: Wrapped.self)
+                let pictureType = ChildView.departingPictureType(heldAs: Wrapped.self)
                 guard DefaultTransition.applies(toPictureType: pictureType) else {
                     // Drawn by the stack, below this identity.
                     DefaultTransition.held(scope: context.identity, drawnAt: nil, context: context)
@@ -103,11 +103,11 @@ extension Optional: ChildViewProvider where Wrapped: View {
             if !context.isMeasuring, let storage = context.stateStorage, !storage.isDrawingThrowaway {
                 storage.holdProvidedMembers(
                     children, at: context.identity,
-                    transitioned: !DefaultTransition.applies(toPictureType: departingPictureType(heldAs: Wrapped.self)))
+                    transitioned: !DefaultTransition.applies(toPictureType: ChildView.departingPictureType(heldAs: Wrapped.self)))
             }
             return children
         case .none:
-            let pictureType = departingPictureType(heldAs: Wrapped.self)
+            let pictureType = ChildView.departingPictureType(heldAs: Wrapped.self)
             if DefaultTransition.applies(toPictureType: pictureType) {
                 DefaultTransition.absent(scope: context.identity, pictureType: pictureType, context: context)
             } else {
@@ -126,7 +126,7 @@ extension Optional: ChildViewProvider where Wrapped: View {
             // wherever its provider put it otherwise. A splice keeps a
             // positional child's inner index and a resolved child's identity,
             // so both land on the same step under the same parent.
-            return TUIView.departingSlot(
+            return ChildView.departingSlot(
                 heldAs: Wrapped.self, context: context, transparentAtScope: false
             ).map { [$0] } ?? []
         }

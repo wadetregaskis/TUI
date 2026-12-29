@@ -456,7 +456,7 @@ package struct WindowedRowFade {
             record.leaving.removeAll { now.contains($0.identity) }
             for old in record.drawn where !now.contains(old.row.identity) {
                 guard let held = old.row.type, !isRow(old.row) else { continue }
-                let type = departingPictureType(heldAs: held)
+                let type = ChildView.departingPictureType(heldAs: held)
                 let identity = old.row.identity
                 guard departures.hasEntry(at: identity, leftBy: type),
                     departures.hasDeparture(at: identity, ofType: type, nowNanos: nowNanos, frameAnimation: animation)

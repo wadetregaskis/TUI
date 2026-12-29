@@ -318,7 +318,7 @@ extension DepartureStore {
     ///
     /// `type` is the view whose picture the slot may draw — the view it stands
     /// in for, or the one inside it that it draws unchanged at its own identity
-    /// (`departingPictureType(heldAs:)`) — and the picture is drawn only if
+    /// (`ChildView.departingPictureType(heldAs:)`) — and the picture is drawn only if
     /// that view is the one that left it (``Departure/viewType``), or an
     /// `AnyView` that vouched for it (``noteDrawnUnchanged(at:leftBy:byErasing:)``).
     /// The picture is the transitioning view's alone: whatever stood between it
@@ -419,7 +419,7 @@ extension DepartureStore {
     /// an empty child that would push its siblings apart by a stack's spacing.
     /// And the picture registered there must have been left by `type`, not
     /// merely by the view at the address — `address` itself, or the view inside
-    /// it that it draws unchanged (`departingPictureType(heldAs:)`): a slot the
+    /// it that it draws unchanged (`ChildView.departingPictureType(heldAs:)`): a slot the
     /// `nil` would draw without what stood around the transition is one it
     /// cannot draw; see ``departing(at:ofType:nowNanos:frameAnimation:)``.
     ///

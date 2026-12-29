@@ -730,7 +730,7 @@ package struct ChildView {
     /// left there is leaving. See `StateStorage.departingTransitionedMembers(at:context:)`.
     ///
     /// The picture must be one this child's view left, as for any slot
-    /// (`departingPictureType(heldAs:)`), and where it left it is where the
+    /// (`ChildView.departingPictureType(heldAs:)`), and where it left it is where the
     /// child was put. A resolved child said so; a positional one is put at
     /// its index under `scope`, the context its `if` was resolved in, where a
     /// splice or the container resolving it puts it; a keyed row is put
@@ -741,7 +741,7 @@ package struct ChildView {
     func departingSlot(
         under scope: ViewIdentity, departures: DepartureStore, nowNanos: Int64, frameAnimation: Animation?
     ) -> Self? {
-        let pictureType = departingPictureType(heldAs: type(of: view))
+        let pictureType = Self.departingPictureType(heldAs: type(of: view))
         let leaving: Bool
         if let resolvedIdentity {
             leaving = departures.hasDeparture(

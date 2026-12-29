@@ -61,13 +61,13 @@ extension Optional: Renderable where Wrapped: View {
         switch self {
         case .some(let view):
             let buffer = TUIView.renderToBuffer(view, context: context)
-            guard DefaultTransition.applies(toPictureType: departingPictureType(heldAs: Wrapped.self)) else {
+            guard DefaultTransition.applies(toPictureType: ChildView.departingPictureType(heldAs: Wrapped.self)) else {
                 DefaultTransition.held(scope: context.identity, drawnAt: context.identity, context: context)
                 return buffer
             }
             return DefaultTransition.present(buffer, scope: context.identity, context: context)
         case .none:
-            let pictureType = departingPictureType(heldAs: Wrapped.self)
+            let pictureType = ChildView.departingPictureType(heldAs: Wrapped.self)
             if DefaultTransition.applies(toPictureType: pictureType) {
                 DefaultTransition.absent(scope: context.identity, pictureType: pictureType, context: context)
             } else {
@@ -80,7 +80,7 @@ extension Optional: Renderable where Wrapped: View {
             // view its own identity, so the picture here was left by the
             // innermost view through nested optionals and the wrappers that
             // draw their content unchanged: `X` for `if a { if b { X } }`.
-            return context.departingPicture(of: departingPictureType(heldAs: Wrapped.self))
+            return context.departingPicture(of: ChildView.departingPictureType(heldAs: Wrapped.self))
                 ?? FrameBuffer()
         }
     }
@@ -94,7 +94,7 @@ extension Optional: Layoutable where Wrapped: View {
         case .some(let view):
             return measureChild(view, proposal: proposal, context: context)
         case .none:
-            let pictureType = departingPictureType(heldAs: Wrapped.self)
+            let pictureType = ChildView.departingPictureType(heldAs: Wrapped.self)
             if DefaultTransition.applies(toPictureType: pictureType) {
                 DefaultTransition.absent(scope: context.identity, pictureType: pictureType, context: context)
             }
@@ -102,7 +102,7 @@ extension Optional: Layoutable where Wrapped: View {
             // would close up around it on the first frame of the removal and
             // the transition would play in a space that had already gone.
             guard
-                let leaving = context.departingSize(of: departingPictureType(heldAs: Wrapped.self))
+                let leaving = context.departingSize(of: ChildView.departingPictureType(heldAs: Wrapped.self))
             else { return ViewSize.fixed(0, 0) }
             return ViewSize.fixed(leaving.width, leaving.height)
         }

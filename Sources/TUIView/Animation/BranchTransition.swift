@@ -75,7 +75,7 @@ private enum BranchPresence {}
     /// `isTrueBranch` leaves.
     @MainActor
     static func pictureType(ofBranch isTrueBranch: Bool) -> Any.Type {
-        departingPictureType(heldAs: isTrueBranch ? TrueContent.self : FalseContent.self)
+        ChildView.departingPictureType(heldAs: isTrueBranch ? TrueContent.self : FalseContent.self)
     }
 
     /// `buffer`, which the branch labelled `isTrueBranch` drew, as this

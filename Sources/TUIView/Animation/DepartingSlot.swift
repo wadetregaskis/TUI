@@ -53,43 +53,45 @@ package protocol DepartingSlotAddressing {
     static func departingSlot(context: RenderContext, transparentAtScope: Bool) -> ChildView?
 }
 
-/// The slot a `nil` keeps open for content of type `Content` that was resolved
-/// under `context`, or `nil` when nothing it held is leaving — the whole claim a
-/// `nil` optional makes, and the step each ``DepartingSlotAddressing`` content
-/// takes towards the one view it holds.
-///
-/// The slot is a `DepartureSlot` for the view found, so it draws that view's
-/// picture and nothing else's. `Content` is where the slot is ADDRESSED; the
-/// picture it may draw is the one left by `Content` or by the view inside it
-/// that `Content` draws unchanged (``departingPictureType(heldAs:)``).
-@MainActor
-package func departingSlot<Content: View>(
-    heldAs content: Content.Type, context: RenderContext, transparentAtScope: Bool
-) -> ChildView? {
-    if let addressing = Content.self as? any DepartingSlotAddressing.Type {
-        return addressing.departingSlot(context: context, transparentAtScope: transparentAtScope)
-    }
-    guard let storage = context.stateStorage else { return nil }
-    // One read for both halves — see `AnimatableResolution`.
-    let frame = context.environment.animationFrame
-    let frameAnimation =
-        frame.canAnimate ? context.environment.transaction.effectiveAnimation : nil
-    let pictureType = departingPictureType(heldAs: Content.self)
-    let slot = DepartureSlot(viewType: pictureType)
-    if transparentAtScope {
+extension ChildView {
+    /// The slot a `nil` keeps open for content of type `Content` that was resolved
+    /// under `context`, or `nil` when nothing it held is leaving — the whole claim a
+    /// `nil` optional makes, and the step each ``DepartingSlotAddressing`` content
+    /// takes towards the one view it holds.
+    ///
+    /// The slot is a `DepartureSlot` for the view found, so it draws that view's
+    /// picture and nothing else's. `Content` is where the slot is ADDRESSED; the
+    /// picture it may draw is the one left by `Content` or by the view inside it
+    /// that `Content` draws unchanged (``departingPictureType(heldAs:)``).
+    @MainActor
+    package static func departingSlot<Content: View>(
+        heldAs content: Content.Type, context: RenderContext, transparentAtScope: Bool
+    ) -> ChildView? {
+        if let addressing = Content.self as? any DepartingSlotAddressing.Type {
+            return addressing.departingSlot(context: context, transparentAtScope: transparentAtScope)
+        }
+        guard let storage = context.stateStorage else { return nil }
+        // One read for both halves — see `AnimatableResolution`.
+        let frame = context.environment.animationFrame
+        let frameAnimation =
+            frame.canAnimate ? context.environment.transaction.effectiveAnimation : nil
+        let pictureType = departingPictureType(heldAs: Content.self)
+        let slot = DepartureSlot(viewType: pictureType)
+        if transparentAtScope {
+            guard
+                storage.departures.hasDeparture(
+                    at: context.identity, ofType: pictureType, nowNanos: frame.nowNanos,
+                    frameAnimation: frameAnimation)
+            else { return nil }
+            return departing(slot, identityType: nil)
+        }
         guard
             storage.departures.hasDeparture(
-                at: context.identity, ofType: pictureType, nowNanos: frame.nowNanos,
-                frameAnimation: frameAnimation)
+                directlyUnder: context.identity, addressedAs: Content.self, ofType: pictureType,
+                nowNanos: frame.nowNanos, frameAnimation: frameAnimation)
         else { return nil }
-        return ChildView.departing(slot, identityType: nil)
+        return departing(slot, identityType: Content.self)
     }
-    guard
-        storage.departures.hasDeparture(
-            directlyUnder: context.identity, addressedAs: Content.self, ofType: pictureType,
-            nowNanos: frame.nowNanos, frameAnimation: frameAnimation)
-    else { return nil }
-    return ChildView.departing(slot, identityType: Content.self)
 }
 
 // MARK: - Wrappers a parting picture passes through
@@ -113,7 +115,7 @@ package func departingSlot<Content: View>(
 /// `if show { Toast().transition(.opacity).onAppear { … } }` — the commonest
 /// toast there is — although the picture was right. A wrapper that conforms
 /// is looked through, to the view inside it; see
-/// `departingPictureType(heldAs:)`.
+/// `ChildView.departingPictureType(heldAs:)`.
 ///
 /// ## What may conform
 ///
@@ -160,80 +162,88 @@ package protocol DrawsContentUnchanged: SingleContentWrapper {}
 
 /// A wrapper that draws its content unchanged a step below its own identity,
 /// and says so as it draws, as a view with a `body` does: `EquatableView`. A
-/// departing slot does not look through it (``departingPictureType(heldAs:)``),
-/// but a walk asking what a view draws does (``contentDrawnUnchanged(by:)``).
+/// departing slot does not look through it (``ChildView/departingPictureType(heldAs:)``),
+/// but a walk asking what a view draws does (``View/contentDrawnUnchanged``).
 package protocol DrawsContentUnchangedBelow: SingleContentWrapper {}
 
-/// The content `view` draws unchanged, at its own identity or a step below it
-/// (``DrawsContentUnchanged``, ``DrawsContentUnchangedBelow``), or `nil` where
-/// it is not such a wrapper: one step of a walk that looks for what a view
-/// draws through the wrappers that change nothing of it.
-@MainActor
-package func contentDrawnUnchanged(by view: any View) -> (any View)? {
-    if let wrapper = view as? any DrawsContentUnchanged { return wrapper.wrappedContent }
-    if let wrapper = view as? any DrawsContentUnchangedBelow { return wrapper.wrappedContent }
-    return nil
+extension View {
+    /// The content this view draws unchanged, at its own identity or a step below it
+    /// (``DrawsContentUnchanged``, ``DrawsContentUnchangedBelow``), or `nil` where
+    /// it is not such a wrapper: one step of a walk that looks for what a view
+    /// draws through the wrappers that change nothing of it.
+    @MainActor
+    package var contentDrawnUnchanged: (any View)? {
+        if let wrapper = self as? any DrawsContentUnchanged { return wrapper.wrappedContent }
+        if let wrapper = self as? any DrawsContentUnchangedBelow { return wrapper.wrappedContent }
+        return nil
+    }
 }
 
-/// The type of view whose parting picture a slot that held a view of `type`
-/// may draw: `type` itself, or the view inside it, through every wrapper that
-/// draws its content unchanged at its own identity — a `DrawsContentUnchanged`
-/// wrapper, and an optional, which hands its view its own identity when it is
-/// rendered directly.
-///
-/// `X` for `if a { if b { X } }` rendered directly, `_TransitionView<X>` for
-/// `X.transition(t).onAppear { … }`, and `ModifiedView<_TransitionView<X>,
-/// PaddingModifier>` — no further — for `X.transition(t).padding()`, whose
-/// picture the transition did not leave.
-///
-/// By type alone: the slot has no value of what it held. It terminates for the
-/// reason ``View/throughWrappers(as:)`` does — each step moves strictly inward
-/// through a statically nested generic type.
-@MainActor
-package func departingPictureType(heldAs type: Any.Type) -> Any.Type {
-    var current = type
-    while true {
-        if let wrapper = current as? any DrawsContentUnchanged.Type {
-            current = wrappedContentType(of: wrapper)
-        } else if let optional = current as? any OptionalOfView.Type {
-            current = optional.wrappedViewType
-        } else {
-            return current
+extension ChildView {
+    /// The type of view whose parting picture a slot that held a view of `type`
+    /// may draw: `type` itself, or the view inside it, through every wrapper that
+    /// draws its content unchanged at its own identity — a `DrawsContentUnchanged`
+    /// wrapper, and an optional, which hands its view its own identity when it is
+    /// rendered directly.
+    ///
+    /// `X` for `if a { if b { X } }` rendered directly, `_TransitionView<X>` for
+    /// `X.transition(t).onAppear { … }`, and `ModifiedView<_TransitionView<X>,
+    /// PaddingModifier>` — no further — for `X.transition(t).padding()`, whose
+    /// picture the transition did not leave.
+    ///
+    /// By type alone: the slot has no value of what it held. It terminates for the
+    /// reason ``View/throughWrappers(as:)`` does — each step moves strictly inward
+    /// through a statically nested generic type.
+    @MainActor
+    package static func departingPictureType(heldAs type: Any.Type) -> Any.Type {
+        var current = type
+        while true {
+            if let wrapper = current as? any DrawsContentUnchanged.Type {
+                current = wrapper.wrappedContentType
+            } else if let optional = current as? any OptionalOfView.Type {
+                current = optional.wrappedViewType
+            } else {
+                return current
+            }
         }
     }
 }
 
-/// The wrapper's content type, the existential metatype opened to reach it.
-@MainActor
-private func wrappedContentType<Wrapper: SingleContentWrapper>(of _: Wrapper.Type) -> Any.Type {
-    Wrapper.WrappedContent.self
+extension SingleContentWrapper {
+    /// The wrapper's content type, the existential metatype opened to reach it.
+    @MainActor
+    fileprivate static var wrappedContentType: Any.Type {
+        WrappedContent.self
+    }
 }
 
-/// The slot a `nil` under an identity step keeps open, for `content`, an optional
-/// that a modifier written on it keys, or `nil` when nothing it held is leaving.
-///
-/// `(show ? X.transition(t) : nil).id(k)` in a stack: the modifier reaches each member
-/// of what it wraps, so the view drew at `(X, 0)` and then its key, where the
-/// question a `nil` asks, directly under its scope, does not look. What is written on
-/// the optional stands for both, so the whole address is known: the question is asked
-/// there, and the slot, which the modifier then wraps, is drawn there.
-@MainActor
-package func departingSlot(
-    throughStep step: (RenderContext) -> RenderContext, of content: Any.Type, context: RenderContext
-) -> ChildView? {
-    guard let storage = context.stateStorage, !storage.departures.isEmpty,
-        let optional = content as? any OptionalOfView.Type
-    else { return nil }
-    let held = optional.wrappedViewType
-    let pictureType = departingPictureType(heldAs: held)
-    let frame = context.environment.animationFrame
-    guard
-        storage.departures.hasDeparture(
-            at: step(context.withChildIdentity(erasedType: held, index: 0)).identity, ofType: pictureType,
-            nowNanos: frame.nowNanos,
-            frameAnimation: frame.canAnimate ? context.environment.transaction.effectiveAnimation : nil)
-    else { return nil }
-    return ChildView.departing(DepartureSlot(viewType: pictureType), identityType: held)
+extension ChildView {
+    /// The slot a `nil` under an identity step keeps open, for `content`, an optional
+    /// that a modifier written on it keys, or `nil` when nothing it held is leaving.
+    ///
+    /// `(show ? X.transition(t) : nil).id(k)` in a stack: the modifier reaches each member
+    /// of what it wraps, so the view drew at `(X, 0)` and then its key, where the
+    /// question a `nil` asks, directly under its scope, does not look. What is written on
+    /// the optional stands for both, so the whole address is known: the question is asked
+    /// there, and the slot, which the modifier then wraps, is drawn there.
+    @MainActor
+    package static func departingSlot(
+        throughStep step: (RenderContext) -> RenderContext, of content: Any.Type, context: RenderContext
+    ) -> ChildView? {
+        guard let storage = context.stateStorage, !storage.departures.isEmpty,
+            let optional = content as? any OptionalOfView.Type
+        else { return nil }
+        let held = optional.wrappedViewType
+        let pictureType = departingPictureType(heldAs: held)
+        let frame = context.environment.animationFrame
+        guard
+            storage.departures.hasDeparture(
+                at: step(context.withChildIdentity(erasedType: held, index: 0)).identity, ofType: pictureType,
+                nowNanos: frame.nowNanos,
+                frameAnimation: frame.canAnimate ? context.environment.transaction.effectiveAnimation : nil)
+        else { return nil }
+        return departing(DepartureSlot(viewType: pictureType), identityType: held)
+    }
 }
 
 /// An optional of a view, seen from where it is rendered directly: it hands
@@ -267,7 +277,7 @@ extension RenderContext {
     ) {
         guard let store = stateStorage?.departures, !store.isEmpty, !isMeasuring else { return }
         store.noteDrawnWhole(
-            at: identity, by: wrapper, leftAt: child(), by: departingPictureType(heldAs: content()))
+            at: identity, by: wrapper, leftAt: child(), by: ChildView.departingPictureType(heldAs: content()))
     }
 
     /// ``noteDepartureDrawnWhole(of:at:by:)`` for a modifier told its `ModifiedView`'s
@@ -281,7 +291,7 @@ extension RenderContext {
         else { return }
         store.noteDrawnWhole(
             at: identity, by: wrapper, leftAt: child(),
-            by: departingPictureType(heldAs: wrappedContentType(of: single)))
+            by: ChildView.departingPictureType(heldAs: single.wrappedContentType))
     }
 
     /// Tells the departure store that the `AnyView` rendering here drew the
@@ -300,7 +310,7 @@ extension RenderContext {
     func noteDepartureDrawnWhole(byErasing content: Any.Type) {
         guard !isMeasuring, let store = stateStorage?.departures, !store.isEmpty else { return }
         store.noteDrawnUnchanged(
-            at: identity, leftBy: departingPictureType(heldAs: content), byErasing: AnyView.self)
+            at: identity, leftBy: ChildView.departingPictureType(heldAs: content), byErasing: AnyView.self)
     }
 }
 
@@ -311,7 +321,7 @@ extension Optional: DepartingSlotAddressing where Wrapped: View {
     package static func departingSlot(
         context: RenderContext, transparentAtScope: Bool
     ) -> ChildView? {
-        TUIView.departingSlot(heldAs: Wrapped.self, context: context, transparentAtScope: false)
+        ChildView.departingSlot(heldAs: Wrapped.self, context: context, transparentAtScope: false)
     }
 }
 
@@ -334,7 +344,7 @@ extension Optional: DepartingSlotAddressing where Wrapped: View {
         inBranch label: String, heldAs branch: Branch.Type, context: RenderContext
     ) -> ChildView? {
         let branchContext = context.withBranchIdentity(label)
-        return TUIView.departingSlot(
+        return ChildView.departingSlot(
             heldAs: Branch.self, context: branchContext, transparentAtScope: true
         )?
         .resolvingIdentity(inBranch: branchContext.identity)
@@ -357,7 +367,7 @@ extension Optional: DepartingSlotAddressing where Wrapped: View {
 /// and its `nil` keeps a slot for each one still leaving, at that member's
 /// address, for that member's picture. Only an `if` whose own picture is a
 /// transition's — the transition written on the structure itself, give or take
-/// wrappers that draw nothing (`departingPictureType(heldAs:)`) — remembers
+/// wrappers that draw nothing (`ChildView.departingPictureType(heldAs:)`) — remembers
 /// anything: one with a modifier that draws outside the transition, as
 /// `Group { X }.transition(t).padding()`, still goes at once, since the
 /// members' pictures lack what is drawn round them.

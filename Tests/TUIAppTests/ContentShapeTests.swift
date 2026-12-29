@@ -188,7 +188,7 @@ struct ContentShapeTests {
             }, context: context)
         #expect(readings.tags == [5, nil] as [Int?])
         // And a removal transition inside it plays from its own picture.
-        let departing = departingPictureType(heldAs: _ContentShapeView<Text, Circle>.self)
+        let departing = ChildView.departingPictureType(heldAs: _ContentShapeView<Text, Circle>.self)
         #expect(ObjectIdentifier(departing) == ObjectIdentifier(Text.self))
     }
 

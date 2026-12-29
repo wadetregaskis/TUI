@@ -197,7 +197,7 @@ extension RenderContext {
         children.indices.map {
             ChildPlacementEntry(
                 step: children[$0].identityStep, placement: targets[$0], zIndex: children[$0].zIndex,
-                drawsNothing: drawsNothing(buffers[$0]), isDeparting: children[$0].isDeparting,
+                drawsNothing: ChildPlacementEntry.drawsNothing(buffers[$0]), isDeparting: children[$0].isDeparting,
                 viewType: children[$0].viewType)
         }
     }
@@ -216,18 +216,20 @@ extension RenderContext {
         for index in entries.indices {
             let entry = entries[index]
             guard entry.placement == targets[index], entry.zIndex == children[index].zIndex,
-                entry.drawsNothing == drawsNothing(buffers[index]), children[index].hasIdentityStep(entry.step)
+                entry.drawsNothing == ChildPlacementEntry.drawsNothing(buffers[index]), children[index].hasIdentityStep(entry.step)
             else { return false }
         }
         return true
     }
 }
 
-/// Whether a child drew nothing in its container: no rows or no columns. A
-/// spacer (`nil`) is not asked about; it draws nothing anywhere.
-private func drawsNothing(_ buffer: FrameBuffer?) -> Bool {
-    guard let buffer else { return false }
-    return buffer.width == 0 || buffer.height == 0
+extension ChildPlacementEntry {
+    /// Whether a child drew nothing in its container: no rows or no columns. A
+    /// spacer (`nil`) is not asked about; it draws nothing anywhere.
+    fileprivate static func drawsNothing(_ buffer: FrameBuffer?) -> Bool {
+        guard let buffer else { return false }
+        return buffer.width == 0 || buffer.height == 0
+    }
 }
 
 // MARK: - Moving the children
@@ -317,7 +319,7 @@ private struct Glide {
         held = [:]
         for index in children.indices {
             guard let previous = matches[index] else { continue }
-            let blank = drawsNothing(buffers[index])
+            let blank = ChildPlacementEntry.drawsNothing(buffers[index])
             let wasBlank = old[previous].drawsNothing
             if wasBlank, !blank { continue }
             let step = children[index].identityStep
