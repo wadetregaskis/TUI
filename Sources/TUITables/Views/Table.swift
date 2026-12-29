@@ -3320,7 +3320,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         copies(environment) || appColumnMenu(environment) != nil
     }
 
-    /// The `tableColumnMenu(forSelectionType:menu:)` around this table, when
+    /// The `tableColumnMenu(forSelectionType:replacesColumnList:menu:)` around this table, when
     /// it is this table's.
     private func appColumnMenu(_ environment: EnvironmentValues) -> TableColumnMenu? {
         TableColumnMenu.around(environment, rowsIdentifiedBy: Value.ID.self)
@@ -3333,7 +3333,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     }
 
     /// The menu `target` opens to, built now — `nil` for a row that has gone.
-    /// What `tableColumnMenu(forSelectionType:menu:)` gives for `column`
+    /// What `tableColumnMenu(forSelectionType:replacesColumnList:menu:)` gives for `column`
     /// follows it, and where the table offers Copy, its items end the menu
     /// (``copyMenuItems(rows:context:)``): both for the rows the target names.
     private func rowMenuItems(
@@ -5367,7 +5367,9 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// secondary click, and the column key, and this menu lists every column:
     /// `attachEmptyHeaderMenu(to:y:context:mouseDispatcher:)`.) The app's items for the column, `added`, stand
     /// between Hide and the columns; Copy and Copy As follow, where `copy` gives
-    /// them. A table with no customisation binding lists those two alone.
+    /// them. A table with no customisation binding lists those two alone. Where the app's items replace the list
+    /// (`tableColumnMenu(forSelectionType:replacesColumnList:menu:)`) the columns are left out, unless none is shown,
+    /// when the list is the way to get one back.
     ///
     /// Each column is named as `context` reads its title, the header's own
     /// reading (``titleRead(of:in:token:measuring:)``), under a wake token of
@@ -5399,7 +5401,8 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 shown.contains($0.declarationIndex) && $0.customizationID != column.customizationID
             }
         }
-        let entries = ordered.map { column -> _TableColumnMenu.Entry in
+        let isReplaced = added != nil && !shown.isEmpty && appColumnMenu(context.environment)?.replacesColumnList == true
+        let entries = (isReplaced ? [] : ordered).map { column -> _TableColumnMenu.Entry in
             let isShown = shown.contains(column.declarationIndex)
             let toggles = column.allows(.visibility) && (!isShown || canHide(column))
             let id = column.customizationID

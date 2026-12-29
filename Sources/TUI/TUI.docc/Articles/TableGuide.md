@@ -269,7 +269,7 @@ A ``Table`` bound to a ``TableColumnCustomization`` lets its user hide, move, an
 
 ### Adding to the Column Menu
 
-``View/tableColumnMenu(forSelectionType:menu:)`` puts items of your own in a table's menus, for the column that was clicked: how to show its values, say, or a chart of them to copy.
+``View/tableColumnMenu(forSelectionType:replacesColumnList:menu:)`` puts items of your own in a table's menus, for the column that was clicked: how to show its values, say, or a chart of them to copy.
 
 ```swift
 Table(processes, selection: $selection, columnCustomization: $columns) {
@@ -303,6 +303,8 @@ The closure gets the rows the menu acts on, and the `customizationID` of the col
   │ ■ CPU                 │
   ╰───────────────────────╯
   ```
+
+  With dozens of columns that list is longer than the window. Pass `replacesColumnList: true` and your items stand in for it, so you can offer the columns in submenus or a sheet instead.
 
 - **A row's menu**, with the rows `contextMenu(forSelectionType:menu:primaryAction:)` would give. Your items follow that menu's.
 
@@ -423,7 +425,7 @@ Every style stripes; `.alternatingRowBackgrounds(.disabled)` turns the stripes o
 | ``View/tableEmptyPlaceholder(_:)-(LocalizedStringKey)`` | Text shown when a table has no rows |
 | ``View/tableColumnSpacing(_:)`` | Cells between columns (default 2) |
 | ``View/tableRowHeights(_:)`` | Whether rows keep to one line or grow to their tallest cell (``TableRowHeights``) |
-| ``View/tableColumnMenu(forSelectionType:menu:)`` | Items of your own in a title's menu and a row's, for the column clicked (see <doc:TableGuide#Adding-to-the-Column-Menu>) |
+| ``View/tableColumnMenu(forSelectionType:replacesColumnList:menu:)`` | Items of your own in a title's menu and a row's, for the column clicked (see <doc:TableGuide#Adding-to-the-Column-Menu>) |
 | ``View/tableCopyCommands(_:)`` | Copy and Copy As for the rows, as text (see <doc:CollectionViews#Copying-Rows>) |
 
 The placeholder and column spacing are view modifiers, like `.tableStyle(_:)`: they can come anywhere in a chain, and set on a container they reach every table inside it, the nearest one winning.

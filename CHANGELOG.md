@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Your items can replace the list of columns in a table's title menu.** `tableColumnMenu(forSelectionType:replacesColumnList:menu:)`
+takes `replacesColumnList: true`, for a table with so many columns that submenus or a sheet serve better.
+
 **A `DragGesture` in a named coordinate space is right once the view it's on has moved.** Its `location` and `translation` were off by
 as far as the view had moved since the press, so a view dragged into a new place, as in a rearranged grid, was dropped somewhere else.
 The same goes for the other gestures that report a location.

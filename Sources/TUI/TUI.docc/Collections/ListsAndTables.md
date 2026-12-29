@@ -27,7 +27,7 @@ Show rows of data, with selection, sorting, outlines and reordering.
 
 - ``Table``
 - ``View/tableCopyCommands(_:)``
-- ``View/tableColumnMenu(forSelectionType:menu:)``
+- ``View/tableColumnMenu(forSelectionType:replacesColumnList:menu:)``
 - ``TableOutlineGroupContent``
 - ``DisclosureTableRow``
 

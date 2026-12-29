@@ -43,7 +43,7 @@ package final class RowMenuState {
     package var copyImage: (@MainActor () -> Void)? { get { _copyImage } set { _copyImage = newValue } }
 
     /// The `customizationID` of the table column the menu was opened in, or
-    /// `nil` for none, for the items `tableColumnMenu(forSelectionType:menu:)`
+    /// `nil` for none, for the items `tableColumnMenu(forSelectionType:replacesColumnList:menu:)`
     /// adds. A list's menu has none.
     package var column: String? { get { _column } set { _column = newValue } }
 

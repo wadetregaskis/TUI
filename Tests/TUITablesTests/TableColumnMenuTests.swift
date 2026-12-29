@@ -1,7 +1,7 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  TableColumnMenuTests.swift
 //
-//  `tableColumnMenu(forSelectionType:menu:)`: the app's items in a table's
+//  `tableColumnMenu(forSelectionType:replacesColumnList:menu:)`: the app's items in a table's
 //  column menu and in its rows' menus, for the column that was clicked.
 //
 //  Created by Wade Tregaskis
@@ -411,6 +411,41 @@ struct TableColumnMenuTests {
         #expect(app.screen.contains("added [2] cpu"), "\(app.screen)")
     }
 
+    @Test("The app's items can stand in for the list of columns, which comes back where it's needed")
+    func replacingTheList() throws {
+        let customization = Binding.constant(TableColumnCustomization<Item>())
+        var hidden = TableColumnCustomization<Item>()
+        hidden[visibility: "name"] = .hidden
+        hidden[visibility: "cpu"] = .hidden
+        func app(_ customization: Binding<TableColumnCustomization<Item>>) -> TestApp {
+            TestApp(width: 50, height: 20) {
+                Table([Item(id: 1)], columnCustomization: customization) {
+                    TableColumn("Name", value: \.name).customizationID("name")
+                    TableColumn("CPU") { (_: Item) in Text("c1") }.customizationID("cpu")
+                }
+                .tableColumnMenu(forSelectionType: Int.self, replacesColumnList: true) { _, column in
+                    if column != "cpu" { Button("Columns…") {} }
+                }
+                .inRegularSizeClasses()
+                .frame(height: 6)
+            }
+        }
+        let replaced = app(customization)
+        try replaced.click("Name", button: .right)
+        #expect(replaced.screen.contains("Hide “Name”") && replaced.screen.contains("Columns…"), "\(replaced.screen)")
+        #expect(!replaced.screen.contains("■"), "a toggle for each column:\n\(replaced.screen)")
+        replaced.press(.escape)
+        // The closure builds nothing for this one.
+        try replaced.click("CPU", button: .right)
+        #expect(replaced.screen.contains("■ Name") && replaced.screen.contains("■ CPU"), "\(replaced.screen)")
+
+        // None shown: the header line takes the click, under the border of a table that is no wider than that.
+        let empty = app(.constant(hidden))
+        let corner = try #require(empty.screen.locations(of: "╭").first)
+        empty.click(at: CellPoint(x: corner.x + 1, y: corner.y + 1), button: .right)
+        #expect(empty.screen.contains("Columns…") && empty.screen.contains("□ Name"), "\(empty.screen)")
+    }
+
     // MARK: Whose items they are
 
     @Test("Items that are one view of the app's own keep their divider and section, and the menu their width")
@@ -486,7 +521,7 @@ struct TableColumnMenuTests {
     func keepsItsIdentity() {
         let menu = TableColumnMenu()
         let reference = TableColumnMenuReference(menu: menu)
-        menu.refresh { (_: Set<Int>, _) in Text("one") }
+        menu.refresh(replacesColumnList: false) { (_: Set<Int>, _) in Text("one") }
         #expect(reference == TableColumnMenuReference(menu: menu))
         #expect(reference != TableColumnMenuReference(menu: TableColumnMenu()))
     }

@@ -1,7 +1,7 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  TableColumnMenuModifier.swift
 //
-//  `tableColumnMenu(forSelectionType:menu:)`: items of the app's own in the
+//  `tableColumnMenu(forSelectionType:replacesColumnList:menu:)`: items of the app's own in the
 //  menus of the table beneath it, built for the column that was clicked.
 //
 //  Created by Wade Tregaskis
@@ -14,7 +14,7 @@ import TUIView
 
 // MARK: - What the table reads
 
-/// A `.tableColumnMenu(forSelectionType:menu:)` as the table beneath it reads
+/// A `.tableColumnMenu(forSelectionType:replacesColumnList:menu:)` as the table beneath it reads
 /// it: the items for a set of rows and a column, with the item type erased.
 ///
 /// A reference the modifier keeps and refreshes from each body, handed down by
@@ -28,11 +28,17 @@ final class TableColumnMenu {
     /// Builds the items, or `nil` for a row's id that is not an ``itemType``.
     private var makeMenu: (([AnyHashable], String?) -> AnyView?)?
 
+    /// Whether the items stand in for the list of columns in a title's menu.
+    private(set) var replacesColumnList = false
+
     nonisolated init() {}
 
-    /// Takes the closure a body just built.
-    func refresh<Item: Hashable, Menu: View>(menu: @escaping (Set<Item>, String?) -> Menu) {
+    /// Takes what a body just gave the modifier.
+    func refresh<Item: Hashable, Menu: View>(
+        replacesColumnList: Bool, menu: @escaping (Set<Item>, String?) -> Menu
+    ) {
         itemType = Item.self
+        self.replacesColumnList = replacesColumnList
         makeMenu = { ids, column in
             var items = Set<Item>()
             for id in ids {
@@ -83,17 +89,18 @@ extension EnvironmentValues {
 
 // MARK: - The modifier
 
-/// The view `tableColumnMenu(forSelectionType:menu:)` returns: its content,
+/// The view `tableColumnMenu(forSelectionType:replacesColumnList:menu:)` returns: its content,
 /// with the items in the environment for the table inside.
 struct _TableColumnMenuModifier<Content: View, Item: Hashable, Menu: View> {
     let content: Content
+    let replacesColumnList: Bool
     let menu: (Set<Item>, String?) -> Menu
 
     /// The items the table reads, kept across bodies so they keep one identity.
     @State private var reference = TableColumnMenu()
 
     @MainActor var body: some View {
-        reference.refresh(menu: menu)
+        reference.refresh(replacesColumnList: replacesColumnList, menu: menu)
         return content.environment(\.tableColumnMenu, TableColumnMenuReference(menu: reference))
     }
 }
@@ -138,6 +145,12 @@ extension View {
     ///   Copy where ``View/tableCopyCommands(_:)`` adds it. Without any of those,
     ///   the menu holds your items alone.
     ///
+    /// A table with many columns has a long list of them. Pass `true` for
+    /// `replacesColumnList` to offer them your own way, in submenus or a sheet:
+    /// your items then stand where the list would. The list still comes back
+    /// where your closure builds nothing, and in a table whose columns are all
+    /// hidden, so there's always a way to get them back.
+    ///
     /// TUI draws the dividers between the groups. Where the closure builds
     /// nothing it adds nothing, not even a divider, and a menu left with no
     /// items doesn't open.
@@ -162,14 +175,17 @@ extension View {
     ///
     /// - Parameters:
     ///   - itemType: The type that identifies the table's rows.
+    ///   - replacesColumnList: Whether your items take the place of the list
+    ///     of columns in a title's menu. `false` by default.
     ///   - menu: Builds the items for the rows the menu acts on and the column
     ///     it was opened in.
     /// - Returns: A view whose tables add the items to their menus.
     nonisolated public func tableColumnMenu<I: Hashable, M: View>(
         forSelectionType itemType: I.Type = I.self,
+        replacesColumnList: Bool = false,
         @ViewBuilder menu: @escaping (_ rows: Set<I>, _ column: String?) -> M
     ) -> some View {
-        _TableColumnMenuModifier(content: self, menu: menu)
+        _TableColumnMenuModifier(content: self, replacesColumnList: replacesColumnList, menu: menu)
     }
 }
 
@@ -182,7 +198,8 @@ extension View {
 
     /// A copy of it round `view`, a member of the group it is written on.
     func rewrapping<V: View>(_ view: V) -> any View {
-        _TableColumnMenuModifier<V, Item, Menu>(content: view, menu: menu)
+        _TableColumnMenuModifier<V, Item, Menu>(
+            content: view, replacesColumnList: replacesColumnList, menu: menu)
     }
 }
 

@@ -35,7 +35,7 @@ struct _TableColumnMenu: View {
     /// The "Hide" row, when the menu was opened on a column.
     let hide: Hide?
 
-    /// What `tableColumnMenu(forSelectionType:menu:)` adds, or `nil` where it
+    /// What `tableColumnMenu(forSelectionType:replacesColumnList:menu:)` adds, or `nil` where it
     /// draws nothing.
     let added: AnyView?
 
@@ -74,7 +74,7 @@ struct _TableRowMenu: View {
     /// nothing.
     let own: AnyView?
 
-    /// What `tableColumnMenu(forSelectionType:menu:)` adds, or `nil` where it
+    /// What `tableColumnMenu(forSelectionType:replacesColumnList:menu:)` adds, or `nil` where it
     /// draws nothing.
     let added: AnyView?
 
