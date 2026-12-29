@@ -172,6 +172,8 @@ extension TerminalClient {
         }
     }
 
+    // Not public (owner, API-SUPPORT, 2026-12-28): what the terminal can do is the person's to say,
+    // with `TUI_OSC52`, since only they can see a wrong yes.
     /// Force the answer for the terminal in front of you, whatever was
     /// detected: `true` sends every copy by OSC 52 as one the terminal
     /// honours, `false` never sends OSC 52.
@@ -180,7 +182,7 @@ extension TerminalClient {
     /// `TUI_OSC52` is set in the environment — `1` for on, `0` for off —
     /// which is how a user turns copying on for a terminal TUI does not
     /// know, without the application knowing anything about it.
-    @MainActor public static var clipboardWriteSupport: Bool?
+    @MainActor package static var clipboardWriteSupport: Bool?
 
     /// How far the terminal painting this app's output can be trusted with an
     /// OSC 52 write.

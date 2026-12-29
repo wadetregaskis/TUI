@@ -15,6 +15,18 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**What the terminal can do is for the person running an app to say, so the nine other `TerminalClient.…Support` settings are gone too.**
+Every `TUI_…` variable stays and works as before. What to write instead of each:
+
+- `TerminalClient.graphicsSupport = false`: `.environment(\.terminalGraphics, false)` on the scene, or `.terminalGraphics(false)` on a view.
+- `hyperlinkSupport = false`: `.environment(\.terminalHyperlinks, false)` on the scene, or `.terminalHyperlinks(false)` on a view.
+- `hairlineSupport = false`: `.listSeparatorStyle(.line)`, or `.terminalGraphics(false)`, which leaves out the hairlines too.
+- `graphicsCompressionSupport`, `graphicsPlaybackSupport`, `pictureUnderTextSupport`, `clipboardWriteSupport`, `mimeClipboardSupport`,
+  `pointerShapeSupport`, and any of them set to `true`: nothing. The person sets `TUI_GRAPHICS_COMPRESSION`, `TUI_GRAPHICS_PLAYBACK`,
+  `TUI_PICTURES_UNDER_TEXT`, `TUI_OSC52`, `TUI_OSC5522`, `TUI_POINTER_SHAPES`, `TUI_GRAPHICS`, `TUI_HYPERLINKS` or `TUI_HAIRLINES`.
+
+A view reads what the terminal can do from `\.terminalCapabilities`.
+
 **An app says on its scene that it opens links.** `WindowGroup { … }.opensURLs()` lets links open with the opener of the computer the app
 runs on, in place of `TerminalClient.urlOpeningSupport = true`, and `.opensURLs(false)` in place of `= false`. A view reads whether a link
 would really open from `\.opensURLs`, in place of `TerminalClient.urlOpeningEnabled`: that's the app's answer and the person's together,

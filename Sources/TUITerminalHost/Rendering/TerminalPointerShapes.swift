@@ -94,8 +94,8 @@ package enum PointerShapeHost: Equatable, Sendable {
     case iTerm2
     /// xterm, from patch #367.
     case xterm
-    /// A terminal nothing here names, turned on by the user or the app
-    /// (``TerminalClient/pointerShapeSupport``): spoken to in CSS's names, the
+    /// A terminal nothing here names, turned on by the user
+    /// (`TUI_POINTER_SHAPES=1`): spoken to in CSS's names, the
     /// ones most hosts that take OSC 22 read.
     case unnamed
 
@@ -350,6 +350,8 @@ extension PointerShapeHost {
 // MARK: - The run-time answer
 
 extension TerminalClient {
+    // Not public (owner, API-SUPPORT, 2026-12-28): what the terminal can do is the person's to say,
+    // with `TUI_POINTER_SHAPES`, since only they can see a wrong yes.
     /// Force the answer to "does this terminal take pointer shapes", whatever
     /// was detected — the counterpart of ``hyperlinkSupport`` for OSC 22.
     ///
@@ -359,8 +361,8 @@ extension TerminalClient {
     /// environment: `1` on, `0` off, and `apps` on for the app's own
     /// `pointerStyle(_:)` only, without TUI's controls' shapes.
     ///
-    /// Read once, as the app starts: set it in your `App`'s `init`.
-    @MainActor public static var pointerShapeSupport: Bool?
+    /// Read once, as the app starts.
+    @MainActor package static var pointerShapeSupport: Bool?
 
     // See Terminal compatibility survey, "Pointer shapes (OSC 22)".
     // Not public. Apps ask the environment's `terminalCapabilities`, which also says when the answer is not yet

@@ -18,7 +18,7 @@ extension TerminalClient {
     /// Deliberately determined by a live handshake rather than a static host
     /// table.
     ///
-    /// Public because "never asked" and "asked, and told no" are different
+    /// Kept because "never asked" and "asked, and told no" are different
     /// facts about a terminal and a diagnostic has to be able to tell them
     /// apart — ``graphicsSupported`` collapses both to `false`, which is right
     /// for rendering and useless for reporting. Read-only: the way to change
@@ -43,28 +43,31 @@ extension TerminalClient {
     /// What the handshake made of drawing over part of a picture, or `nil` if it never ran.
     @MainActor static var detectedPictureEdits: Bool?
 
+    // Not public (owner, API-SUPPORT, 2026-12-28): what the terminal can do is the person's to say,
+    // with `TUI_GRAPHICS`, since only they can see a wrong yes.
+    // An app writes `.terminalGraphics(false)`.
     /// Force the answer for the terminal in front of you, whatever was
     /// detected.
     ///
     /// `true` is for a terminal that supports placements but could not be
     /// asked — the handshake is skipped inside a host known to print APC, and
     /// under a multiplexer that swallows it. `false` turns pictures off for a
-    /// terminal that has them, which an app may genuinely want: the glyph
-    /// renderer is a look, not only a fallback, and an app built around
-    /// `.braille` or a custom ramp does not want a photograph appearing on
-    /// Ghostty and nowhere else.
+    /// terminal that has them. An app that wants the glyph renderer's look
+    /// writes `.terminalGraphics(false)` instead.
     ///
     /// `nil` (the default) means "use the handshake", unless `TUI_GRAPHICS`
     /// is set — `1` for on, `0` for off — which is how a user answers for
     /// their own terminal without the application knowing anything about it,
     /// and how the round trip is skipped entirely.
-    @MainActor public static var graphicsSupport: Bool? {
+    @MainActor package static var graphicsSupport: Bool? {
         didSet {
             guard graphicsSupport != oldValue else { return }
             applyGraphicsSupport()
         }
     }
 
+    // Not public (owner, API-SUPPORT, 2026-12-28): what the terminal can do is the person's to say,
+    // with `TUI_GRAPHICS_COMPRESSION`, since only they can see a wrong yes.
     /// Force whether transmissions are deflated, whatever was detected.
     ///
     /// The same three-way ladder as ``graphicsSupport`` — this, then
@@ -73,16 +76,18 @@ extension TerminalClient {
     /// a zlib was found: `true` on a host with no `libz` still sends raw
     /// pixels, because there is nothing to deflate with. Off is the answer to
     /// give a terminal that acknowledged the probe and then drew nothing.
-    @MainActor public static var graphicsCompressionSupport: Bool? {
+    @MainActor static var graphicsCompressionSupport: Bool? {
         didSet {
             guard graphicsCompressionSupport != oldValue else { return }
             applyGraphicsSupport()
         }
     }
 
+    // Not public (owner, API-SUPPORT, 2026-12-28): what the terminal can do is the person's to say,
+    // with `TUI_GRAPHICS_PLAYBACK`, since only they can see a wrong yes.
     /// Force whether a picture's frames are handed to the terminal to play, where
     /// pictures go by placeholders.
-    @MainActor public static var graphicsPlaybackSupport: Bool? {
+    @MainActor static var graphicsPlaybackSupport: Bool? {
         didSet {
             guard graphicsPlaybackSupport != oldValue else { return }
             applyGraphicsSupport()
@@ -265,6 +270,9 @@ extension TerminalClient {
         }
     }
 
+    // Not public (owner, API-SUPPORT, 2026-12-28): what the terminal can do is the person's to say,
+    // with `TUI_HAIRLINES`, since only they can see a wrong yes.
+    // An app writes `.listSeparatorStyle(_:)`.
     /// Force whether `.hairline` list separators are drawn, whatever the
     /// measured table says: `true` to try them on a host nobody has measured
     /// (kitty, WezTerm) or one left out (iTerm2, whose pixel unit is unknown),
@@ -273,7 +281,7 @@ extension TerminalClient {
     ///
     /// The same three-way ladder as ``graphicsSupport``: this, then
     /// `TUI_HAIRLINES` (`1` or `0`), then the table of measured hosts.
-    @MainActor public static var hairlineSupport: Bool? {
+    @MainActor static var hairlineSupport: Bool? {
         didSet {
             guard hairlineSupport != oldValue else { return }
             applyGraphicsSupport()
@@ -322,6 +330,8 @@ extension TerminalClient {
         }
     }
 
+    // Not public (owner, API-SUPPORT, 2026-12-28): what the terminal can do is the person's to say,
+    // with `TUI_PICTURES_UNDER_TEXT`, since only they can see a wrong yes.
     /// Force whether a glyph over a frosted picture stands on the picture,
     /// laid under the text by a Kitty classic placement, whatever the measured
     /// table says: `true` to try it on a host nobody has measured (kitty),
@@ -329,7 +339,7 @@ extension TerminalClient {
     ///
     /// The same ladder as ``hairlineSupport``: this, then
     /// `TUI_PICTURES_UNDER_TEXT` (`1` or `0`), then the measured hosts.
-    @MainActor public static var pictureUnderTextSupport: Bool? {
+    @MainActor static var pictureUnderTextSupport: Bool? {
         didSet {
             guard pictureUnderTextSupport != oldValue else { return }
             applyGraphicsSupport()

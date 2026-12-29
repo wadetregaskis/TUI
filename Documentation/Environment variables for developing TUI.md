@@ -43,8 +43,10 @@ default, and an example where one helps, with no words about TUI's insides (a te
 3. Read it through a function that takes the environment as a parameter, as `ColorDepth.detect(environment:)` does, so
    that a test can pose the question without writing to the one environment every thread reads. A lazily initialised
    `static let` over that function is what makes it read once.
-4. If the app should be able to state the same thing, follow the shape of `TerminalClient.graphicsSupport`: an override,
-   then the variable, then what was detected.
+4. If the app should be able to state the same thing, give it a modifier, never a process-wide setting. Decide which of
+   the two wins: `Scene.focusFollowsPointer(_:)` beats its variable, and `Scene.opensURLs(_:)` beats `1` but not `0`.
+   What the terminal can do is the person's to say, so there the app can only turn it off, as `.terminalGraphics(false)`
+   does. TUI's own overrides, such as `TerminalClient.graphicsSupport`, are for its tests and diagnostics.
 
 ## Why the man page comes from an executable, not a plugin
 

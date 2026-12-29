@@ -85,11 +85,7 @@ TerminalClient.Program.warp | case warp
 TerminalClient.Program.windowsConsole | case windowsConsole
 TerminalClient.Program.windowsTerminal | case windowsTerminal
 TerminalClient.Program.xtermJS | case xtermJS
-TerminalClient.clipboardWriteSupport | @MainActor static var clipboardWriteSupport: Bool?
 TerminalClient.current | @MainActor static var current: TerminalClient { get }
-TerminalClient.hyperlinkSupport | @MainActor static var hyperlinkSupport: Bool? { get set }
-TerminalClient.mimeClipboardSupport | @MainActor static var mimeClipboardSupport: Bool?
 TerminalClient.name | let name: String?
-TerminalClient.pointerShapeSupport | @MainActor static var pointerShapeSupport: Bool?
 TerminalClient.profile | var profile: TerminalClient.Profile { get }
 TerminalClient.program | var program: TerminalClient.Program { get }

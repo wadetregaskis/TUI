@@ -22,12 +22,13 @@ This page says which setting wins, then lists every variable: <doc:EnvironmentVa
 
 **What your code states wins over a variable, and a variable wins over what TUI would otherwise do.** Your code can state a setting in a view modifier, an environment write or an assignment. What TUI would otherwise do includes what it reads from the system: `TUI_REDUCE_MOTION=0` turns off a machine-wide Reduce Motion, and `COLUMNS` and `LINES` win over the size the terminal reports, even if they're out of date.
 
-There's one deliberate exception, and one thing that doesn't count as stating anything:
+There are two deliberate exceptions, and one thing that doesn't count as stating anything:
 
 - **What someone asks for so that they can use the program at all can't be taken away.** ``Scene/reduceMotion(_:)`` can ask for less motion, but `false` doesn't undo `TUI_REDUCE_MOTION=1`. The person knows they need it, and the app doesn't. The same goes for `TUI_KEY_SYMBOLS=0`, the other accessibility variables, and `TUI_OPEN_URLS=0`, where the person is saying "not on this machine".
-- **An app can choose a global setting, but its ordinary drawing doesn't count as choosing.** Under `NO_COLOR`, `.foregroundStyle(.red)` draws no colour, or no app would honour `NO_COLOR`. Assigning ``ColorDepth/current`` does override it, as [no-color.org](https://no-color.org) says a program's own flag or config may. It's the same with `TUI_GRAPHICS=0` and `.terminalGraphics(true)`, with `TUI_HYPERLINKS=0` and a `Link`, and with `TUI_POINTER_SHAPES=0` and `.pointerStyle(_:)`. Each asks for something if it's available, and each has a global setting that decides.
+- **What the terminal can do is the person's to say.** They can see what it draws, and your app can't. So `TUI_GRAPHICS=1` draws pictures in a terminal TUI thinks has none, and under `TUI_GRAPHICS=0`, `.terminalGraphics(true)` draws none. It's the same with `TUI_HYPERLINKS=0` and a `Link`, and with `TUI_POINTER_SHAPES=0` and `.pointerStyle(_:)`: each asks for something if it's available. Your code can still do without what the terminal has, with `.terminalGraphics(false)` and `.terminalHyperlinks(false)`.
+- **An app can choose a global setting, but its ordinary drawing doesn't count as choosing.** Under `NO_COLOR`, `.foregroundStyle(.red)` draws no colour, or no app would honour `NO_COLOR`. Assigning ``ColorDepth/current`` does override it, as [no-color.org](https://no-color.org) says a program's own flag or config may.
 
-Some variables have nothing to state in code, such as `TUI_KEYBOARD_PROTOCOL=0`, the way out if a terminal gets the protocol wrong. So those are the only way to set that.
+Some variables have nothing to state in code, such as `TUI_KEYBOARD_PROTOCOL=0`, the way out if a terminal gets the protocol wrong. The variable is then the only way to set that.
 
 An empty variable counts as unset, which is how a shell clears one: `NO_COLOR= myapp`. A value that isn't listed is ignored, rather than guessed at.
 
@@ -42,11 +43,11 @@ struct Viewer: App {
         let flags = CommandLine.arguments
         if flags.contains("--color=always") { ColorDepth.current = .truecolor }
         if flags.contains("--color=never") { ColorDepth.current = .noColor }
-        if flags.contains("--no-pictures") { TerminalClient.graphicsSupport = false }
     }
 
     var body: some Scene {
         WindowGroup { ContentView() }
+            .environment(\.terminalGraphics, !CommandLine.arguments.contains("--no-pictures"))
             .reduceMotion(CommandLine.arguments.contains("--reduce-motion"))
             .opensURLs(CommandLine.arguments.contains("--open-links"))
     }
@@ -80,7 +81,7 @@ struct ViewerCommand: AsyncParsableCommand {
 
 A modifier that takes a `Bool` always says something. In `Viewer`, leaving `--open-links` out is a no, so `TUI_OPEN_URLS=1` opens no links there. To leave the choice to the variable, leave ``Scene/opensURLs(_:)`` out.
 
-The exception at the top of this page still holds: `.reduceMotion(false)` doesn't undo `TUI_REDUCE_MOTION=1`, and `.opensURLs()` doesn't undo `TUI_OPEN_URLS=0`, whether or not a flag asked for it.
+The exceptions at the top of this page still hold: `.reduceMotion(false)` doesn't undo `TUI_REDUCE_MOTION=1`, and `.opensURLs()` doesn't undo `TUI_OPEN_URLS=0`, whether or not a flag asked for it.
 
 ### Setting a variable from code
 
@@ -244,7 +245,7 @@ Two of the variables above are worth knowing for tests too. `TUI_CONFIG_DIR` kee
 
 ### What code can do about each variable
 
-**Wins** means that the setting named here beats the variable. **Can't undo it** is the exception above. **No setting** means that there's nothing to state in code. **Read** says whether a variable is read the first time it's needed and kept, or each time. What's read once is settled by the first frame.
+**Wins** means that the setting named here beats the variable. **Can't undo it** is one of the exceptions above. **No setting** means that there's nothing to state in code. **Read** says whether a variable is read the first time it's needed and kept, or each time. What's read once is settled by the first frame.
 
 <!-- tui-environment-docs: code -->
 | Variable | Code | What code can do | Read |
@@ -266,7 +267,7 @@ Two of the variables above are worth knowing for tests too. `TUI_CONFIG_DIR` kee
 | `TUI_TEXT_CURSOR_FOLLOWS_FOCUS` | No setting | The variable is the only way. | Once |
 | `TUI_SPRING_LOADING_DELAY` | Wins | `.springLoadingDelay(_:)`, or `.environment(\.springLoadingDelay, _)`, for part of an app. | Once |
 | `TUI_SHIFT_CLICKS` | No setting | The variable is the only way. | Each use |
-| `TUI_POINTER_SHAPES` | Wins | `TerminalClient.pointerShapeSupport`, before the first frame. `.pointerStyle(_:)` in a view doesn't count as choosing: under `0` the pointer stays as it is. Nothing in code undoes `apps`. | Each use |
+| `TUI_POINTER_SHAPES` | Can't undo it | `.pointerStyle(_:)` asks for a shape where the pointer can have one. Under `0` it stays as it is. | Each use |
 | `LANGUAGE` | Wins | `LocalizationService.shared.setLanguage(_:)`, which is saved and wins from then on. `.environment(\.locale, _)` at the scene's root for the whole app, or on a view for part of it. | Once |
 | `LC_ALL` | Wins | `LocalizationService.shared.setLanguage(_:)`, which is saved and wins from then on. `.environment(\.locale, _)` for part of an app. | Once |
 | `LC_MESSAGES` | Wins | `LocalizationService.shared.setLanguage(_:)`, which is saved and wins from then on. `.environment(\.locale, _)` for part of an app. | Once |
@@ -279,18 +280,18 @@ Two of the variables above are worth knowing for tests too. `TUI_CONFIG_DIR` kee
 | `LINES` | No setting | The variable is the only way. | Each use |
 | `TUI_FORCE_ESCAPES` | Wins | `renderOnce(output:content:)`, with `.plainText` or `.escapeSequences`. Only `.automatic`, the default, reads this. | Each use |
 | `TUI_OPEN_URLS` | Can't undo it | `Scene.opensURLs(_:)` wins over `1` and over no setting, but not over `0`: the person is saying "not on this machine", which the program can't know better than they do. An `OpenURLAction` that opens URLs its own way isn't affected. | Once |
-| `TUI_HYPERLINKS` | Wins | `TerminalClient.hyperlinkSupport`. A `Link` in a view doesn't count as choosing: under `0` it's still there, without the terminal's link. | Each use |
-| `TUI_OSC52` | Wins | `TerminalClient.clipboardWriteSupport`. | Each use |
-| `TUI_OSC5522` | Wins | `TerminalClient.mimeClipboardSupport`. | Each use |
+| `TUI_HYPERLINKS` | Can't undo it | `.terminalHyperlinks(false)` leaves the terminal's links out too, even under `1`, but `true` doesn't undo `0`. Under `0` a `Link` is still there, without the terminal's link. | Each use |
+| `TUI_OSC52` | No setting | The variable is the only way. | Each use |
+| `TUI_OSC5522` | No setting | The variable is the only way. | Each use |
 | `TUI_NOTIFICATIONS` | No setting | The variable is the only way. | Each use |
 | `TUI_SYSTEM_NOTIFICATIONS` | No setting | The variable is the only way. | Once |
 | `TUI_PROGRESS` | No setting | The variable is the only way. | Each use |
 | `TUI_TERM_PROGRAM` | No setting | The variable is the only way. | Once |
-| `TUI_GRAPHICS` | Wins | `TerminalClient.graphicsSupport`. `.terminalGraphics(false)` for part of an app; `.terminalGraphics(true)` doesn't turn on what this turned off. | Each use |
-| `TUI_GRAPHICS_COMPRESSION` | Wins | `TerminalClient.graphicsCompressionSupport`. | Each use |
-| `TUI_GRAPHICS_PLAYBACK` | Wins | `TerminalClient.graphicsPlaybackSupport`. | Each use |
-| `TUI_HAIRLINES` | Wins | `TerminalClient.hairlineSupport`. `.terminalGraphics(false)` leaves them out of part of an app, with its other pictures. | Each use |
-| `TUI_PICTURES_UNDER_TEXT` | Wins | `TerminalClient.pictureUnderTextSupport`. | Each use |
+| `TUI_GRAPHICS` | Can't undo it | `.terminalGraphics(false)` draws in text characters too, even under `1`, for part of an app, or for all of it with `.environment(\.terminalGraphics, false)` on the scene. `true` doesn't undo `0`. | Each use |
+| `TUI_GRAPHICS_COMPRESSION` | No setting | The variable is the only way. | Each use |
+| `TUI_GRAPHICS_PLAYBACK` | No setting | The variable is the only way. | Each use |
+| `TUI_HAIRLINES` | Can't undo it | `.terminalGraphics(false)` leaves them out too, with the app's other pictures, and a list with `.listSeparatorStyle(.line)` never draws one, both even under `1`. Nothing in code undoes `0`. | Each use |
+| `TUI_PICTURES_UNDER_TEXT` | No setting | The variable is the only way. | Each use |
 | `TUI_SF_SYMBOLS` | Wins | `.environment(\.drawsSFSymbols, _)` for part of an app, either way. | Once |
 | `TUI_KEYBOARD_PROTOCOL` | No setting | The variable is the only way. | Each use |
 | `TUI_PIXEL_MOUSE` | No setting | The variable is the only way. | Once |

@@ -1152,7 +1152,7 @@ OSC, so emitting is safe (a wrong guess costs a dead link). "Honours" is not que
 | Apple Terminal 455.1 | no | — |
 | iTerm2 3.6.11 | yes | ⌘-hover shows the URL (OSC 8 only); ⌘-click opens |
 | Ghostty 1.3.1 | yes; refuses `file:///` (empty host) | ⌘-shift-hover shows the URL |
-| Warp v0.2026.08.26 | **no, by decision**: its link handling excludes the alternate screen (`TUI_HYPERLINKS=1` or `TerminalClient.hyperlinkSupport = true` overrides) | — |
+| Warp v0.2026.08.26 | **no, by decision**: its link handling excludes the alternate screen (`TUI_HYPERLINKS=1` overrides) | — |
 | tmux 3.7c | stores (`capture-pane -H`); forwards only to clients with `hyperlinks` (from XTVERSION: iTerm2 yes; Ghostty, Warp, Apple Terminal no) | — |
 | GNOME Terminal 3.56.2 | yes | Ctrl+click |
 | Windows Terminal 1.25 | yes; refuses `file://<this machine>/…` | dotted underline, Ctrl+click |

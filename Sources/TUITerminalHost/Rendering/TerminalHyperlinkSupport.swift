@@ -149,23 +149,24 @@ extension TerminalClient {
         }
     }
 
+    // Not public (owner, API-SUPPORT, 2026-12-28): what the terminal can do is the person's to say,
+    // with `TUI_HYPERLINKS`, since only they can see a wrong yes.
+    // An app writes `.terminalHyperlinks(false)`.
     /// Force the answer for the terminal in front of you, whatever was
     /// detected.
     ///
     /// The counterpart of `simulatedQuirks` for the capability half: TUI
     /// has models for a fixed set of measured terminals and there are a great
     /// many more, most of which do support OSC 8. `true` turns links on for a
-    /// host with no measurement; `false` turns them off — which an app may
-    /// genuinely want even on a host that honours them, because wherever the
-    /// terminal DOES open a link itself it does so over the top of
-    /// ``OpenURLAction``, and an app that intercepts its own URL scheme would
-    /// find the system opener handling links it meant to keep.
+    /// host with no measurement; `false` turns them off. An app that opens its
+    /// own URL scheme, which the terminal would open over the top of its
+    /// ``OpenURLAction``, writes `.terminalHyperlinks(false)` instead.
     ///
     /// `nil` (the default) means "use the measured table", unless
     /// `TUI_HYPERLINKS` is set in the environment — `1` for on, `0` for off
     /// — which is how a user turns links on for their own terminal without the
     /// application knowing anything about it.
-    @MainActor public static var hyperlinkSupport: Bool? {
+    @MainActor package static var hyperlinkSupport: Bool? {
         didSet {
             guard hyperlinkSupport != oldValue else { return }
             applyHyperlinkSupport()

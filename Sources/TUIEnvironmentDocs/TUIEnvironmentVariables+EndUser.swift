@@ -122,7 +122,7 @@ extension TUIEnvironmentVariables {
             "TUI_POINTER_SHAPES", .endUser, .keyboardAndMouse,
             values: "`0`, `1` or `apps`",
             effect: "Whether the mouse pointer changes shape over the program, such as to an I-beam over a text field. `0`: never. `1`: yes, even where the program can't tell that the terminal can. `apps`: only for the shapes the program asks for itself, not those of its ordinary controls. Unset, yes where the terminal is known to do it.",
-            code: .overrides("`TerminalClient.pointerShapeSupport`, before the first frame. `.pointerStyle(_:)` in a view doesn't count as choosing: under `0` the pointer stays as it is. Nothing in code undoes `apps`."),
+            code: .cannotOverride("`.pointerStyle(_:)` asks for a shape where the pointer can have one. Under `0` it stays as it is."),
             reading: .eachUse),
     ]
 
@@ -196,19 +196,17 @@ extension TUIEnvironmentVariables {
             "TUI_HYPERLINKS", .endUser, .linksAndNotifications,
             values: "`0` or `1`",
             effect: "Whether links are sent so that the terminal can open them when you click (OSC 8). `0`: never, and the link's text still shows. `1`: always. Unset, where the terminal is known to handle them.",
-            code: .overrides("`TerminalClient.hyperlinkSupport`. A `Link` in a view doesn't count as choosing: under `0` it's still there, without the terminal's link."),
+            code: .cannotOverride("`.terminalHyperlinks(false)` leaves the terminal's links out too, even under `1`, but `true` doesn't undo `0`. Under `0` a `Link` is still there, without the terminal's link."),
             reading: .eachUse),
         TUIEnvironmentVariable(
             "TUI_OSC52", .endUser, .linksAndNotifications,
             values: "`0` or `1`",
             effect: "Whether copying puts text on your clipboard through the terminal (OSC 52), which works over ssh too. `0`: never. `1`: always. Unset, where the terminal is known to allow it.",
-            code: .overrides("`TerminalClient.clipboardWriteSupport`."),
             reading: .eachUse),
         TUIEnvironmentVariable(
             "TUI_OSC5522", .endUser, .linksAndNotifications,
             values: "`0` or `1`",
             effect: "Whether copy and paste through the terminal can carry more than plain text (OSC 5522). `0`: never. `1`: always. Unset, where the terminal says it can.",
-            code: .overrides("`TerminalClient.mimeClipboardSupport`."),
             reading: .eachUse),
         TUIEnvironmentVariable(
             "TUI_NOTIFICATIONS", .endUser, .linksAndNotifications,
@@ -236,31 +234,28 @@ extension TUIEnvironmentVariables {
             "TUI_GRAPHICS", .endUser, .terminal,
             values: "`0`, `1`, `classic` or `sixel`",
             effect: "How pictures are drawn, without asking the terminal what it can do. `0`: in text characters, which works everywhere. `1`: in real pixels, by the Kitty graphics protocol. `classic`: the same, for a terminal with the protocol's older form alone. `sixel`: in real pixels, by Sixel. Unset, the program asks the terminal. For example: `TUI_GRAPHICS=0 myapp`.",
-            code: .overrides("`TerminalClient.graphicsSupport`. `.terminalGraphics(false)` for part of an app; `.terminalGraphics(true)` doesn't turn on what this turned off."),
+            code: .cannotOverride("`.terminalGraphics(false)` draws in text characters too, even under `1`, for part of an app, or for all of it with `.environment(\\.terminalGraphics, false)` on the scene. `true` doesn't undo `0`."),
             reading: .eachUse),
         TUIEnvironmentVariable(
             "TUI_GRAPHICS_COMPRESSION", .endUser, .terminal,
             values: "`0` or `1`",
             effect: "Whether pictures are compressed on their way to the terminal. Unset, the program asks the terminal. Try `0` if pictures don't appear.",
-            code: .overrides("`TerminalClient.graphicsCompressionSupport`."),
             reading: .eachUse),
         TUIEnvironmentVariable(
             "TUI_GRAPHICS_PLAYBACK", .endUser, .terminal,
             values: "`0` or `1`",
             effect: "`1` hands an animated picture to the terminal to play by itself after it's been sent once, which saves sending each frame. It works only on a terminal that plays Kitty animations: on any other, the picture stops at its first frame. Off unless it's `1`.",
-            code: .overrides("`TerminalClient.graphicsPlaybackSupport`."),
             reading: .eachUse),
         TUIEnvironmentVariable(
             "TUI_HAIRLINES", .endUser, .terminal,
             values: "`0` or `1`",
             effect: "Whether the thin lines between a list's rows are drawn as pictures, finer than any character. `0`: never. `1`: always. Unset, only on Ghostty, where they've been checked.",
-            code: .overrides("`TerminalClient.hairlineSupport`. `.terminalGraphics(false)` leaves them out of part of an app, with its other pictures."),
+            code: .cannotOverride("`.terminalGraphics(false)` leaves them out too, with the app's other pictures, and a list with `.listSeparatorStyle(.line)` never draws one, both even under `1`. Nothing in code undoes `0`."),
             reading: .eachUse),
         TUIEnvironmentVariable(
             "TUI_PICTURES_UNDER_TEXT", .endUser, .terminal,
             values: "`0` or `1`",
             effect: "Whether text over a frosted picture is drawn on top of the picture itself. `0`: never. `1`: always. Unset, only on Ghostty, where it's been checked.",
-            code: .overrides("`TerminalClient.pictureUnderTextSupport`."),
             reading: .eachUse),
         TUIEnvironmentVariable(
             "TUI_SF_SYMBOLS", .endUser, .terminal,

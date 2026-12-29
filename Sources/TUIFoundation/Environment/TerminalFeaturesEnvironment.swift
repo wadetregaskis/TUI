@@ -30,8 +30,7 @@ package struct TerminalFeatures: Hashable, Sendable {
     ///
     /// `true` on the terminals documented to (Ghostty from 1.0.0, kitty,
     /// foot, iTerm2 from 3.5.0, xterm), unless turned off; `false` elsewhere,
-    /// unless turned on. The app turns it either way with
-    /// `TerminalClient.pointerShapeSupport`, and the user with
+    /// unless turned on. The user turns it either way with
     /// `TUI_POINTER_SHAPES` (`1` or `0`).
     package let pointerShapes: Bool
 

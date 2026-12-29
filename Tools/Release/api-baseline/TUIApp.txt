@@ -160,11 +160,6 @@ SceneBuilder.buildBlock(_:) | @MainActor static func buildBlock<each Content>(_ 
 SceneBuilder.buildExpression(_:) | @MainActor static func buildExpression<Content>(_ content: Content) -> Content where Content : Scene
 SceneBuilder.buildLimitedAvailability(_:) | @MainActor static func buildLimitedAvailability(_ scene: some Scene) -> any Scene & _LimitedAvailabilitySceneMarker
 SceneBuilder.buildOptional(_:) | @MainActor static func buildOptional(_ scene: (any Scene & _LimitedAvailabilitySceneMarker)?) -> some Scene
-TerminalClient.graphicsCompressionSupport | @MainActor static var graphicsCompressionSupport: Bool? { get set }
-TerminalClient.graphicsPlaybackSupport | @MainActor static var graphicsPlaybackSupport: Bool? { get set }
-TerminalClient.graphicsSupport | @MainActor static var graphicsSupport: Bool? { get set }
-TerminalClient.hairlineSupport | @MainActor static var hairlineSupport: Bool? { get set }
-TerminalClient.pictureUnderTextSupport | @MainActor static var pictureUnderTextSupport: Bool? { get set }
 UnifiedCompactWindowToolbarStyle | conforms to WindowToolbarStyle
 UnifiedCompactWindowToolbarStyle | struct UnifiedCompactWindowToolbarStyle
 UnifiedCompactWindowToolbarStyle.init() | init()

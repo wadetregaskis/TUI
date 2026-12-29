@@ -56,9 +56,11 @@ import TUICore
 /// attach and detach (``Feature/progressReports``). Each change draws the
 /// views that read the value again; nothing changes it per frame.
 ///
-/// Read-only: an app changes what TUI sends with the switches each feature
-/// names (`TerminalClient.hyperlinkSupport`, `TUI_GRAPHICS`, …), set before
-/// the app runs, and the answers here follow them. Colour depth is not a feature but a level, and stays
+/// Read-only. The person running the app settles a feature TUI has wrong with
+/// the environment variable it names, such as `TUI_GRAPHICS`, and the answers
+/// here follow. An app that doesn't want one the terminal has turns it off with
+/// a modifier, such as `.terminalGraphics(false)`, and the answers here stay as
+/// they are. Colour depth is not a feature but a level, and stays
 /// `ColorDepth`, which `colorDepth` passes through.
 public struct TerminalCapabilities: Hashable, Sendable {
     /// The features known to work in this terminal.

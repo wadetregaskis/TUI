@@ -84,7 +84,7 @@ extension TerminalCapabilities {
         /// and waits for the terminal to acknowledge it. Supported where it
         /// does; unsupported where it does not, and on Apple Terminal, which is
         /// not asked because it prints the question. Settled on every terminal
-        /// TUI runs in. `TerminalClient.graphicsSupport` or
+        /// TUI runs in.
         /// `TUI_GRAPHICS` (`1` or `0`) settles it either way without asking.
         public static let pictures = Self(rawValue: 1 << 16)
 
@@ -98,8 +98,8 @@ extension TerminalCapabilities {
         /// follows links only off the alternate screen). Undetermined on a
         /// terminal TUI did not identify, which is sent no link, and under
         /// tmux, which keeps the link and passes it only to the terminals
-        /// attached that it credits with links. `TerminalClient.hyperlinkSupport`
-        /// or `TUI_HYPERLINKS` (`1` or `0`) settles it either way.
+        /// attached that it credits with links.
+        /// `TUI_HYPERLINKS` (`1` or `0`) settles it either way.
         public static let hyperlinks = Self(rawValue: 1 << 24)
 
         /// A copy reaches the clipboard through the terminal (OSC 52), where
@@ -110,8 +110,8 @@ extension TerminalCapabilities {
         /// Apple Terminal, Warp and GNOME Terminal. Undetermined on iTerm2,
         /// which writes only with a setting no program can read; under tmux
         /// and GNU screen, whose own options decide at each copy; and on a
-        /// terminal TUI did not identify. `TerminalClient.clipboardWriteSupport`
-        /// or `TUI_OSC52` (`1` or `0`) settles it either way.
+        /// terminal TUI did not identify.
+        /// `TUI_OSC52` (`1` or `0`) settles it either way.
         public static let clipboardWrites = Self(rawValue: 1 << 25)
 
         /// `requestAttention(_:)` posts a desktop notification (OSC 9) rather
@@ -141,7 +141,7 @@ extension TerminalCapabilities {
         /// terminal documented to take one (Ghostty, iTerm2, kitty, foot,
         /// xterm); unsupported on Apple Terminal and Warp, which document
         /// none. Undetermined on GNOME Terminal, under tmux, and on a terminal
-        /// TUI did not identify. `TerminalClient.pointerShapeSupport` or
+        /// TUI did not identify.
         /// `TUI_POINTER_SHAPES` (`1` or `0`) settles it either way.
         public static let pointerShapes = Self(rawValue: 1 << 28)
 

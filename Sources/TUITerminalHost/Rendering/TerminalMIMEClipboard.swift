@@ -11,11 +11,13 @@
 import Foundation
 
 extension TerminalClient {
+    // Not public (owner, API-SUPPORT, 2026-12-28): what the terminal can do is the person's to say,
+    // with `TUI_OSC5522`, since only they can see a wrong yes.
     /// Force whether the terminal is sent copies by OSC 5522, whatever was detected: `true`
     /// sends every terminal copy by OSC 5522, `false` never does. `nil`, the
     /// default, defers to `TUI_OSC5522` (`1` or `0`), then to what the
     /// startup exchange learned.
-    @MainActor public static var mimeClipboardSupport: Bool?
+    @MainActor static var mimeClipboardSupport: Bool?
 
     /// What the startup exchange learned: the terminal answered DECRQM for
     /// private mode 5522 as a mode it implements (set or reset). Asked only

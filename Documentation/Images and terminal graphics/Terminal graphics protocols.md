@@ -1574,8 +1574,8 @@ conservative by default — the plain rendering, the average-colour cells,
 everywhere it is not measured to work.
 
 **Built (2026-10-26).** Where `KittyGraphics.isPictureUnderTextSupported`
-(Ghostty that places pictures; `TerminalClient.pictureUnderTextSupport`, then
-`TUI_PICTURES_UNDER_TEXT=1`/`0`, override the table), a glyph over a
+(Ghostty that places pictures; `TUI_PICTURES_UNDER_TEXT=1`/`0` overrides the
+table), a glyph over a
 frosted picture stands on the terminal's own field and carries a private
 mark, `ESC[7745:…m`, naming the copy and the rectangle of its pixels the
 cell covers (`PictureUnderTextMarker`, sharing `SGRMarks` with the hairline

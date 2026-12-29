@@ -85,9 +85,9 @@ struct EnvironmentVariableTableTests {
         #expect(!users.contains("TUI_RECORD_SNAPSHOTS"))
     }
 
-    /// The code a row names has to exist: a renamed setting would leave the page
-    /// sending people to something that isn't there.
-    @Test("A setting a row says code can make is in the sources")
+    /// The code a row names has to be there for an app to write: a setting renamed, or
+    /// made TUI's own, would leave the page sending people to something they can't use.
+    @Test("A setting a row says code can make is public")
     func namedSettingsExist() throws {
         var sources = ""
         for directory in ["Sources/TUIApp", "Sources/TUITerminalHost", "Sources/TUIStyling", "Sources/TUIView"] {
@@ -100,7 +100,7 @@ struct EnvironmentVariableTableTests {
             for (index, span) in spans.enumerated() where !index.isMultiple(of: 2) {
                 for owner in ["TerminalClient.", "ColorDepth.", "RenderCache."] where span.hasPrefix(owner) {
                     let member = span.dropFirst(owner.count).prefix { $0.isLetter }
-                    #expect(sources.contains("var \(member)"), "\(variable.name) names \(span)")
+                    #expect(sources.contains("public static var \(member)"), "\(variable.name) names \(span)")
                 }
             }
         }
