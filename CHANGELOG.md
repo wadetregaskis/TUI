@@ -17,6 +17,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **The help key brings the focused control back into view.** With the control scrolled out of sight, `?` did nothing. It now scrolls the control back
 and shows its tooltip.
+
+**Copying from a `TextEditor` with styled lines takes less than half the time.** It made HTML of the selection even for a terminal that
+takes only text.
+
 **A large paste into a `TextEditor` is quicker.** 1 MB of plain English takes 6 ms where it took 75, and of accented text two thirds
 of the time it did.
 

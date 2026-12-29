@@ -39,6 +39,11 @@ package struct ClipboardAccess {
     /// (``ClipboardWriter/copiesPictures``).
     var takesPictures: @Sendable () -> Bool = { false }
 
+    /// Whether a copy's other forms may be put anywhere
+    /// (``ClipboardWriter/takesRepresentations``): asked before they are
+    /// made, since a styled editor's HTML is several times its text.
+    package var takesRepresentations: @Sendable () -> Bool = { false }
+
     /// Reads the clipboard, or `nil` when there is nothing to read.
     package var read: @Sendable () -> String?
 
@@ -82,6 +87,7 @@ package struct ClipboardAccess {
             }
         }
         takesPictures = { MainActor.assumeIsolated { writer.copiesPictures } }
+        takesRepresentations = { MainActor.assumeIsolated { writer.takesRepresentations } }
         read = { MainActor.assumeIsolated { writer.read() } }
         typed = nil
     }
@@ -96,6 +102,8 @@ package struct ClipboardAccess {
     ) {
         self.put = put
         self.putRepresentations = putRepresentations
+        let takesForms = putRepresentations != nil
+        takesRepresentations = { takesForms }
         self.read = read
         self.typed = typed
     }

@@ -499,6 +499,14 @@ package final class ClipboardWriter {
         }
     }
 
+    /// Whether a copy's representations may go anywhere: `false` where a copy
+    /// is its text whatever they are, so they need not be made. Not
+    /// ``representationsRoute()``, which may run a process to ask a keeper
+    /// what it lets through, as the write that follows does: a yes here may
+    /// still be a copy of text alone.
+    @MainActor
+    var takesRepresentations: Bool { mimeSupport() || system.takesRepresentations }
+
     /// Whether a picture copied now would reach the user's clipboard: only
     /// where that is known, so not where a write is sent and may be dropped
     /// (``ClipboardWriteResult/sentToTerminal``), as tmux drops OSC 5522.

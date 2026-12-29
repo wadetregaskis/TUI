@@ -16,9 +16,11 @@ import TUIStyling
 
 extension TextEditorHandler {
     /// Rich clipboard representations (`text/html`) for the linear selection
-    /// `span`, or `[]` when the editor is unstyled, secure, or the span is empty.
+    /// `span`, or `[]` when the editor is unstyled, secure, or the span is
+    /// empty, and where the clipboard would take the text alone: on most
+    /// terminals, where a copy wrote all of a selection as HTML to drop it.
     func selectedRepresentations(_ span: SelectionSpan) -> [ClipboardRepresentation] {
-        guard !isSecure, drawsLineStyles else { return [] }
+        guard !isSecure, drawsLineStyles, clipboard.takesRepresentations() else { return [] }
         let lines = readLines()
         let (start, end) = clamped(span, in: lines)
         let (lo, hi) = (end.line, end.column) < (start.line, start.column) ? (end, start) : (start, end)
@@ -38,9 +40,9 @@ extension TextEditorHandler {
 
     /// Rich clipboard representations (`text/html`) for a rectangular block
     /// selection, or `[]` when the editor is unstyled, secure, or the block has
-    /// no characters.
+    /// no characters, and where the clipboard would take the text alone.
     func blockRepresentations(_ block: TextEditorBlock) -> [ClipboardRepresentation] {
-        guard !isSecure, drawsLineStyles else { return [] }
+        guard !isSecure, drawsLineStyles, clipboard.takesRepresentations() else { return [] }
         let lines = readLines()
         return richRepresentations(for: blockSpans(block), in: lines)
     }
@@ -98,7 +100,7 @@ extension TextEditorHandler {
         }
 
         let rows = segments.map { segment in
-            htmlRow(
+            Self.htmlRow(
                 line: lines[segment.line],
                 characters: segment.characters,
                 styledRuns: styledRuns(ofLine: segment.line),
@@ -108,7 +110,11 @@ extension TextEditorHandler {
     }
 
     /// Formats one line slice into HTML `<span>` / `<a>` runs (`RichTextHTML`).
-    private func htmlRow(
+    ///
+    /// A stretch of characters in one style at a time, from the edges of
+    /// `styledRuns` and `linkRuns`, both ascending and apart: asked of every
+    /// character, its style and its string were most of a large copy's time.
+    static func htmlRow(
         line: TextCharacters,
         characters range: Range<Int>,
         styledRuns: [EditorStyledRun],
@@ -140,16 +146,29 @@ extension TextEditorHandler {
                 link: link)
         }
 
+        // Where the style at `column`, just asked for, may next change.
+        func edge(after column: Int) -> Int {
+            var next = range.upperBound
+            if styleCursor < styledRuns.count {
+                let columns = styledRuns[styleCursor].columns
+                next = min(next, columns.lowerBound > column ? columns.lowerBound : columns.upperBound)
+            }
+            if linkCursor < linkRuns.count {
+                let columns = linkRuns[linkCursor].columns
+                next = min(next, columns.lowerBound > column ? columns.lowerBound : columns.upperBound)
+            }
+            return next
+        }
+
         var out = ""
         var column = range.lowerBound
         while column < range.upperBound {
+            let start = column
             let currentStyle = style(at: column)
-            var text = RichTextHTML.escaped(line[column])
-            column += 1
-            while column < range.upperBound, style(at: column) == currentStyle {
-                text += RichTextHTML.escaped(line[column])
-                column += 1
-            }
+            column = edge(after: column)
+            // Two runs side by side in one style are one stretch.
+            while column < range.upperBound, style(at: column) == currentStyle { column = edge(after: column) }
+            let text = escaped(line, in: start..<column)
             let decoration = currentStyle.decoration
             let css = RichTextHTML.css(
                 foreground: currentStyle.foreground.flatMap(\.rgbComponents).map(RichTextHTML.hex),
@@ -167,5 +186,23 @@ extension TextEditorHandler {
             }
         }
         return out
+    }
+
+    /// `line`'s characters in `range` safe inside HTML text, each as
+    /// `RichTextHTML.escaped(_:)` has it: what needs an escape is one byte, so
+    /// a `<` with a combining mark on it, another character, needs none.
+    private static func escaped(_ line: TextCharacters, in range: Range<Int>) -> String {
+        func needsEscape(_ byte: UInt8) -> Bool { byte == 0x3C || byte == 0x3E || byte == 0x26 }
+        let text = line.string(in: range)
+        guard text.utf8.contains(where: needsEscape) else { return text }
+        var out = ""
+        var start = range.lowerBound
+        for column in range {
+            guard let byte = line.asciiByte(at: column), needsEscape(byte) else { continue }
+            out += line.string(in: start..<column)
+            out += RichTextHTML.escaped(TextCharacters.character(ascii: byte))
+            start = column + 1
+        }
+        return out + line.string(in: start..<range.upperBound)
     }
 }
