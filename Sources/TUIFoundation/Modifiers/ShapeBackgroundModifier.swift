@@ -59,7 +59,7 @@ nonisolated struct _ShapeBackground<Content: View, S: Shape, Style: ShapeStyle>:
             }
             base.opacityRegions += claims(over: base, context: context)
         }
-        return compositeLayer(
+        return LayerComposite.composite(
             shape.fill(style, style: fillStyle), under: base, alignment: .center, context: context,
             modifierType: Self.self)
     }
@@ -68,7 +68,7 @@ nonisolated struct _ShapeBackground<Content: View, S: Shape, Style: ShapeStyle>:
     /// same `ShapeCells`, and composites the already-drawn fill under `base`.
     ///
     /// The fill is the core that `shape.fill(style, style: fillStyle)` would
-    /// come to through ``compositeLayer(_:under:alignment:context:modifierType:)``,
+    /// come to through ``LayerComposite/composite(_:under:alignment:context:modifierType:)``,
     /// and it is drawn as that view's walk would draw it: the shape at the
     /// value its animation has reached, asked of the store under the key the
     /// view has, and the core at the identity the view's bodies give it. So
@@ -76,7 +76,7 @@ nonisolated struct _ShapeBackground<Content: View, S: Shape, Style: ShapeStyle>:
     /// the core keeps by its identity (a colour's fade) is the same record
     /// whichever of the two draws it.
     private func compositeSingleDraw(under base: inout FrameBuffer, context: RenderContext) -> FrameBuffer {
-        var shapeContext = layerContext(context, modifierType: Self.self)
+        var shapeContext = LayerComposite.layerContext(context, modifierType: Self.self)
         shapeContext.availableWidth = base.width
         shapeContext.availableHeight = base.height
         typealias Fill = _ShapeView<S, Style>
@@ -92,7 +92,7 @@ nonisolated struct _ShapeBackground<Content: View, S: Shape, Style: ShapeStyle>:
         let offset = (
             x: Alignment.center.horizontal.childOffset(childWidth: layerBuffer.width, in: base.width),
             y: Alignment.center.vertical.childOffset(childHeight: layerBuffer.height, in: base.height))
-        return compositeDrawnLayer(layerBuffer, at: offset, under: base, context: context, modifierType: Self.self)
+        return LayerComposite.compositeDrawn(layerBuffer, at: offset, under: base, context: context, modifierType: Self.self)
     }
 
     /// The claims that let the fill's glyphs show through `base`'s blank

@@ -12,7 +12,7 @@
 /// The base dominates layout exactly as under `.overlay`: the background is
 /// offered the size the base came back at, placed in it by `alignment`, and cut
 /// to it, and the result is the base's size. See
-/// ``compositeLayer(_:under:alignment:context:modifierType:)`` for what "behind"
+/// ``LayerComposite/composite(_:under:alignment:context:modifierType:)`` for what "behind"
 /// means in a cell grid.
 nonisolated struct BackgroundLayerModifier<Base: View, Background: View>: View {
     /// The base content.
@@ -33,7 +33,7 @@ nonisolated struct BackgroundLayerModifier<Base: View, Background: View>: View {
     /// Nothing on an `EmptyView`, as under `.overlay` (``OverlayModifier``).
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         guard Base.self != EmptyView.self else { return FrameBuffer() }
-        return compositeLayer(
+        return LayerComposite.composite(
             background, under: TUIView.renderToBuffer(base, context: context), alignment: alignment,
             context: context, modifierType: Self.self)
     }
@@ -43,7 +43,7 @@ nonisolated struct BackgroundLayerModifier<Base: View, Background: View>: View {
     /// The base's size, as ``OverlayModifier``'s is.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         guard Base.self != EmptyView.self else { return ViewSize.fixed(0, 0) }
-        return layeredSize(
+        return LayerComposite.size(
             background, baseSize: measureChild(base, proposal: proposal, context: context),
             proposal: proposal, context: context, modifierType: Self.self)
     }

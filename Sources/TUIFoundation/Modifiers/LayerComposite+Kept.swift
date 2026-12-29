@@ -2,7 +2,7 @@
 //  LayerComposite+Kept.swift
 //
 //  A layer composite served from the last frame's while a `TimelineView` is
-//  live (`LayerCompositeKeep`): the half of `compositeDrawnLayer` that asks for
+//  live (`LayerCompositeKeep`): the half of `LayerComposite.compositeDrawn` that asks for
 //  one and keeps one.
 //
 //  Created by Wade Tregaskis
@@ -11,7 +11,7 @@
 import TUICore
 import TUIView
 
-/// One composite of `compositeDrawnLayer`'s, looked for in the render cache's
+/// One composite of `LayerComposite.compositeDrawn`'s, looked for in the render cache's
 /// ``LayerCompositeKeep`` and kept there: `nil` when no timeline is live, on a
 /// measure, or with no cache.
 ///

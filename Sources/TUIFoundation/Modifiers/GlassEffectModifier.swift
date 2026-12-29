@@ -126,7 +126,7 @@ nonisolated struct _GlassEffect<Content: View, S: Shape>: View {
         }
         base.opacityRegions += base.claimsShowingGlyphs(of: layer)
         // Glass is a material's surface, and frosts what is behind it as one does.
-        var buffer = compositeDrawnLayer(
+        var buffer = LayerComposite.compositeDrawn(
             layer.buffer().markingFrost(glass.frost(in: context.environment)), at: (0, 0), under: base,
             context: context, modifierType: Self.self)
         if let gathering {

@@ -85,10 +85,10 @@ extension OverlayModifier: Equatable where Base: Equatable, Overlay: Equatable {
 
 @MainActor extension OverlayModifier: Renderable {
     /// The base at this modifier's identity, then the overlay laid out in its
-    /// frame and composited over it — `compositeLayer(_:over:alignment:context:modifierType:)`.
+    /// frame and composited over it — `LayerComposite.composite(_:over:alignment:context:modifierType:)`.
     package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         guard Base.self != EmptyView.self else { return FrameBuffer() }
-        return compositeLayer(
+        return LayerComposite.composite(
             overlay, over: TUIView.renderToBuffer(base, context: context), alignment: alignment,
             context: context, modifierType: Self.self, blanksCover: blanksCover)
     }
@@ -100,7 +100,7 @@ extension OverlayModifier: Equatable where Base: Equatable, Overlay: Equatable {
     // Until 2026-09-20 this answered `max(base, overlay)` on each axis.
     /// The base's size, flexibility and all: the overlay is laid out inside it
     /// and ``renderToBuffer(context:)`` cuts the composite back to it, so the
-    /// overlay cannot contribute a cell — see `layeredSize(_:baseSize:proposal:context:modifierType:)`
+    /// overlay cannot contribute a cell — see `LayerComposite.size(_:baseSize:proposal:context:modifierType:)`
     /// for the axis the base has no extent on.
     ///
     /// It does not answer `max(base, overlay)` on each axis, which is a
@@ -109,7 +109,7 @@ extension OverlayModifier: Equatable where Base: Equatable, Overlay: Equatable {
     /// every sibling in the enclosing stack.
     package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         guard Base.self != EmptyView.self else { return ViewSize.fixed(0, 0) }
-        return layeredSize(
+        return LayerComposite.size(
             overlay, baseSize: measureChild(base, proposal: proposal, context: context),
             proposal: proposal, context: context, modifierType: Self.self)
     }

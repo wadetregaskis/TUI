@@ -59,10 +59,10 @@ extension FrameBuffer {
         let layer = Self.shadowLayer(field, escape: ANSIRenderer.backgroundCode(for: colour.opaqueSpelling))
         let position = (x: field.originX, y: field.originY)
         guard !layer.fits(at: position, inWidth: width, height: height) else {
-            return compositeDrawnLayer(layer, at: position, under: self, context: context, modifierType: owner)
+            return LayerComposite.compositeDrawn(layer, at: position, under: self, context: context, modifierType: owner)
         }
         let placement = layer.splitPlacing(at: position, inWidth: width, height: height)
-        return compositeDrawnLayer(
+        return LayerComposite.compositeDrawn(
             placement.insideCarryingOverflow, at: placement.insideOrigin, under: self, context: context,
             modifierType: owner)
     }

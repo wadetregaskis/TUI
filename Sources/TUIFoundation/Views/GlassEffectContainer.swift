@@ -156,17 +156,17 @@ extension _GlassEffectContainerCore: Renderable {
         // the ones before it, and the parts over it first to last.
         for part in parts.reversed() {
             guard let under = part.parted.under else { continue }
-            composite = compositeDrawnLayer(
+            composite = LayerComposite.compositeDrawn(
                 under.buffer().markingFrost(part.frost), at: (0, 0), under: composite, context: context,
                 modifierType: Self.self)
         }
         for part in parts {
             if let over = part.parted.overAField {
-                composite = compositeDrawnLayer(
+                composite = LayerComposite.compositeDrawn(
                     over.buffer(), at: (0, 0), over: composite, context: context, modifierType: Self.self)
             }
             if let over = part.parted.overNothing {
-                composite = compositeDrawnLayer(
+                composite = LayerComposite.compositeDrawn(
                     over.buffer().markingFrost(part.frost), at: (0, 0), over: composite, context: context,
                     modifierType: Self.self)
             }

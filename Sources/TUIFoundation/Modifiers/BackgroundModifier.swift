@@ -80,7 +80,7 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
         let layer = filling(
             FrameBuffer(emptyWithWidth: buffer.width, height: buffer.height), with: paint.unshadowed,
             context: context, owner: owner, picturing: buffer.isBlank && buffer.animatedCells.isEmpty)
-        return compositeDrawnLayer(
+        return LayerComposite.compositeDrawn(
             layer.castingShadows(of: paint, context: context, owner: owner), at: (x: 0, y: 0), under: buffer,
             context: context, modifierType: owner)
     }

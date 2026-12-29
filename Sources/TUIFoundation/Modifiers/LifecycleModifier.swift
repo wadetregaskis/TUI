@@ -6,62 +6,65 @@
 
 // MARK: - Lifecycle Tokens
 
-/// The place ONE lifecycle modifier instance occupies, one step below the
-/// identity it renders its content at.
-///
-/// NOT `context.identity`, which is shared: these modifiers are `Renderable`
-/// and render content under the unchanged context, so two of a kind chained on
-/// one view sit at a single identity. Sharing a token there meant only the
-/// first `.onAppear` fired, the second `.onDisappear` registration simply
-/// replaced the first in the callback table, and two `.task(id:)`s traded one
-/// generation box and restarted each other every frame.
-///
-/// The step is the modifier's own generic type, which distinguishes them
-/// because chaining strictly nests it: `OnAppearModifier<OnAppearModifier<Text>>`
-/// wraps `OnAppearModifier<Text>`. Deliberately not a positionally claimed
-/// counter, the way the `onChange` family disambiguates: a counter is stable
-/// only while every pass claims in the same order, and a token that churns
-/// re-fires an action or restarts a task rather than merely mis-slotting a
-/// value. A key built from what the code says is the same under any walk.
-private func lifecycleIdentity<Owner>(
-    _ owner: Owner.Type, _ context: RenderContext
-) -> ViewIdentity {
-    context.identity.child(type: owner)
-}
+/// Where a lifecycle modifier keeps what it keeps, and the token it keys it by.
+private enum LifecyclePlace {
+    /// The place ONE lifecycle modifier instance occupies, one step below the
+    /// identity it renders its content at.
+    ///
+    /// NOT `context.identity`, which is shared: these modifiers are `Renderable`
+    /// and render content under the unchanged context, so two of a kind chained on
+    /// one view sit at a single identity. Sharing a token there meant only the
+    /// first `.onAppear` fired, the second `.onDisappear` registration simply
+    /// replaced the first in the callback table, and two `.task(id:)`s traded one
+    /// generation box and restarted each other every frame.
+    ///
+    /// The step is the modifier's own generic type, which distinguishes them
+    /// because chaining strictly nests it: `OnAppearModifier<OnAppearModifier<Text>>`
+    /// wraps `OnAppearModifier<Text>`. Deliberately not a positionally claimed
+    /// counter, the way the `onChange` family disambiguates: a counter is stable
+    /// only while every pass claims in the same order, and a token that churns
+    /// re-fires an action or restarts a task rather than merely mis-slotting a
+    /// value. A key built from what the code says is the same under any walk.
+    static func identity<Owner>(
+        _ owner: Owner.Type, _ context: RenderContext
+    ) -> ViewIdentity {
+        context.identity.child(type: owner)
+    }
 
-/// The place a lifecycle modifier keys its token: its own
-/// (``lifecycleIdentity(_:_:)``), or the anchor a copy standing around one
-/// member of content the modifier was written on whole carries — the place
-/// the modifier written once keys it (``OnceAcrossMembers``). An anchor
-/// already set is kept, so a copy taken apart again is still the one modifier.
-private func lifecycleAnchor<Owner>(
-    _ anchor: ViewIdentity?, _ owner: Owner.Type, _ context: RenderContext
-) -> ViewIdentity {
-    anchor ?? lifecycleIdentity(owner, context)
-}
+    /// The place a lifecycle modifier keys its token: its own
+    /// (``LifecyclePlace/identity(_:_:)``), or the anchor a copy standing around one
+    /// member of content the modifier was written on whole carries — the place
+    /// the modifier written once keys it (``OnceAcrossMembers``). An anchor
+    /// already set is kept, so a copy taken apart again is still the one modifier.
+    static func anchor<Owner>(
+        _ anchor: ViewIdentity?, _ owner: Owner.Type, _ context: RenderContext
+    ) -> ViewIdentity {
+        anchor ?? identity(owner, context)
+    }
 
-/// Derives the stable lifecycle token for one `.onAppear` / `.onDisappear` /
-/// `.task` from its **structural identity**, not a per-construction `UUID`.
-///
-/// This matters because a modifier value is rebuilt every time its parent's
-/// `body` is evaluated — i.e. on every frame. A `UUID()` baked in at
-/// construction would therefore change every frame, so `LifecycleManager` would
-/// see a brand-new token each time: `.task` would restart every frame (and, when
-/// the task mutates `@State`, spin the render loop forever), `.onAppear` would
-/// re-fire every frame, and `.onDisappear` would fire spuriously for views that
-/// never left (their old token "disappears" the instant a new one appears). The
-/// identity path is stable across frames for a fixed structural position, so the
-/// token is too — the view appears, fires, and disappears exactly once.
-///
-/// This mirrors how `Spinner`, `ProgressView`, and `_ImageCore` already key
-/// their lifecycle/animation tasks (`"spinner-\(context.identity.path)"` etc.).
-///
-/// - Parameters:
-///   - prefix: The kind of lifecycle event, so different kinds on one view
-///     never collide.
-///   - identity: This instance's own place — see ``lifecycleIdentity(_:_:)``.
-private func lifecycleToken(_ prefix: String, _ identity: ViewIdentity) -> String {
-    "\(prefix)-\(identity.path)"
+    /// Derives the stable lifecycle token for one `.onAppear` / `.onDisappear` /
+    /// `.task` from its **structural identity**, not a per-construction `UUID`.
+    ///
+    /// This matters because a modifier value is rebuilt every time its parent's
+    /// `body` is evaluated — i.e. on every frame. A `UUID()` baked in at
+    /// construction would therefore change every frame, so `LifecycleManager` would
+    /// see a brand-new token each time: `.task` would restart every frame (and, when
+    /// the task mutates `@State`, spin the render loop forever), `.onAppear` would
+    /// re-fire every frame, and `.onDisappear` would fire spuriously for views that
+    /// never left (their old token "disappears" the instant a new one appears). The
+    /// identity path is stable across frames for a fixed structural position, so the
+    /// token is too — the view appears, fires, and disappears exactly once.
+    ///
+    /// This mirrors how `Spinner`, `ProgressView`, and `_ImageCore` already key
+    /// their lifecycle/animation tasks (`"spinner-\(context.identity.path)"` etc.).
+    ///
+    /// - Parameters:
+    ///   - prefix: The kind of lifecycle event, so different kinds on one view
+    ///     never collide.
+    ///   - identity: This instance's own place — see ``LifecyclePlace/identity(_:_:)``.
+    static func token(_ prefix: String, _ identity: ViewIdentity) -> String {
+        "\(prefix)-\(identity.path)"
+    }
 }
 
 // MARK: - OnAppear Modifier
@@ -95,7 +98,7 @@ nonisolated struct OnAppearModifier<Content: View>: View {
             // set, so endRenderPass would fire the disappear machinery for a
             // row still on screen. Said as presence, a memo serving the row
             // says it again (`recordPresence`), so the row can be kept.
-            let token = lifecycleToken("appear", lifecycleAnchor(anchor, Self.self, context))
+            let token = LifecyclePlace.token("appear", LifecyclePlace.anchor(anchor, Self.self, context))
             context.recordPresence(token: token, onAppear: action)
         }
         return TUIView.renderToBuffer(content, context: context)
@@ -128,7 +131,7 @@ nonisolated struct OnDisappearModifier<Content: View>: View {
             // memo's included, or the row "disappears" (firing the action)
             // while still visible. The view is marked visible this render, so
             // it only "disappears" once it is actually removed from the tree.
-            let token = lifecycleToken("disappear", lifecycleAnchor(anchor, Self.self, context))
+            let token = LifecyclePlace.token("disappear", LifecyclePlace.anchor(anchor, Self.self, context))
             context.recordPresence(token: token, onDisappear: action)
         }
         return TUIView.renderToBuffer(content, context: context)
@@ -195,8 +198,8 @@ nonisolated struct TaskModifier<Content: View>: View {
             // still on screen (and restarting it on the next cache miss).
             context.environment.volatileReadTracker?.recordCoverableSideEffect()
             let lifecycle = context.environment.lifecycle!
-            let identity = lifecycleAnchor(anchor, Self.self, context)
-            var token = lifecycleToken("task", identity)
+            let identity = LifecyclePlace.anchor(anchor, Self.self, context)
+            var token = LifecyclePlace.token("task", identity)
             if let id {
                 token += "-gen\(generation(for: id, identity: identity, context: context))"
                 // A copy round a member has its anchor above the member, out
@@ -346,7 +349,7 @@ private enum TaskStateIndex {
 
     func anchoringEffect(at context: RenderContext) -> Self {
         var anchored = self
-        anchored.anchor = lifecycleAnchor(anchor, Self.self, context)
+        anchored.anchor = LifecyclePlace.anchor(anchor, Self.self, context)
         return anchored
     }
 
@@ -360,7 +363,7 @@ private enum TaskStateIndex {
 
     func anchoringEffect(at context: RenderContext) -> Self {
         var anchored = self
-        anchored.anchor = lifecycleAnchor(anchor, Self.self, context)
+        anchored.anchor = LifecyclePlace.anchor(anchor, Self.self, context)
         return anchored
     }
 
@@ -374,7 +377,7 @@ private enum TaskStateIndex {
 
     func anchoringEffect(at context: RenderContext) -> Self {
         var anchored = self
-        anchored.anchor = lifecycleAnchor(anchor, Self.self, context)
+        anchored.anchor = LifecyclePlace.anchor(anchor, Self.self, context)
         return anchored
     }
 

@@ -304,7 +304,7 @@ The leads in Question 4 of the working notes, checked against `main` at `611339d
 | A changed type at a key | **Handled, by dropping.** `StateStorage.box(for:default:softly:)`: `values[key] as? StateBox<Value>` fails, a fresh box replaces it, and the old one is `markDropped()`. That is the natural place for a conversion. |
 | Static caches keyed by type | **True, but mostly harmless under B.** See the table below. `ValueHashPlans` is no longer process-wide: `TUIContext` makes one per context (`.tui()`). The process-wide ones are `PropertyPlans`, `BodyWitnessMemo`, `HandOverAnswers`, `typeNameCache`, and small `verified`/`descending` sets. |
 | `RenderLoop` generic over the scene | **True** (`RenderLoop<A: App>`), and **it no longer matters**: under B, `A` does not change. |
-| Lifecycle tokens are path strings | **True.** `lifecycleToken(_:_:)` is `"\(prefix)-\(identity.path)"`. |
+| Lifecycle tokens are path strings | **True.** `LifecyclePlace.token(_:_:)` is `"\(prefix)-\(identity.path)"`. |
 | The traits remove what an image needs | **In release, by design.** But on Swift 6.4's default build system in debug too: section 5. |
 
 And one lead that was missing: **`V.Body.self` is in the identity chain.** `renderToBuffer` descends with

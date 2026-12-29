@@ -39,7 +39,7 @@ extension LifecycleManager {
     ///
     /// What is inside what is read from the tokens: a lifecycle modifier's
     /// token is its kind, a dash, and its own place, one step below the view
-    /// it is written on (`lifecycleToken`, `lifecycleIdentity`); any other
+    /// it is written on (`LifecyclePlace`); any other
     /// token keys the view at its path. A view's path begins with the path of
     /// every view it is drawn inside, followed by `/` or `#` — except
     /// presented content, whose place `nesting` gives
@@ -94,7 +94,7 @@ extension LifecycleManager {
         return String(path)
     }
 
-    /// The kinds of the lifecycle modifiers' tokens (`lifecycleToken`).
+    /// The kinds of the lifecycle modifiers' tokens (`LifecyclePlace.token`).
     private static let lifecycleKinds: Set<Substring> = ["appear", "disappear", "task"]
 
     /// `path` with each presented content it is in moved inside the view it

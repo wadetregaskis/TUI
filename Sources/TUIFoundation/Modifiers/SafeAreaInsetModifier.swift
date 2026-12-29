@@ -56,7 +56,7 @@ nonisolated struct SafeAreaInsetModifier<Base: View, Inset: View>: View {
             ? ProposedViewSize(width: proposal.width, height: nil)
             : ProposedViewSize(width: nil, height: proposal.height)
         let insetSize = measureChild(
-            inset, proposal: insetProposal, context: layerContext(context, modifierType: Self.self))
+            inset, proposal: insetProposal, context: LayerComposite.layerContext(context, modifierType: Self.self))
         let along = stacksVertically ? insetSize.height : insetSize.width
         // No bar, no spacing: an empty inset leaves the view where it was.
         // Held as every stated length is: `spacing: .max` overflowed the sums
@@ -113,7 +113,7 @@ nonisolated struct SafeAreaInsetModifier<Base: View, Inset: View>: View {
         // `@State`; the bar at the layer identity `.overlay` uses.
         let baseBuffer = TUIView.renderToBuffer(base, context: baseContext)
 
-        var insetContext = layerContext(context, modifierType: Self.self)
+        var insetContext = LayerComposite.layerContext(context, modifierType: Self.self)
         if stacksVertically {
             insetContext.availableHeight = insetSize.height
         } else {
