@@ -244,7 +244,7 @@ enum ClipboardSequence {
     ///   character.
     static func write(_ text: String, through passthrough: TerminalClient.ClipboardPassthrough) -> String? {
         guard !text.isEmpty else { return nil }
-        let data = Data(text.utf8).base64EncodedString()
+        let data = base64(Data(text.utf8))
         switch passthrough {
         case .none:
             return "\u{1B}]52;c;" + data + "\u{1B}\\"
@@ -265,6 +265,15 @@ enum ClipboardSequence {
             }
             return String(bytes: out, encoding: .utf8)
         }
+    }
+
+    /// `data` in base64, as a string of Swift's own.
+    ///
+    /// Not `base64EncodedString()`, which on Apple platforms gives an
+    /// `NSString`: joined to anything, it was read a character at a time
+    /// through Objective-C, most of the time a large copy took.
+    private static func base64(_ data: Data) -> String {
+        String.utf8Decoded(data.base64EncodedData())
     }
 
     /// The most bytes one of GNU screen's DCS strings may hold, its `ESC P`
@@ -293,13 +302,13 @@ enum ClipboardSequence {
         let terminator = "\u{1B}\\"
         var out = introducer + "type=write" + terminator
         for part in parts where !part.data.isEmpty {
-            let mime = Data(part.type.utf8).base64EncodedString()
+            let mime = base64(Data(part.type.utf8))
             var offset = part.data.startIndex
             while offset < part.data.endIndex {
                 let end = part.data.index(offset, offsetBy: mimeChunkBytes, limitedBy: part.data.endIndex)
                     ?? part.data.endIndex
                 out += introducer + "type=wdata:mime=" + mime + ";"
-                    + part.data[offset..<end].base64EncodedString() + terminator
+                    + base64(part.data[offset..<end]) + terminator
                 offset = end
             }
         }

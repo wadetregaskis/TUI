@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Copying a lot of text is much quicker on a Mac.** Half the time went on putting the copy's base64 together.
+
 **A long `Text` under a line limit is measured from its first lines alone.** Finding out that it had more read all of it. 10 KB of Chinese
 under `lineLimit(1)` takes half the time it did, and 100 KB a fifth.
 
