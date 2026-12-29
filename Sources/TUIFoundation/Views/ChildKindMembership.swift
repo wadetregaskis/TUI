@@ -112,7 +112,7 @@ func mayHandOver<V: View>(_ kind: ChildKind, _ type: V.Type, visited: inout Set<
             return singleWrappedMayHandOver(kind, wrapper, visited: &visited)
         }
         // And through the body of a view of the app's own that is one view,
-        // which the menu evaluates to find it (`menuItem(of:in:answer:)`).
+        // which the menu evaluates to find it (`ChildView.menuItem(in:answer:)`).
         if V.Body.self != Never.self, !(type is any ChildViewProvider.Type), !(type is any Renderable.Type) {
             guard visited.insert(ObjectIdentifier(type)).inserted else { return false }
             return mayHandOver(kind, V.Body.self, visited: &visited)

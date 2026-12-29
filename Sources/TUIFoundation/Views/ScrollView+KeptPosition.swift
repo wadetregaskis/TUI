@@ -4,7 +4,7 @@
 //  A scroll view that comes and goes with the size: an inline menu scrolls
 //  inside its border only while it is short of room for its rows, and drops
 //  the scroller, and everything it kept, when it is given them
-//  (`renderMenuColumn`). What the person chose of its position is kept above
+//  (`MenuColumn.render`). What the person chose of its position is kept above
 //  it, by the view that owns it, and handed to the scroller made afresh when
 //  the room goes again, so a resize through a size with room for every row
 //  comes back where the person left it (`Documentation/Layout and

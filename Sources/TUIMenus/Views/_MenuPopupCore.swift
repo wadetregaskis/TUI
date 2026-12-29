@@ -122,7 +122,7 @@ struct _MenuPopupCore: View, Renderable, Layoutable {
         }
         if context.environment.rendersForRegistrationsOnly {
             if !context.isMeasuring {
-                registerMenuItemShortcuts(
+                MenuPopover.registerItemShortcuts(
                     content,
                     context: context.withChildIdentity(
                         erasedType: MenuStyleConfiguration.Content.self, index: ChildIndex.items))
@@ -157,8 +157,8 @@ struct _MenuPopupCore: View, Renderable, Layoutable {
         context.environment.volatileReadTracker?.recordRenderSideEffect()
         state.needsSectionTeardown = true
         // Anchored on the row below the label, like every other drop-down;
-        // `presentMenuPopover` nudges it back on-screen at the edges.
-        presentMenuPopover(
+        // `MenuPopover.present` nudges it back on-screen at the edges.
+        MenuPopover.present(
             items: content, over: &buffer, controller: state.controller, sectionID: sectionID,
             itemsIndex: ChildIndex.items,
             anchor: MenuAnchor(x: 0, y: buffer.height, controlHeight: buffer.height),

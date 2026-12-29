@@ -381,7 +381,7 @@ package enum DropdownMenu {
     /// through, so the page can still scroll behind an open menu.
     ///
     /// Shared by every menu presentation: the `Picker` drop-down and the combo
-    /// box get it from `popup(_:)` above, and `presentMenuPopover` calls it
+    /// box get it from `popup(_:)` above, and `MenuPopover.present` calls it
     /// directly for a pull-down `Menu` and `.contextMenu`.
     ///
     /// `spendsClicksInside` files a second region, over the surface's own

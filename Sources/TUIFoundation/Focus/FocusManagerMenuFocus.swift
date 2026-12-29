@@ -15,7 +15,7 @@ extension FocusManager {
     /// menu holds the keyboard with nothing in it focused, the control that
     /// was focused where the menu was opened.
     ///
-    /// An open menu's section holds no focus (`presentMenuPopover`): its rows
+    /// An open menu's section holds no focus (`MenuPopover.present`): its rows
     /// report to the menu's highlight, not to the focus ring, so the focus
     /// itself is `nil` while it is open. Read at `nil`, a reader was handed
     /// the scene values alone. A menu bar's command gated on a focused value —

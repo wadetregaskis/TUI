@@ -31,7 +31,7 @@ final class MenuSubmenu {
     let draw: (_ controller: MenuPopupController) -> FrameBuffer
 
     /// Renders the submenu's items, closed, for the keyboard shortcuts they
-    /// register alone (``registerMenuItemShortcuts(_:context:)``).
+    /// register alone (``MenuPopover/registerItemShortcuts(_:context:)``).
     let registerShortcuts: () -> Void
 
     init(
@@ -86,7 +86,7 @@ nonisolated package struct _MenuSubmenuRow<Label: View, Items: View>: View, Rend
     @MainActor package func renderToBuffer(context: RenderContext) -> FrameBuffer {
         if context.environment.rendersForRegistrationsOnly {
             if !context.isMeasuring {
-                registerMenuItemShortcuts(items, context: Self.itemsContext(context))
+                MenuPopover.registerItemShortcuts(items, context: Self.itemsContext(context))
             }
             return FrameBuffer()
         }
@@ -123,10 +123,10 @@ nonisolated package struct _MenuSubmenuRow<Label: View, Items: View>: View, Rend
             row.environment.menuSubmenu = MenuSubmenu(
                 draw: { controller in
                     named {
-                        renderMenuLevel(items, context: itemsContext, controller: controller, dismiss: { dismiss?() })
+                        MenuPopover.renderLevel(items, context: itemsContext, controller: controller, dismiss: { dismiss?() })
                     }
                 },
-                registerShortcuts: { named { registerMenuItemShortcuts(items, context: itemsContext) } })
+                registerShortcuts: { named { MenuPopover.registerItemShortcuts(items, context: itemsContext) } })
         }
         return row
     }
@@ -162,84 +162,88 @@ private enum MenuSubmenuChildIndex {
 
 // MARK: - Drawing a menu with its open submenu
 
-/// Draws `items` as an open pop-up menu (``renderMenuPopup(_:context:controller:dismiss:)``)
-/// and, where `controller` has a submenu open, that submenu beside the row
-/// that opened it — a layer of the menu's buffer, so it goes wherever the menu
-/// is put, its first row level with that row. A submenu that would run off the
-/// right edge goes to the menu's other side, and one that would run off the
-/// bottom slides up (``OverlayLayer/besideAnchorWidth``).
-///
-/// A submenu whose row is gone, or disabled, this frame is closed. So is one
-/// the pointer only passed over that would hide the menu it opens from
-/// (``MenuPopupController/hidesItsMenu(submenuWidth:menuWidth:in:)``): it opens on a click.
-@MainActor
-func renderMenuLevel(
-    _ items: some View, context: RenderContext, controller: MenuPopupController,
-    dismiss: @escaping () -> Void
-) -> FrameBuffer {
-    var buffer = renderMenuPopup(items, context: context, controller: controller, dismiss: dismiss)
-    guard !context.isMeasuring else { return buffer }
-    // The closed submenus' items' key equivalents work while this menu is up,
-    // as the open one's do: rendered for their registrations alone.
-    for row in controller.sink.submenuRows where row.ordinal != controller.openSubmenu?.ordinal {
-        row.submenu.registerShortcuts()
-    }
-    guard let open = controller.openSubmenu else { return buffer }
-    guard let submenu = controller.sink.submenu(at: open.ordinal),
-        let line = controller.drawnLine(ofOrdinal: open.ordinal)
-    else {
-        controller.closeSubmenu()
+extension MenuPopover {
+    /// Draws `items` as an open pop-up menu (``MenuPopover/render(_:context:controller:dismiss:)``)
+    /// and, where `controller` has a submenu open, that submenu beside the row
+    /// that opened it — a layer of the menu's buffer, so it goes wherever the menu
+    /// is put, its first row level with that row. A submenu that would run off the
+    /// right edge goes to the menu's other side, and one that would run off the
+    /// bottom slides up (``OverlayLayer/besideAnchorWidth``).
+    ///
+    /// A submenu whose row is gone, or disabled, this frame is closed. So is one
+    /// the pointer only passed over that would hide the menu it opens from
+    /// (``MenuPopupController/hidesItsMenu(submenuWidth:menuWidth:in:)``): it opens on a click.
+    @MainActor
+    static func renderLevel(
+        _ items: some View, context: RenderContext, controller: MenuPopupController,
+        dismiss: @escaping () -> Void
+    ) -> FrameBuffer {
+        var buffer = render(items, context: context, controller: controller, dismiss: dismiss)
+        guard !context.isMeasuring else { return buffer }
+        // The closed submenus' items' key equivalents work while this menu is up,
+        // as the open one's do: rendered for their registrations alone.
+        for row in controller.sink.submenuRows where row.ordinal != controller.openSubmenu?.ordinal {
+            row.submenu.registerShortcuts()
+        }
+        guard let open = controller.openSubmenu else { return buffer }
+        guard let submenu = controller.sink.submenu(at: open.ordinal),
+            let line = controller.drawnLine(ofOrdinal: open.ordinal)
+        else {
+            controller.closeSubmenu()
+            return buffer
+        }
+        let terminalWidth = context.environment.terminalWidth
+        open.controller.screenColumn = controller.submenuColumn(menuWidth: buffer.width, in: terminalWidth)
+        let drawn = submenu.draw(open.controller)
+        guard !drawn.isEmpty else { return buffer }
+        if controller.openSubmenuIsPassedOver,
+            controller.hidesItsMenu(submenuWidth: drawn.width, menuWidth: buffer.width, in: terminalWidth)
+        {
+            controller.closeSubmenu()
+            return buffer
+        }
+        // The submenu's top border on the line above the row, so its first row is
+        // level with it; its left border against the menu's right one.
+        var layer = OverlayLayer(
+            offsetX: buffer.width, offsetY: line - 1, content: drawn, level: .popover, holdsInput: true)
+        layer.besideAnchorWidth = buffer.width
+        buffer.overlays.append(layer)
         return buffer
     }
-    let terminalWidth = context.environment.terminalWidth
-    open.controller.screenColumn = controller.submenuColumn(menuWidth: buffer.width, in: terminalWidth)
-    let drawn = submenu.draw(open.controller)
-    guard !drawn.isEmpty else { return buffer }
-    if controller.openSubmenuIsPassedOver,
-        controller.hidesItsMenu(submenuWidth: drawn.width, menuWidth: buffer.width, in: terminalWidth)
-    {
-        controller.closeSubmenu()
-        return buffer
-    }
-    // The submenu's top border on the line above the row, so its first row is
-    // level with it; its left border against the menu's right one.
-    var layer = OverlayLayer(
-        offsetX: buffer.width, offsetY: line - 1, content: drawn, level: .popover, holdsInput: true)
-    layer.besideAnchorWidth = buffer.width
-    buffer.overlays.append(layer)
-    return buffer
 }
 
 // MARK: - Key equivalents of items not drawn
 
-/// Renders a menu's `items` — as an open menu's column renders them, with no
-/// row channel — for the keyboard shortcuts they register alone: every other
-/// channel thrown away, and nothing asked of the frame
-/// (``RenderContext/withRegistrationOnlyChannels()``).
-///
-/// What makes an item's key equivalent work while the menu it is in is not
-/// drawn: a closed submenu's, while the menu it opens from is up, and every
-/// submenu's of a menu bar's closed menu, which the bar renders this way each
-/// frame — where a `Menu` among them renders its own items so too (`_MenuPopupCore`,
-/// under ``EnvironmentValues/rendersForRegistrationsOnly``), and theirs.
-@MainActor
-package func registerMenuItemShortcuts(_ items: some View, context: RenderContext) {
-    if context.environment.rendersForRegistrationsOnly {
-        var unseen = context
-        unseen.availableHeight = 4096
-        unseen.hasExplicitHeight = false
-        _ = TUIView.renderToBuffer(
-            VStack(alignment: .leading, spacing: 0) { _MenuSectionedItems(items: items) }, context: unseen)
-        return
-    }
-    context.withThrowawayFrameDemand { quiet in
-        var unseen = quiet.withRegistrationOnlyChannels()
-        // Tall enough for every row: a row a column had no room for would
-        // never render, and never register its key.
-        unseen.availableHeight = 4096
-        unseen.hasExplicitHeight = false
-        _ = TUIView.renderToBuffer(
-            VStack(alignment: .leading, spacing: 0) { _MenuSectionedItems(items: items) }, context: unseen)
+extension MenuPopover {
+    /// Renders a menu's `items` — as an open menu's column renders them, with no
+    /// row channel — for the keyboard shortcuts they register alone: every other
+    /// channel thrown away, and nothing asked of the frame
+    /// (``RenderContext/withRegistrationOnlyChannels()``).
+    ///
+    /// What makes an item's key equivalent work while the menu it is in is not
+    /// drawn: a closed submenu's, while the menu it opens from is up, and every
+    /// submenu's of a menu bar's closed menu, which the bar renders this way each
+    /// frame — where a `Menu` among them renders its own items so too (`_MenuPopupCore`,
+    /// under ``EnvironmentValues/rendersForRegistrationsOnly``), and theirs.
+    @MainActor
+    package static func registerItemShortcuts(_ items: some View, context: RenderContext) {
+        if context.environment.rendersForRegistrationsOnly {
+            var unseen = context
+            unseen.availableHeight = 4096
+            unseen.hasExplicitHeight = false
+            _ = TUIView.renderToBuffer(
+                VStack(alignment: .leading, spacing: 0) { _MenuSectionedItems(items: items) }, context: unseen)
+            return
+        }
+        context.withThrowawayFrameDemand { quiet in
+            var unseen = quiet.withRegistrationOnlyChannels()
+            // Tall enough for every row: a row a column had no room for would
+            // never render, and never register its key.
+            unseen.availableHeight = 4096
+            unseen.hasExplicitHeight = false
+            _ = TUIView.renderToBuffer(
+                VStack(alignment: .leading, spacing: 0) { _MenuSectionedItems(items: items) }, context: unseen)
+        }
     }
 }
 

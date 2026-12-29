@@ -23,7 +23,7 @@
 //    rows above it changed, so its ordinal moved; the keyboard opened the menu
 //    and it is the first row to light — makes the column draw again, its walk
 //    put back first, with the rows that were stale dropped
-//    (``drawMenuColumn(_:context:controller:)``). Rare: a Down, an Up or a type select never needs it.
+//    (``MenuColumn/draw(_:context:controller:)``). Rare: a Down, an Up or a type select never needs it.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -109,25 +109,27 @@ extension MenuPopupController {
     }
 }
 
-/// Draws the menu's column of rows, `rows`, serving each row it can from the
-/// row memo (`MenuRowSink+ServedRows.swift`).
-///
-/// The rows whose highlight changes are dropped first, so a Down draws two
-/// rows. A row served as it no longer is — its ordinal moved, or its
-/// highlight — is caught by its claim, and then the column is drawn again,
-/// the walk put back to where it stood (``RenderWalkCheckpoint``) and the
-/// stale rows dropped, so what the frame keeps is what a column drawn from
-/// nothing would show.
-@MainActor
-func drawMenuColumn(_ rows: some View, context: RenderContext, controller: MenuPopupController) -> FrameBuffer {
-    controller.forgetRowsChangingHighlight(in: context.renderCache)
-    let checkpoint = RenderWalkCheckpoint(context: context)
-    defer { checkpoint.keep() }
-    let column = TUIView.renderToBuffer(rows, context: context)
-    let stale = controller.sink.staleRows
-    guard !stale.isEmpty else { return column }
-    checkpoint.rewind(context: context)
-    for identity in stale { context.renderCache?.clearAffected(by: identity, keepingSizes: true) }
-    controller.beginRenderPass()
-    return TUIView.renderToBuffer(rows, context: context)
+extension MenuColumn {
+    /// Draws the menu's column of rows, `rows`, serving each row it can from the
+    /// row memo (`MenuRowSink+ServedRows.swift`).
+    ///
+    /// The rows whose highlight changes are dropped first, so a Down draws two
+    /// rows. A row served as it no longer is — its ordinal moved, or its
+    /// highlight — is caught by its claim, and then the column is drawn again,
+    /// the walk put back to where it stood (``RenderWalkCheckpoint``) and the
+    /// stale rows dropped, so what the frame keeps is what a column drawn from
+    /// nothing would show.
+    @MainActor
+    static func draw(_ rows: some View, context: RenderContext, controller: MenuPopupController) -> FrameBuffer {
+        controller.forgetRowsChangingHighlight(in: context.renderCache)
+        let checkpoint = RenderWalkCheckpoint(context: context)
+        defer { checkpoint.keep() }
+        let column = TUIView.renderToBuffer(rows, context: context)
+        let stale = controller.sink.staleRows
+        guard !stale.isEmpty else { return column }
+        checkpoint.rewind(context: context)
+        for identity in stale { context.renderCache?.clearAffected(by: identity, keepingSizes: true) }
+        controller.beginRenderPass()
+        return TUIView.renderToBuffer(rows, context: context)
+    }
 }

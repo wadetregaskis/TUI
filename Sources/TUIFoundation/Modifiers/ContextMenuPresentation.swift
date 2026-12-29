@@ -146,7 +146,7 @@ package enum ContextMenuPresentation {
                 attachTrigger(to: &baseBuffer, stateBox: stateBox, focusID: nil, context: context)
             }
         }
-        presentMenuPopover(
+        MenuPopover.present(
             items: items, over: &baseBuffer, controller: state.controller,
             sectionID: sectionID, itemsIndex: 1, anchor: anchor,
             dismiss: { state.close() }, context: context)

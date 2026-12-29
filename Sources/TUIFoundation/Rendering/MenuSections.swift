@@ -106,7 +106,7 @@ struct _MenuSectionedItems<Items: View>: View, Renderable, Layoutable, ChildView
         // the children as they are, before any entry is made: making one walks
         // the child's wrappers for a `Divider`. Built for every row of every
         // inline menu and thrown away, that was 3% of a cold `menus` frame.
-        guard let first = children.firstIndex(where: { sectionParts(of: $0) != nil || menuSectionDrawing(of: $0, in: context) })
+        guard let first = children.firstIndex(where: { sectionParts(of: $0) != nil || $0.menuSectionDrawing(in: context) })
         else { return children }
         var entries: [Entry] = children[..<first].map {
             throughWrappers($0.wrappedView, as: Divider.self) != nil ? .divider($0) : .row($0)
@@ -138,10 +138,10 @@ struct _MenuSectionedItems<Items: View>: View, Renderable, Layoutable, ChildView
 
     /// Appends `child`, an item that is no `Section`, between the separators
     /// of a section, if the menu sets it off as one
-    /// (``menuSectionDrawing(of:in:)``) — wrapped to draw none of its own.
+    /// (``ChildView/menuSectionDrawing(in:)``) — wrapped to draw none of its own.
     /// Answers whether it did; the caller appends any other item itself.
     private func appendSetOff(_ child: ChildView, to entries: inout [Entry], in context: RenderContext) -> Bool {
-        guard menuSectionDrawing(of: child, in: context) else { return false }
+        guard child.menuSectionDrawing(in: context) else { return false }
         let scope = pinnedScope(of: child, in: context)
         entries.append(.sectionEdge(separator(MenuSectionSeparatorIndex.before, in: scope)))
         entries.append(.row(child.rewrapped(by: Self.separatorsPlaced)))
@@ -237,67 +237,66 @@ package protocol MenuSectionDrawing {
     func drawsAsMenuSection(in context: RenderContext) -> Bool
 }
 
-/// Whether `child` is a view the menu sets off as a section
-/// (``MenuSectionDrawing``): found under the wrappers round it that say the
-/// context they lay it out in, each one's applied to the context the child is
-/// drawn in, so the view answers in the environment it will see. A wrapper
-/// that does not say stops the look.
-///
-/// The view's type is asked first, and that answer is kept per type
-/// (``mayHandOver(_:_:)``): a menu whose content the type gate cannot see
-/// into — a menu style's `configuration.content` — resolves its rows and asks
-/// this of every one of them on every render it is not served, and a walk of
-/// the wrappers with a cast at each was 4.2% of a cold `menus` frame. Only an
-/// item whose type may hold one is looked for through the wrappers, and only
-/// one that does pays for the walk that applies them.
-///
-/// So is one in an `AnyView`, or that is the one view a view of the app's own
-/// is (`struct SpeedItems: View { var body: some View { Picker(…)
-/// .pickerStyle(.inline) } }`): its body is evaluated, as drawing it
-/// evaluates it, so a menu of nothing else draws no rule above or below it.
-@MainActor
-private func menuSectionDrawing(of child: ChildView, in context: RenderContext) -> Bool {
-    guard typeMayDrawAsMenuSection(child.wrappedView) else { return false }
-    return menuItem(of: child, in: context) { view, scope in
-        (view as? any MenuSectionDrawing)?.drawsAsMenuSection(in: scope)
-    } ?? false
-}
+extension ChildView {
+    /// Whether this child is a view the menu sets off as a section
+    /// (``MenuSectionDrawing``): found under the wrappers round it that say the
+    /// context they lay it out in, each one's applied to the context the child is
+    /// drawn in, so the view answers in the environment it will see. A wrapper
+    /// that does not say stops the look.
+    ///
+    /// The view's type is asked first, and that answer is kept per type
+    /// (``mayHandOver(_:_:)``): a menu whose content the type gate cannot see
+    /// into — a menu style's `configuration.content` — resolves its rows and asks
+    /// this of every one of them on every render it is not served, and a walk of
+    /// the wrappers with a cast at each was 4.2% of a cold `menus` frame. Only an
+    /// item whose type may hold one is looked for through the wrappers, and only
+    /// one that does pays for the walk that applies them.
+    ///
+    /// So is one in an `AnyView`, or that is the one view a view of the app's own
+    /// is (`struct SpeedItems: View { var body: some View { Picker(…)
+    /// .pickerStyle(.inline) } }`): its body is evaluated, as drawing it
+    /// evaluates it, so a menu of nothing else draws no rule above or below it.
+    fileprivate func menuSectionDrawing(in context: RenderContext) -> Bool {
+        guard wrappedView.typeMayDrawAsMenuSection else { return false }
+        return menuItem(in: context) { view, scope in
+            (view as? any MenuSectionDrawing)?.drawsAsMenuSection(in: scope)
+        } ?? false
+    }
 
-/// What `answer` says of the view `child` is to the menu — the first one it
-/// answers for, going in through the wrappers round it that say the context
-/// they lay it out in, an `AnyView`, the memo round a loop's row, and the body
-/// of a view of the app's own that is one view — or `nil` where it answers for
-/// none.
-@MainActor
-func menuItem<Answer>(
-    of child: ChildView, in context: RenderContext, answer: (any View, RenderContext) -> Answer?
-) -> Answer? {
-    var view: any View = child.wrappedView
-    var scope = child.renderContext(under: context)
-    while true {
-        if let answered = answer(view, scope) { return answered }
-        if let wrapper = view as? any SingleContentWrapper {
-            guard let inner = wrapper.wrappedContentContext(scope) else { return nil }
-            view = wrapper.wrappedContent
-            scope = inner
-        } else if let erased = view as? AnyView {
-            view = erased.erasedView
-        } else if let memo = view as? any _ValueMemoWrapping {
-            view = memo.memoizedContent
-        } else if let body = CompositeBody(of: view, in: scope) {
-            view = body.view
-            scope = body.scope
-        } else {
-            return nil
+    /// What `answer` says of the view this child is to the menu — the first one it
+    /// answers for, going in through the wrappers round it that say the context
+    /// they lay it out in, an `AnyView`, the memo round a loop's row, and the body
+    /// of a view of the app's own that is one view — or `nil` where it answers for
+    /// none.
+    func menuItem<Answer>(in context: RenderContext, answer: (any View, RenderContext) -> Answer?) -> Answer? {
+        var view: any View = wrappedView
+        var scope = renderContext(under: context)
+        while true {
+            if let answered = answer(view, scope) { return answered }
+            if let wrapper = view as? any SingleContentWrapper {
+                guard let inner = wrapper.wrappedContentContext(scope) else { return nil }
+                view = wrapper.wrappedContent
+                scope = inner
+            } else if let erased = view as? AnyView {
+                view = erased.erasedView
+            } else if let memo = view as? any _ValueMemoWrapping {
+                view = memo.memoizedContent
+            } else if let body = CompositeBody(of: view, in: scope) {
+                view = body.view
+                scope = body.scope
+            } else {
+                return nil
+            }
         }
     }
 }
 
-/// Whether `view` may be one a menu sets off as a section: the type gate's
-/// answer, the existential opened (an `AnyView` by what it erases).
-@MainActor
-private func typeMayDrawAsMenuSection<V: View>(_ view: V) -> Bool {
-    mayHandOver(.menuSection, in: view)
+extension View {
+    /// Whether this view may be one a menu sets off as a section: the type gate's
+    /// answer, the existential opened (an `AnyView` by what it erases).
+    fileprivate var typeMayDrawAsMenuSection: Bool {
+        mayHandOver(.menuSection, in: self)
+    }
 }
 
 extension EnvironmentValues {

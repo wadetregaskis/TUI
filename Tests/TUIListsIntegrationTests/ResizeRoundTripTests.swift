@@ -568,7 +568,7 @@ struct ResizeRoundTripTests {
 
     /// The whole trip passes 120x40, where the menu has room for every row and
     /// draws them unscrolled, dropping its scroller with everything it kept
-    /// (`renderMenuColumn`'s branch record, so that a menu served from the
+    /// (`MenuColumn.render`'s branch record, so that a menu served from the
     /// cache and one drawn afresh come back alike). The menu keeps the
     /// scroller's position above the drop and hands it to the one made when
     /// the room goes again (`ScrollPositionKeeper`, `Scroll anchoring.md` §6).

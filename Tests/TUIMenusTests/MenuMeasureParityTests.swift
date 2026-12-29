@@ -1,7 +1,7 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  MenuMeasureParityTests.swift
 //
-//  An inline `Menu` now reports its size from the plan `renderMenuColumn` makes
+//  An inline `Menu` now reports its size from the plan `MenuColumn.render` makes
 //  before it draws, rather than by drawing the whole column and reading the
 //  buffer's dimensions. That is only right while the two agree to the cell, and
 //  a disagreement is a menu laid out somewhere it does not draw — wrong cells,

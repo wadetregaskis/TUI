@@ -990,7 +990,7 @@ table to its selection when a window is resized: a deliberate deviation
 
 A scroller a size drops keeps what the person chose above it. An inline
 menu given room for all its rows draws them unscrolled, and its scroller
-goes, with everything it kept (`renderMenuColumn`'s branch record, so that a
+goes, with everything it kept (`MenuColumn.render`'s branch record, so that a
 menu served from the cache and one drawn afresh come back alike: the focus
 and mouse storm's trial 3). The scroller's position is kept at the menu's own
 identity, above the drop, which both paths keep alike

@@ -33,7 +33,7 @@ private enum ChildIndex {
 /// TUIMenus' `Menu` (a leaf no other module depends on; see the module
 /// split plan, revision 4): it is that menu's default style, built on the same
 /// shared pieces — the menu presentation `.contextMenu` and `Menu` share
-/// (`presentMenuPopover`), its state box (``ContextMenuState``), and the
+/// (`MenuPopover.present`), its state box (``ContextMenuState``), and the
 /// press-opens gesture (`Button.menuTrigger(_:)`) — so it opens, moves and
 /// closes exactly as a `Menu` does: Return, Space or a click opens it, the
 /// arrows walk its rows, Escape or a click outside closes it, and a press held
@@ -81,7 +81,7 @@ struct _ToolbarPullDown<Label: View, Items: View>: View, Renderable, Layoutable 
         // no memo of what is around it can do again.
         context.environment.volatileReadTracker?.recordRenderSideEffect()
         state.needsSectionTeardown = true
-        presentMenuPopover(
+        MenuPopover.present(
             items: items, over: &buffer, controller: state.controller, sectionID: sectionID,
             itemsIndex: ChildIndex.items,
             anchor: MenuAnchor(x: 0, y: buffer.height, controlHeight: buffer.height),

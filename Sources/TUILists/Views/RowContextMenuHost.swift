@@ -341,7 +341,7 @@ package enum RowContextMenuHost {
         } else {
             anchor = MenuAnchor(x: state.menu.anchorX, y: state.menu.anchorY, controlHeight: 0)
         }
-        presentMenuPopover(
+        MenuPopover.present(
             items: _RowMenuItems(items: menuItems), over: &buffer,
             controller: state.menu.controller, sectionID: sectionID, itemsIndex: 0, anchor: anchor,
             dismiss: dismiss, context: context)

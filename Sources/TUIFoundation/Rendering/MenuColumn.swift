@@ -124,7 +124,7 @@ final class MenuRowSink {
         row.action()
     }
 
-    /// Drops the previous frame's claims. Called once per `renderMenuColumn`, so
+    /// Drops the previous frame's claims. Called once per `MenuColumn.render`, so
     /// the ordinals restart at zero and stay dense frame to frame.
     func beginPass() {
         claims.removeAll(keepingCapacity: true)
@@ -163,25 +163,28 @@ final class MenuRowSink {
     }
 }
 
-/// The hit-test identity of a pop-up menu's row.
-///
-/// A menu row is not a focus stop, so this is not a focus id — but the reveal
-/// machinery finds a control by matching a region's `focusID`, and windowing a
-/// tall menu to its highlighted row is exactly a reveal. Derived from the
-/// ordinal alone so the column can name the row it wants revealed BEFORE the
-/// rows have drawn.
-func menuRowRegionID(_ ordinal: Int) -> String {
-    "menu-row-\(ordinal)"
-}
+/// The column of rows a pop-up menu is.
+enum MenuColumn {
+    /// The hit-test identity of a pop-up menu's row.
+    ///
+    /// A menu row is not a focus stop, so this is not a focus id — but the reveal
+    /// machinery finds a control by matching a region's `focusID`, and windowing a
+    /// tall menu to its highlighted row is exactly a reveal. Derived from the
+    /// ordinal alone so the column can name the row it wants revealed BEFORE the
+    /// rows have drawn.
+    static func rowRegionID(_ ordinal: Int) -> String {
+        "menu-row-\(ordinal)"
+    }
 
-/// The ordinal a region id names, or `nil` if it names something else.
-///
-/// This is what lets a column of VIEWS be sliced back into rows: each row's own
-/// region says which line range is its, so the menu never has to guess a row's
-/// height or work out what a line is by looking at it.
-func menuRowOrdinal(fromRegionID id: String) -> Int? {
-    guard id.hasPrefix("menu-row-") else { return nil }
-    return Int(id.dropFirst("menu-row-".count))
+    /// The ordinal a region id names, or `nil` if it names something else.
+    ///
+    /// This is what lets a column of VIEWS be sliced back into rows: each row's own
+    /// region says which line range is its, so the menu never has to guess a row's
+    /// height or work out what a line is by looking at it.
+    static func rowOrdinal(fromRegionID id: String) -> Int? {
+        guard id.hasPrefix("menu-row-") else { return nil }
+        return Int(id.dropFirst("menu-row-".count))
+    }
 }
 
 // MARK: - Environment

@@ -16,7 +16,7 @@ symptom, not the disease.
 
 |  | **A — index-owned** | **B — view-composed** |
 |---|---|---|
-| Renderer | `DropdownMenu` (`Rendering/DropdownMenuRenderer.swift`) | `renderMenuColumn` (`Modifiers/MenuPopover.swift`) |
+| Renderer | `DropdownMenu` (`Rendering/DropdownMenuRenderer.swift`) | `MenuColumn.render` (`Modifiers/MenuPopover.swift`) |
 | Used by | `Picker` drop-down (`_PickerMenuCore`), combo box (`TextInputSuggestions`) | `Menu` (`_MenuPopupCore`), `.contextMenu`, inline `Menu` (`_InlineMenuCore`) |
 | Highlight is | an `Int` on one `Focusable` | `FocusManager.focusedID` over real `Button` rows |
 | Rows are | pre-rendered single-line **strings** | **views**, styled by `_MenuItemButtonStyle` |
@@ -97,7 +97,7 @@ to touch `_InlineMenuCore` beyond one argument, the design has drifted.
   - **A tall menu still has to scroll to its highlight.** The reveal finds a
     control by matching a rendered region's `focusID` against the focused id, and
     a pop-up row now has neither. So the row's region is named from its ordinal
-    (`menuRowRegionID`) and the column publishes `\.revealTargetID`, which
+    (`MenuColumn.rowRegionID`) and the column publishes `\.revealTargetID`, which
     `snapViewportToFocusedControl` prefers over the focus manager's answer.
     Everything downstream of that is unchanged.
   - **`markSectionFocusOptional` is now unconditional**, not the
@@ -116,13 +116,13 @@ The blocker was getting per-row buffers out of a `@ViewBuilder`: the rows are
 views, they render as one column, and you cannot tell which lines are which row
 by looking at them. The ordinal-tagged hit regions the ownership flip added
 solve it exactly — every row already publishes a region carrying
-``menuRowRegionID``, so its precise line range is known without guessing heights
+``MenuColumn/rowRegionID``, so its precise line range is known without guessing heights
 or classifying lines. Lines no row claims (a `Divider`, a heading) become
 unselectable rows: placed as drawn, never highlighted, never clickable.
 
 So `DropdownMenu.Row` gained `.rendered(_:isSelectable:)` — a row that arrives
 already painted and must NOT be repainted (its highlight background is on it,
-and its foreground was chosen against that backdrop) — and `renderMenuPopup`
+and its foreground was chosen against that backdrop) — and `MenuPopover.render`
 slices the column into those.
 
 What a pop-up `Menu` gained, all of it the drop-down's:
@@ -170,11 +170,11 @@ borders and pulsing with the border; `Menu`'s inset two cells and static
 
 All three closed with the merge itself (`c721f93b`, 2026-07-27) rather than by
 matching chrome piece by piece — which is the whole argument of this document. A
-pop-up `Menu` goes through `renderMenuPopup` (`MenuPopover.swift:289`) into the
+pop-up `Menu` goes through `MenuPopover.render` (`MenuPopover.swift:289`) into the
 same `DropdownMenu` assembly the Picker uses, so the interior-wide highlight, the
 flush pulsing divider and the one-cell `menuRowInset` (`:301`, `:321`) are the
 Picker's own — see "Also landed" above for what that cost in width. Only the
-inline style still has a renderer of its own, `renderMenuColumn`
+inline style still has a renderer of its own, `MenuColumn.render`
 (`MenuPopover.swift:36`, reached from `_InlineMenuCore.swift:63`).
 
 ## One column of labels (S2, owner, 2026-12-24)

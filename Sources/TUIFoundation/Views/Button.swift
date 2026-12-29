@@ -980,7 +980,7 @@ private struct _ButtonCore: View, Renderable, Layoutable {
                 // A menu row names itself by its ordinal: it has no focus id
                 // to be found by, and a tall menu still has to scroll its
                 // highlighted row into view.
-                focusID: menuOrdinal.map(menuRowRegionID) ?? persistedFocusID)
+                focusID: menuOrdinal.map(MenuColumn.rowRegionID) ?? persistedFocusID)
             // A drag held still over the button presses it, as a click would —
             // under `.enabled` only: an `.automatic` button does not
             // spring-load on macOS (measured on 15.8). Never a menu's trigger

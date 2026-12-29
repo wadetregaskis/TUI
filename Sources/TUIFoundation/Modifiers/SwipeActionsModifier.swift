@@ -106,7 +106,7 @@ nonisolated struct _SwipeActionsView<Content: View, Actions: View>: View {
     }
 
     /// The actions revealed: drawn over the row's `edge`, holding the keyboard
-    /// as a menu does (`claimKeyboardAsMenu`), each a menu row of a sink of
+    /// as a menu does (`MenuPopover.claimKeyboard`), each a menu row of a sink of
     /// their own so the highlight and the full swipe can press them.
     private func drawRevealed(over buffer: inout FrameBuffer, reveal: ListRowSwipeReveal, context: RenderContext) {
         guard context.environment.mouseEventDispatcher != nil, let storage = context.stateStorage else { return }
@@ -116,7 +116,7 @@ nonisolated struct _SwipeActionsView<Content: View, Actions: View>: View {
         ).value
         let sectionID = "swipe-\(context.identity.path)"
         let hide = reveal.hide
-        claimKeyboardAsMenu(sectionID: sectionID, dismiss: { hide() }, context: context)
+        MenuPopover.claimKeyboard(sectionID: sectionID, dismiss: { hide() }, context: context)
 
         strip.sink.beginPass()
         var stripContext = context.withChildIdentity(erasedType: Actions.self, index: 0)

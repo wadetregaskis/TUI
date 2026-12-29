@@ -61,7 +61,7 @@ extension _MenuBarCore {
     /// The bar mode: the keyboard walks the titles with every menu closed,
     /// the highlighted title drawn as an open one is and every title's letter
     /// underlined (``titleRow(_:open:walking:context:)``), and holds the
-    /// keyboard as an open menu does, in its section (`claimKeyboardAsMenu`):
+    /// keyboard as an open menu does, in its section (`MenuPopover.claimKeyboard`):
     /// the keys go to the bar and nowhere else (``barModeAction(for:highlighted:among:mnemonics:)``).
     ///
     /// The pointer behind it is an open menu's: a press away from the titles
@@ -74,7 +74,7 @@ extension _MenuBarCore {
         sectionID: String, context: RenderContext
     ) {
         let leave: () -> Void = { [weak state] in state?.close() }
-        claimKeyboardAsMenu(sectionID: sectionID, dismiss: leave, context: context)
+        MenuPopover.claimKeyboard(sectionID: sectionID, dismiss: leave, context: context)
         // The backdrop rides a copy of the bar's row, presented over the page as
         // an open menu is: the bar's own buffer is one row, and what it carries
         // is cut to that row when it is composited.

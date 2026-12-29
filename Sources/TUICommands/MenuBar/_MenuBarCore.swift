@@ -35,7 +35,7 @@ import TUIFoundation
 /// pointer-opened one nothing; Up on the first item goes back to the title,
 /// the menu open with nothing highlighted, where Left and Right step along
 /// the titles without entering the menus and Down enters again
-/// (`presentMenuPopover`'s keys). The titles are not in the Tab ring: the bar is reached by its
+/// (`MenuPopover.present`'s keys). The titles are not in the Tab ring: the bar is reached by its
 /// keys and the pointer.
 ///
 /// **Titles wider than the row.** The menus whose titles don't fit go in one
@@ -171,7 +171,7 @@ struct _MenuBarCore: View, Renderable {
         let column = max(0, titles.columns[index] - 1)
         state.controller.screenColumn = column
         func presentMenu(over target: inout FrameBuffer) {
-            presentMenuPopover(
+            MenuPopover.present(
                 items: _CommandMenuItems(groups: menu.groups), over: &target, controller: state.controller,
                 sectionID: sectionID, itemsIndex: index,
                 anchor: MenuAnchor(x: column, y: 1, controlHeight: 1),

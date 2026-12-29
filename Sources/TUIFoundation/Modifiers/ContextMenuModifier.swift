@@ -162,7 +162,7 @@ private enum StateIndex {
         // disabled view: because SwiftUI's does (measured,
         // `Tools/SwiftUIProbes/Context menu on a disabled view (Q-A)/`), not by
         // a principle of ours. Its items are as disabled as the scope it is
-        // written in (`presentMenuPopover`). A control's own menu (a link's,
+        // written in (`MenuPopover.present`). A control's own menu (a link's,
         // a text field's) goes with the control.
         if state.isOpen, !isEnabled, keyboardRoute != .ownStop {
             state.close()

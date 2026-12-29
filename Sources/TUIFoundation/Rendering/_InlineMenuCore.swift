@@ -18,7 +18,7 @@ import TUIView
 /// `Renderable` rather than plain composition for one reason: the rows have to
 /// be told the menu's width so their highlight reads as a bar across it, and
 /// that width is only known after the column has been measured hugging its
-/// content. ``renderMenuColumn(_:context:capHeight:)`` does exactly that, and
+/// content. ``MenuColumn/render(_:context:capHeight:)`` does exactly that, and
 /// is shared with the floating presentations so every menu sits on one grid.
 ///
 /// `package`, and in TUIFoundation rather than beside ``InlineMenuStyle``
@@ -44,9 +44,9 @@ nonisolated package struct _InlineMenuCore: View, Renderable, Layoutable {
     }
 
     /// An inline menu hugs its widest row and is exactly as tall as it draws —
-    /// which is what ``renderMenuColumn(_:context:capHeight:borderColor:)``
+    /// which is what ``MenuColumn/render(_:context:capHeight:borderColor:)``
     /// works out before it draws anything, so
-    /// ``measureMenuColumn(_:context:capHeight:borderColor:)`` asks for that
+    /// ``MenuColumn/measure(_:context:capHeight:borderColor:)`` asks for that
     /// plan and stops there.
     ///
     /// It used to be one render, discarded. That is the difference between four
@@ -64,7 +64,7 @@ nonisolated package struct _InlineMenuCore: View, Renderable, Layoutable {
         // `renderToBuffer` sets this for the rows before it calls through; the
         // measure has to agree, or a row reports a different verb's width.
         measureContext.environment.isInsideMenu = true
-        return measureMenuColumn(
+        return MenuColumn.measure(
             column, context: measureContext, capHeight: measureContext.availableHeight)
     }
 
@@ -80,7 +80,7 @@ nonisolated package struct _InlineMenuCore: View, Renderable, Layoutable {
         // chooses from the menu around it.
         var menuContext = context
         menuContext.environment.isInsideMenu = true
-        return renderMenuColumn(
+        return MenuColumn.render(
             column, context: menuContext, capHeight: context.availableHeight)
     }
 
@@ -107,7 +107,7 @@ nonisolated package struct _InlineMenuCore: View, Renderable, Layoutable {
     @MainActor private func registerPagingKeys(context: RenderContext) {
         // Registered straight with the dispatcher rather than through
         // `.onKeyEvent`: a modifier around the column would hide the rows from
-        // `renderMenuColumn`, which walks the content to find them.
+        // `MenuColumn.render`, which walks the content to find them.
         guard !context.isMeasuring, context.environment.keyEventDispatcher != nil,
             context.environment.focusManager != nil
         else { return }

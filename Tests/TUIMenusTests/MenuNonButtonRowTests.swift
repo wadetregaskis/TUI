@@ -61,7 +61,7 @@ struct MenuNonButtonRowTests {
     private func openColumn(@ViewBuilder _ items: () -> some View) -> MenuPopupController {
         let (_, context) = harness()
         let controller = MenuPopupController()
-        _ = renderMenuPopup(
+        _ = MenuPopover.render(
             VStack(alignment: .leading, spacing: 0, content: items),
             context: context, controller: controller, dismiss: {})
         return controller
@@ -162,10 +162,10 @@ struct MenuNonButtonRowTests {
         let controller = MenuPopupController()
         var dismissed = false
         // The presenter is what puts the dismiss in the environment for the
-        // rows (`presentMenuPopover`); the column below it only passes it to
+        // rows (`MenuPopover.present`); the column below it only passes it to
         // the drop-down's own backdrop.
         context.environment.dismissMenu = DismissMenuAction(action: { dismissed = true })
-        _ = renderMenuPopup(
+        _ = MenuPopover.render(
             VStack(alignment: .leading, spacing: 0) {
                 Toggle("Show hidden", isOn: .constant(false))
                     .menuActionDismissBehavior(behavior)

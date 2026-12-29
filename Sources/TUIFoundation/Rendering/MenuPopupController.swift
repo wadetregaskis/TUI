@@ -139,7 +139,7 @@ package final class MenuPopupController {
     /// The row a scrolling menu should keep on screen, named the way the row's
     /// own hit-test region is.
     var revealTargetID: String? {
-        highlight.ordinal.map(menuRowRegionID)
+        highlight.ordinal.map(MenuColumn.rowRegionID)
     }
 
     /// Runs the highlighted row, or opens the submenu it opens, if there is

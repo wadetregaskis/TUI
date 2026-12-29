@@ -64,7 +64,7 @@ extension _MenuSectionedItems {
         // The types say whether there can be a mark at all.
         guard mayHandOver(.menuMark, in: items) else { return rows }
         var column = 0
-        for row in rows { column = max(column, menuMark(of: row, in: context) ?? 0) }
+        for row in rows { column = max(column, row.menuMark(in: context) ?? 0) }
         guard column > 0 else { return rows }
         let telling = EnvironmentModifier(content: EmptyView(), keyPath: \.menuMarkColumn, value: column)
         let setIn = PaddingModifier(
@@ -81,27 +81,29 @@ extension _MenuSectionedItems {
     }
 }
 
-/// The width of the mark `child` draws before its label
-/// (``MenuMarkDrawing``), found as ``menuSectionDrawing(of:in:)`` finds a view
-/// the menu sets off as a section, its type asked first for the same reason.
-@MainActor
-private func menuMark(of child: ChildView, in context: RenderContext) -> Int? {
-    guard typeMayDrawMark(child.wrappedView) else { return nil }
-    // The first view that could draw one says, whether or not it does.
-    let answer = menuItem(of: child, in: context) { view, scope in
-        (view as? any MenuMarkDrawing).map { $0.menuMarkWidth(in: scope) }
+extension ChildView {
+    /// The width of the mark this child draws before its label
+    /// (``MenuMarkDrawing``), found as ``menuSectionDrawing(of:in:)`` finds a view
+    /// the menu sets off as a section, its type asked first for the same reason.
+    fileprivate func menuMark(in context: RenderContext) -> Int? {
+        guard wrappedView.typeMayDrawMark else { return nil }
+        // The first view that could draw one says, whether or not it does.
+        let answer = menuItem(in: context) { view, scope in
+            (view as? any MenuMarkDrawing).map { $0.menuMarkWidth(in: scope) }
+        }
+        guard let width = answer else { return nil }
+        return width
     }
-    guard let width = answer else { return nil }
-    return width
 }
 
-/// Whether `view` may draw a mark in a menu: the type gate's answer, the
-/// existential opened (an `AnyView` by what it erases, a loop's row by its row's
-/// type, so that no row of buttons is built to be asked).
-@MainActor
-private func typeMayDrawMark<V: View>(_ view: V) -> Bool {
-    if let memo = view as? any _ValueMemoWrapping { return mayHandOver(.menuMark, memo.memoizedContentType) }
-    return mayHandOver(.menuMark, in: view)
+extension View {
+    /// Whether this view may draw a mark in a menu: the type gate's answer, the
+    /// existential opened (an `AnyView` by what it erases, a loop's row by its row's
+    /// type, so that no row of buttons is built to be asked).
+    fileprivate var typeMayDrawMark: Bool {
+        if let memo = self as? any _ValueMemoWrapping { return mayHandOver(.menuMark, memo.memoizedContentType) }
+        return mayHandOver(.menuMark, in: self)
+    }
 }
 
 // MARK: - The Column

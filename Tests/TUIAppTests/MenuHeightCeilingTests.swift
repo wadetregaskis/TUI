@@ -61,9 +61,9 @@ struct MenuHeightCeilingTests {
         let items = ForEach(0..<count, id: \.self) { index in Button("Item \(String(index))") {} }
         // Twice: the first render is what publishes the selectable ordinals the
         // highlight then moves within.
-        _ = renderMenuPopup(items, context: context(), controller: controller, dismiss: {})
+        _ = MenuPopover.render(items, context: context(), controller: controller, dismiss: {})
         controller.highlight.move(to: count - 1)
-        let buffer = renderMenuPopup(
+        let buffer = MenuPopover.render(
             items, context: context(), controller: controller, dismiss: {})
         let text = buffer.lines.joined(separator: "\n").stripped
         #expect(text.contains("Item \(count - 1)"), "\(count) rows: last row not drawn")
@@ -85,8 +85,8 @@ struct MenuHeightCeilingTests {
     /// now; a menu of any length is the same one bit.
     private func scrollsAtLength(count: Int) {
         let items = ForEach(0..<count, id: \.self) { index in Button("Item \(String(index))") {} }
-        let size = measureMenuColumn(items, context: context(), capHeight: 40)
-        let drawn = renderMenuColumn(items, context: context(), capHeight: 40)
+        let size = MenuColumn.measure(items, context: context(), capHeight: 40)
+        let drawn = MenuColumn.render(items, context: context(), capHeight: 40)
         #expect(size.height == 40, "\(count) rows: measured \(size.height)")
         #expect(drawn.height == 40, "\(count) rows: drew \(drawn.height)")
         #expect(size.width == drawn.width, "\(count) rows")
@@ -141,8 +141,8 @@ struct MenuHeightCeilingTests {
         // the old gate asked the question anyway; wider and nothing wraps at
         // all. Here the hug is eight rows and the draw is fourteen.
         let narrow = context(width: 26, height: 12)
-        let size = measureMenuColumn(items, context: narrow, capHeight: 12)
-        let drawn = renderMenuColumn(items, context: narrow, capHeight: 12)
+        let size = MenuColumn.measure(items, context: narrow, capHeight: 12)
+        let drawn = MenuColumn.render(items, context: narrow, capHeight: 12)
         let text = drawn.lines.map(\.stripped).joined(separator: "\n")
         // The assertion is REACHABILITY, not height. Both arms come back twelve
         // rows tall — the render clips whatever it produced to the cap — so a
