@@ -165,7 +165,7 @@ private enum DraggableStateIndex {
             onDragMove: { _ in session.dragMoved() },
             onDragEnd: { _ in
                 let dropped = session.performDrop()
-                debugFocusLog("draggable drop performed=\(dropped)")
+                FocusDebugLog.write("draggable drop performed=\(dropped)")
             })
         // The keyboard's pick-up: the chord on a stop of the view carries it
         // (A53-KEYBOARD-DRAG).

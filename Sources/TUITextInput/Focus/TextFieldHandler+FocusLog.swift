@@ -27,13 +27,13 @@ extension TextFieldHandler {
     }
 
     /// Writes `message` to the focus log: only under `TUI_DEBUG_FOCUS=1`, to
-    /// its file (`debugFocusLog`), or, where ``focusLogDestination`` names a
+    /// its file (`FocusDebugLog.write`), or, where ``focusLogDestination`` names a
     /// file, always to that one, for a test to read what the field logs.
     func logFocus(_ message: @autoclosure () -> String) {
         if let focusLogDestination {
             DiagnosticChannel.emit(message() + "\n", to: focusLogDestination)
         } else {
-            debugFocusLog(message())
+            FocusDebugLog.write(message())
         }
     }
 }

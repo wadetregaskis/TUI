@@ -58,7 +58,7 @@ struct VersionResourceTests {
 
     @Test("A program without the bundle reads the version as unknown")
     func noBundleReadsUnknown() {
-        #expect(readTUIVersion(from: .absent) == "unknown")
+        #expect(ModuleResources.absent.readTUIVersion() == "unknown")
     }
 
     @Test("The version is read from whichever bundle is found, trimmed")
@@ -69,6 +69,6 @@ struct VersionResourceTests {
         try FileManager.default.createDirectory(at: bundle, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         try Data(" 9.8.7\n".utf8).write(to: bundle.appendingPathComponent("VERSION"))
-        #expect(readTUIVersion(from: ModuleResources(searching: [directory])) == "9.8.7")
+        #expect(ModuleResources(searching: [directory]).readTUIVersion() == "9.8.7")
     }
 }

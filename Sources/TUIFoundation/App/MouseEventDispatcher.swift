@@ -1172,7 +1172,7 @@ extension MouseEventDispatcher {
         // any region's geometry covers it. The outer guard is the
         // hot-path branch — when debug is off this is a single
         // global-Bool load and one comparison.
-        if isFocusDebugEnabled, event.phase == .pressed || event.phase == .released {
+        if FocusDebugLog.isEnabled, event.phase == .pressed || event.phase == .released {
             let regionLines = regions.enumerated().map { index, region in
                 let matches = region.contains(x: event.x, y: event.y)
                 return "    [\(index)] handler=\(region.handlerID.raw) "
@@ -1180,7 +1180,7 @@ extension MouseEventDispatcher {
                     + "y=\(region.offsetY)..<\(region.offsetY + region.height)"
                     + (matches ? " ← MATCHES" : "")
             }
-            debugFocusLog("""
+            FocusDebugLog.write("""
                 dispatch \(event.phase) \(event.button)
                   click at (x=\(event.x), y=\(event.y))
                   activeSupport: \(activeSupport)

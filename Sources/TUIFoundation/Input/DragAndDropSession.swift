@@ -1008,7 +1008,7 @@ package final class DragAndDropSession {
         guard let event,
             let target = resolveTarget(atX: event.x, y: event.y, payload: drag.payload)
         else {
-            debugFocusLog(
+            FocusDebugLog.write(
                 "performDrop: no target at (\(lastAbsoluteEvent?.x ?? -1), "
                     + "\(lastAbsoluteEvent?.y ?? -1)); \(targets.count) targets, "
                     + "hit ids \(dispatcher?.handlerIDs(at: lastAbsoluteEvent?.x ?? -1, y: lastAbsoluteEvent?.y ?? -1).map(\.raw) ?? []), "

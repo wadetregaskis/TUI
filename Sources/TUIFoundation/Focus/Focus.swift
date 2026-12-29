@@ -1109,7 +1109,7 @@ extension FocusManager {
         // Dispatch to focused element first — let it handle keys like Up/Down/Left/Right.
         // If element consumes the event, stop here.
         if let focused = currentFocused {
-            debugFocusLog("""
+            FocusDebugLog.write("""
                 dispatchKeyEvent \(event.key)
                   focusedID: \(focusedID ?? "nil")
                   activeSection: \(activeSectionID ?? "nil")
@@ -1122,7 +1122,7 @@ extension FocusManager {
                 return true
             }
         } else {
-            debugFocusLog("""
+            FocusDebugLog.write("""
                 dispatchKeyEvent \(event.key)
                   focusedID: \(focusedID ?? "nil")
                   activeSection: \(activeSectionID ?? "nil")

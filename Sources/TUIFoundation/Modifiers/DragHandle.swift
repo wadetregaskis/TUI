@@ -88,7 +88,7 @@ package enum _DragHandle {
                 }
                 return true
             case .released:
-                debugFocusLog(
+                FocusDebugLog.write(
                     "drag handle release: isDragging=\(scratch.isDragging) at (\(event.x), \(event.y))")
                 if scratch.isDragging {
                     onDragEnd(event)
