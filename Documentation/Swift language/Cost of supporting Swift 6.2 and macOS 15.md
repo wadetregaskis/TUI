@@ -100,7 +100,7 @@ down"). **6.2** means the compiler, and goes with a 6.3 minimum. **6.2 and 6.3**
 - **The macOS 15 SDKs no longer build TUI** (the owner's ruling of 2026-11-19): TUI needs the macOS 26 SDK, from
   Xcode 26 or Command Line Tools 26; the macOS 15 runtime is still supported, through a macOS 15 deployment target
   built with the 26 SDK, as CI's macOS 15 lane builds. Unsupported since 2026-10-26, that SDK had still been served
-  in practice for a downstream app, tuitree, which moves to Xcode 26's SDK. The five rows it cost, and what became
+  in practice for a downstream app, bonsai, which moves to Xcode 26's SDK. The five rows it cost, and what became
   of each:
   - **S1, `UndoManager`** (2026-10-15, 1f49c77e9). The 15 SDK's `UndoManager` is not main-actor isolated and its
     handler is `@Sendable`, so the manager travelled as `MainActorUndoManager` and each handler hopped back with

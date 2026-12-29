@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-// APPFB (app feedback from tuitop, 2026-11-14): what does a focused SwiftUI
+// APPFB (app feedback from am, 2026-11-14): what does a focused SwiftUI
 // `Table` on macOS do with the keys an app's commands also want, and how do
 // its tree rows start?
 //

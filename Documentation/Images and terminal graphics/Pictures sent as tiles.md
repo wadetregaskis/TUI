@@ -1,12 +1,12 @@
 # Pictures sent as tiles
 
 *2026-12-15. Owner ruling (PICTURE-TILING, 12-15): content-addressed tiles live in the picture store, for every
-source; a tile-map or sprite API stays in tuiarcade for now.*
+source; a tile-map or sprite API stays in fun for now.*
 
 ## Why
 
 The store already skipped a picture whose signature had not changed. But any change resent the whole picture under
-a fresh id. A game board drawn with `Canvas` changes a few cells a tick, so tuiarcade's Lanternwick resent its whole
+a fresh id. A game board drawn with `Canvas` changes a few cells a tick, so fun's Lanternwick resent its whole
 board, about 190,000 pixels, on every move (`arcade2/perf/README.md` in the working notes). Tiling makes the cost of
 a change proportional to what changed.
 

@@ -196,7 +196,7 @@ it paints shifts every later write on the row left.
   pixels short at the top and 1 at the bottom**, every glyph alike; the eighths step 3 pixels (`▁` 3 … `█` 22); a
   half's split is at row 16, not the line's 14 (upper quadrants rows 5…15, lower 16…26). A cell of one colour (a
   space on its field) fills all 28, so any glyph whose ink reaches its top stands 5 pixels lower than a field cell
-  beside it: tuitop's quadrant area charts rose and fell as they scrolled. See [Canvas glyph grains](#canvas-glyph-grains).
+  beside it: am's quadrant area charts rose and fell as they scrolled. See [Canvas glyph grains](#canvas-glyph-grains).
 - **Right-edge phantom cells:** `FrameDiffWriter.repaintRightEdge` runs a scoped second pass; autowrap is kept on
   ([Autowrap](#autowrap-off-while-the-app-runs--not-on-apple-terminal)).
 - Bidi controls LRO/PDF draw as boxes ([Right-to-left text](#right-to-left-text)); shaped scripts drift
@@ -1694,7 +1694,7 @@ chord and opens a menu of its own at the pointer (New Tab with Profile, then the
 app gets **nothing**. With `?1003` and `?1006` on, it gets one right-button press at the pointer, `CSI <2;41;13M`, and
 no release, so a TUI app opens the context menu of whatever is under the pointer, not of the focused row, beneath
 Terminal's menu. Escape closes Terminal's menu. Neither menu hung: both were up within 2 s, and the app's RSS and
-Terminal's CPU stayed flat (tuitop, 45 s, its RSS polled every 50 ms). Ctrl-Return as itself (`CSI 13;5u`) needs the kitty
+Terminal's CPU stayed flat (am, 45 s, its RSS polled every 50 ms). Ctrl-Return as itself (`CSI 13;5u`) needs the kitty
 protocol, which Apple Terminal lacks.
 
 ### The menu bar's keys — F10 and Alt-letter
@@ -1835,7 +1835,7 @@ Measured 2026-11-01, `pixel_mouse_probe.py` + `pixel_mouse_driver.swift` (24 poi
 - End to end (Ghostty 1.4.0, iTerm2 3.7.6): 16 taps, all correct. Unmeasured: kitty, foot, WezTerm, xterm; other fonts,
   mixed-scale displays.
 - Within one cell a held button's move is reported as a drag at the same cell, as a move without it is reported as
-  motion (the tuiarcade lane's repro, Ghostty and iTerm2, 2026-12-19; not re-measured here). TUI hands such a drag to
+  motion (the fun lane's repro, Ghostty and iTerm2, 2026-12-19; not re-measured here). TUI hands such a drag to
   gestures and to the `onMouseEvent` that took the press; a control hears a drag only to another cell, as from a
   terminal reporting cells (`MouseEventDispatcher.saysOnlyWhereInTheCell`).
 - On a `Canvas` the fraction is scaled with the row into the canvas's square units (y × `imageCellAspect`, as the
@@ -1845,7 +1845,7 @@ Measured 2026-11-01, `pixel_mouse_probe.py` + `pixel_mouse_driver.swift` (24 poi
 ## A press with no release
 
 A terminal can report a press and never its release: Apple Terminal's ⌃↩ (a right press, "Ctrl-Return is Terminal's
-own"), Windows Terminal's window-activating click (its release dropped), and, reported by the tuiarcade lane
+own"), Windows Terminal's window-activating click (its release dropped), and, reported by the fun lane
 (2026-12-19, unmeasured), a left button let go outside the window or behind a multiplexer. TUI takes the next press
 of the button as superseding the lost one: the new press's capture replaces its own, a drag and drop under way ends
 as over nothing (`MouseEventDispatcher.supersedeLostDrag`), and the gestures its arena began are cancelled, a drag's

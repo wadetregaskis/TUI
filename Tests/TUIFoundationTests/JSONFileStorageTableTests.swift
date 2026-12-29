@@ -116,7 +116,7 @@ struct JSONFileStorageTableTests {
     // MARK: - JSONFileStorage's own
 
     #if !canImport(WASILibc)  // A queue to hold, which wasip1 does not have.
-        /// tuitop's redraw bug (G5): a store made in a view's body each frame.
+        /// am's redraw bug (G5): a store made in a view's body each frame.
         /// A write went through one frame's store and was saved in the
         /// background; the next frame's store loaded the file before the save
         /// landed, read the old value, and never heard the write. The first

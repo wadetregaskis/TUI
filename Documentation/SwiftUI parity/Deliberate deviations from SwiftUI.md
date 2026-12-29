@@ -2969,7 +2969,7 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   the selection to follow the cursor and others where it "is definitely not
   desirable", so both are supported, with the default kept and one modifier,
   through one code path, for the other. The cursor following a selection the
-  app writes (tuitree's feedback, Milestone 2, 2026-11-15) is SwiftUI's
+  app writes (bonsai's feedback, Milestone 2, 2026-11-15) is SwiftUI's
   behaviour in both modes: on macOS the next arrow goes on from the selection
   whatever wrote it, since the cursor is the selection, and what APPFB-1 keeps
   apart is the keys' moves selecting, which this is not. A cursor left behind

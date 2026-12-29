@@ -1716,7 +1716,7 @@ messages cite that path), and what cites it.
 ### Table keys, type select and expansion (APPFB)
 
 - **Asks:** what a focused single-selection `Table` does with the keys an app's commands also want, and how its tree
-  rows start, for the first app built on TUI (tuitop's feedback, 2026-11-14). A table of five rows, with a
+  rows start, for the first app built on TUI (am's feedback, 2026-11-14). A table of five rows, with a
   `Button`'s `.keyboardShortcut("k", modifiers: [])` beside it and `.onKeyPress("t")` on it, is sent Down, `k`, `t`
   and `z`, a second apart, and the selection and which handler ran are printed after each. Then the rows drawn at
   first by `Table(_:children:)` over a tree of eight rows, and by the same tree written as a custom

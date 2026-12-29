@@ -169,7 +169,7 @@ struct SelectionFollowsCursorTests {
         app.press(.down)
         #expect(selection.single == "bravo")
         // A single selection can't be emptied from the keyboard, as on macOS
-        // (tuitop's G4, 2026-12-09; SPACE-UNDER-FOLLOW (b), owner, 2026-12-12).
+        // (am's G4, 2026-12-09; SPACE-UNDER-FOLLOW (b), owner, 2026-12-12).
         app.press(.space)
         #expect(selection.single == "bravo")
         app.press(.down)

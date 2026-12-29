@@ -5311,7 +5311,7 @@ anything else that clears every cached view still reads every row.
 **A `TextEditor` lays its text out once in the frame it first appears, not once for every measure.** Before its
 first render had made the handler that keeps the layout, each measure of a new editor split its whole text into lines
 afresh, and the render once more: six times over for an editor beside a tree and under a heading, 658 ms of a 786 ms
-file open over 3.2 MB of JSON in tuitree. The first measure's layout is now kept for the frame's other measures and
+file open over 3.2 MB of JSON in bonsai. The first measure's layout is now kept for the frame's other measures and
 handed to the handler the render makes: an editor of the same 3.2 MB in a pane of that shape now opens in about 315
 ms of CPU, against 1,050 ms (release build).
 
