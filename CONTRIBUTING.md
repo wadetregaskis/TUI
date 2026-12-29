@@ -772,7 +772,9 @@ When you change what is saved:
   `LANGUAGE` / `LC_ALL` / `LC_MESSAGES` / `LANG`. Declare that on the suite with
   `.rendersEnglishUI` (see `Tests/TUITestSupport/TestHelpers/RendersEnglishUI.swift`),
   which pins English for the process before the suite runs. Without it the suite
-  passes for you and fails for anyone whose POSIX locale is not English. Do not
+  passes for you and fails for anyone whose POSIX locale is not English;
+  `preflight --full` and CI's Swift 6.2 Linux lane run the suite in German to
+  find such a suite, and only advise. Do not
   set a locale variable from inside a test: `LocalizationService.shared` is a
   lazy global whose first touch reads the live process environment, so a
   process-wide `setenv` latches that language for every test that follows.

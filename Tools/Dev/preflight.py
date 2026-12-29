@@ -550,6 +550,19 @@ def one_thread_tests_gate():
     return exec_cmd([sys.executable, "Tools/ParallelTest/parallel_test.py", "-j", "8", "--no-build"], env, tail_lines=40)
 
 
+def german_tests_gate():
+    """The suite on a machine set to German, for the suites that read TUI's own English words and don't say so.
+
+    A suite that does names `.rendersEnglishUI`; one that forgot passes here, and fails for a developer whose computer
+    speaks another language. Advisory, so a failure is a note and not this gate's verdict (owner, 2026-12-27)."""
+    env = {**quick.env(), "LANGUAGE": "de", "LC_ALL": "de_DE.UTF-8"}
+    status, detail = exec_cmd(
+        [sys.executable, "Tools/ParallelTest/parallel_test.py", "-j", "8", "--no-build"], env, tail_lines=40)
+    if status == "fail":
+        return "note", "the suite fails in German: name .rendersEnglishUI on each suite that reads TUI's own words"
+    return status, detail
+
+
 def stress_counts_gate():
     binary, problem = built_product("Stress")
     if not binary:
@@ -626,6 +639,7 @@ def build_plan(opts, base, changes):
         ("full parallel test suite", parallel_tests_gate, tests, swift or changes["test_harness"]),
         ("BodyKeep suites (TUI_KEEP_BODIES=all)", kept_body_tests_gate, tests, changes["tui_view"]),
         ("full suite on one task thread", one_thread_tests_gate, tests and full and mac, swift),
+        ("full suite in German", german_tests_gate, tests and full and not windows, swift),
         ("Stress --check-counts", stress_counts_gate, tests, swift or changes["stress_harness"]),
         # With --full, the last gate walks the apps, all their pages.
         ("PTY smoke (quick)", pty_smoke_gate, tests and not full and not windows, changes["smoke"]),

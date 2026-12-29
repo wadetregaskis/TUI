@@ -404,6 +404,18 @@ class TestSameChecksAsCI(unittest.TestCase):
             self.assertEqual(preflight.apple_prose_gate(), ("absent", said))
 
 
+class TestGermanGate(unittest.TestCase):
+    def test_it_runs_in_german_and_a_failure_is_only_a_note(self):
+        for answer, expected in (((0, ""), "ok"), ((1, "a suite failed"), "note")):
+            with mock.patch.object(preflight.quick, "run", return_value=answer) as ran, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                status, detail = preflight.german_tests_gate()
+            self.assertEqual(status, expected)
+            environment = ran.call_args[0][1]
+            self.assertEqual((environment["LANGUAGE"], environment["LC_ALL"]), ("de", "de_DE.UTF-8"))
+        self.assertIn(".rendersEnglishUI", detail)
+
+
 class TestCheckedGate(unittest.TestCase):
     def test_the_check_runs_only_after_its_self_test_passes(self):
         def gate(*answers):
@@ -520,6 +532,7 @@ class TestRunGatesAndPlan(unittest.TestCase):
         self.assertIn("Static Linux build (no tests)", labels)
         self.assertIn("BodyKeep suites (TUI_KEEP_BODIES=all)", labels)
         self.assertEqual("full suite on one task thread" in labels, preflight.platform.system() == "Darwin")
+        self.assertEqual("full suite in German" in labels, preflight.platform.system() != "Windows")
         self.assertIn("Stress --selfcheck (render memo verified)", labels)
         self.assertIn("release + Span + DedupCheck + PTY smoke", labels)
 

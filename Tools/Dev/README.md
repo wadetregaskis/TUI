@@ -22,7 +22,8 @@ corpora, Swift 6.4 strict-memory-safety warnings, WebAssembly `--build-tests`, s
 `TUI_KEEP_BODIES=all` kept-body tests when `Sources/TUIView/` changes, and 4-way sharded `Stress --check-counts`.
 `--full` adds, among others, the suite again with one thread for all of Swift's tasks
 (`LIBDISPATCH_COOPERATIVE_POOL_STRICT=1`, on a Mac), where a test that blocks its task's thread hangs, as it would on a
-machine with few cores. Preflight is
+machine with few cores, and once in German, where a suite that reads TUI's English words without `.rendersEnglishUI`
+fails. That one is advisory: the last line notes it, and the run still passes. Preflight is
 intentionally **not** wired to a git `pre-push` hook, because pushes are performed from a different machine that does
 not have the local build/toolchain setup.
 

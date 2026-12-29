@@ -922,6 +922,8 @@ jobs:
             image: "swift:6.2-noble"
             smoke: quick
             experimental: false
+            # The suite again in German: see that step.
+            german: true
           # The full PTY smoke and the release build, both of which were on
           # 6.3 (x86_64 and arm64 respectively) before 6.3 had one lane.
           - name: "Linux · Swift 6.3 · arm64"
@@ -1004,6 +1006,17 @@ jobs:
       # for the package; the harness runs each group's share of each binary in
       # turn, so there are still never more than four test processes at once.
       - name: Test
+        run: python3 Tools/ParallelTest/parallel_test.py -j 4 --no-build --full-failing-logs
+
+      # A suite that reads TUI's own English words says so with
+      # `.rendersEnglishUI`. One that forgot passes everywhere else, and fails
+      # for a developer whose computer is set to another language. Advisory.
+      - name: Test in German
+        if: matrix.german
+        continue-on-error: true
+        env:
+          LANGUAGE: de
+          LC_ALL: de_DE.UTF-8
         run: python3 Tools/ParallelTest/parallel_test.py -j 4 --no-build --full-failing-logs
 
       # Sharded as on macOS, one process on each of the runner's four cores.
