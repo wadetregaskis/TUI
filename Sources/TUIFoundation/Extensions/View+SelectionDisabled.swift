@@ -4,7 +4,7 @@
 //  Created by LAYERED.work
 //  License: MIT
 
-import TUIFoundation
+import TUIView
 
 // MARK: - Selection Disabled Modifier
 

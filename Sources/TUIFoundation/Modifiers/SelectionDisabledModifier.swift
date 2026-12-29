@@ -4,7 +4,8 @@
 //  Created by LAYERED.work
 //  License: MIT
 
-import TUIFoundation
+import TUICore
+import TUIView
 
 // Owner's ruling O-04 (2026-11-21): the list keeps a row's report by its id until the row drops it.
 // Owner's ruling, 2026-12-06: Up/Down, the paging keys and Home/End route round an undrawn disabled row.

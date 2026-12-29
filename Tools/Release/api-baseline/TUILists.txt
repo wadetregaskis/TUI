@@ -268,5 +268,4 @@ View.rowReorderFeedback(_:) | nonisolated func rowReorderFeedback(_ feedback: Ro
 View.rowSelectionIndicator(_:) | nonisolated func rowSelectionIndicator(_ visibility: Visibility) -> some View
 View.rowShortcuts(_:) | nonisolated func rowShortcuts(_ overrides: [RowAction : ShortcutSet]) -> some View
 View.sectionActions(content:) | nonisolated func sectionActions<Content>(@ViewBuilder content: () -> Content) -> some View where Content : View
-View.selectionDisabled(_:) | nonisolated func selectionDisabled(_ isDisabled: Bool = true) -> some View
 View.unfocusedSelectionVisibility(_:) | nonisolated func unfocusedSelectionVisibility(_ visibility: Visibility) -> some View

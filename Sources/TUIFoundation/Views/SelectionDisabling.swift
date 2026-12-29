@@ -1,9 +1,8 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  SelectionDisabling.swift
 //
-//  How a picker learns that one of its options is `.selectionDisabled()`: the
-//  modifier is the lists' (`SelectionDisabledModifier`), and the pickers do not
-//  import them.
+//  How a picker learns that one of its options is `.selectionDisabled()`
+//  (`SelectionDisabledModifier`), without drawing it.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
