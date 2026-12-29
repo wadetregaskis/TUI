@@ -1436,6 +1436,7 @@ Both survive `ESC[2K`, overwrite and ECH and are steady at 60 Hz. iTerm2 answers
 | iTerm2, kitty, WezTerm, Rio, Konsole, Warp, xterm.js, others | only with `TUI_HAIRLINES=1` | `-1` |
 | Apple Terminal, tmux | never | — |
 
+- None in a list whose environment has `\.terminalGraphics` false, on any host.
 - Crop of n columns = n × (`ws_xpixel` // `ws_col`); strips re-placed on resize and resume, deleted on suspend and quit
   (`SIGQUIT` deletes images, not strips). Konsole hides `z<0` under painted cells (source-read). Open: Ghostty's exact
   line end on TUI rows.

@@ -48,7 +48,8 @@ extension BuiltInSetting {
     /// Whether tooltips show in a bubble or in the status bar.
     public static let tooltipStyle = Self(setting: .value(.tooltipStyle))
 
-    /// Whether pictures are drawn in the terminal's own pixels, where it can.
+    /// Whether pictures, and the hairlines between a list's rows, are drawn in
+    /// the terminal's own pixels, where it can.
     public static let highResolutionPictures = Self(setting: .preference(.pictures))
 
     /// Whether links are ones the terminal knows of, and can open itself.

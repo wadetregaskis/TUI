@@ -15,6 +15,11 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`.terminalGraphics(false)` leaves out the hairlines between a list's rows too.** On Ghostty they are pictures, and went on being drawn
+where an app had turned pictures off. Now such a list looks as it does on any other terminal: no line, or a `─` rule for a separator you
+asked for. For the whole app, as for a `--no-pictures` flag, write `.environment(\.terminalGraphics, false)` on the scene. Turning off
+High-Resolution Pictures in the settings panel takes the hairlines away as well.
+
 **An inspector's divider puts the inspector away when you drag it well past the inspector's minimum, as in SwiftUI.** It used to stop
 at the minimum, or at the last cell. Now, once less than half the minimum is left, TUI writes `false` through `isPresented`; dragging
 back in the same drag brings the inspector back, and shown again later it's the size it was before. From the keyboard, press the arrow

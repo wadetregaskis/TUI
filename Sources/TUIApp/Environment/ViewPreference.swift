@@ -45,7 +45,8 @@ package enum ViewPreference: CaseIterable, Hashable, Sendable {
     /// rather than jumps.
     case smoothKeyScrolling
     /// ``EnvironmentValues/terminalGraphics``: pictures in the terminal's own
-    /// pixels, where it draws them, rather than in characters.
+    /// pixels, where it draws them, rather than in characters, and hairlines
+    /// between a list's rows.
     case pictures
     /// ``EnvironmentValues/terminalHyperlinks``: links the terminal knows of
     /// and can open itself.

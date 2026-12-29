@@ -126,7 +126,7 @@ TUI_GRAPHICS=0 swift run MyApp
 
 That draws pictures in text characters. `TUI_TERM_PROGRAM=ghostty` says which terminal this is, and `NO_COLOR=1` takes out the colour. <doc:EnvironmentVariables> lists them all, and says which setting wins when your code says something different.
 
-To turn off real pixels for part of an app, because a blocky look is part of the design, write `.terminalGraphics(false)` around those views.
+To turn off real pixels for part of an app, because a blocky look is part of the design, write `.terminalGraphics(false)` around those views. For the whole app, write `.environment(\.terminalGraphics, false)` on the scene. Either covers images, gradients, canvases and the hairlines between a list's rows.
 
 ## Without colour
 

@@ -2389,7 +2389,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             (context.environment.defaultMinListRowHeight, context.environment.defaultMinListHeaderHeight)
         source.separators = (
             context.environment.listSeparatorDefaults, editRestrictions,
-            context.environment.listSeparatorStyle.drawsHairlines, context.environment.listSeparatorsShowByDefault)
+            context.environment.listSeparatorsAreHairlines, context.environment.listSeparatorsShowByDefault)
         source.rowSpacing = context.environment.listRowSpacing ?? 0
         return source
     }
@@ -3059,7 +3059,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
                 rowWidth: rowWidth, contentRowIndex: contentRowIndex,
                 style: style, context: context, palette: palette,
                 hairlineAbove: state.isHighlighted ? nil : hairlineAbove, redraw: redraw)
-            hairlineAbove = Self.hairline(below: row, isHighlighted: state.isHighlighted)
+            hairlineAbove = Self.hairline(below: row, isHighlighted: state.isHighlighted, in: context.environment)
             let scrollClip = rowIndex == origin.offset ? origin.topClip : 0
             let endsInRule = row.content.separatorLine?.takesRow == true && row.content.gapBelow == 0
             guard let covered = pin.cover(rowIndex, lines: rendered.lines.count - scrollClip, endsInRule: endsInRule) else {
@@ -3429,7 +3429,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
                 hairlineAbove: state.isHighlighted ? nil : hairlineAbove,
                 redraw: redraw
             )
-            hairlineAbove = Self.hairline(below: row, isHighlighted: state.isHighlighted)
+            hairlineAbove = Self.hairline(below: row, isHighlighted: state.isHighlighted, in: context.environment)
             let scrollClip = rowIndex == origin.offset ? origin.topClip : 0
             let endsInRule = row.content.separatorLine?.takesRow == true && row.content.gapBelow == 0
             guard let covered = pin.cover(rowIndex, lines: rendered.lines.count - scrollClip, endsInRule: endsInRule) else {
@@ -5379,12 +5379,12 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
     /// draws one. None from a row painted in the focus or selection fill, nor
     /// into one (at the call): a line across a highlight reads as a seam in
     /// it. Whether macOS draws one there is unmeasured, so this is TUI's own
-    /// choice. None at ``ColorDepth/noColor``
-    /// either: the line would be a picture in the border's colour.
+    /// choice. None where the list may draw no picture either
+    /// (`EnvironmentValues.canDrawListHairlines`).
     private static func hairline(
-        below row: SelectableListRow<SelectionValue>, isHighlighted: Bool
+        below row: SelectableListRow<SelectionValue>, isHighlighted: Bool, in environment: EnvironmentValues
     ) -> ListRowSeparatorLine? {
-        guard KittyGraphics.isHairlineSupported, ColorDepth.current > .noColor, !isHighlighted,
+        guard environment.canDrawListHairlines, !isHighlighted,
             let line = row.content.separatorLine, line.isHairline
         else { return nil }
         return line

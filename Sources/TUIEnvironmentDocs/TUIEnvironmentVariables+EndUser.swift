@@ -255,7 +255,7 @@ extension TUIEnvironmentVariables {
             "TUI_HAIRLINES", .endUser, .terminal,
             values: "`0` or `1`",
             effect: "Whether the thin lines between a list's rows are drawn as pictures, finer than any character. `0`: never. `1`: always. Unset, only on Ghostty, where they've been checked.",
-            code: .overrides("`TerminalClient.hairlineSupport`."),
+            code: .overrides("`TerminalClient.hairlineSupport`. `.terminalGraphics(false)` leaves them out of part of an app, with its other pictures."),
             reading: .eachUse),
         TUIEnvironmentVariable(
             "TUI_PICTURES_UNDER_TEXT", .endUser, .terminal,

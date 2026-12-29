@@ -145,6 +145,22 @@ struct ListHairlineSeparatorTests {
         #expect(markedLines(lines).isEmpty)
     }
 
+    /// A hairline is a picture, so a list with pictures turned off is the list
+    /// it is on a terminal that draws none, whatever its look.
+    @Test("With the terminal's pictures off, a list draws no hairlines, and is the list it is where none are drawn")
+    func terminalGraphicsOff() {
+        let looks: [(ListSeparatorStyle, Visibility)] = [
+            (.automatic, .automatic), (.automatic, .visible), (.line, .visible), (.hairline, .visible),
+        ]
+        for (look, visibility) in looks {
+            let list = names().listRowSeparator(visibility).listSeparatorStyle(look)
+            let off = render(list.environment(\.terminalGraphics, false), hairlines: true)
+            #expect(!off.contains { HairlineMarker.mayCarryMark($0) }, "\(look) \(visibility)")
+            #expect(off == render(list, hairlines: false), "\(look) \(visibility)")
+        }
+        #expect(!markedLines(render(names().environment(\.terminalGraphics, true), hairlines: true)).isEmpty)
+    }
+
     @Test("A row's .hidden takes away the line under it")
     func rowHidden() {
         let list = List {
@@ -244,10 +260,13 @@ struct ListHairlineSeparatorTests {
 /// A list on a screen, drawn by the run loop to a terminal that draws
 /// hairlines: the lines are placed, and the mark never reaches the terminal.
 private struct HairlineListApp: App {
+    var pictures = true
+
     var body: some Scene {
         WindowGroup {
             List { ForEach(["one", "two", "three"], id: \.self) { Text($0) } }.listStyle(.plain)
         }
+        .environment(\.terminalGraphics, pictures)
     }
 }
 
@@ -286,6 +305,19 @@ struct ListHairlineRunLoopTests {
             _ = loop.render()
             #expect(!harness.terminal.allOutput.contains("\u{1B}_G"))
             #expect(loop.hairlines.isIdle)
+        }
+    }
+
+    @Test("With the scene's pictures off, a frame writes no graphics at all on a host that draws hairlines")
+    func noneWithPicturesOff() {
+        KittyGraphics.withHairlineSupport(true) {
+            let harness = RenderLoopHarness()
+            harness.terminal.size = (40, 10)
+            harness.terminal.reportedCellPixels = TerminalCellPixels(width: 16, height: 34)
+            let loop = harness.loop(HairlineListApp(pictures: false))
+            _ = loop.render()
+            #expect(harness.terminal.allOutput.contains("three"))
+            #expect(!harness.terminal.allOutput.contains("\u{1B}_G"))
         }
     }
 

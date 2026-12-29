@@ -22,7 +22,9 @@ import TUIView
 /// line drawn with cells is a whole row, which doubles a list of one-line rows.
 /// A terminal that draws Kitty graphics pictures outside its cell grid can draw
 /// the hairline instead, a pixel or two thick on the boundary between two rows,
-/// at no cost in rows; others cannot.
+/// at no cost in rows; others cannot. A hairline is a picture, so
+/// ``View/terminalGraphics(_:)`` with `false`, on the list or above it, leaves
+/// that terminal's lists as any other's.
 ///
 /// ```swift
 /// List(items) { item in
@@ -52,18 +54,6 @@ public enum ListSeparatorStyle: Sendable, Equatable {
     /// no row on any terminal and is drawn only where the terminal can draw
     /// it — on any other, the rows simply have no line between them.
     case hairline
-
-    /// Whether this look draws hairlines on the terminal in front of the app:
-    /// `.automatic` resolved by ``KittyGraphics/isHairlineSupported``, and never at
-    /// ``ColorDepth/noColor``. A hairline is a picture in the border's colour, so
-    /// there, like a gradient's picture, it is colour that nobody asked for.
-    var drawsHairlines: Bool {
-        switch self {
-        case .automatic: KittyGraphics.isHairlineSupported && ColorDepth.current > .noColor
-        case .line: false
-        case .hairline: true
-        }
-    }
 }
 
 private struct ListSeparatorStyleKey: EnvironmentKey {
@@ -78,12 +68,34 @@ extension EnvironmentValues {
         set { self[ListSeparatorStyleKey.self] = newValue }
     }
 
+    /// Whether a hairline can be drawn in this subtree on the terminal in front
+    /// of the app (``KittyGraphics/isHairlineSupported``).
+    ///
+    /// A hairline is a picture in the border's colour, so there is none where
+    /// the subtree has the terminal's pictures off (`.terminalGraphics(false)`),
+    /// nor at ``ColorDepth/noColor``, where, like a gradient's picture, it is
+    /// colour that nobody asked for.
+    var canDrawListHairlines: Bool {
+        KittyGraphics.isHairlineSupported && terminalGraphics && ColorDepth.current > .noColor
+    }
+
+    /// Whether the separators of the lists in this subtree are hairlines, which
+    /// take no row, rather than rule lines: `.automatic` is a hairline wherever
+    /// one can be drawn (``canDrawListHairlines``).
+    var listSeparatorsAreHairlines: Bool {
+        switch listSeparatorStyle {
+        case .automatic: canDrawListHairlines
+        case .line: false
+        case .hairline: true
+        }
+    }
+
     /// Whether a separator left `.automatic` shows in the lists in this
     /// subtree: only under a hairline look, and then as SwiftUI's default
     /// does — in every style but `.sidebar` and the grouped two,
     /// `.insetGrouped` and `.grouped` (``ListSeparatorStyle``).
     var listSeparatorsShowByDefault: Bool {
-        guard listSeparatorStyle.drawsHairlines else { return false }
+        guard listSeparatorsAreHairlines else { return false }
         let style = listStyle
         return !(style is SidebarListStyle || style.isGrouped)
     }

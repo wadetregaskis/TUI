@@ -9,8 +9,9 @@ import TUIFoundation
 
 extension View {
 
-    /// Sets whether ``Image`` views within this view draw with the terminal's
-    /// own graphics protocol.
+    /// Sets whether this view draws with the terminal's own graphics protocol:
+    /// its ``Image`` views, its gradients and canvases, and the hairlines
+    /// between a list's rows.
     ///
     /// Where the terminal will place an image in its cell grid, TUI draws
     /// the real picture — roughly fifty times the pixels of the glyph
@@ -31,6 +32,18 @@ extension View {
     ///     .terminalGraphics(false)   // the ramp IS the design
     /// ```
     ///
+    /// For the whole app, such as for a `--no-pictures` flag, write the
+    /// environment value on the scene:
+    ///
+    /// ```swift
+    /// WindowGroup { ContentView() }
+    ///     .environment(\.terminalGraphics, !noPictures)
+    /// ```
+    ///
+    /// Where a list would have drawn a hairline between two rows, it then does
+    /// what it does on a terminal that can't draw one: nothing, or a rule line
+    /// for a separator you asked for (see ``View/listSeparatorStyle(_:)``).
+    ///
     /// ## The picture is still made of cells, and that is visible when it is small
     ///
     /// A virtual placement declares its size in **cells** — `c=` columns by
@@ -49,9 +62,9 @@ extension View {
     /// into whole cells — so this is not a difference between the two
     /// renderers, only one that a real picture makes easy to see.
     ///
-    /// - Parameter enabled: Whether images use the terminal's graphics
-    ///   protocol where it has one (default `true`).
-    /// - Returns: A view whose images honour the setting.
+    /// - Parameter enabled: Whether to use the terminal's graphics protocol
+    ///   where it has one (default `true`).
+    /// - Returns: A view whose pictures honour the setting.
     nonisolated public func terminalGraphics(_ enabled: Bool = true) -> some View {
         environment(\.terminalGraphics, enabled)
     }

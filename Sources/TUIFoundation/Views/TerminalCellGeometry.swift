@@ -103,8 +103,9 @@ extension EnvironmentValues {
         set { self[TerminalCellPointsKey.self] = newValue }
     }
 
-    /// Whether ``Image`` draws with the terminal's own graphics protocol where
-    /// one is available. Set via ``View/terminalGraphics(_:)``. Default:
+    /// Whether ``Image``, a gradient, a canvas and the hairlines between a list's
+    /// rows draw with the terminal's own graphics protocol where one is
+    /// available. Set via ``View/terminalGraphics(_:)``. Default:
     /// `true` — which still draws glyphs on every terminal that did not answer
     /// the startup handshake, because the two conditions are ANDed (see
     /// ``KittyGraphics/isSupported``).

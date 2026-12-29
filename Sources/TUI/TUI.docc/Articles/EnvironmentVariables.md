@@ -287,7 +287,7 @@ Two of the variables above are worth knowing for tests too. `TUI_CONFIG_DIR` kee
 | `TUI_GRAPHICS` | Wins | `TerminalClient.graphicsSupport`. `.terminalGraphics(false)` for part of an app; `.terminalGraphics(true)` doesn't turn on what this turned off. | Each use |
 | `TUI_GRAPHICS_COMPRESSION` | Wins | `TerminalClient.graphicsCompressionSupport`. | Each use |
 | `TUI_GRAPHICS_PLAYBACK` | Wins | `TerminalClient.graphicsPlaybackSupport`. | Each use |
-| `TUI_HAIRLINES` | Wins | `TerminalClient.hairlineSupport`. | Each use |
+| `TUI_HAIRLINES` | Wins | `TerminalClient.hairlineSupport`. `.terminalGraphics(false)` leaves them out of part of an app, with its other pictures. | Each use |
 | `TUI_PICTURES_UNDER_TEXT` | Wins | `TerminalClient.pictureUnderTextSupport`. | Each use |
 | `TUI_SF_SYMBOLS` | Wins | `.environment(\.drawsSFSymbols, _)` for part of an app, either way. | Once |
 | `TUI_KEYBOARD_PROTOCOL` | No setting | The variable is the only way. | Each use |
