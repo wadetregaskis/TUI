@@ -139,38 +139,4 @@ struct TextWrappingFoldWhitespaceTests {
         let nearMax = TextWrapping.fit("hello world again", width: 6, maxLines: Int.max - 1, mode: .tail)
         #expect(nearMax == ["hello", "world", "again"])
     }
-
-    @Test("ASCII byte wrap matches Character wrap across 2,000 random ASCII inputs", arguments: [UInt64(1), 2])
-    func asciiByteWrapMatchesCharacterPath(seed: UInt64) {
-        let tokens = [
-            "a", "bc", "hello", "world", "superlongwordwithoutspaces", " ", "  ", "   ",
-            "\n", "\r\n", "\r", "", "x", "12345",
-        ]
-        var rng = SplitMix64(seed: seed)
-        for _ in 0..<1_000 {
-            let count = Int.random(in: 0...14, using: &rng)
-            let text = (0..<count).map { _ in tokens.randomElement(using: &rng)! }.joined()
-            let width = Int.random(in: 1...24, using: &rng)
-            // Appending a non-ASCII NBSP on a separate trailing paragraph forces the
-            // Character path while leaving every preceding paragraph identical.
-            // Use "\r" when `text` ends with "\r" so "\r" + "\n" does not fuse into "\r\n".
-            let sep = text.last == "\r" ? "\r" : "\n"
-            let sentinel = text + sep + "\u{00A0}"
-            TextWrapping.clearWrapCache()
-            let asciiWrapped = TextWrapping.wrapMeasured(text, width: width)
-            TextWrapping.clearWrapCache()
-            let charWrapped = TextWrapping.wrapMeasured(sentinel, width: width)
-            let expectedLines = Array(charWrapped.lines.dropLast())
-            let expectedWidths = Array(charWrapped.widths.dropLast())
-            #expect(
-                asciiWrapped.lines == expectedLines,
-                "lines mismatch width=\(width) text=\(text.debugDescription) seed=\(seed)")
-            #expect(
-                asciiWrapped.widths == expectedWidths,
-                "widths mismatch width=\(width) text=\(text.debugDescription) seed=\(seed)")
-            #expect(
-                asciiWrapped.brokeAWord == charWrapped.brokeAWord,
-                "brokeAWord mismatch width=\(width) text=\(text.debugDescription) seed=\(seed)")
-        }
-    }
 }

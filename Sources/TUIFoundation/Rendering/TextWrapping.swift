@@ -214,30 +214,13 @@ package enum TextWrapping {
     }
 
     private static func uncachedWrapMeasured(_ text: String, width: Int) -> Wrapped {
-        if width > 0, let ascii = wrapMeasuredASCII(text, width: width, lineLimit: nil) {
-            return ascii.wrapped
-        }
+        if width > 0 { return wrapByBytes(text, width: width, lineLimit: nil).wrapped }
         let paragraphs = text.split(
             omittingEmptySubsequences: false,
             whereSeparator: { $0 == "\n" || $0 == "\r\n" || $0 == "\r" }
         )
-        guard width > 0 else {
-            let lines = paragraphs.isEmpty ? [""] : paragraphs.map(String.init)
-            return Wrapped(lines: lines, widths: lines.map(\.strippedLength))
-        }
-        var lines: [String] = []
-        var widths: [Int] = []
-        var brokeAWord = false
-        for paragraph in paragraphs {
-            let wrapped = wrapParagraph(String(paragraph), width: width)
-            lines.append(contentsOf: wrapped.lines)
-            widths.append(contentsOf: wrapped.widths)
-            brokeAWord = brokeAWord || wrapped.brokeAWord
-        }
-        if lines.isEmpty {
-            return Wrapped(lines: [""], widths: [0])
-        }
-        return Wrapped(lines: lines, widths: widths, brokeAWord: brokeAWord)
+        let lines = paragraphs.isEmpty ? [""] : paragraphs.map(String.init)
+        return Wrapped(lines: lines, widths: lines.map(\.strippedLength))
     }
 
     /// How many lines each paragraph of `text` wraps to at `width`, as
@@ -537,7 +520,7 @@ package enum TextWrapping {
         return cursor
     }
 
-    private static func wrapParagraph(
+    static func wrapParagraph(
         _ text: String, width: Int, firstLineWidth: Int? = nil
     ) -> Wrapped {
         // A leading space is content — an indent — not a wrap opportunity, and
