@@ -62,6 +62,8 @@ struct _ToolbarPullDown<Label: View, Items: View>: View, Renderable, Layoutable 
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let state = state(in: context)
+        // Its button can no longer be pressed, so nor may its rows be.
+        if !context.environment.isEnabled, state.isOpen { state.close() }
         let sectionID = "toolbar-menu-\(context.identity.path)"
         // Keep the box alive across the run loop's per-frame StateStorage GC.
         if !context.isMeasuring { context.stateStorage?.markActive(context.identity) }
@@ -72,9 +74,13 @@ struct _ToolbarPullDown<Label: View, Items: View>: View, Renderable, Layoutable 
         guard state.isOpen, !context.isMeasuring else {
             // A menu just dismissed takes its section down, so the focus goes
             // back to the page rather than being stranded.
-            if !context.isMeasuring { context.environment.focusManager?.deactivateSection(id: sectionID) }
+            if !context.isMeasuring { state.tearDownSectionIfNeeded(sectionID: sectionID, in: context) }
             return buffer
         }
+        // The menu's rows and its focus section are made as it is drawn, which
+        // no memo of what is around it can do again.
+        context.environment.volatileReadTracker?.recordRenderSideEffect()
+        state.needsSectionTeardown = true
         presentMenuPopover(
             items: items, over: &buffer, controller: state.controller, sectionID: sectionID,
             itemsIndex: ChildIndex.items,
