@@ -159,7 +159,7 @@ package final class IdentityKeyTable {
 /// both: a `ForEach` whose id type is `AnyHashable` may have a row `5` and a
 /// row `"5"`. So text that spells what an id of another type would (a number,
 /// `true`, a UUID, or a key from the table, which starts with `#`) is not its
-/// own key: it is marked as text (``textIdentityKey(_:)``). That is decided
+/// own key: it is marked as text (``IdentityKeyTable/textIdentityKey(_:)``). That is decided
 /// from the value alone, here, so a row, a row's members, a list's and a
 /// form's extracted rows and a scroll request all arrive at the one key
 /// whatever the static type they hold the id by. (A mark made by the loop,
@@ -193,7 +193,7 @@ package final class IdentityKeyTable {
 ///   each value differently, and otherwise one made of the id's type and hash.
 @MainActor
 package func identityKey<ID>(_ id: ID) -> String {
-    if ID.self == String.self, let value = id as? String { return textIdentityKey(value) }
+    if ID.self == String.self, let value = id as? String { return IdentityKeyTable.textIdentityKey(value) }
     if ID.self == Int.self, let value = id as? Int { return String(value) }
     if ID.self == UUID.self, let value = id as? UUID { return value.uuidString }
     // A process's id, a database's row: `String(describing:)` finds its way to
@@ -202,47 +202,49 @@ package func identityKey<ID>(_ id: ID) -> String {
     if ID.self == Int64.self, let value = id as? Int64 { return String(value) }
     if ID.self == UInt32.self, let value = id as? UInt32 { return String(value) }
     if ID.self == UInt64.self, let value = id as? UInt64 { return String(value) }
-    return erasedIdentityKey(id)
+    return IdentityKeyTable.erasedIdentityKey(id)
 }
 
-/// ``identityKey(_:)`` past its static fast paths: the id's dynamic type
-/// decides, so `5`, `5 as Any` and `AnyHashable(5)` key alike.
-@MainActor
-private func erasedIdentityKey(_ id: Any) -> String {
-    let type = Swift.type(of: id)
-    if type == AnyHashable.self, let erased = id as? AnyHashable { return erasedIdentityKey(erased.base) }
-    if type == String.self, let value = id as? String { return textIdentityKey(value) }
-    if type == Int.self, let value = id as? Int { return String(value) }
-    if type == UUID.self, let value = id as? UUID { return value.uuidString }
-    if let spelled = id as? any IdentityKeySpelling { return spelled.identityKey }
-    if type == Character.self || type == Substring.self { return textIdentityKey(String(describing: id)) }
-    if describesEachValueDifferently(type) { return String(describing: id) }
-    guard let hashable = id as? AnyHashable else { return String(describing: id) }
-    // Outside every app's work (a unit test that draws with no app, a callback on a queue of a framework's
-    // own) there is no table, and none is kept for the process: the id is keyed by its type and hash alone,
-    // so two unequal ids that hash alike share a key there.
-    guard let table = AmbientApp.renderState?.identityKeyTable else {
-        return IdentityKeyTable.unresolvedKey(for: hashable, type: type)
+extension IdentityKeyTable {
+    /// ``identityKey(_:)`` past its static fast paths: the id's dynamic type
+    /// decides, so `5`, `5 as Any` and `AnyHashable(5)` key alike.
+    @MainActor
+    fileprivate static func erasedIdentityKey(_ id: Any) -> String {
+        let type = Swift.type(of: id)
+        if type == AnyHashable.self, let erased = id as? AnyHashable { return erasedIdentityKey(erased.base) }
+        if type == String.self, let value = id as? String { return textIdentityKey(value) }
+        if type == Int.self, let value = id as? Int { return String(value) }
+        if type == UUID.self, let value = id as? UUID { return value.uuidString }
+        if let spelled = id as? any IdentityKeySpelling { return spelled.identityKey }
+        if type == Character.self || type == Substring.self { return textIdentityKey(String(describing: id)) }
+        if describesEachValueDifferently(type) { return String(describing: id) }
+        guard let hashable = id as? AnyHashable else { return String(describing: id) }
+        // Outside every app's work (a unit test that draws with no app, a callback on a queue of a framework's
+        // own) there is no table, and none is kept for the process: the id is keyed by its type and hash alone,
+        // so two unequal ids that hash alike share a key there.
+        guard let table = AmbientApp.renderState?.identityKeyTable else {
+            return unresolvedKey(for: hashable, type: type)
+        }
+        return table.key(for: hashable, type: type)
     }
-    return table.key(for: hashable, type: type)
-}
 
-/// The key of an id that is text: the text itself, unless an id of another
-/// type could be keyed by the same characters, when it is marked.
-///
-/// Marked more widely than it need be, for the price of one byte's look in
-/// the usual case: any text that starts with a digit, a minus sign or `#`,
-/// the two `Bool`s, and text of a UUID's length that is one. A mark where
-/// none was needed costs nothing, since every site keys text through here.
-private func textIdentityKey(_ text: String) -> String {
-    guard let first = text.utf8.first else { return text }
-    switch first {
-    case UInt8(ascii: "0")...UInt8(ascii: "9"), UInt8(ascii: "-"), UInt8(ascii: "#"):
-        return "#text:" + text
-    case UInt8(ascii: "t"), UInt8(ascii: "f"):
-        return text == "true" || text == "false" ? "#text:" + text : text
-    default:
-        return text.utf8.count == 36 && UUID(uuidString: text) != nil ? "#text:" + text : text
+    /// The key of an id that is text: the text itself, unless an id of another
+    /// type could be keyed by the same characters, when it is marked.
+    ///
+    /// Marked more widely than it need be, for the price of one byte's look in
+    /// the usual case: any text that starts with a digit, a minus sign or `#`,
+    /// the two `Bool`s, and text of a UUID's length that is one. A mark where
+    /// none was needed costs nothing, since every site keys text through here.
+    nonisolated fileprivate static func textIdentityKey(_ text: String) -> String {
+        guard let first = text.utf8.first else { return text }
+        switch first {
+        case UInt8(ascii: "0")...UInt8(ascii: "9"), UInt8(ascii: "-"), UInt8(ascii: "#"):
+            return "#text:" + text
+        case UInt8(ascii: "t"), UInt8(ascii: "f"):
+            return text == "true" || text == "false" ? "#text:" + text : text
+        default:
+            return text.utf8.count == 36 && UUID(uuidString: text) != nil ? "#text:" + text : text
+        }
     }
 }
 
@@ -271,10 +273,12 @@ package protocol IdentityKeySpelling: Hashable {
     var identityKey: String { get }
 }
 
-/// Whether `type`'s description is one-to-one with its values, so the
-/// description alone is a key.
-private func describesEachValueDifferently(_ type: Any.Type) -> Bool {
-    type == Int8.self || type == Int16.self || type == Int32.self || type == Int64.self
-        || type == UInt.self || type == UInt8.self || type == UInt16.self || type == UInt32.self
-        || type == UInt64.self || type == Bool.self || type == Character.self || type == Substring.self
+extension IdentityKeyTable {
+    /// Whether `type`'s description is one-to-one with its values, so the
+    /// description alone is a key.
+    nonisolated private static func describesEachValueDifferently(_ type: Any.Type) -> Bool {
+        type == Int8.self || type == Int16.self || type == Int32.self || type == Int64.self
+            || type == UInt.self || type == UInt8.self || type == UInt16.self || type == UInt32.self
+            || type == UInt64.self || type == Bool.self || type == Character.self || type == Substring.self
+    }
 }
