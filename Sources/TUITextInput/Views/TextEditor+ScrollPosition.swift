@@ -112,22 +112,39 @@ extension _TextEditorCore {
     }
 
     /// Writes the rendered top line and visible line range back to
-    /// ``View/textEditorScrollPosition(_:)`` when they changed.
+    /// ``View/textEditorScrollPosition(_:)`` when they changed: once the
+    /// frame's walk is done, as an `onChange` action runs, so the binding isn't
+    /// written while views draw from it, and the frame is walked again for what
+    /// it wrote. Written as the editor drew, it had a second frame drawn after
+    /// the first at every step of a scroll.
     func reportScrollPosition(
         _ handler: TextEditorHandler, window: Window, height: Int, context: RenderContext
     ) {
         guard let binding = context.environment.textEditorScrollPosition else { return }
         context.environment.volatileReadTracker?.recordRenderSideEffect()
         let visible = visibleLines(window, handler: handler, height: height)
-        let currentTop = visible.lowerBound
-        var position = binding.wrappedValue
-        if position.topLine != currentTop || position.visibleLines != visible {
-            position.topLine = currentTop
+        let seen = binding.wrappedValue
+        guard seen.topLine != visible.lowerBound || seen.visibleLines != visible else {
+            handler.lastScrollPosition = (visible.lowerBound, seen.requestToken)
+            return
+        }
+        // Noted as seen only as it is written: until then the binding holds the
+        // line before, and an editor drawn again first, in this walk or in place
+        // of it, would take that for a line the app asks for.
+        let report = { [weak handler] in
+            var position = binding.wrappedValue
+            // The app has asked for another line since: that is the next
+            // frame's to answer, and this drawing's place is out of date.
+            guard position.topLine == seen.topLine, position.requestToken == seen.requestToken else { return }
+            position.topLine = visible.lowerBound
             position.visibleLines = visible
-            handler.lastScrollPosition = (position.topLine, position.requestToken)
+            handler?.lastScrollPosition = (position.topLine, position.requestToken)
             binding.wrappedValue = position
+        }
+        if let storage = context.stateStorage {
+            storage.effectStage.perform(as: .change, report)
         } else {
-            handler.lastScrollPosition = (position.topLine, position.requestToken)
+            report()
         }
     }
 }

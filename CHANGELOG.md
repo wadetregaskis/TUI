@@ -17,6 +17,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **`TestApp.wait` finds a toast on a busy machine.** In a big suite a wait can look at the screen only every few seconds, and its clock moved on
 a frame each time, so a wait for a toast's words could time out with the toast still fading in. It now moves on by up to a tenth of a second.
+**A scroll of a `TextEditor` with `.textEditorScrollPosition(_:)` draws one frame, not two.** The new place was written while the views were being drawn, so
+whatever read it was right only in a second frame. It is now right in the one that shows the scroll.
+
 **Editing a row of a long `Table` with a `.width(.fit)` column reads that row, not all of them.** With 20,000 rows and three such columns the frame after an edit
 took 18 ms, and now takes 3.
 
