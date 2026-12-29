@@ -109,6 +109,11 @@ extension CanvasGrain {
 /// ``ShapeCells`` claims for the compositor, as a shape's antialiased edge is.
 ///
 /// At half blocks this is the table ``ShapeHalfBlocks`` draws by, cell for cell.
+///
+/// Braille is the exception: its dots do not meet, so a second colour could only
+/// be a field showing between them, a block among cells of dots on nothing. A
+/// braille cell is its dots in one colour, their mean, however full it is, and
+/// has a field only on an opaque canvas, whose backdrop that is.
 enum CanvasCells {
     /// The cells of `raster`, whose cells are `grain`'s pixels each.
     ///
@@ -132,6 +137,7 @@ enum CanvasCells {
         let subpixelCount = across * down
         let fullGlyph = grain.glyph(mask: (1 << subpixelCount) - 1)
         let isBraille = grain.resolvedKind == .braille
+        let brailleField = isBraille ? backdrop.map { singleColor(of: $0, spelling: spelling, hasSpelling: !spelling.isEmpty) } : nil
         let rasterWidth = raster.width
         let rasterHeight = raster.height
         let hasSpelling = !spelling.isEmpty
@@ -169,16 +175,20 @@ enum CanvasCells {
                         } else {
                             let whole = singleColor(of: first, spelling: spelling, hasSpelling: hasSpelling)
                             cells[column, row] =
-                                isBraille
-                                ? ShapeCells.Cell(ink: whole, field: nil, glyph: fullGlyph)
+                                isBraille && first != backdrop
+                                ? ShapeCells.Cell(ink: whole, field: brailleField, glyph: fullGlyph)
                                 : ShapeCells.Cell(ink: nil, field: whole, glyph: " ")
                         }
                         continue
                     }
-                    cells[column, row] =
-                        monochrome
-                        ? silhouette(samples, grain: grain, backdrop: backdrop)
-                        : cell(samples, grain: grain, spelling: spelling)
+                    if monochrome {
+                        cells[column, row] = silhouette(samples, grain: grain, backdrop: backdrop)
+                    } else if isBraille {
+                        cells[column, row] = dots(
+                            samples, grain: grain, backdrop: backdrop, field: brailleField, spelling: spelling)
+                    } else {
+                        cells[column, row] = cell(samples, grain: grain, spelling: spelling)
+                    }
                 }
             }
         }
@@ -205,7 +215,22 @@ enum CanvasCells {
         return ShapeCells.Cell(ink: nil, field: nil, glyph: grain.glyph(mask: mask))
     }
 
-    /// The glyph and two colours that best draw `samples`.
+    /// A braille cell: a dot for each pixel that is there, all in the one colour
+    /// a cell of dots has, over `field`, an opaque canvas's `backdrop`, whose own
+    /// pixels are no dots.
+    private static func dots(
+        _ samples: [CanvasRGBA], grain: CanvasGrain, backdrop: CanvasRGBA?, field: Color?, spelling: [UInt32: Color]
+    ) -> ShapeCells.Cell {
+        var mask = 0
+        for (bit, sample) in samples.enumerated() where sample.alpha > 0 && sample != backdrop { mask |= 1 << bit }
+        guard mask != 0 else { return field.map { ShapeCells.Cell(ink: nil, field: $0, glyph: " ") } ?? .empty }
+        return ShapeCells.Cell(
+            ink: mean(samples, mask: mask, spelling: spelling), field: field, glyph: grain.glyph(mask: mask))
+    }
+
+    /// The glyph and two colours that best draw `samples`, in a grain whose
+    /// glyphs fill the cell between them: any but braille, which draws
+    /// ``dots(_:grain:backdrop:field:spelling:)``.
     static func cell(_ samples: [CanvasRGBA], grain: CanvasGrain, spelling: [UInt32: Color]) -> ShapeCells.Cell {
         let everything = (1 << samples.count) - 1
         var present = 0
@@ -219,12 +244,7 @@ enum CanvasCells {
         }
         var ink = split(samples)
         guard ink != 0 else {
-            let whole = colour(of: everything)
-            // A braille cell is its dots however full, which is its look.
-            if grain.resolvedKind == .braille {
-                return ShapeCells.Cell(ink: whole, field: nil, glyph: grain.glyph(mask: everything))
-            }
-            return ShapeCells.Cell(ink: nil, field: whole, glyph: " ")
+            return ShapeCells.Cell(ink: nil, field: colour(of: everything), glyph: " ")
         }
         // The last pixel is always the ink, which spells a cell of two rows
         // `▄` over the top's colour, as `ShapeHalfBlocks` does.

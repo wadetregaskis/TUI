@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A Braille `Canvas` draws dots and nothing behind them.** With `.canvasGrain(.braille)`, a thick line or a filled shape could have
+patches of solid background along it, where every dot of a cell was touched. An opaque canvas still has its ground.
+
 **A gradient with no colours draws nothing, as in SwiftUI.** It drew solid black over what was behind it.
 
 **`StatusBarAlignment` is no longer public.** Nothing an app could write took one. The status bar still spreads its items over its width.
