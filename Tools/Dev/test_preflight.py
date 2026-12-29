@@ -215,6 +215,7 @@ class TestRunGatesAndPlan(unittest.TestCase):
         self.assertIn("full parallel test suite", labels)
         self.assertIn("Stress --check-counts", labels)
         self.assertNotIn("release + Span + DedupCheck + PTY smoke", labels)
+        self.assertNotIn("full suite on one task thread", labels)
 
     def test_full_mode_adds_release_selfcheck_and_linux(self):
         opts = {"fast": False, "full": True, "no_tests": False, "linux": False}
@@ -222,6 +223,7 @@ class TestRunGatesAndPlan(unittest.TestCase):
         labels = [label for label, _ in preflight.build_plan(opts, "origin/main", changes)]
         self.assertIn("Static Linux build (no tests)", labels)
         self.assertIn("BodyKeep suites (TUI_KEEP_BODIES=all)", labels)
+        self.assertEqual("full suite on one task thread" in labels, preflight.platform.system() == "Darwin")
         self.assertIn("Stress --selfcheck (render memo verified)", labels)
         self.assertIn("release + Span + DedupCheck + PTY smoke", labels)
 

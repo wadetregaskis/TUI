@@ -396,6 +396,17 @@ def kept_body_tests_gate():
     return exec_cmd(cmd, env, tail_lines=40)
 
 
+def one_thread_tests_gate():
+    """The suite with one thread for all of Swift's tasks, where a task that blocks its thread stops everything.
+
+    The pool has a thread a core, so a test server waiting in `accept` in a task went unseen on fourteen cores and hung
+    CI's three (2026-12-28). A real deadlock, not a slow test: `parallel_test.py` samples and names whatever is stuck.
+    """
+    env = dict(quick.env())
+    env["LIBDISPATCH_COOPERATIVE_POOL_STRICT"] = "1"
+    return exec_cmd([sys.executable, "Tools/ParallelTest/parallel_test.py", "-j", "8", "--no-build"], env, tail_lines=40)
+
+
 def stress_counts_gate():
     binary = os.path.join(REPO, ".build", "debug", "Stress")
     if not os.path.isfile(binary):
@@ -449,6 +460,8 @@ def build_plan(opts, base, changes):
             gates.append(("full parallel test suite", parallel_tests_gate))
             if opts["full"] or changes["tui_view"]:
                 gates.append(("BodyKeep suites (TUI_KEEP_BODIES=all)", kept_body_tests_gate))
+            if opts["full"] and platform.system() == "Darwin":
+                gates.append(("full suite on one task thread", one_thread_tests_gate))
             gates.append(("Stress --check-counts", stress_counts_gate))
     else:
         gates.append(("Swift builds & tests", lambda: ("skip", f"no Swift files changed since {base}")))

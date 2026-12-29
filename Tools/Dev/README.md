@@ -19,7 +19,10 @@ commits to be pushed (use `--fast` during iteration, default `preflight` before 
 hand-offs or releases; if you add a follow-up commit, re-run `preflight`). Default `preflight` runs all static
 validators, SwiftLint, `Tools/` Python tests, default build, `modulemap.py check`, Public API baseline, SwiftUI compile
 corpora, Swift 6.4 strict-memory-safety warnings, WebAssembly `--build-tests`, solver-scope budget, full parallel tests,
-`TUI_KEEP_BODIES=all` kept-body tests when `Sources/TUIView/` changes, and 4-way sharded `Stress --check-counts`. It is
+`TUI_KEEP_BODIES=all` kept-body tests when `Sources/TUIView/` changes, and 4-way sharded `Stress --check-counts`.
+`--full` adds, among others, the suite again with one thread for all of Swift's tasks
+(`LIBDISPATCH_COOPERATIVE_POOL_STRICT=1`, on a Mac), where a test that blocks its task's thread hangs, as it would on a
+machine with few cores. Preflight is
 intentionally **not** wired to a git `pre-push` hook, because pushes are performed from a different machine that does
 not have the local build/toolchain setup.
 
