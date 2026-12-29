@@ -574,7 +574,7 @@ final class IdentityNode: Sendable {
     /// Renders the readable `"TypeA/TypeB.1/TypeC"` path. Iterative (root→leaf)
     /// so even a maximally deep chain cannot overflow the stack. A typed root
     /// (no parent) renders its bare name; deeper typed steps prepend `/`. A
-    /// generic type's arguments are written as a digest (``cachedTypeName(_:)``):
+    /// generic type's arguments are written as a digest (``ViewIdentity/cachedTypeName(_:)``):
     /// `"VStack<1c0e…>/Button<77ab…>.0"`.
     func renderPath() -> String {
         var chain: [IdentityNode] = []
@@ -591,18 +591,18 @@ final class IdentityNode: Sendable {
                 result += raw
             case .typed(let type, let index):
                 if node.parent == nil {
-                    result += cachedTypeName(type)
+                    result += ViewIdentity.cachedTypeName(type)
                 } else {
-                    result += "/" + cachedTypeName(type)
+                    result += "/" + ViewIdentity.cachedTypeName(type)
                     if let index { result += ".\(index)" }
                 }
             case .branch(let label):
                 result += "#" + label
             case .keyed(let type, let key):
                 if node.parent == nil {
-                    result += cachedTypeName(type)
+                    result += ViewIdentity.cachedTypeName(type)
                 } else {
-                    result += "/" + cachedTypeName(type)
+                    result += "/" + ViewIdentity.cachedTypeName(type)
                 }
                 result += "[\(key)]"
             }
@@ -667,73 +667,75 @@ final class IdentityNode: Sendable {
 
 // MARK: - Type-name memo
 
-/// Process-wide memo of each view type's name in a rendered path
-/// (``cachedTypeName(_:)``), keyed by the type's `ObjectIdentifier`.
-///
-/// Rendering a `ViewIdentity` path stringifies each segment's type name, and
-/// `String(describing:)` on a metatype demangles the runtime type name — a
-/// runtime call that allocates. The set of view types is fixed at compile
-/// time, so the first render per type pays the demangle and every later one is
-/// a dictionary lookup.
-///
-/// ## Lifecycle
-///
-/// Never flushed — a permanent memo, not an invalidating cache, and it needs
-/// no eviction:
-///
-/// - **Entries can't go stale.** The value (`String(describing: T)`) is a pure
-///   function of the type, fixed for the life of the process. And the key
-///   (`ObjectIdentifier(T.self)` — the type-metadata pointer) is stable and
-///   unique process-wide: unlike `ObjectIdentifier` of a class *instance*
-///   (whose address can be freed and reused), the Swift runtime never
-///   deallocates *type* metadata, so two types can't collide on a key and a
-///   type's key never changes. (The only way to reuse a type-metadata address
-///   is unloading a dynamic image via `dlclose`, which this library never
-///   does.)
-/// - **It's bounded.** One entry per distinct concrete view type whose
-///   identity is rendered — a set fixed at compile time (Swift has no runtime
-///   type creation; generics are specialised during the build) — so it reaches
-///   steady state and stops growing.
-///
-/// Contrast `RenderCache`, which *does* invalidate: it caches rendered buffers
-/// that depend on mutable `@State` / environment, not a pure function.
-private let typeNameCache = Lock<[ObjectIdentifier: String]>(initialState: [:])
+extension ViewIdentity {
+    /// Process-wide memo of each view type's name in a rendered path
+    /// (``cachedTypeName(_:)``), keyed by the type's `ObjectIdentifier`.
+    ///
+    /// Rendering a `ViewIdentity` path stringifies each segment's type name, and
+    /// `String(describing:)` on a metatype demangles the runtime type name — a
+    /// runtime call that allocates. The set of view types is fixed at compile
+    /// time, so the first render per type pays the demangle and every later one is
+    /// a dictionary lookup.
+    ///
+    /// ## Lifecycle
+    ///
+    /// Never flushed — a permanent memo, not an invalidating cache, and it needs
+    /// no eviction:
+    ///
+    /// - **Entries can't go stale.** The value (`String(describing: T)`) is a pure
+    ///   function of the type, fixed for the life of the process. And the key
+    ///   (`ObjectIdentifier(T.self)` — the type-metadata pointer) is stable and
+    ///   unique process-wide: unlike `ObjectIdentifier` of a class *instance*
+    ///   (whose address can be freed and reused), the Swift runtime never
+    ///   deallocates *type* metadata, so two types can't collide on a key and a
+    ///   type's key never changes. (The only way to reuse a type-metadata address
+    ///   is unloading a dynamic image via `dlclose`, which this library never
+    ///   does.)
+    /// - **It's bounded.** One entry per distinct concrete view type whose
+    ///   identity is rendered — a set fixed at compile time (Swift has no runtime
+    ///   type creation; generics are specialised during the build) — so it reaches
+    ///   steady state and stops growing.
+    ///
+    /// Contrast `RenderCache`, which *does* invalidate: it caches rendered buffers
+    /// that depend on mutable `@State` / environment, not a pure function.
+    private static let typeNameCache = Lock<[ObjectIdentifier: String]>(initialState: [:])
 
-/// `type`'s name in a rendered path, memoised per type (see ``typeNameCache``):
-/// `String(describing: type)`, with its generic arguments, if it has any,
-/// replaced by a digest of the whole name — `ModifiedView<9f3a…>`.
-///
-/// Not the whole name, because a view's type names every view nested inside
-/// it: `ModifiedView<ModifiedView<VStack<TupleView<(…)>>, …>, …>`. A path
-/// repeats that at every step, each step's type holding the types of the
-/// steps below it, so the path of a control a few dozen steps deep ran to
-/// tens of kilobytes — and a focusable control's default id is its path
-/// (`FocusRegistration.persistFocusID`), kept in its state box for as long as
-/// the control is, and hashed and compared each frame it registers. The
-/// Example's Buttons page left 5 MB of such ids behind it.
-///
-/// The digest keeps the name as distinct as the whole name was: it is FNV-1a
-/// of the whole name's UTF-8, 64 bits, the same in every run (Swift's own
-/// `Hasher` is seeded per process, and an id may outlive one). Two types
-/// whose whole names are equal were already one name in a path; two whose
-/// names differ share a digest with a chance of 2⁻⁶⁴. Identity itself never
-/// reads this: equality and hashing go by the types (``IdentityNode``).
-func cachedTypeName(_ type: Any.Type) -> String {
-    let key = ObjectIdentifier(type)
-    return typeNameCache.withLock { cache in
-        if let cached = cache[key] { return cached }
-        let name = pathName(of: String(describing: type))
-        cache[key] = name
-        return name
+    /// `type`'s name in a rendered path, memoised per type (see ``typeNameCache``):
+    /// `String(describing: type)`, with its generic arguments, if it has any,
+    /// replaced by a digest of the whole name — `ModifiedView<9f3a…>`.
+    ///
+    /// Not the whole name, because a view's type names every view nested inside
+    /// it: `ModifiedView<ModifiedView<VStack<TupleView<(…)>>, …>, …>`. A path
+    /// repeats that at every step, each step's type holding the types of the
+    /// steps below it, so the path of a control a few dozen steps deep ran to
+    /// tens of kilobytes — and a focusable control's default id is its path
+    /// (`FocusRegistration.persistFocusID`), kept in its state box for as long as
+    /// the control is, and hashed and compared each frame it registers. The
+    /// Example's Buttons page left 5 MB of such ids behind it.
+    ///
+    /// The digest keeps the name as distinct as the whole name was: it is FNV-1a
+    /// of the whole name's UTF-8, 64 bits, the same in every run (Swift's own
+    /// `Hasher` is seeded per process, and an id may outlive one). Two types
+    /// whose whole names are equal were already one name in a path; two whose
+    /// names differ share a digest with a chance of 2⁻⁶⁴. Identity itself never
+    /// reads this: equality and hashing go by the types (``IdentityNode``).
+    static func cachedTypeName(_ type: Any.Type) -> String {
+        let key = ObjectIdentifier(type)
+        return typeNameCache.withLock { cache in
+            if let cached = cache[key] { return cached }
+            let name = pathName(of: String(describing: type))
+            cache[key] = name
+            return name
+        }
     }
-}
 
-/// `fullName` as ``cachedTypeName(_:)`` writes it in a path: up to its first
-/// `<`, then the whole name's digest in angle brackets; untouched if it has
-/// no `<`.
-func pathName(of fullName: String) -> String {
-    guard let open = fullName.utf8.firstIndex(of: UInt8(ascii: "<")) else { return fullName }
-    return String(fullName[..<open]) + "<" + fullName.stableDigest + ">"
+    /// `fullName` as ``cachedTypeName(_:)`` writes it in a path: up to its first
+    /// `<`, then the whole name's digest in angle brackets; untouched if it has
+    /// no `<`.
+    static func pathName(of fullName: String) -> String {
+        guard let open = fullName.utf8.firstIndex(of: UInt8(ascii: "<")) else { return fullName }
+        return String(fullName[..<open]) + "<" + fullName.stableDigest + ">"
+    }
 }
 
 // MARK: - Asking "is this under any of these roots?" of many identities

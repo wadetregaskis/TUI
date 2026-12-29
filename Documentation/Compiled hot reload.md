@@ -302,7 +302,7 @@ The leads in Question 4 of the working notes, checked against `main` at `611339d
 | `ViewIdentity` compares metatypes | **True.** `IdentityNode.Step` holds `.typed(Any.Type, index:)` and `.keyed(Any.Type, key:)`; `stepsEqual` and the hash use `ObjectIdentifier` of the type (`Sources/TUICore/Rendering/ViewIdentity.swift`). |
 | `StateKey` uses declaration order | **True.** `PropertyWalk.applyLeaf` gives `@State`, `@FocusState` and `@Namespace` the next `ownIndex`. `StateKey.propertyIndex` is that number. Nested properties are keyed by `scope`, which `NestedScope.container(at:ofType:in:)` folds from a position and a *metatype address*. Negative indices are reserved for the framework (the table on `StateKey`). |
 | A changed type at a key | **Handled, by dropping.** `StateStorage.box(for:default:softly:)`: `values[key] as? StateBox<Value>` fails, a fresh box replaces it, and the old one is `markDropped()`. That is the natural place for a conversion. |
-| Static caches keyed by type | **True, but mostly harmless under B.** See the table below. `ValueHashPlans` is no longer process-wide: `TUIContext` makes one per context (`.tui()`). The process-wide ones are `PropertyPlans`, `BodyWitnessMemo`, `HandOverAnswers`, `typeNameCache`, and small `verified`/`descending` sets. |
+| Static caches keyed by type | **True, but mostly harmless under B.** See the table below. `ValueHashPlans` is no longer process-wide: `TUIContext` makes one per context (`.tui()`). The process-wide ones are `PropertyPlans`, `BodyWitnessMemo`, `HandOverAnswers`, `ViewIdentity.typeNameCache`, and small `verified`/`descending` sets. |
 | `RenderLoop` generic over the scene | **True** (`RenderLoop<A: App>`), and **it no longer matters**: under B, `A` does not change. |
 | Lifecycle tokens are path strings | **True.** `LifecyclePlace.token(_:_:)` is `"\(prefix)-\(identity.path)"`. |
 | The traits remove what an image needs | **In release, by design.** But on Swift 6.4's default build system in debug too: section 5. |
@@ -328,7 +328,7 @@ would have reset.
 by a small integer for the type's *logical name*: `String(reflecting:)`, minus generic arguments, minus any
 `_R<n>` module suffix. So `VStack<TupleView<(Text, Child)>>` and `VStack<TupleView<(Text, Text, Child)>>` are
 the same step, and so are `Example.Child` and `Example_R3.Child`. The mapping is a pure function of the type,
-memoised by metatype address, in the same way as `typeNameCache`: the exemption in the "no singletons" rule
+memoised by metatype address, in the same way as `ViewIdentity.typeNameCache`: the exemption in the "no singletons" rule
 for a private, bounded, process-wide memo of a pure function, and it is bounded because generations are
 capped. `renderPath` uses the same names. Two strings built from it then also stop changing with a body edit:
 **focus IDs** (`"button-\(context.identity.path)"`) and **lifecycle tokens**. That removes most of what would
@@ -395,7 +395,7 @@ running app code. Inventory, with where each lives:
 | `RenderCache`: entries, size entries, `erasedContent`, `appliedEnvironment`, `hostedMembers`, leases, revalidation | per `TUIContext` | **`reset()`** | These are drawings made by the old code, keyed by type, identity and value, none of which changed. Measured in `Example`: 0.07–0.8 ms, and the first frame after it was 14–50 ms under load |
 | `MemoizedView`'s and `ValueMemo`'s entries | in `RenderCache` | Goes with it | The same |
 | `ValueHashPlans` | per `TUIContext`, keyed by metadata address | Keep | "A plan is a fact about the type" (its doc comment), and the type's layout has not changed. A re-declared type is a new address |
-| `PropertyPlans`, `TypeWalk.verdicts`, `EnvironmentStamp`'s rules, `RenderCache`'s `eligibilities` and `equalities`, `typeNameCache`, `PropertyWalk+Access`'s `verified`, `StaticMemberCount.descending` | process or context, keyed by metatype | Keep | The same |
+| `PropertyPlans`, `TypeWalk.verdicts`, `EnvironmentStamp`'s rules, `RenderCache`'s `eligibilities` and `equalities`, `ViewIdentity.typeNameCache`, `PropertyWalk+Access`'s `verified`, `StaticMemberCount.descending` | process or context, keyed by metatype | Keep | The same |
 | `BodyWitnessMemo`'s permanent memos, `HandOverAnswers` | process, keyed by metatype | Keep **because of the eraser** | Their answers read through `V.Body`. In a session `V.Body` is `AnyView` for every app view, before and after, so the answer cannot change. Without the eraser these would be wrong, and they have no clear path |
 | `TextWrapping`'s, `Text+Markdown`'s, the colour and ramp caches, `ASCIIPalette`'s index, `AssetCatalog`, `LightDarkColorTable` | process | Keep | Pure functions of values, with no app code in them |
 | `StateStorage.values`, the boxes | per context | **Keep**: this is the point | |
@@ -1009,12 +1009,12 @@ if it went the other way. Nothing here needs doing today, apart from keeping it 
    across frames without that makes it a place where old code outlives a reload. This is the rule `cross-frame
    id capture` already teaches for another reason.
 6. **Permanent memos answer questions about types, and hold nothing of the app's.** `PropertyPlans`,
-   `ValueHashPlans`, `TypeWalk`, `typeNameCache` and `RenderCache`'s eligibility tables are all facts about a
+   `ValueHashPlans`, `TypeWalk`, `ViewIdentity.typeNameCache` and `RenderCache`'s eligibility tables are all facts about a
    type, so they stay right through any reload. A new permanent memo should be the same, or be listed with the
    ones section 3 clears. `BodyWitnessMemo` and `HandOverAnswers` are the ones to watch: they read through
    `V.Body`, which is what the eraser fixes. Those tables also grow with each new type, and are bounded only
    because generations are capped.
-7. **No `dlclose` anywhere.** `typeNameCache`'s doc comment already relies on this. Images stay mapped.
+7. **No `dlclose` anywhere.** `ViewIdentity.typeNameCache`'s doc comment already relies on this. Images stay mapped.
 8. **The signal table's rule.** `FatalSignalTerminalRestore` takes the "quiet terminations" only where their
    disposition is still the default. That is what lets a session have `SIGUSR1`.
 9. **Inputs and effects stay on the run loop's iteration.** The swap needs a moment with no frame in progress

@@ -73,7 +73,7 @@ struct ModalPresentationAudit {
         // which hang from the presentation, not the dialog, and follow its
         // contents in its ring by design. Their paths named the Dialog only as
         // a generic argument of the presentation's type, which a path now
-        // writes as a digest (`cachedTypeName`).
+        // writes as a digest (`ViewIdentity.cachedTypeName`).
         return focusManager.registeredFocusIDsInActiveSection()
             .filter { !$0.contains("Dialog<") && !$0.hasPrefix("sheet-resize-") && !$0.hasPrefix("sheet-move-") }
     }

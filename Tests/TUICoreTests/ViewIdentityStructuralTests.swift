@@ -77,16 +77,16 @@ struct ViewIdentityStructuralTests {
 
     @Test("Path renders the readable structural form")
     func pathRendering() {
-        let nameB = cachedTypeName(TypeB.self)
+        let nameB = ViewIdentity.cachedTypeName(TypeB.self)
         let root = ViewIdentity(rootType: TypeA.self)
         // Bare root — no leading slash.
-        #expect(root.path == cachedTypeName(TypeA.self))
+        #expect(root.path == ViewIdentity.cachedTypeName(TypeA.self))
         // Typed child with index.
-        #expect(root.child(type: TypeB.self, index: 1).path == "\(cachedTypeName(TypeA.self))/\(nameB).1")
+        #expect(root.child(type: TypeB.self, index: 1).path == "\(ViewIdentity.cachedTypeName(TypeA.self))/\(nameB).1")
         // Typed child without index (composite body).
-        #expect(root.child(type: TypeB.self).path == "\(cachedTypeName(TypeA.self))/\(nameB)")
+        #expect(root.child(type: TypeB.self).path == "\(ViewIdentity.cachedTypeName(TypeA.self))/\(nameB)")
         // Branch.
-        #expect(root.branch("true").path == "\(cachedTypeName(TypeA.self))#true")
+        #expect(root.branch("true").path == "\(ViewIdentity.cachedTypeName(TypeA.self))#true")
         // Structural child of a raw root: the raw string is the prefix.
         #expect(ViewIdentity(path: "Root").child(type: TypeB.self, index: 0).path == "Root/\(nameB).0")
         // Child of the empty root gets a leading slash (matches the old format).
@@ -98,19 +98,19 @@ struct ViewIdentityStructuralTests {
     @Test("A generic type's arguments are a digest in the path, distinct per argument and the same every run")
     func genericNamesAreDigested() {
         // Not generic: the name as it is.
-        #expect(cachedTypeName(TypeB.self) == String(describing: TypeB.self))
-        let ofA = cachedTypeName(Wrapper<TypeA>.self)
-        let ofB = cachedTypeName(Wrapper<TypeB>.self)
+        #expect(ViewIdentity.cachedTypeName(TypeB.self) == String(describing: TypeB.self))
+        let ofA = ViewIdentity.cachedTypeName(Wrapper<TypeA>.self)
+        let ofB = ViewIdentity.cachedTypeName(Wrapper<TypeB>.self)
         #expect(ofA.hasPrefix("Wrapper<") && ofA.hasSuffix(">"))
         #expect(ofA.utf8.count == "Wrapper<>".utf8.count + 16)
         #expect(ofA != ofB)
         // A name nested a hundred deep stays one digest long, where its whole
         // name grows with every level.
         let deep = String(repeating: "Wrapper<", count: 100) + "TypeA" + String(repeating: ">", count: 100)
-        #expect(pathName(of: deep).utf8.count == "Wrapper<>".utf8.count + 16)
+        #expect(ViewIdentity.pathName(of: deep).utf8.count == "Wrapper<>".utf8.count + 16)
         // FNV-1a, not the per-process seeded `Hasher`: pinned, so an id made
         // from a path names the same view in the next run.
-        #expect(pathName(of: "Wrapper<Int>") == "Wrapper<28fcbd22c3297215>")
+        #expect(ViewIdentity.pathName(of: "Wrapper<Int>") == "Wrapper<28fcbd22c3297215>")
     }
 
     @Test("description equals path")
@@ -146,7 +146,7 @@ struct ViewIdentityStructuralTests {
     @Test("A structural and a raw identity with the same path are NOT equal (disjoint by design)")
     func structuralAndRawAreDistinctEvenWhenPathsMatch() {
         let structural = ViewIdentity(rootType: TypeA.self)
-        let raw = ViewIdentity(path: cachedTypeName(TypeA.self))
+        let raw = ViewIdentity(path: ViewIdentity.cachedTypeName(TypeA.self))
         #expect(structural.path == raw.path)   // same rendering
         #expect(structural != raw)             // different construction → not equal
         // This never arises in practice: a render tree is uniformly structural
