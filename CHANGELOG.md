@@ -17,6 +17,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **The help key brings the focused control back into view.** With the control scrolled out of sight, `?` did nothing. It now scrolls the control back
 and shows its tooltip.
+**A large paste into a `TextEditor` is quicker.** 1 MB of plain English takes 6 ms where it took 75, and of accented text two thirds
+of the time it did.
+
 **Deleting a long selection from a `TextEditor` takes no longer than deleting a short one.** Select All and Backspace in a document of
 200,000 lines took 30 ms.
 

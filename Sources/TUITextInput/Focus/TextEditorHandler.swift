@@ -888,21 +888,6 @@ final class TextEditorHandler: PersistedFocusable {
         syncDesiredColumn()
     }
 
-    /// `string` as the lines an insertion of it puts in, or none where it has
-    /// nothing to insert (``isInsertable(_:)``).
-    static func insertedLines(of string: String) -> [TextCharacters] {
-        // Character-level: CRLF is ONE Character, so both it and a lone CR
-        // compare directly. (No Foundation here, deliberately.)
-        // Filter out control scalars (Cc), preserving \r, \n, and \t.
-        var normalized = ""
-        normalized.reserveCapacity(string.count)
-        for character in string where Self.isInsertable(character) {
-            normalized.append(character == "\r\n" || character == "\r" ? "\n" : character)
-        }
-        guard !normalized.isEmpty else { return [] }
-        return normalized.split(separator: "\n", omittingEmptySubsequences: false).map { TextCharacters($0) }
-    }
-
     /// Puts the caret after `inserted`, put in at `position`, where `before`
     /// is what its line has before it.
     ///
