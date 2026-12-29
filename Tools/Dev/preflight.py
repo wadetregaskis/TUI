@@ -28,6 +28,7 @@ import glob
 import os
 import platform
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -171,8 +172,30 @@ def run_step(label, fn):
     return status
 
 
-def exec_cmd(command, environment=None, tail_lines=25):
+# What a linker says of a symbol no object defines: wasm-ld and lld, Apple's ld, and gold or bfd.
+UNDEFINED_SYMBOL = re.compile(r"\bundefined symbols?\b|\bundefined reference to\b", re.IGNORECASE)
+
+
+def build_kept(command, environment, scratch):
+    """`command`, a build into `scratch`, which is kept between runs: (exit code, output), as `quick.run` gives.
+
+    SwiftPM's incremental build can miss that a module's callers need compiling again when a signature changes, and
+    then the link lacks the old one's symbol: a real change failed the WebAssembly gate for a fault that wasn't in it
+    (2026-12-27). So a link that fails for an undefined symbol is tried once more in an emptied folder, where a symbol
+    that is really missing is missing again."""
     code, out = quick.run(command, environment)
+    if code == 0 or not UNDEFINED_SYMBOL.search(out) or not os.path.isdir(scratch):
+        return code, out
+    print(f"    undefined symbols at link: {os.path.basename(scratch)} may hold stale objects, so it is emptied and "
+          "built once more", flush=True)
+    shutil.rmtree(scratch)
+    return quick.run(command, environment)
+
+
+def exec_cmd(command, environment=None, tail_lines=25, scratch=None):
+    """Run `command`, and print the end of what it said if it fails. `scratch` is the kept folder it builds into, if
+    it does (`build_kept`)."""
+    code, out = build_kept(command, environment, scratch) if scratch else quick.run(command, environment)
     if code == 0:
         return "ok", ""
     lines = [quick.relative(l) for l in out.splitlines() if l.strip()]
@@ -296,8 +319,10 @@ def swift64_warnings_gate(changes):
         with tempfile.NamedTemporaryFile(prefix="tui-preflight-64-", suffix=".log", delete=False) as tf:
             build_log = tf.name
         logs.append(build_log)
-        code, out = quick.run(
-            [swift64, "build", "--build-tests", "-j", jobs_count(), "--scratch-path", scratch, *SLOW_EXPRESSION_FLAGS]
+        code, out = build_kept(
+            [swift64, "build", "--build-tests", "-j", jobs_count(), "--scratch-path", scratch, *SLOW_EXPRESSION_FLAGS],
+            None,
+            scratch,
         )
         outputs.append(out)
         with open(build_log, "w", encoding="utf-8") as handle:
@@ -367,6 +392,7 @@ def wasm_build_gate():
             "--toolset", "Tools/Web/wasm-stack-toolset.json",
         ],
         quick.build_env(),
+        scratch=scratch,
     )
 
 
@@ -392,6 +418,7 @@ def linux_build_gate():
             "--scratch-path", scratch,
         ],
         quick.build_env(),
+        scratch=scratch,
     )
 
 

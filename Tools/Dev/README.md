@@ -22,12 +22,17 @@ corpora, Swift 6.4 strict-memory-safety warnings, WebAssembly `--build-tests`, s
 `TUI_KEEP_BODIES=all` kept-body tests when `Sources/TUIView/` changes, and 4-way sharded `Stress --check-counts`.
 `--full` adds, among others, the suite again with one thread for all of Swift's tasks
 (`LIBDISPATCH_COOPERATIVE_POOL_STRICT=1`, on a Mac), where a test that blocks its task's thread hangs, as it would on a
-machine with few cores. A
-gate that needs a toolchain or an SDK this machine lacks fails the run, which says what it lacks and names what was not
-checked on its last line. On a machine that will never have it, `--allow-skips` (or `TUI_PREFLIGHT_ALLOW_SKIPS=1`)
-passes, and still names it: `preflight ok, NOT CHECKED: WebAssembly (wasm32) --build-tests (…)`. Preflight is
+machine with few cores. Preflight is
 intentionally **not** wired to a git `pre-push` hook, because pushes are performed from a different machine that does
 not have the local build/toolchain setup.
+
+A gate that needs a toolchain or an SDK this machine lacks fails the run, which says what it lacks and names what was
+not checked on its last line. On a machine that will never have it, `--allow-skips` (or `TUI_PREFLIGHT_ALLOW_SKIPS=1`)
+passes, and still names it: `preflight ok, NOT CHECKED: WebAssembly (wasm32) --build-tests (…)`.
+
+The builds for Swift 6.4, WebAssembly and Linux keep their folders (`.build-preflight-*`) from run to run. When one
+fails to link for an undefined symbol, which SwiftPM's incremental build can cause by itself after a signature changes,
+its folder is emptied and it is built once more, and says so: a failure after that is real.
 
 BASE defaults to where the branch left `main`, and on `main` itself to where it left `origin/main`, so the unpushed
 commits are linted (before H-56 the default there was `HEAD`, which linted only uncommitted files). A lint that found

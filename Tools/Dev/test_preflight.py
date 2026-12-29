@@ -176,6 +176,54 @@ class TestSwift64GateRemembersWarnings(unittest.TestCase):
         self.assertEqual(self.remembered(), ["Sources/Y/Changed.swift"])
 
 
+class TestKeptBuildFolder(unittest.TestCase):
+    """A kept folder's stale objects fail a link for a symbol the change removed; a clean build tells which it is."""
+
+    STALE = "wasm-ld: error: MenusPage.swift.o: undefined symbol: $s8TUIMenus4MenuV5labelACyxq_Gq_yXE_tcfC\n"
+
+    def wasm_gate(self, *builds):
+        """The WebAssembly gate over `builds`, each (exit code, output): (status, builds run, whether each found the
+        objects of the run before, what it printed)."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        stale = os.path.join(folder.name, ".build-preflight-wasm", "MenusPage.swift.o")
+        os.makedirs(os.path.dirname(stale))
+        with open(stale, "w", encoding="utf-8"):
+            pass
+        found, answers = [], list(builds)
+
+        def run(command, environment=None):
+            found.append(os.path.exists(stale))
+            return answers.pop(0)
+
+        said = io.StringIO()
+        with mock.patch.object(preflight, "REPO", folder.name), \
+                mock.patch.object(preflight, "find_toolchain_swift", return_value="/T/swift-6.3.3-RELEASE.xctoolchain/usr/bin/swift"), \
+                mock.patch.object(preflight, "installed_sdks", return_value={"swift-6.3.3-RELEASE_wasm"}), \
+                mock.patch.object(preflight.quick, "run", run), contextlib.redirect_stdout(said):
+            status, _ = preflight.wasm_build_gate()
+        return status, found, said.getvalue()
+
+    def test_an_undefined_symbol_at_link_is_built_again_from_nothing(self):
+        status, found, said = self.wasm_gate((1, self.STALE), (0, "Build complete!\n"))
+        self.assertEqual((status, found), ("ok", [True, False]))
+        self.assertIn(".build-preflight-wasm may hold stale objects", said)
+
+    def test_a_symbol_missing_from_a_clean_build_fails(self):
+        status, found, said = self.wasm_gate((1, self.STALE), (1, self.STALE))
+        self.assertEqual((status, found), ("fail", [True, False]))
+        self.assertIn("    " + self.STALE.strip(), said)
+
+    def test_any_other_failure_is_reported_at_once_and_keeps_the_folder(self):
+        status, found, _ = self.wasm_gate((1, "A.swift:1:2: error: cannot find 'y' in scope\n"))
+        self.assertEqual((status, found), ("fail", [True]))
+
+    def test_every_linkers_wording_is_known(self):
+        for line in ("Undefined symbols for architecture arm64:", "ld.lld: error: undefined symbol: main",
+                     "a.o: in function `f': undefined reference to `g'"):
+            self.assertTrue(preflight.UNDEFINED_SYMBOL.search(line), line)
+
+
 class TestRunGatesAndPlan(unittest.TestCase):
     def test_run_gates_stops_on_first_failure_and_reports_skips(self):
         called = []
