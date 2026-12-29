@@ -195,7 +195,7 @@ class TestKeptBuildFolder(unittest.TestCase):
             pass
         found, answers = [], list(builds)
 
-        def run(command, environment=None):
+        def run(command, environment=None, light=False):
             found.append(os.path.exists(stale))
             return answers.pop(0)
 
@@ -242,7 +242,7 @@ class TestSwiftNamed(unittest.TestCase):
         """What `gate` runs, with `$SWIFT` naming a toolchain whose products are in `self.bin`."""
         ran = []
 
-        def run(command, environment=None):
+        def run(command, environment=None, light=False):
             ran.append(command)
             return 0, ""
 
@@ -351,7 +351,7 @@ class TestSameChecksAsCI(unittest.TestCase):
     def preflights(self):
         ran = []
 
-        def run(command, environment=None):
+        def run(command, environment=None, light=False):
             ran.append(command)
             return 0, ""
 
@@ -380,6 +380,23 @@ class TestSameChecksAsCI(unittest.TestCase):
         with mock.patch.object(preflight.quick, "run", return_value=(0, "")) as ran:
             self.assertEqual(preflight.python_tests_gate()[0], "ok")
         self.assertEqual({call[0][1].get("CI") for call in ran.call_args_list}, {"true"})
+
+    def test_none_waits_for_a_turn_to_build(self):
+        # A check of 1.3 s once waited nine minutes for a slot of a machine-wide TUI_RUN_WRAPPER.
+        waited = []
+
+        def run(command, environment=None, light=False):
+            if not light:
+                waited.append(command)
+            return 0, ""
+
+        with mock.patch.object(preflight.quick, "run", run), \
+                mock.patch.object(preflight.quick, "swiftlint_problem", return_value=None), \
+                mock.patch.object(preflight.platform, "system", return_value="Darwin"):
+            for full in (True, False):
+                for _, gate in preflight.fast_gates("HEAD", full):
+                    gate()
+        self.assertEqual(waited, [])
 
     def test_no_xcode_to_compare_the_prose_with_is_an_absence(self):
         said = "apple_prose_check: no Xcode macOS SDK with SwiftUI's .swiftdoc found; nothing to compare with, skipping."

@@ -132,8 +132,9 @@ def build_env(environment=None, wrapper=None, swift=("swift",)):
     return environment if wrapper else parallel_test().build_environment(list(swift), environment)
 
 
-def run(command, environment=None):
-    process = subprocess.run(wrapped(command), cwd=REPO, env=env() if environment is None else environment,
+def run(command, environment=None, light=False):
+    """(exit code, output) of `command`, through TUI_RUN_WRAPPER unless it is `light`: seconds of one core."""
+    process = subprocess.run(command if light else wrapped(command), cwd=REPO, env=env() if environment is None else environment,
                              capture_output=True, encoding="utf-8", errors="replace")
     return process.returncode, process.stdout + process.stderr
 
@@ -360,7 +361,7 @@ def lint(base=None):
     if problem:
         print("lint FAILED: " + problem + where())
         return False
-    code, out = run([swiftlint(), "lint", "--strict", "--quiet", "--config", ".swiftlint.yml", *files])
+    code, out = run([swiftlint(), "lint", "--strict", "--quiet", "--config", ".swiftlint.yml", *files], light=True)
     problems = [relative(l)[:240] for l in out.splitlines() if l.strip()]
     for line in problems:
         print(line)

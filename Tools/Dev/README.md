@@ -66,8 +66,8 @@ test: `test ButtonTests TogleStyleTests` fails naming the second, where it once 
 (Until H-56 it read a parallel_test "FAILED" whose groups all passed as a pass, to excuse a filter narrower than a
 suite running the whole suite; that also passed a group that ran fewer tests than planned, or none. parallel_test now
 runs exactly the filtered tests, so nothing is excused.) And it gives SwiftLint Xcode's toolchain, without which
-SwiftLint crashes loading SourceKit. `TUI_RUN_WRAPPER` prefixes the heavy steps with a command of yours, such as a
-machine-wide build slot.
+SwiftLint crashes loading SourceKit. `TUI_RUN_WRAPPER` prefixes the heavy steps, the ones that build or run the
+suite, with a command of yours, such as a machine-wide build slot.
 
 The build is by the `swift` whose test binaries parallel_test.py will run: `$SWIFT` when it is set
 (`SWIFT="xcrun --toolchain <id> swift"`, as CI's macOS lanes set it), plain `swift` otherwise. With `$SWIFT` set it

@@ -224,10 +224,11 @@ def build_kept(command, environment, scratch):
     return quick.run(command, environment)
 
 
-def exec_cmd(command, environment=None, tail_lines=25, scratch=None):
+def exec_cmd(command, environment=None, tail_lines=25, scratch=None, light=False):
     """Run `command`, and print the end of what it said if it fails. `scratch` is the kept folder it builds into, if
-    it does (`build_kept`)."""
-    code, out = build_kept(command, environment, scratch) if scratch else quick.run(command, environment)
+    it does (`build_kept`). `light` is for a check that neither builds nor runs the tests: it doesn't go through
+    TUI_RUN_WRAPPER, where one of 1.3 s once waited nine minutes for its turn to build."""
+    code, out = build_kept(command, environment, scratch) if scratch else quick.run(command, environment, light)
     return judged(code, out, tail_lines)
 
 
@@ -248,18 +249,18 @@ def checked(script):
     command = [sys.executable, script] if script.endswith(".py") else ["./" + script]
 
     def gate():
-        if exec_cmd([*command, "--self-test"])[0] != "ok":
+        if exec_cmd([*command, "--self-test"], light=True)[0] != "ok":
             return "fail", "self-test failed"
-        return exec_cmd(command)
+        return exec_cmd(command, light=True)
 
     return gate
 
 
 def ratchets_gate():
     """The ratchets, and any limit that can come down: slack left in one is room for the next thing it should stop."""
-    if exec_cmd([sys.executable, "Tools/check-ratchets.py", "--self-test"])[0] != "ok":
+    if exec_cmd([sys.executable, "Tools/check-ratchets.py", "--self-test"], light=True)[0] != "ok":
         return "fail", "self-test failed"
-    code, out = quick.run([sys.executable, "Tools/check-ratchets.py"])
+    code, out = quick.run([sys.executable, "Tools/check-ratchets.py"], light=True)
     status, detail = judged(code, out)
     slack = re.findall(r"(?m)^(\d+ .*), under the limit of (\d+): lower it", out)
     if status == "ok" and slack:
@@ -288,7 +289,7 @@ def python_tests_gate():
         isolated = ["-I"] if folder in ISOLATED_SUITES else []
         status, detail = exec_cmd(
             [sys.executable, *isolated, "-m", "unittest", "discover", "-q", "-s", folder, "-p", "test_*.py"],
-            environment)
+            environment, light=True)
         if status != "ok":
             return "fail", f"{folder} tests ({detail})"
     return "ok", f"{len(suites)} suites"
@@ -298,13 +299,13 @@ def whole_tree_lint_gate():
     problem = quick.swiftlint_problem()
     if problem:
         return "fail", problem
-    return exec_cmd([quick.swiftlint(), "lint", "--strict", "--quiet", "--config", ".swiftlint.yml"])
+    return exec_cmd([quick.swiftlint(), "lint", "--strict", "--quiet", "--config", ".swiftlint.yml"], light=True)
 
 
 def apple_prose_gate():
     """No doc comment copies Apple's. The check passes where there is no Xcode to read Apple's from, having checked
     nothing: that is an absence here."""
-    code, out = quick.run([sys.executable, "Tools/Docs/apple_prose_check.py"])
+    code, out = quick.run([sys.executable, "Tools/Docs/apple_prose_check.py"], light=True)
     if code == 0 and "skipping" in out:
         return "absent", out.strip().splitlines()[-1][:240]
     for line in out.splitlines() if code != 0 else []:
@@ -321,12 +322,12 @@ def fast_gates(base, full=False):
     prose = [("no doc comment copies Apple's", apple_prose_gate)] if platform.system() == "Darwin" else []
     return [
         lint,
-        ("dedup lint rules", lambda: exec_cmd(["Tools/DedupCheck/test-lint-rules.sh"])),
+        ("dedup lint rules", lambda: exec_cmd(["Tools/DedupCheck/test-lint-rules.sh"], light=True)),
         ("test module boundaries (self-test + check)", checked("Tools/validate-test-boundaries.sh")),
         ("target imports (self-test + check)", checked("Tools/validate-target-imports.py")),
         ("windows targets (self-test + check)", checked("Tools/validate-windows-targets.py")),
         ("package manifest (self-test + check)", checked("Tools/validate-package-manifest.sh")),
-        ("RowFillValues generated check", lambda: exec_cmd([py, "Tools/RowFillValues/generate.py", "--check"])),
+        ("RowFillValues generated check", lambda: exec_cmd([py, "Tools/RowFillValues/generate.py", "--check"], light=True)),
         ("markdown tables (self-test + check)", checked("Tools/validate-markdown-tables.py")),
         ("ratchets (self-test + check)", ratchets_gate),
         ("windows filenames (self-test + check)", checked("Tools/validate-filenames.py")),
@@ -400,7 +401,7 @@ def swift64_warnings_gate(changes):
                 return "fail", f"TUIBenchmarks build exited {bcode}"
 
         built = True
-        status, detail = exec_cmd([sys.executable, "Tools/check-compiler-warnings.py", *logs])
+        status, detail = exec_cmd([sys.executable, "Tools/check-compiler-warnings.py", *logs], light=True)
         if status != "ok":
             # A warning that names no file (SwiftPM's own, a linker's) leaves the changed files as the best guess.
             unattributed = changes["changed_swift"]
@@ -610,7 +611,7 @@ def build_plan(opts, base, changes):
     caps = solver_scope_caps()
     # (label, gate, whether this mode on this machine runs it, whether the change calls for it), in order.
     after_build = [
-        ("Module map (modulemap.py check)", lambda: exec_cmd([py, "Tools/ModuleMap/modulemap.py", "check"]),
+        ("Module map (modulemap.py check)", lambda: exec_cmd([py, "Tools/ModuleMap/modulemap.py", "check"], light=True),
          mac, changes["module_map"]),
         ("Public API baseline", lambda: exec_cmd([py, "Tools/Release/api_baseline.py", "--check", "--skip-build"]),
          mac, changes["api_baseline"]),
