@@ -63,9 +63,9 @@ import TUIView
         }
         // As the render distributes them, priorities included.
         let priorities = layoutPriorities(of: children)
-        let fits = fitsAtNaturalHeights(
+        let fits = LinearSpace.fitsAtNaturalHeights(
             naturalHeights, isFlexible: isFlexible, spacing: spacing, available: dimensions.height)
-        let heights = distributeLinearSpace(
+        let heights = LinearSpace.distribute(
             naturalSizes: naturalHeights, isFlexible: isFlexible,
             available: dimensions.height, spacing: spacing, isSpacer: { children[$0].isSpacer },
             priorities: priorities,

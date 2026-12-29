@@ -125,10 +125,10 @@ struct ListStackDistributionTests {
     /// (`Tools/SwiftUIProbes/Layout priority/flex.out`, `spacer.out`).
     @Test("Equal-weight flexible children split a stack as SwiftUI's does")
     func flexibleDistributionSplitsEvenly() {
-        let row = distributeLinearSpace(
+        let row = LinearSpace.distribute(
             naturalSizes: [24, 24, 24, 0], isFlexible: [true, true, true, true], available: 24)
         #expect(row == [6, 6, 6, 6])
-        let rowWithSpacer = distributeLinearSpace(
+        let rowWithSpacer = LinearSpace.distribute(
             naturalSizes: [24, 24, 24, 0], isFlexible: [true, true, true, true], available: 24,
             isSpacer: { $0 == 3 })
         #expect(rowWithSpacer == [8, 8, 8, 0])

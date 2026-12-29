@@ -200,7 +200,7 @@ private func layoutPriority(ofView view: any View) -> Double {
 /// spacer's minimum length, a frame's `minWidth`). `across` is what it is
 /// offered on the other axis. Measured only when the distribution asks: where
 /// `child` may be offered less than its natural length
-/// (``distributeLinearSpace(naturalSizes:isFlexible:available:gaps:shares:isSpacer:priorities:minimumSize:statedMinimum:sizeAt:)``).
+/// (``LinearSpace/distribute(naturalSizes:isFlexible:available:gaps:shares:isSpacer:priorities:minimumSize:statedMinimum:sizeAt:)``).
 @MainActor
 package func minimumLength(of child: ChildView, horizontally: Bool, across: Int?, context: RenderContext) -> Int {
     if child.isSpacer { return child.spacerLength(along: horizontally ? .horizontal : .vertical) }
@@ -217,31 +217,33 @@ package func minimumLength(of child: ChildView, horizontally: Bool, across: Int?
     return max(horizontally ? size.width : size.height, statedMinimumLength(of: child, horizontally: horizontally))
 }
 
-// A-LAYOUT-1: a column shares its height by flexibility; an overfull column
-// asks for minimums. The vanished block: the Example's mesh gradient, reported
-// by the owner on 2026-10-28 (#10).
-/// Whether a column has room for every child at its natural height, the gaps
-/// between those that occupy it included — and so need offer none of its fixed
-/// children less than that.
-///
-/// A column shares its height by flexibility, which needs each
-/// child's minimum, and TUI has no true one: offered no height, a column
-/// answers none whatever it holds (``ClampsHeightToOffer``), and so does any
-/// view around one, measured. Taken at its word beside a child that fills (a
-/// gradient used as a view, a `Color`), a column of fixed rows — a block
-/// `frame(height:)` fixes — was the most shrinkable thing there and was offered
-/// an equal share, half the height, though the stack had room for all of it:
-/// its trailing rows were cut, and in a `ScrollView`, which draws its content
-/// at exactly the height it measured, a whole block vanished from the page. So
-/// where everything fits, a fixed child keeps its natural height, as columns did
-/// before they shared, and the filling children share the rest; only an
-/// overfull column asks for minimums. SwiftUI, whose minimums are
-/// real, would still cut a fixed child that can shrink — a text of several
-/// lines beside a colour — where it all fits; here it is drawn whole.
-func fitsAtNaturalHeights(_ heights: [Int], isFlexible: [Bool], spacing: Int, available: Int) -> Bool {
-    let occupying = heights.indices.count { isFlexible[$0] || heights[$0] > 0 }
-    return heights.reduce(0) { $0 + max(0, $1) } + totalLinearSpacing(occupiedChildren: occupying, spacing: spacing)
-        <= available
+extension LinearSpace {
+    // A-LAYOUT-1: a column shares its height by flexibility; an overfull column
+    // asks for minimums. The vanished block: the Example's mesh gradient, reported
+    // by the owner on 2026-10-28 (#10).
+    /// Whether a column has room for every child at its natural height, the gaps
+    /// between those that occupy it included — and so need offer none of its fixed
+    /// children less than that.
+    ///
+    /// A column shares its height by flexibility, which needs each
+    /// child's minimum, and TUI has no true one: offered no height, a column
+    /// answers none whatever it holds (``ClampsHeightToOffer``), and so does any
+    /// view around one, measured. Taken at its word beside a child that fills (a
+    /// gradient used as a view, a `Color`), a column of fixed rows — a block
+    /// `frame(height:)` fixes — was the most shrinkable thing there and was offered
+    /// an equal share, half the height, though the stack had room for all of it:
+    /// its trailing rows were cut, and in a `ScrollView`, which draws its content
+    /// at exactly the height it measured, a whole block vanished from the page. So
+    /// where everything fits, a fixed child keeps its natural height, as columns did
+    /// before they shared, and the filling children share the rest; only an
+    /// overfull column asks for minimums. SwiftUI, whose minimums are
+    /// real, would still cut a fixed child that can shrink — a text of several
+    /// lines beside a colour — where it all fits; here it is drawn whole.
+    static func fitsAtNaturalHeights(_ heights: [Int], isFlexible: [Bool], spacing: Int, available: Int) -> Bool {
+        let occupying = heights.indices.count { isFlexible[$0] || heights[$0] > 0 }
+        return heights.reduce(0) { $0 + max(0, $1) } + totalSpacing(occupiedChildren: occupying, spacing: spacing)
+            <= available
+    }
 }
 
 // NAV-HIDDEN (2026-11-29): ungated, 2.2% of `session/notes`' main thread.

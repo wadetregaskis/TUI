@@ -41,7 +41,7 @@
     /// Whether a filling child left unmeasured must be measured after all:
     /// unless it is the column's ONE child that fills, no child states a
     /// layout priority, and the others and the gaps fit, the deal
-    /// (`distributeInOrder`) reads its natural height. With all three it
+    /// (`LinearSpace.distributeInOrder`) reads its natural height. With all three it
     /// gives it the height the others leave, whatever that natural height is.
     static func naturalSizeNeeded(
         of children: [ChildView], sizes: [ViewSize], spacing: Int, context: RenderContext
@@ -60,7 +60,7 @@
         }
         // A priority on any child deals by levels, which may read it.
         guard filling == 1, layoutPriorities(of: children) == nil else { return true }
-        return fixed + totalLinearSpacing(occupiedChildren: occupying, spacing: max(0, spacing))
+        return fixed + LinearSpace.totalSpacing(occupiedChildren: occupying, spacing: max(0, spacing))
             > context.availableHeight
     }
 
@@ -71,9 +71,9 @@
     ) -> [Int] {
         let priorities = layoutPriorities(of: children)
         // With room for every child, none is offered less than its natural
-        // height (``fitsAtNaturalHeights(_:isFlexible:spacing:available:)``).
-        let fits = fitsAtNaturalHeights(naturalHeight, isFlexible: isFlexible, spacing: spacing, available: available)
-        return distributeLinearSpace(
+        // height (``LinearSpace/fitsAtNaturalHeights(_:isFlexible:spacing:available:)``).
+        let fits = LinearSpace.fitsAtNaturalHeights(naturalHeight, isFlexible: isFlexible, spacing: spacing, available: available)
+        return LinearSpace.distribute(
             naturalSizes: naturalHeight,
             isFlexible: isFlexible,
             available: available,

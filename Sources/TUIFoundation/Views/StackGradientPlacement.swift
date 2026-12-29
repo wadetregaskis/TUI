@@ -115,7 +115,7 @@ import TUIView
             }
             // `renderWindow`'s gap rule, so the fold lands where its walk stops
             // and the ramp spans the rows the column draws.
-            let spacingBefore = linearSpacing(before: height, placedExtent: running, spacing: spacing)
+            let spacingBefore = LinearSpace.spacing(before: height, placedExtent: running, spacing: spacing)
             guard running + spacingBefore + height <= context.availableHeight else { break }
             running += spacingBefore + height
             heights.append(height)

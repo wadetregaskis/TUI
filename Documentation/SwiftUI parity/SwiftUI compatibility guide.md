@@ -1674,7 +1674,7 @@ whatever its size. Measured with the `NSHostingView` probe above (macOS 15.8,
 adds nothing, because neither is a child at all.
 
 TUI's stacks charge spacing only between children that take a row (a
-column, in an `HStack`) or are spacers — `totalLinearSpacing(occupiedChildren:
+column, in an `HStack`) or are spacers — `LinearSpace.totalSpacing(occupiedChildren:
 spacing:)`, which counts what the render charges: it appends a zero-height
 child without a gap, and the measure has to agree with it. So the empty stack
 adds nothing here, exactly as the `nil` does. Pinned by

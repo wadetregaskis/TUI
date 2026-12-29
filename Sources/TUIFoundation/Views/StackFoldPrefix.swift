@@ -56,7 +56,7 @@ import TUICore
             guard !child.isSpacer else { return nil }
             prefix.append(child)
             let measured = child.measure(proposal: .unspecified, context: rowsContext).height
-            let gap = linearSpacing(before: measured, placedExtent: height, spacing: spacing)
+            let gap = LinearSpace.spacing(before: measured, placedExtent: height, spacing: spacing)
             let next = height.saturatingAdding(gap).saturatingAdding(measured)
             if next > context.availableHeight { break }
             height = next

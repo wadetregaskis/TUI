@@ -1,7 +1,7 @@
 //  🖥️ TUI — A Terminal UI framework for Swift
 //  StackZeroExtentGapDistributionTests.swift
 //
-//  `distributeLinearSpace` reserves a gap only between children that will
+//  `LinearSpace.distribute` reserves a gap only between children that will
 //  occupy the axis. A zero-extent child is appended through the assemblers'
 //  contributes-nothing branch and earns no gap, so a gap reserved for it was
 //  space the flexible siblings were never handed: a Spacer beside one stopped
@@ -24,7 +24,7 @@ struct StackZeroExtentGapDistributionTests {
         // [A, empty, Spacer, B] in 20 cells at spacing 2: three children occupy
         // the row, so two gaps (4) and the spacer takes 20 - 2 - 4 = 14. A gap
         // per child (6) handed it 12.
-        let sizes = distributeLinearSpace(
+        let sizes = LinearSpace.distribute(
             naturalSizes: [1, 0, 0, 1], isFlexible: [false, false, true, false],
             available: 20, spacing: 2)
         #expect(sizes == [1, 0, 14, 1])
@@ -34,7 +34,7 @@ struct StackZeroExtentGapDistributionTests {
     func squeezedBranch() {
         // The flexible child wants 10 of 10 cells. Fixed content (2) and the two
         // real gaps (4) leave it 4; a gap per child left it 2.
-        let sizes = distributeLinearSpace(
+        let sizes = LinearSpace.distribute(
             naturalSizes: [1, 0, 10, 1], isFlexible: [false, false, true, false],
             available: 10, spacing: 2)
         #expect(sizes == [1, 0, 4, 1])

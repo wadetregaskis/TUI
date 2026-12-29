@@ -556,7 +556,7 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   makes it 52. A `nil` or an `EmptyView` adds nothing, being no child at all
   (measured 2026-09-24, the guide's `NSHostingView` probe).
 - **TUI:** spacing goes only between children that take a row (a column, in
-  an `HStack`) or are spacers (`totalLinearSpacing(occupiedChildren:spacing:)`,
+  an `HStack`) or are spacers (`LinearSpace.totalSpacing(occupiedChildren:spacing:)`,
   pinned by `EmptyContentLayoutTests.emptyStackTakesNoSpacing`), so an empty
   child adds nothing, as `nil` and `EmptyView` do.
 - **Why:** a gap is a whole blank row here, and a child with nothing in it
@@ -578,7 +578,7 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **TUI:** a row does the same (L14); a column does only when it is
   overfull. With room for every child at its natural height, each fixed child
   keeps it and the filling children share the rest
-  (`fitsAtNaturalHeights(_:isFlexible:spacing:available:)`, pinned by
+  (`LinearSpace.fitsAtNaturalHeights(_:isFlexible:spacing:available:)`, pinned by
   `StackSharingTests.columnThatFitsKeepsItsRows`).
 - **Why:** sharing needs each child's minimum, and a column's is not known:
   offered no height, a column answers none whatever it holds

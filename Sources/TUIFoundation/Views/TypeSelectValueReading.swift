@@ -261,7 +261,7 @@ extension Text {
             else { return nil }
             // A child that fills but is no spacer (a stack holding one) is
             // dealt an equal share of the row with the others, not set aside
-            // as a spacer is (`distributeLinearSpace`), so a text beside it
+            // as a spacer is (`LinearSpace.distribute`), so a text beside it
             // may be cut with cells to spare: the corpus's "a filling stack
             // between" drew `İstanbu` in 24 cells. Drawn, not read.
             guard !line.fills else { return nil }

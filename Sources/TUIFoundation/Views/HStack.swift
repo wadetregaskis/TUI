@@ -342,7 +342,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
             for index in ideal.indices {
                 idealTotal += max(0, ideal[index])
             }
-            // Who occupies the axis, by `distributeLinearSpace`'s own rule; a
+            // Who occupies the axis, by `LinearSpace.distribute`'s own rule; a
             // gap by pair is never negative, and the one `spacing` is clamped.
             let gapTotal = max(
                 0, gaps.total(count: ideal.count, occupies: { fills[$0] || ideal[$0] > 0 }, extent: { ideal[$0] }))
@@ -355,7 +355,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         // What a child offered less than its ideal width answered, kept for
         // the height below when it is given just that.
         var squeezed: [Int: ViewSize] = [:]
-        let widths = distributeLinearSpace(
+        let widths = LinearSpace.distribute(
             naturalSizes: ideal, isFlexible: fills, available: distributable, gaps: gaps,
             isSpacer: { children[$0].isSpacer }, priorities: priorities,
             minimumSize: {
@@ -598,7 +598,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         var walk = StackGapWalk(gaps(between: children, context: measureContext))
         for (index, size) in sizes.enumerated() {
             // A gap only between columns that occupy cells, as `renderWindow`
-            // assembles them: see `linearSpacing(before:placedExtent:spacing:)`.
+            // assembles them: see `LinearSpace.spacing(before:placedExtent:spacing:)`.
             let next = width + walk.gap(before: index, extent: size.width) + size.width
             walk.place(index, extent: size.width)
             if next > widthLimit {
@@ -860,7 +860,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         }
         let fixedWidth = eagerBuffers.compactMap { $0?.width }.reduce(0, +)
         // Gaps between the columns that will occupy cells — every spacer and
-        // every column that drew some — the count `distributeLinearSpace`
+        // every column that drew some — the count `LinearSpace.distribute`
         // reserves for the eager row. One per child left a Spacer beside an
         // `EmptyView` a `spacing` short of flush.
         let totalSpacing = gaps.total(
@@ -924,7 +924,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         var currentWidth = 0
         var spacerIndex = 0
 
-        // Every gap below is `linearSpacing(before:placedExtent:spacing:)`'s
+        // Every gap below is `LinearSpace.spacing(before:placedExtent:spacing:)`'s
         // rule, by pair (`StackGapWalk`), the rule PASS 2's
         // `appendHorizontally` applies: a column of no cells earns none.
         // Charged per index, the fit-check spent a gap per `EmptyView` that

@@ -94,7 +94,7 @@ private final class AnchoredWindowFrame {
         // the whole tail up one line per spacing unit.
         //
         // A row of no lines is no line and earns no gap, as an eager column
-        // charges it (`linearSpacing`) and a pulled one walks it
+        // charges it (`LinearSpace.spacing`) and a pulled one walks it
         // (`PulledColumnFrame.pitch(of:)`). Floored at a line, as the pitch
         // once was for the walk's progress — which counts rows, not lines —
         // the row was drawn at it: a blank line and a gap at every `EmptyView`

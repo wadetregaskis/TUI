@@ -219,12 +219,12 @@ struct VStackRenderTests {
         #expect(buffer.height <= 5, "Never overflows the space it was given")
     }
 
-    @Test("distributeLinearSpace charges spacing only between placed children")
+    @Test("LinearSpace.distribute charges spacing only between placed children")
     func distributeSpacingDoesNotStarve() {
         // 10 fixed rows of height 1, spacing 1, in only 5 cells. Reserving all 9
         // gaps up front would leave 0 for content (every entry 0). Instead the
         // leading rows are placed with one gap each until the 5 cells run out.
-        let sizes = distributeLinearSpace(
+        let sizes = LinearSpace.distribute(
             naturalSizes: Array(repeating: 1, count: 10),
             isFlexible: Array(repeating: false, count: 10),
             available: 5, spacing: 1)
@@ -239,11 +239,11 @@ struct VStackRenderTests {
         #expect(extent <= 5)
     }
 
-    @Test("distributeLinearSpace leaves the fitting case unchanged")
+    @Test("LinearSpace.distribute leaves the fitting case unchanged")
     func distributeFittingCaseUnchanged() {
         // Three height-1 rows, spacing 1, in 10 cells: all fit (3 + 2 gaps = 5),
         // each keeps its natural size — the common path must be untouched.
-        let sizes = distributeLinearSpace(
+        let sizes = LinearSpace.distribute(
             naturalSizes: [1, 1, 1], isFlexible: [false, false, false],
             available: 10, spacing: 1)
         #expect(sizes == [1, 1, 1])

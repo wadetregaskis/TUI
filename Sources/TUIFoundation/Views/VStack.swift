@@ -193,7 +193,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         var childrenAreNatural = true
         var tallestChild = 0
         // How many children will occupy a row, which is what `spacing` is
-        // charged between — see `totalLinearSpacing(occupiedChildren:spacing:)`.
+        // charged between — see `LinearSpace.totalSpacing(occupiedChildren:spacing:)`.
         // A spacer counts whatever it measures, and that is the one carve-out in
         // the codebase: this routine never distributes, so a spacer's measured
         // height is its MINIMUM (`Spacer.sizeThatFits` reports `minLength ?? 0`)
@@ -768,7 +768,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             }
             let fixedHeight = eagerBuffers.compactMap { $0?.height }.reduce(0, +)
             // Gaps between the rows that will occupy lines — every spacer and
-            // every row that drew some — the count `distributeLinearSpace`
+            // every row that drew some — the count `LinearSpace.distribute`
             // reserves for the eager column. See HStack's `renderWindow`.
             let totalSpacing = StackGaps(uniform: spacing).total(
                 count: children.count,
@@ -784,7 +784,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         var collected: [(buffer: FrameBuffer, spacingBefore: Int, child: ChildView?)] = []
         var currentHeight = 0
         var spacerIndex = 0
-        // Every gap below is `linearSpacing(before:placedExtent:spacing:)`, the
+        // Every gap below is `LinearSpace.spacing(before:placedExtent:spacing:)`, the
         // rule `assembleWindow`'s `appendVertically` applies: a row of no lines
         // earns none. Charged per index, the fit-check spent a gap per
         // `EmptyView` that was never drawn, and stopped before a row that fitted.
@@ -792,7 +792,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             if child.isSpacer {
                 let extraHeight = spacerIndex < spacerRemainder ? 1 : 0
                 let height = max(child.spacerLength(along: .vertical), spacerHeight + extraHeight)
-                let spacingToApply = linearSpacing(before: height, placedExtent: currentHeight, spacing: spacing)
+                let spacingToApply = LinearSpace.spacing(before: height, placedExtent: currentHeight, spacing: spacing)
                 if currentHeight + spacingToApply + height > availableHeight {
                     break
                 }
@@ -801,7 +801,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
                 spacerIndex += 1
             } else if spacerCount > 0 {
                 let buffer = eagerBuffers[index]!
-                let spacingToApply = linearSpacing(before: buffer.height, placedExtent: currentHeight, spacing: spacing)
+                let spacingToApply = LinearSpace.spacing(before: buffer.height, placedExtent: currentHeight, spacing: spacing)
                 if currentHeight + spacingToApply + buffer.height > availableHeight {
                     break
                 }
@@ -831,7 +831,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         collected: inout [(buffer: FrameBuffer, spacingBefore: Int, child: ChildView?)], currentHeight: inout Int
     ) -> Bool {
         let measured = child.measure(proposal: .unspecified, context: rowsContext)
-        let gap = linearSpacing(
+        let gap = LinearSpace.spacing(
             before: measured.isHeightFlexible ? max(1, measured.height) : measured.height,
             placedExtent: currentHeight, spacing: spacing)
         let remaining = availableHeight - currentHeight - gap
@@ -847,7 +847,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             width: availableWidth,
             height: measured.isHeightFlexible ? remaining : availableHeight,
             context: rowContext)
-        let renderedGap = linearSpacing(before: buffer.height, placedExtent: currentHeight, spacing: spacing)
+        let renderedGap = LinearSpace.spacing(before: buffer.height, placedExtent: currentHeight, spacing: spacing)
         if currentHeight + renderedGap + buffer.height > availableHeight {
             return false  // a child whose render exceeds its measure still can't overflow the window
         }

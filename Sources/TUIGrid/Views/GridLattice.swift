@@ -407,7 +407,7 @@ extension GridLattice {
     /// widest cell's answer. So no column is dropped: a column of text wraps (or
     /// truncates, under `lineLimit(1)`) and the grid grows taller, a rigid
     /// column keeps its width, and a column that fills takes what the others
-    /// leave. That is ``distributeLinearSpace(naturalSizes:isFlexible:available:spacing:shares:isSpacer:priorities:minimumSize:statedMinimum:sizeAt:)``,
+    /// leave. That is ``LinearSpace/distribute(naturalSizes:isFlexible:available:spacing:shares:isSpacer:priorities:minimumSize:statedMinimum:sizeAt:)``,
     /// a row's own deal, with the columns for its children.
     ///
     /// Where even the columns' minimums do not fit — a rigid column wider than
@@ -513,7 +513,7 @@ extension GridLattice {
             // empty column took a cell per such column past its offer and cut
             // the last cell's text (hunt 11-20, SCROLL-15).
             let gaps = Self.clampedMultiply(max(0, columns.count - 1), horizontalSpacing)
-            columns = distributeLinearSpace(
+            columns = LinearSpace.distribute(
                 naturalSizes: naturals, isFlexible: fills, available: max(0, width - gaps), spacing: 0,
                 minimumSize: { column in larger(widest(column, minimum), spanNeed(column) { cell, _ in minimum(cell) }) ?? 0 },
                 statedMinimum: { column in widest(column) { fills[column] ? minimum($0) : 0 } ?? 0 },

@@ -230,20 +230,20 @@ struct LayoutPriorityTests {
     func distributionByPriority() {
         // Two fixed children of 3 that cannot shrink, in 4: leading first
         // without priorities…
-        #expect(distributeLinearSpace(naturalSizes: [3, 3], isFlexible: [false, false], available: 4) == [3, 1])
+        #expect(LinearSpace.distribute(naturalSizes: [3, 3], isFlexible: [false, false], available: 4) == [3, 1])
         // …and the second first with one, the first keeping its minimum of 1.
         #expect(
-            distributeLinearSpace(
+            LinearSpace.distribute(
                 naturalSizes: [3, 3], isFlexible: [false, false], available: 4,
                 priorities: [0, 1], minimumSize: { _ in 1 }) == [1, 3])
         // Three levels, as SwiftUI's three-levels case: 10, 1, 4 in 15.
         #expect(
-            distributeLinearSpace(
+            LinearSpace.distribute(
                 naturalSizes: [10, 10, 10], isFlexible: [false, false, false], available: 15,
                 priorities: [2, 0, 1], minimumSize: { _ in 1 }) == [10, 1, 4])
         // Gaps are charged between the children that occupy the axis.
         #expect(
-            distributeLinearSpace(
+            LinearSpace.distribute(
                 naturalSizes: [3, 3], isFlexible: [false, false], available: 5, spacing: 1,
                 priorities: [0, 1], minimumSize: { _ in 1 }) == [1, 3])
     }
@@ -251,7 +251,7 @@ struct LayoutPriorityTests {
     @Test("Where not even the minimums fit, the highest priority stays and the lowest go")
     func tooTightForTheMinimums() {
         func deal(_ priorities: [Double], in available: Int, spacing: Int) -> [Int] {
-            distributeLinearSpace(
+            LinearSpace.distribute(
                 naturalSizes: priorities.map { _ in 1 }, isFlexible: priorities.map { _ in false }, available: available,
                 spacing: spacing, priorities: priorities, minimumSize: { _ in 1 })
         }
@@ -282,7 +282,7 @@ struct LayoutPriorityTests {
         var asked: [Int] = []
         func deal(_ naturals: [Int], fills: [Bool], in available: Int, priorities: [Double]) -> [Int] {
             asked = []
-            return distributeLinearSpace(
+            return LinearSpace.distribute(
                 naturalSizes: naturals, isFlexible: fills, available: available, spacing: 2,
                 priorities: priorities, minimumSize: { index in
                     asked.append(index)
@@ -321,7 +321,7 @@ struct LayoutPriorityTests {
     func noPrioritiesNoChange() {
         let children = [ChildView]()
         #expect(layoutPriorities(of: children) == nil)
-        #expect(distributeLinearSpace(naturalSizes: [10, 10], isFlexible: [false, false], available: 12) == [10, 2])
+        #expect(LinearSpace.distribute(naturalSizes: [10, 10], isFlexible: [false, false], available: 12) == [10, 2])
     }
 
     @Test("Gap beside zero-width Spacer is given back under layoutPriority")
@@ -335,7 +335,7 @@ struct LayoutPriorityTests {
         #expect(drawn == "abc", "Expected 'abc', got '\(drawn)'")
 
         #expect(
-            distributeLinearSpace(
+            LinearSpace.distribute(
                 naturalSizes: [3, 0], isFlexible: [false, true], available: 3, spacing: 1,
                 isSpacer: { $0 == 1 }, priorities: [1, 0], minimumSize: { _ in 0 }
             ) == [3, 0]
@@ -347,11 +347,11 @@ struct LayoutPriorityTests {
         // Before: [3, 1, 2] and two gaps, 8 cells in 7, and "de" clipped.
         let isSpacer = { (index: Int) -> Bool in index == 1 }
         let noMinimum = { (_: Int) -> Int? in 0 }
-        let three: [Int] = distributeLinearSpace(
+        let three: [Int] = LinearSpace.distribute(
             naturalSizes: [3, 0, 2], isFlexible: [false, true, false], available: 7, spacing: 1,
             isSpacer: isSpacer, priorities: [1, 0, 0], minimumSize: noMinimum)
         #expect(three == [3, 0, 2] as [Int])
-        let two: [Int] = distributeLinearSpace(
+        let two: [Int] = LinearSpace.distribute(
             naturalSizes: [3, 0], isFlexible: [false, true], available: 4, spacing: 1,
             isSpacer: isSpacer, priorities: [1, 0], minimumSize: noMinimum)
         #expect(two == [3, 0] as [Int])

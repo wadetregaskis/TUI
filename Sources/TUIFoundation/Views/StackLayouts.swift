@@ -112,7 +112,7 @@ nonisolated public struct VStackLayout: Layout, Sendable, Equatable {
         let sizes = subviews.map { $0.sizeThatFits(natural) }
         // The gaps the distribution reserves: between the subviews that occupy
         // the column, a flexible one even at a natural height of zero
-        // (`distributeLinearSpace`). One per pair of subviews counted a gap
+        // (`LinearSpace.distribute`). One per pair of subviews counted a gap
         // beside an `EmptyView` member, which is drawn with none.
         let content: Int
         if resolvedSpacing < 0 {
@@ -126,7 +126,7 @@ nonisolated public struct VStackLayout: Layout, Sendable, Equatable {
             content = maxBottom
         } else {
             let occupying = sizes.count(where: { $0.isHeightFlexible || $0.height > 0 })
-            let gaps = totalLinearSpacing(occupiedChildren: occupying, spacing: resolvedSpacing)
+            let gaps = LinearSpace.totalSpacing(occupiedChildren: occupying, spacing: resolvedSpacing)
             content = sizes.map(\.height).reduce(0, +) + gaps
         }
         let flexible = sizes.contains { $0.isHeightFlexible }
@@ -174,11 +174,11 @@ nonisolated public struct VStackLayout: Layout, Sendable, Equatable {
         let sizes = subviews.map { $0.sizeThatFits(natural) }
         let priorities = subviewPriorities(subviews)
         // With room for every subview, none is offered less than its natural
-        // height (``fitsAtNaturalHeights(_:isFlexible:spacing:available:)``).
-        let fits = fitsAtNaturalHeights(
+        // height (``LinearSpace/fitsAtNaturalHeights(_:isFlexible:spacing:available:)``).
+        let fits = LinearSpace.fitsAtNaturalHeights(
             sizes.map(\.height), isFlexible: sizes.map(\.isHeightFlexible), spacing: resolvedSpacing,
             available: bounds.height)
-        let heights = distributeLinearSpace(
+        let heights = LinearSpace.distribute(
             naturalSizes: sizes.map(\.height),
             isFlexible: sizes.map(\.isHeightFlexible),
             available: bounds.height,
@@ -383,7 +383,7 @@ nonisolated public struct HStackLayout: Layout, Sendable, Equatable {
     @MainActor private func arrangement(
         _ subviews: Subviews, sizes: [ViewSize], width: Int, height: Int?
     ) -> (widths: [Int], heights: [Int]) {
-        let widths = distributeLinearSpace(
+        let widths = LinearSpace.distribute(
             naturalSizes: sizes.map(\.width),
             isFlexible: sizes.map(\.isWidthFlexible),
             available: width,

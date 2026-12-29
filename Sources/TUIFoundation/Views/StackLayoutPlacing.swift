@@ -120,7 +120,7 @@
         for ordinal in 0..<count {
             let child = childAt(ordinal)
             // Measured before the gap is decided, because the gap depends on it:
-            // a row of no lines earns none (see `linearSpacing(before:…)`).
+            // a row of no lines earns none (see `LinearSpace.spacing(before:…)`).
             // Charged per index, every row below an `EmptyView` sat one line
             // lower here than either stack draws it — the lazy measure claimed
             // the line, the viewport window painted it as a blank row the plain
@@ -129,7 +129,7 @@
             // per empty row above.
             let size = child.measure(proposal: proposal, context: context)
             liveMarks?.markActive(child.identity(under: context))
-            let spacingBefore = linearSpacing(before: size.height, placedExtent: runningY, spacing: spacing)
+            let spacingBefore = LinearSpace.spacing(before: size.height, placedExtent: runningY, spacing: spacing)
             let y = runningY + spacingBefore
             slots.append(RowSlot(child: child, y: y, size: size, spacingBefore: spacingBefore))
             runningY = y + size.height

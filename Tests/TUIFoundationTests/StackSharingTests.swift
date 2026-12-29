@@ -72,7 +72,7 @@ struct StackSharingTests {
         #expect(between.hasSuffix("bbbbbb…"), "\(between)")
         // And beside a spacer, everything but the spacer's minimum: a filling
         // frame used to split the row with it.
-        let widths = distributeLinearSpace(
+        let widths = LinearSpace.distribute(
             naturalSizes: [2, 0], isFlexible: [true, true], available: 20, isSpacer: { $0 == 1 })
         #expect(widths == [20, 0] as [Int])
     }
@@ -96,10 +96,10 @@ struct StackSharingTests {
         // Two children that cannot shrink, in less than both: SwiftUI's stack
         // would overflow its frame; TUI's keeps the first whole and cuts the
         // second, never going blank.
-        let widths = distributeLinearSpace(naturalSizes: [3, 3], isFlexible: [false, false], available: 4)
+        let widths = LinearSpace.distribute(naturalSizes: [3, 3], isFlexible: [false, false], available: 4)
         #expect(widths == [3, 1] as [Int])
         // Where they can shrink, they share.
-        let shared = distributeLinearSpace(
+        let shared = LinearSpace.distribute(
             naturalSizes: [3, 3], isFlexible: [false, false], available: 4, minimumSize: { _ in 1 })
         #expect(shared == [2, 2] as [Int])
     }
@@ -173,7 +173,7 @@ struct StackSharingTests {
     func askedAtItsOffer() {
         // The first is offered 6 of its 10 and answers 2 — a `ViewThatFits`
         // falling back to a narrower candidate — so the second is offered the 4 left.
-        let widths = distributeLinearSpace(
+        let widths = LinearSpace.distribute(
             naturalSizes: [10, 10], isFlexible: [false, false], available: 12,
             minimumSize: { _ in 0 }, sizeAt: { index, offer in index == 0 ? 2 : offer })
         #expect(widths == [2, 10] as [Int])
@@ -183,7 +183,7 @@ struct StackSharingTests {
     func idleSpacerGivesBackItsGap() {
         // The toolbar's row: a `Spacer(minLength: 0)` before an item that fills
         // the bar. Reserving the spacer's gap cut the item a column short.
-        let widths = distributeLinearSpace(
+        let widths = LinearSpace.distribute(
             naturalSizes: [0, 26], isFlexible: [true, false], available: 26, spacing: 1,
             isSpacer: { $0 == 0 }, minimumSize: { _ in 0 })
         #expect(widths == [0, 26] as [Int])
