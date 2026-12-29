@@ -39,7 +39,8 @@ import WASILibc
 ///   its feature list would have said "supports Kitty graphics" and been
 ///   wrong about the only part TUI uses.
 /// - **Ghostty** answers `OK` to both.
-/// - **Apple Terminal** and **tmux** answer nothing.
+/// - **Apple Terminal** and **tmux** answer nothing, and are not asked
+///   (``isAskable(isAppleTerminal:isTmux:identity:)``).
 ///
 /// So the question asked here is not "does this terminal speak the protocol"
 /// but "will it place an image for me": a one-pixel image is transmitted, a
@@ -115,6 +116,25 @@ enum TerminalGraphicsQuery {
         0x78, 0x9C, 0xED, 0xC1, 0x01, 0x0D, 0x00, 0x00, 0x00, 0xC2, 0xA0, 0xF7, 0x4F,
         0x6D, 0x0F, 0x07, 0x14, 0x00, 0x00, 0x00, 0xF0, 0x6E, 0x10, 0x00, 0x00, 0x01,
     ]
+
+    /// Whether the host may be sent the question. Three may not, for what each
+    /// was measured to do with an APC string (the survey's "Graphics
+    /// protocols, and a parser gap"), and none of them ever answers:
+    ///
+    /// - **Apple Terminal** prints it.
+    /// - **tmux** makes it the pane's title, which stayed `Ga=d,d=I,q=2,i=…`
+    ///   for the life of the pane.
+    /// - **GNU screen** makes it the window's hardstatus, which many a
+    ///   `screenrc` draws on the last line or in the outer window's title.
+    ///   Known by its DA2, whose terminal type is 83, `S`.
+    ///
+    /// Everything else gets asked, including terminals nobody has measured —
+    /// that is the point of a handshake — with the request's own erase as the
+    /// guard for one that prints it too.
+    static func isAskable(isAppleTerminal: Bool, isTmux: Bool, identity: TerminalIdentity?) -> Bool {
+        guard !isAppleTerminal, !isTmux else { return false }
+        return identity?.secondaryAttributes?.hasPrefix("\u{1B}[>83;") != true
+    }
 
     // `Documentation/Historical/Terminals/Ghostty VT reference adoption study.md`, K6.
     /// The exchange: transmit quietly, ask for a placement out loud, delete
@@ -369,11 +389,11 @@ extension Terminal {
     ///   answer `false` — which costs the glyph renderer, and nothing else.
     func queryGraphicsSupport(timeout: Double = 0.5) -> TerminalGraphicsQuery.Answers {
         guard isatty(STDIN_FILENO) == 1, isRawMode else { return TerminalGraphicsQuery.Answers() }
-        // The one host measured to PRINT an APC payload rather than consume
-        // it. Everything else gets asked, including terminals nobody has
-        // measured — that is the point of a handshake — with the request's own
-        // erase as the guard for the ones that share the gap.
-        guard !TerminalHost.isAppleTerminal else { return TerminalGraphicsQuery.Answers() }
+        guard
+            TerminalGraphicsQuery.isAskable(
+                isAppleTerminal: TerminalHost.isAppleTerminal, isTmux: TerminalHost.isTmux,
+                identity: TerminalHost.startupIdentity)
+        else { return TerminalGraphicsQuery.Answers() }
         return askGraphicsSupport(timeout: timeout)
     }
 

@@ -89,6 +89,20 @@ struct TerminalExchangeTests {
         #expect(script.requests == [TerminalGraphicsQuery.request] as [String])
     }
 
+    @Test("The graphics question isn't put to a host that would print it, or title itself with it")
+    func graphicsQuestionIsNotForEveryHost() {
+        func isAskable(apple: Bool = false, tmux: Bool = false, secondary: String? = nil) -> Bool {
+            TerminalGraphicsQuery.isAskable(
+                isAppleTerminal: apple, isTmux: tmux, identity: TerminalIdentity(secondaryAttributes: secondary))
+        }
+        #expect(!isAskable(apple: true))
+        #expect(!isAskable(tmux: true))
+        #expect(!isAskable(secondary: "\u{1B}[>83;40003;0c"), "GNU screen 4.00.03")
+        #expect(isAskable(secondary: "\u{1B}[>1;10;0c"), "Ghostty")
+        #expect(isAskable(), "one that says nothing of itself")
+        #expect(TerminalGraphicsQuery.isAskable(isAppleTerminal: false, isTmux: false, identity: nil))
+    }
+
     @Test("An exchange stops reading once the fence is in")
     func exchangeStopsAtTheFence() {
         let (terminal, script) = makeTerminal(reads: ["\u{1B}[?2027;1$y", Self.fence, "later"])

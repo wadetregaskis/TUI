@@ -37,6 +37,9 @@ under `lineLimit(1)` takes half the time it did, and 100 KB a fifth.
 
 **A long `Text` with a dash, an accent or an escape sequence in it wraps nearly as quickly as plain ASCII.** One such character had the
 whole text wrapped a character at a time: a new 100 KB `Text` took 13 ms or more, and now takes 3.
+**An app run in tmux leaves the pane's title alone.** Under tmux and GNU screen, starting any app left a title such as `Ga=d,d=I,q=2,i=…`, the
+question it asks a terminal about pictures. Neither ever answers it, so neither is asked now.
+
 **Closing the terminal quits your app in order.** Closing the window, or losing an ssh connection, used to end the app at once: `App.run()` never
 returned, and a setting stored a moment before could be lost. It now quits as `kill` has it quit, on every platform. An app that takes `SIGHUP` itself
 keeps it.

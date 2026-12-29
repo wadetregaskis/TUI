@@ -1362,6 +1362,12 @@ printed (+21 columns); APC Kitty printed (+1 row, +39 columns). DCS and APC are 
 handshake brackets its payload with DECSC/DECRC (`ESC 7`/`ESC 8`) and an erase — DECSC, not `CSI s`, which Ghostty reads
 as DECSLRM under mode 69.
 
+**tmux and GNU screen keep an APC string for themselves** (2026-12-29, each on a PTY of its own, sent the handshake's
+transmit, place and delete): tmux 3.7c makes it the pane's title, the last one standing (`Ga=d,d=I,q=2,i=…`), with
+`allow-passthrough` on or off, and leaves the title alone with `allow-set-title off`; GNU screen 4.00.03 makes it the
+window's hardstatus (`%h`), each in turn. Neither printed anything or answered but to the DSR fence. So neither is sent
+the handshake (`TerminalGraphicsQuery.isAskable`). zellij: unmeasured, still asked.
+
 ### What each host advertises
 
 | Host | Sixel in DA1 | Kitty `a=q` | Unicode placeholder |
