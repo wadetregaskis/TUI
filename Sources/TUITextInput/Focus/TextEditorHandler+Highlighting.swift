@@ -190,7 +190,7 @@ extension EditorHighlightEdit {
             for line in edit.replaced where window.contains(line) {
                 carried[line] = EditorLineShift(
                     from: before.lines[line].string.utf8,
-                    to: edit.lines[line - edit.replaced.lowerBound].string.utf8)
+                    to: edit.line(line - edit.replaced.lowerBound).string.utf8)
             }
         }
         if carryingMarks { marks = EditorMarkEdit(edit, from: before) }

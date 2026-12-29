@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Replace All in a `TextEditor` takes less than half the time.** It read every line between the first match and the last, matches or no.
+
 **Copying from a `TextEditor` no longer makes a string of every line.** With the change below, 200,000 lines take 30 ms where they took 380.
 
 **Copying a lot of text is much quicker on a Mac.** Half the time went on putting the copy's base64 together.

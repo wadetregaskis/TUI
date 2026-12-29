@@ -69,20 +69,25 @@ extension TextEditorHandler {
         // LIFO `defer` order restores cursor/selection before publishing.
         let saved = watchForRefusedWrite()
         defer { restoreCaretIfRefused(saved) }
+        let lines = writeReplacing(matches, with: replacement) { count, length in
+            selectionAnchor = nil
+            block = nil
+            cursorLine = min(cursorLine, count - 1)
+            cursorColumn = min(cursorColumn, length(cursorLine))
+        }
+        if !refusedWrite { syncDesiredColumn(lines) }
+        return !refusedWrite
+    }
+
+    /// The replacements of `matches`, UTF-8 offsets into the text in order and
+    /// apart, with `replacement`, by their lines and columns, the last first.
+    func replacements(of matches: [Range<Int>], with replacement: String) -> [TextEditorReplacement] {
         let positions = layout().positions(ofUTF8: matches.flatMap { [$0.lowerBound, $0.upperBound] })
         let inserted = replacement.split(omittingEmptySubsequences: false) {
             $0 == "\n" || $0 == "\r\n" || $0 == "\r"
         }.map { TextCharacters($0) }
-        let replacements = stride(from: matches.count - 1, through: 0, by: -1).map { index in
+        return stride(from: matches.count - 1, through: 0, by: -1).map { index in
             TextEditorReplacement(from: positions[index * 2], to: positions[index * 2 + 1], with: inserted)
         }
-        let lines = writeReplacing(replacements) { lines in
-            selectionAnchor = nil
-            block = nil
-            cursorLine = min(cursorLine, lines.count - 1)
-            cursorColumn = min(cursorColumn, lines[cursorLine].count)
-        }
-        if !refusedWrite { syncDesiredColumn(lines) }
-        return !refusedWrite
     }
 }

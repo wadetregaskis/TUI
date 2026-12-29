@@ -38,6 +38,43 @@ extension TextEditorHandler {
         }
     }
 
+    /// Writes the text with each of `matches`, UTF-8 offsets into it in order
+    /// and apart, given way to `text`, one edit: what
+    /// ``writeReplacing(_:beforeWriting:)`` writes of the same ones by their
+    /// lines (``replacements(of:with:)``), which are made only where they are
+    /// wanted. Made from the text's bytes where it can be
+    /// (``EditorLayout/edit(replacing:with:)``), so it costs the lines with a
+    /// match and not those between.
+    ///
+    /// - Parameter prepare: Given how many lines the edit leaves, and how many
+    ///   characters each has, before they are written.
+    /// - Returns: The lines written.
+    func writeReplacing(
+        _ matches: [Range<Int>], with text: String, beforeWriting prepare: (_ count: Int, _ length: (Int) -> Int) -> Void
+    ) -> EditedLines {
+        guard let edit = edit(replacing: matches, with: text, beforeWriting: prepare) else {
+            return writeReplacing(replacements(of: matches, with: text)) { lines in prepare(lines.count) { lines[$0].count } }
+        }
+        // The same edit in an attributed editor's value, each match by itself.
+        attributedSource?.stage(replacements(of: matches, with: text), in: layout())
+        return writeSpliced(edit)
+    }
+
+    /// The edit of the layout's lines that gives `matches` way to `text`, its
+    /// lines shown to `prepare`. A function of its own for the reason
+    /// ``edit(making:beforeWriting:)`` is one.
+    private func edit(
+        replacing matches: [Range<Int>], with text: String, beforeWriting prepare: (Int, (Int) -> Int) -> Void
+    ) -> EditorLayout.Edit? {
+        let layout = layout()
+        guard let edit = layout.edit(replacing: matches, with: text) else { return nil }
+        prepare(layout.lines.count) { line in
+            edit.replaced.contains(line)
+                ? edit.line(line - edit.replaced.lowerBound).count : layout.lines[line].count
+        }
+        return edit
+    }
+
     /// Writes `result`, an undo's or a redo's text of a `String`, as the edit
     /// `step` makes of the text the binding holds: its lines spliced into the
     /// layout as a key's are (``EditorLayout/lines(after:)``,

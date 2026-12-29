@@ -248,14 +248,32 @@ extension EditorLayout {
         /// that took their place.
         let replaced: Range<Int>
         let replacement: Range<Int>
-        /// The lines in ``replacement``, each as its string's characters.
-        let lines: [TextCharacters]
+        /// The lines in ``replacement``, each as its string's characters, where
+        /// the edit was made of them; `nil` for Replace All's, made from the
+        /// text's bytes, whose lines are read from ``storage``
+        /// (``line(_:)``).
+        let made: [TextCharacters]?
         /// Where they start in the text, in bytes and in characters.
-        fileprivate let lineStarts: [Int]
-        fileprivate let characterStarts: [Int]
+        let lineStarts: [Int]
+        let characterStarts: [Int]
+        /// How long a line's break is, and where the last of them ends, before
+        /// its own: what ``line(_:)`` reads a line by.
+        let endingLength: Int
+        let end: Int
         /// How far the lines after them moved, in bytes and in characters.
-        fileprivate let byteShift: Int
-        fileprivate let characterShift: Int
+        let byteShift: Int
+        let characterShift: Int
+
+        /// Line `index` of ``replacement``, counted from its first.
+        func line(_ index: Int) -> TextCharacters {
+            if let made { return made[index] }
+            let end = index + 1 < lineStarts.count ? lineStarts[index + 1] - endingLength : end
+            return storage.characters(in: lineStarts[index]..<end)
+        }
+
+        /// Every line in ``replacement``: made, where the edit was not made of
+        /// them.
+        var lines: [TextCharacters] { made ?? (0..<replacement.count).map(line) }
 
         /// Whether the edit changed no line: its layout is the one before.
         var isUnchanged: Bool { replaced.isEmpty && replacement.isEmpty }
@@ -296,9 +314,7 @@ extension EditorLayout {
         while first < shorter, Self.same(old[first], edited[first]) { first += 1 }
         if first == old.count, first == newCount {
             if let known, !known.hasSameBytes(as: storage) { return nil }
-            return Edit(
-                storage: known ?? storage, replaced: first..<first, replacement: first..<first, lines: [], lineStarts: [],
-                characterStarts: [], byteShift: 0, characterShift: 0)
+            return unchangedEdit(leaving: known)
         }
         var kept = min(old.count - edited.replaced.upperBound, shorter - first)
         while kept < shorter - first, Self.same(old[old.count - 1 - kept], edited[newCount - 1 - kept]) {
@@ -387,8 +403,8 @@ extension EditorLayout {
         }
         // Nothing follows the replaced lines unless some were kept after them.
         return Edit(
-            storage: newText, replaced: replaced, replacement: replacement, lines: newLines, lineStarts: newStarts,
-            characterStarts: newCharacters,
+            storage: newText, replaced: replaced, replacement: replacement, made: newLines, lineStarts: newStarts,
+            characterStarts: newCharacters, endingLength: ending.count, end: firstStart - ending.count,
             byteShift: kept > 0 ? firstStart - lineStart(replaced.upperBound) : 0,
             characterShift: kept > 0 && countsCharacters ? characterStart - characterStarts[replaced.upperBound] : 0)
     }
@@ -417,10 +433,10 @@ extension EditorLayout {
         wrappings = []
         let singleLineChange: (oldChanged: Range<Int>, newChanged: Range<Int>, newLine: TextCharacters)?
         if !taken.isEmpty, edit.replaced.count == 1, edit.replacement.count == 1,
-            let newLine = edit.lines.first,
             taken.contains(where: { $0.rows.lines.existingLayout(at: edit.replaced.lowerBound) != nil })
         {
             let oldLine = lines[edit.replaced.lowerBound]
+            let newLine = edit.line(0)
             let span = SoftWrapLayout.changedSpan(from: oldLine, to: newLine)
             singleLineChange = (span.old, span.new, newLine)
         } else {
