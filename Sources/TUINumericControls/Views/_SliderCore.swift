@@ -170,7 +170,7 @@ struct _SliderCore: View, Renderable, Layoutable {
             height: 1 + tickRowCount,
             isWidthFlexible: true,
             isHeightFlexible: false
-        )
+        ).declaringAsTallAtAnyWidth()
     }
 
     private typealias StateIndex = SliderStateIndex

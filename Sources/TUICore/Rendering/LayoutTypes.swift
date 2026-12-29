@@ -101,7 +101,7 @@ public struct ProposedViewSize: Equatable, Sendable {
 ///   width.
 ///
 /// Two sizes are equal when they describe the same box with the same
-/// flexibility; `isNaturalSize` is not compared.
+/// flexibility; `isNaturalSize` and `isAsTallAtAnyWidth` are not compared.
 public struct ViewSize: Equatable, Sendable {
     /// The width this view needs — a *minimum* when ``isWidthFlexible``, else exact.
     public var width: Int
@@ -145,6 +145,14 @@ public struct ViewSize: Equatable, Sendable {
     /// which is correct, just not saved.
     package private(set) var isNaturalSize: Bool = false
 
+    /// Whether the view is as tall at any width it is given: a slider, a text
+    /// field on one line. A row need not measure one again at the width its
+    /// neighbours leave it.
+    ///
+    /// Only ever a saving: `false` says nothing, and a wrapper that makes a
+    /// size of its own from its content's leaves it `false`.
+    package private(set) var isAsTallAtAnyWidth: Bool = false
+
     /// Creates a view size with explicit flexibility flags.
     public init(width: Int, height: Int, isWidthFlexible: Bool = false, isHeightFlexible: Bool = false) {
         self.width = width
@@ -163,11 +171,19 @@ public struct ViewSize: Equatable, Sendable {
         return copy
     }
 
+    /// This size, claiming ``isAsTallAtAnyWidth``.
+    package func declaringAsTallAtAnyWidth() -> Self {
+        var copy = self
+        copy.isAsTallAtAnyWidth = true
+        return copy
+    }
+
     // Not `==`: an explicit `==` is one more overload in every `a == b` an importer type-checks (Q-API-1, 2026-12-13).
     /// Two sizes are equal when they describe the same box with the same
-    /// flexibility. ``isNaturalSize`` is deliberately *not* compared: it records
-    /// what the measurement was allowed to depend on, not what it says, and two
-    /// measurements that agree on the box agree — whatever budget each ran under.
+    /// flexibility. ``isNaturalSize`` and ``isAsTallAtAnyWidth`` are
+    /// deliberately *not* compared: they record what is known of the
+    /// measurement, not what it says, and two measurements that agree on the
+    /// box agree — whatever budget each ran under.
     @inlinable
     @_implements(Equatable, ==(_:_:))
     public static func _isEqual(_ lhs: Self, _ rhs: Self) -> Bool {

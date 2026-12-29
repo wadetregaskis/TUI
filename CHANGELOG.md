@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A growing text field beside another view is as tall as its text.** In an `HStack`, a `TextField` with `axis: .vertical` was measured
+as if it had the whole row, and its last line was cut off.
+
 **A row of a lazy stack that makes itself wider widens the stack.** Where a long `LazyVStack` was as wide as its rows, one that grew
 from its own `@State` was cut off at the old width.
 

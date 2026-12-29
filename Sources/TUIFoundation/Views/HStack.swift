@@ -272,6 +272,9 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         var ideal = [Int](repeating: 0, count: count)
         var idealHeight = [Int](repeating: 0, count: count)
         var fills = [Bool](repeating: false, count: count)
+        // Which children fill the width and gave a height that may be another
+        // at another width (see the heights below).
+        var mayGrowTaller = [Bool](repeating: false, count: count)
         // Whether any child would take more HEIGHT if it were offered. Measured
         // here beside the width flexibility rather than assumed: `clipSizeThatFits`
         // reported a hard-coded `false`, which is the same under-reporting
@@ -312,6 +315,8 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
                     asksIdealWidth ? wholeContentWidth(of: size, limit: availableWidth) : size.width
                 idealHeight[index] = size.height
                 fills[index] = size.isWidthFlexible
+                mayGrowTaller[index] = size.isWidthFlexible && !size.isHeightFlexible && !size.isNaturalSize
+                    && !size.isAsTallAtAnyWidth
                 if size.isHeightFlexible {
                     fillsHeight = true
                     if index < UInt64.bitWidth { childFillsHeightMask |= 1 << UInt64(index) }
@@ -377,10 +382,17 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         // of spacers alone, which has none (``drawsNoRows(spacersAlone:_:)``).
         // A child that draws nothing is never squeezed (its ideal width is 0),
         // so its height stays the 0 it measured.
+        //
+        // And except a child that fills the width and answers for the budget
+        // it was measured in, not for all of itself (`isNaturalSize`): a
+        // vertical `TextField` answers its default width, and as many lines as
+        // its text takes in the whole row's. Its neighbours leave it less, so
+        // it is asked again at what they do leave.
         var height = Self.drawsNoRows(spacersAlone: spacersAlone, children) ? 0 : 1
         var finalHeight = [Int](repeating: 0, count: count)
         for (index, child) in children.enumerated() where !child.isSpacer {
-            if widths[index] >= ideal[index] {
+            let isAskedAgain = mayGrowTaller[index] && widths[index] != context.availableWidth
+            if widths[index] >= ideal[index], !isAskedAgain {
                 finalHeight[index] = idealHeight[index]
             } else {
                 probedBelowIdeal = true

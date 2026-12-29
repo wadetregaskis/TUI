@@ -779,7 +779,7 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
             height: 1,
             isWidthFlexible: true,
             isHeightFlexible: false
-        )
+        ).declaringAsTallAtAnyWidth()
     }
 
     typealias StateIndex = TextFieldStateIndex
