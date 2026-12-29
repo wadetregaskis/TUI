@@ -99,7 +99,7 @@ public struct AngularGradient: ShapeStyle, Equatable, Sendable {
 
     public typealias Resolved = Never
 
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         .gradient(
             GradientPaint(
                 gradient.resolvingStops(with: environment.palette),

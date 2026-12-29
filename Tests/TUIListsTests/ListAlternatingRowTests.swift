@@ -27,7 +27,6 @@ struct ListAlternatingRowTests {
     /// differ only in `stripes` differ only on the tinted lines.
     private struct ZebraListStyle: ListStyle {
         let stripes: Bool
-        // swiftlint:disable:next identifier_name
         var _look: _ListLook { _ListLook(alternatingRowColors: stripes) }
     }
 

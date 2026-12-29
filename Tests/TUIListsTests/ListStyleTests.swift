@@ -234,7 +234,6 @@ struct ListStyleTests {
     /// does, so this is the only way to reach the code that draws them.
     private struct ZebraListStyle: ListStyle {
         let stripes: Bool
-        // swiftlint:disable:next identifier_name
         var _look: _ListLook { _ListLook(alternatingRowColors: stripes) }
     }
 
@@ -242,7 +241,6 @@ struct ListStyleTests {
     /// the widths ignored it and the container's padding pushed the rows' last
     /// cells past the border.
     private struct PaddedListStyle: ListStyle {
-        // swiftlint:disable:next identifier_name
         var _look: _ListLook {
             _ListLook(showsBorder: true, rowPadding: EdgeInsets(top: 0, leading: 2, bottom: 0, trailing: 2))
         }

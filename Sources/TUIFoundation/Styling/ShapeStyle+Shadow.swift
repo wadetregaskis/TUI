@@ -71,7 +71,7 @@ struct _ShadowShapeStyle<Base: ShapeStyle>: ShapeStyle {
 
     typealias Resolved = Never
 
-    func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    func _paint(in environment: EnvironmentValues) -> Paint {
         .shadowed(base._paint(in: environment), shadow)
     }
 }
@@ -82,7 +82,7 @@ struct _ShadowShapeStyle<Base: ShapeStyle>: ShapeStyle {
 struct _ImplicitShapeStyle: ShapeStyle {
     typealias Resolved = Never
 
-    func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    func _paint(in environment: EnvironmentValues) -> Paint {
         environment.implicitStyleIsBackground
             ? BackgroundStyle()._paint(in: environment) : ForegroundStyle()._paint(in: environment)
     }

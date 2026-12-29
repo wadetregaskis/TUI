@@ -119,7 +119,7 @@ extension Material: ShapeStyle {
     /// and the surface is laid over that — a cell's reading of a material's blur.
     /// The box is this thickness's, or what
     /// ``EnvironmentValues/materialFrost`` sets.
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         let colour = surface(isBar ? Color.palette.statusBarBackground : Color.palette.background, in: environment)
         return colour.isOpaque
             ? .color(colour) : .frosted(.color(colour), environment.resolvedFrost(thickness: frost))
@@ -260,7 +260,7 @@ struct _MaterialActiveAppearanceStyle<Base: ShapeStyle>: ShapeStyle {
 
     typealias Resolved = Never
 
-    func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    func _paint(in environment: EnvironmentValues) -> Paint {
         var environment = environment
         environment.materialActiveAppearance = appearance
         return base._paint(in: environment)

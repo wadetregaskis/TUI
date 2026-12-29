@@ -110,7 +110,7 @@ public struct AnyGradient: ShapeStyle, Hashable, Sendable {
 
     public typealias Resolved = Never
 
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         .gradient(
             GradientPaint(
                 gradient(in: environment).resolvingStops(with: environment.palette),

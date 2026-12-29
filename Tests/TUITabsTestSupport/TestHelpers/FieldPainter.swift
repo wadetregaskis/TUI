@@ -22,7 +22,6 @@ import TUITabs
 /// Alternating rows, so a list paints a still fill of its own under a row that is
 /// neither selected nor under the cursor.
 private struct ZebraListStyle: ListStyle {
-    // swiftlint:disable:next identifier_name
     var _look: _ListLook { _ListLook(alternatingRowColors: true) }
 }
 

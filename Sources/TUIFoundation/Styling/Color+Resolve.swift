@@ -37,7 +37,7 @@ extension Color {
 extension Color.Resolved: ShapeStyle {
     public typealias Resolved = Never
 
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         .color(Color(self))
     }
 }

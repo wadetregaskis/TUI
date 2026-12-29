@@ -77,7 +77,7 @@ public struct ImagePaint: ShapeStyle {
 
     public typealias Resolved = Never
 
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         .image(
             ImagePaintSource(
                 content: image.content, sourceRect: sourceRect, scale: Double(scale),

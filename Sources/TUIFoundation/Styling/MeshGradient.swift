@@ -311,7 +311,7 @@ public struct MeshGradient: ShapeStyle, Equatable, Sendable {
 
     public typealias Resolved = Never
 
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         let palette = environment.palette
         let resolved: [Color] =
             hasResolvedColors

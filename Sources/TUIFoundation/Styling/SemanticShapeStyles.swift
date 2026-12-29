@@ -173,7 +173,7 @@ public struct HierarchicalShapeStyle: ShapeStyle, Equatable {
 
     public typealias Resolved = Never
 
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         // Over a raised background — a list's focused, selected row — the
         // levels are the palette's own tiers, the inks the row's fill is chosen
         // to carry, whatever style the content inherited (`BackgroundProminence`).
@@ -260,7 +260,7 @@ public struct HierarchicalShapeStyleModifier<Base: ShapeStyle>: ShapeStyle {
 
     public typealias Resolved = Never
 
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         base._paint(in: environment).faded(HierarchicalShapeStyle.opacities[level])
     }
 }
@@ -338,7 +338,7 @@ public struct ForegroundStyle: ShapeStyle, Equatable {
 
     public typealias Resolved = Never
 
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         environment.foregroundStyle ?? .color(environment.palette.foreground)
     }
 }
@@ -351,7 +351,7 @@ public struct TintShapeStyle: ShapeStyle, Equatable {
 
     public typealias Resolved = Never
 
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         environment.tintPaint ?? (environment.tint ?? Color.palette.accent)._paint(in: environment)
     }
 }
@@ -364,7 +364,7 @@ public struct FillShapeStyle: ShapeStyle, Equatable {
 
     public typealias Resolved = Never
 
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         .color(environment.palette.fieldBackground)
     }
 }
@@ -377,7 +377,7 @@ public struct SeparatorShapeStyle: ShapeStyle, Equatable {
 
     public typealias Resolved = Never
 
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         .color(environment.palette.border)
     }
 }
@@ -390,7 +390,7 @@ public struct PlaceholderTextShapeStyle: ShapeStyle, Equatable {
 
     public typealias Resolved = Never
 
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         .color(environment.palette.foregroundTertiary)
     }
 }
@@ -402,7 +402,7 @@ public struct LinkShapeStyle: ShapeStyle, Equatable {
 
     public typealias Resolved = Never
 
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         .color(environment.palette.accent)
     }
 }
@@ -422,7 +422,7 @@ public struct SelectionShapeStyle: ShapeStyle, Equatable {
 
     public typealias Resolved = Never
 
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         (environment.tint ?? Color.palette.accent)._paint(in: environment)
     }
 }
@@ -440,7 +440,7 @@ public struct WindowBackgroundShapeStyle: ShapeStyle, Equatable {
 
     public typealias Resolved = Never
 
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         .color(environment.palette.background)
     }
 }

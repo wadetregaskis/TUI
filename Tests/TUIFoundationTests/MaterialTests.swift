@@ -123,7 +123,7 @@ private struct AnyShapeStyleBox: ShapeStyle {
     let base: any ShapeStyle
     init(_ base: any ShapeStyle) { self.base = base }
     typealias Resolved = Never
-    func _paint(in environment: EnvironmentValues) -> Paint { base._paint(in: environment) }  // swiftlint:disable:this identifier_name
+    func _paint(in environment: EnvironmentValues) -> Paint { base._paint(in: environment) }
 }
 
 /// Hands `read` the materials' active appearance when it renders.

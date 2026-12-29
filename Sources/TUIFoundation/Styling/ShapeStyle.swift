@@ -50,13 +50,13 @@ public protocol ShapeStyle: Sendable {
     /// underscored `_apply` requirements, which are over types that exist only
     /// inside it. A style written the SwiftUI way implements ``resolve(in:)``
     /// and inherits this; a primitive answers it directly.
-    func _paint(in environment: EnvironmentValues) -> Paint  // swiftlint:disable:this identifier_name
+    func _paint(in environment: EnvironmentValues) -> Paint
 }
 
 extension ShapeStyle {
     /// Resolve one step, then ask again. Terminates at a primitive style,
     /// which answers directly.
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         resolve(in: environment)._paint(in: environment)
     }
 }
@@ -75,14 +75,14 @@ extension ShapeStyle where Resolved == Never {
     /// SwiftUI traps here. A terminal app should not die because somebody wrote
     /// an empty conformance, and painting in the colour the text would have had
     /// anyway is the degradation that says least.
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         .color(environment.palette.foreground)
     }
 }
 
 extension Never: ShapeStyle {
     public typealias Resolved = Never
-    public func _paint(in environment: EnvironmentValues) -> Paint { switch self {} }  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint { switch self {} }
 }
 
 // MARK: - The primitives
@@ -91,7 +91,7 @@ extension Never: ShapeStyle {
 /// what satisfies the protocol's, as in SwiftUI — and paints itself without
 /// going through it, keeping a palette role a role until the cell.
 extension Color: ShapeStyle {
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         .color(resolve(with: environment.palette))
     }
 }
@@ -102,7 +102,7 @@ extension Color: ShapeStyle {
 /// corners and blue at the bottom ones.
 extension Gradient: ShapeStyle {
     public typealias Resolved = Never
-    public func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint {
         .gradient(
             GradientPaint(
                 resolvingStops(with: environment.palette), .linear(from: .top, to: .bottom)))
@@ -189,7 +189,7 @@ struct _OpacityShapeStyle<Base: ShapeStyle>: ShapeStyle {
 
     typealias Resolved = Never
 
-    func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    func _paint(in environment: EnvironmentValues) -> Paint {
         base._paint(in: environment).faded(opacity)
     }
 }
@@ -206,7 +206,7 @@ struct _FixedExtentShapeStyle<Base: ShapeStyle>: ShapeStyle {
 
     typealias Resolved = Never
 
-    func _paint(in environment: EnvironmentValues) -> Paint {  // swiftlint:disable:this identifier_name
+    func _paint(in environment: EnvironmentValues) -> Paint {
         base._paint(in: environment).mappingUnshadowed { drawn in
             switch drawn.kind {
             case .color, .shadowed, .blended, .frosted:
@@ -255,7 +255,7 @@ public struct AnyShapeStyle: ShapeStyle {
         raises = (style as? any BackgroundProminenceRaising)?.raisesBackgroundProminence ?? false
     }
 
-    public func _paint(in environment: EnvironmentValues) -> Paint { resolved(environment) }  // swiftlint:disable:this identifier_name
+    public func _paint(in environment: EnvironmentValues) -> Paint { resolved(environment) }
 }
 
 /// What it erased says, on and off from one value to the next.

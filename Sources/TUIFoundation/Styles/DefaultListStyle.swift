@@ -16,6 +16,5 @@ public struct DefaultListStyle: ListStyle, Equatable, Sendable {
     /// Creates a default list style.
     public init() {}
 
-    // swiftlint:disable:next identifier_name
     public var _look: _ListLook { _ListLook(showsBorder: true) }
 }

@@ -248,6 +248,10 @@ identifier_name:
     # constrained by the row type (which demangled on every call).
     - _appendColumns
     - _appendRows
+    # What a shape style paints with, and which look a list style is: requirements of two public protocols that
+    # only TUI answers. Swift makes them public, and the underscore tells an app author to leave them alone.
+    - _paint
+    - _look
     # A `Transition`'s erasure to `AnyTransition`: the built-ins answer with
     # the buffer effects they are made of, a body of the app's own is boxed.
     - _erased

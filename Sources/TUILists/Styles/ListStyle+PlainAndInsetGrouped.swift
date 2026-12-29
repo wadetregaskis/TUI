@@ -38,7 +38,6 @@ public struct PlainListStyle: ListStyle, Equatable, Sendable {
     /// Creates a plain list style.
     public init() {}
 
-    // swiftlint:disable:next identifier_name
     public var _look: _ListLook { _ListLook() }
 }
 
@@ -89,7 +88,6 @@ public struct InsetGroupedListStyle: ListStyle, Equatable, Sendable {
     /// Creates an inset grouped list style.
     public init() {}
 
-    // swiftlint:disable:next identifier_name
     public var _look: _ListLook { .grouped(isInset: true) }
 }
 
@@ -119,7 +117,6 @@ public struct GroupedListStyle: ListStyle, Equatable, Sendable {
     /// Creates a grouped list style.
     public init() {}
 
-    // swiftlint:disable:next identifier_name
     public var _look: _ListLook { .grouped(isInset: false) }
 }
 

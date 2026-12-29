@@ -62,10 +62,8 @@
 public protocol ListStyle {
     // Underscored, as SwiftUI's own requirements are: an app chooses a style and does not write one.
     // Could become a public description of a look, in a compatible release, once an app needs one.
-    // swiftlint:disable identifier_name
     /// How a list in this style looks: for TUI's own styles alone.
     var _look: _ListLook { get }
-    // swiftlint:enable identifier_name
 }
 
 // Not a stored struct per style: each style answers with one of these, and `_ListCore` reads its parts through

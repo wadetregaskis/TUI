@@ -24,7 +24,6 @@ public struct BorderedListStyle: ListStyle, Equatable, Sendable {
     /// Creates a bordered list style.
     public init() {}
 
-    // swiftlint:disable:next identifier_name
     public var _look: _ListLook { _ListLook(showsBorder: true) }
 }
 
@@ -39,7 +38,6 @@ public struct InsetListStyle: ListStyle, Equatable, Sendable {
     /// Creates an inset list style.
     public init() {}
 
-    // swiftlint:disable:next identifier_name
     public var _look: _ListLook { _ListLook(rowPadding: EdgeInsets(top: 0, leading: 1, bottom: 0, trailing: 1)) }
 }
 
@@ -55,7 +53,6 @@ public struct SidebarListStyle: ListStyle, Equatable, Sendable {
     /// Creates a sidebar list style.
     public init() {}
 
-    // swiftlint:disable:next identifier_name
     public var _look: _ListLook { _ListLook() }
 }
 
@@ -79,7 +76,6 @@ public struct SurfaceListStyle: ListStyle, Equatable, Sendable {
     /// Creates a surface list style.
     public init() {}
 
-    // swiftlint:disable:next identifier_name
     public var _look: _ListLook { _ListLook(rowPadding: EdgeInsets(top: 0, leading: 1, bottom: 0, trailing: 1)) }
 }
 
