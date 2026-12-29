@@ -48,6 +48,14 @@ struct RowRefusalMemory {
     /// another row once the count changes.
     private var rowCount = 0
 
+    /// How many times something may have been forgotten, or a refusal
+    /// learned: while it stands, a row learned to refuse nothing is known to,
+    /// where it was, and no refusal is kept that was not.
+    private(set) var changes = 0
+
+    /// Whether any row's refusal is kept.
+    var keepsAny: Bool { !entries.isEmpty }
+
     /// The list rows refusing deletion.
     private(set) var deleteDisabled: Set<Int> = []
     /// The list rows refusing to be moved.
@@ -67,7 +75,9 @@ struct RowRefusalMemory {
 
     /// Drops the probed-clean cache when the anchored span ends or moves.
     mutating func clearProbedClean() {
+        guard !probedClean.isEmpty else { return }
         probedClean.removeAll()
+        changes += 1
     }
 
     /// Settles what is known after a frame: each kept row is found again among
@@ -84,10 +94,11 @@ struct RowRefusalMemory {
         count: Int, reports: [Int: RowRefusals], keyAt: (Int) -> RowRefusalKey, hasRendered: (Int) -> Bool
     ) {
         defer { rowCount = count }
-        if count != rowCount { probedClean.removeAll() }
+        if count != rowCount { clearProbedClean() }
         // The list that refuses nothing, which is nearly every list: nothing
         // to find, nothing to drop.
         guard !entries.isEmpty || !reports.isEmpty else { return }
+        changes += 1
         if count != rowCount { entries = entries.filter { if case .place = $0.key { false } else { true } } }
         relocate(count: count, keyAt: keyAt)
         for (key, entry) in entries where reports[entry.row] == nil && hasRendered(entry.row) {
@@ -112,6 +123,7 @@ struct RowRefusalMemory {
         } else {
             entries[key] = (row, refusals)
             probedClean[key] = nil
+            changes += 1
         }
     }
 

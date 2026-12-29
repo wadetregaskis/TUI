@@ -50,13 +50,90 @@ extension ItemListHandler {
         let bound = itemCount - 1
         let anchorRow = max(0, min(bound, anchor))
         let cursorRow = max(0, min(bound, focusedIndex))
+        if let span = spanMoved(from: anchorRow, to: cursorRow) {
+            writeMultiSelection(span)
+            return
+        }
         let rows = min(anchorRow, cursorRow)...max(anchorRow, cursorRow)
         learnRefusals(of: IndexSet(integersIn: rows))
         var span = Set<SelectionValue>()
+        var ids: [SelectionValue] = []
+        ids.reserveCapacity(rows.count)
         for row in rows where isSelectableRow(row) {
-            if let id = id(at: row) { span.insert(id) }
+            if let id = id(at: row) {
+                span.insert(id)
+                ids.append(id)
+            }
+        }
+        // Only a span of rows that are all in it, each with an id no other has.
+        if span.count == rows.count, !rowRefusalMemory.keepsAny, selectionDisabledRows.isEmpty {
+            appliedSpan = AppliedSpan(
+                anchor: anchorRow, end: cursorRow, rowCount: itemCount, ids: anchorRow <= cursorRow ? ids : ids.reversed(),
+                selection: span, refusalChanges: rowRefusalMemory.changes)
+        } else {
+            appliedSpan = nil
         }
         writeMultiSelection(span)
+    }
+
+    /// Forgets what was kept of the span from the anchor there was, which has
+    /// moved or gone.
+    func forgetAnchoredSpan() {
+        rowRefusalMemory.clearProbedClean()
+        appliedSpan = nil
+    }
+
+    /// A span ``applyAnchoredSpan()`` selected, every row of it: what lets the
+    /// next one from the same anchor add or take out the rows the cursor
+    /// passed, rather than ask, hash and select every row of the span again at
+    /// each key of a held Shift-Down.
+    ///
+    /// Good only while a span made afresh would hold the same ids for the rows
+    /// the two share. So: the same anchor and row count; each shared row's id
+    /// read again and the one kept, as rows can move under the same count; and
+    /// nothing refused, or forgotten of what the rows refuse, since
+    /// (``RowRefusalMemory/changes``), so no shared row would be asked again.
+    struct AppliedSpan {
+        let anchor: Int
+        /// The row at the other end, above the anchor, below it or on it.
+        var end: Int
+        let rowCount: Int
+        /// The rows' ids, from the anchor's on to ``end``'s.
+        var ids: [SelectionValue]
+        /// ``ids``, as the set written.
+        var selection: Set<SelectionValue>
+        let refusalChanges: Int
+    }
+
+    /// The ids from `anchor`'s row to `end`'s, made from the span selected last
+    /// (``appliedSpan``), or `nil` where it can't be and every row is to be
+    /// asked. The rows the span did not hold are asked what they refuse first.
+    private func spanMoved(from anchor: Int, to end: Int) -> Set<SelectionValue>? {
+        // Taken out, so it is changed in place; put back only if it holds.
+        guard var span = appliedSpan.take(), span.anchor == anchor, span.rowCount == itemCount,
+            span.refusalChanges == rowRefusalMemory.changes, selectionDisabledRows.isEmpty,
+            span.end == anchor || end == anchor || (span.end < anchor) == (end < anchor)
+        else { return nil }
+        let step = min(span.end, end) < anchor ? -1 : 1
+        let length = abs(end - anchor) + 1
+        for place in 0..<min(length, span.ids.count) where id(at: anchor + place * step) != span.ids[place] {
+            return nil
+        }
+        if length > span.ids.count {
+            let added = anchor + span.ids.count * step
+            learnRefusals(of: IndexSet(integersIn: min(added, end)...max(added, end)))
+            guard span.refusalChanges == rowRefusalMemory.changes, selectionDisabledRows.isEmpty else { return nil }
+            for place in span.ids.count..<length {
+                guard let id = id(at: anchor + place * step), span.selection.insert(id).inserted else { return nil }
+                span.ids.append(id)
+            }
+        } else {
+            for id in span.ids[length...] { span.selection.remove(id) }
+            span.ids.removeSubrange(length...)
+        }
+        span.end = end
+        appliedSpan = span
+        return span.selection
     }
 
     // Owner's ruling O-04 (2026-11-21): undrawn rows are asked before a key

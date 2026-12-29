@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Growing a long selection in a `List` or `Table` a row at a time is quicker.** Each Shift-Down asked about, and selected, every row
+of the selection again: with 4,800 of them it takes 3 ms where it took 7.
+
 **Typing in a `TextEditor` with its find bar up no longer copies every match.** With 2.6 million of them a key took 15 ms, and now takes 4.
 
 **Replace All in a `TextEditor` takes less than half the time.** It read every line between the first match and the last, matches or no.
