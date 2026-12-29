@@ -395,7 +395,7 @@ extension SceneStorage: _ValueHashing, _ValueComparing, _ElementTypesProviding {
         at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans
     ) -> Bool {
         let storage = unsafe pointer.assumingMemoryBound(to: Self.self).pointee
-        return mixStorageHash(storage.keySpec, into: &hash, plans: plans)
+        return storage.keySpec.mixHash(into: &hash, plans: plans)
     }
 
     package static func valuesEqual(
@@ -403,6 +403,6 @@ extension SceneStorage: _ValueHashing, _ValueComparing, _ElementTypesProviding {
     ) -> Bool {
         let left = unsafe lhs.assumingMemoryBound(to: Self.self).pointee
         let right = unsafe rhs.assumingMemoryBound(to: Self.self).pointee
-        return storageValuesEqual(left.keySpec, right.keySpec, strict: strict, plans: plans)
+        return StorageKeySpec.valuesEqual(left.keySpec, right.keySpec, strict: strict, plans: plans)
     }
 }
