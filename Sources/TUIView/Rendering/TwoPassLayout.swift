@@ -371,7 +371,7 @@ private func measureResolved<V: View>(
     // to the single-render fallback below.
     if V.Body.self != Never.self, !(view is Renderable) {
         if let comparison = context.plainMemoComparison(of: V.self) {
-            return measurePlainMemoized(view, comparison: comparison, proposal: proposal, context: context) {
+            return PlainMemo.measurePlainMemoized(view, comparison: comparison, proposal: proposal, context: context) {
                 measureCompositeBody($0, proposal: proposal, context: $1)
             }
         }
@@ -455,7 +455,7 @@ private func measureCompositeBody<V: View>(
     // (`renderCompositeWhileTimelinesLive`): its `V.Body?` is generic metadata
     // asked of the runtime.
     if let cache = context.renderCache, cache.plainMemo.frameBodies.holds(context.identity, isMeasuring: true),
-        let size = measureFrameKeptBody(view, proposal: proposal, context: context, childContext: childContext)
+        let size = FrameBodyKeep.measureFrameKeptBody(view, proposal: proposal, context: context, childContext: childContext)
     {
         return size
     }
@@ -530,7 +530,7 @@ private func measureWithBodyKeep<V: View>(
     BodyChangeReport.noteBodyEvaluated(view, context: context)
     let keptAcrossFrames =
         framesWant
-        && keepMeasuredFrameBody(
+        && FrameBodyKeep.keepMeasuredFrameBody(
             body, of: view, preparedView: preparedView, lease: lease, unsafeBefore: unsafeBefore, context: context)
     if !keptAcrossFrames {
         cache.bodyKeep.keep(

@@ -241,7 +241,7 @@ private func renderResolved<V: View>(_ view: V, context: RenderContext) -> Frame
         // `if` — run off the end of the stack. See `DepthLimit`.
         if !StackGuard.hasHeadroom() { return DepthLimit.drawn(V.self, context: context) }
         if let comparison = context.plainMemoComparison(of: V.self) {
-            return renderPlainMemoized(view, comparison: comparison, context: context) {
+            return PlainMemo.renderPlainMemoized(view, comparison: comparison, context: context) {
                 renderComposite($0, context: $1)
             }
         }
@@ -292,15 +292,15 @@ private func renderComposite<V: View>(_ view: V, context: RenderContext) -> Fram
 private func renderCompositeWhileTimelinesLive<V: View>(_ view: V, context: RenderContext) -> FrameBuffer {
     let childContext = context.withChildIdentity(type: V.Body.self)
     let restoreDepth = context.stateStorage?.environmentRestoreDepth ?? 0
-    let wakesBefore = timelineWakesSoFar(context)
+    let wakesBefore = FrameBodyKeep.timelineWakesSoFar(context)
     var keptAcrossFrames = false
     let body: V.Body
-    if let kept = frameKeptBody(of: view, context: context) {
+    if let kept = FrameBodyKeep.frameKeptBody(of: view, context: context) {
         body = kept
         keptAcrossFrames = true
     } else if let kept = keptBody(of: view, context: context) {
         body = kept
-    } else if let plan = beginFrameBody(of: view, context: context) {
+    } else if let plan = FrameBodyKeep.beginFrameBody(of: view, context: context) {
         (body, keptAcrossFrames) = evaluateAndKeepFrameBody(of: view, plan: plan, context: context)
     } else {
         body = evaluateCompositeBody(of: view, context: context)
@@ -308,7 +308,7 @@ private func renderCompositeWhileTimelinesLive<V: View>(_ view: V, context: Rend
     let buffer = TUIView.renderToBuffer(body, context: childContext)
     context.stateStorage?.restoreEnvironments(to: restoreDepth)
     if wakesBefore != nil {
-        noteFrameBody(of: V.self, at: context, timelineWakesBefore: wakesBefore, kept: keptAcrossFrames)
+        FrameBodyKeep.noteFrameBody(of: V.self, at: context, timelineWakesBefore: wakesBefore, kept: keptAcrossFrames)
     }
     context.noteDepartureDrawnWhole(of: V.Body.self, at: childContext.identity, by: V.self)
     return buffer
@@ -335,7 +335,7 @@ private func evaluateAndKeepFrameBody<V: View>(
             sentinel: sentinel))
     context.stateStorage?.markActive(context.identity)
     BodyChangeReport.noteBodyEvaluated(view, context: context)
-    let kept = keepFrameBody(body, preparedView: preparedView, plan: plan, context: context)
+    let kept = FrameBodyKeep.keepFrameBody(body, preparedView: preparedView, plan: plan, context: context)
     return (body, kept)
 }
 

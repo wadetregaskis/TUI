@@ -55,7 +55,7 @@ import TUICore
 ///     paid on the paths that never report — which is all of them, almost always.
 ///   - context: The render context.
 ///   - slot: Where the entry is filed beside another memo's at the same identity:
-///     0, or ``plainMemoSlot``.
+///     0, or ``PlainMemo/slot``.
 ///   - build: Builds the memoised content's view. Called at most once per call,
 ///     and only where it is drawn — on a miss, or for the verifier's fresh
 ///     render — which is what lets `_MemoizedRow` defer building the row view

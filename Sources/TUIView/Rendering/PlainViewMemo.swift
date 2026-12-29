@@ -307,9 +307,11 @@ package protocol _PlainMemoizedFrameworkView {}
 /// always has, and the control pays for no key.
 package protocol _PlainMemoizedBesideTimelines {}
 
-/// Where a plain composite's entries are filed beside a value memo's at the same
-/// identity, which a row and its content share (`RenderCache.scopedEntry`).
-let plainMemoSlot = 0x5F3A_91C7
+extension PlainMemo {
+    /// Where a plain composite's entries are filed beside a value memo's at the same
+    /// identity, which a row and its content share (`RenderCache.scopedEntry`).
+    static let slot = 0x5F3A_91C7
+}
 
 /// What a plain composite's memo is keyed by, in the frame in which nothing above
 /// it wrote: its fields, a closure or a `Binding` among them ignored, since its
@@ -363,69 +365,71 @@ extension RenderContext {
     }
 }
 
-/// ``renderToBuffer(_:context:)``'s composite branch, through the memo.
-@inline(never)
-@MainActor
-func renderPlainMemoized<V: View>(
-    _ view: V, comparison: ValueComparison, context: RenderContext, render: (V, RenderContext) -> FrameBuffer
-) -> FrameBuffer {
-    let cache = unsafe context.renderCache.unsafelyUnwrapped
-    let memo = cache.plainMemo
-    if memo.valueMemoDepth > 0, !memo.asksInsideValueMemo(V.self) { return render(view, context) }
-    let hash = context.identity.structuralHash ^ plainMemoSlot
-    if memo.isCoolingDown(hash) {
-        memo.counts.cooled &+= 1
-        // Above a live timeline its measure still keeps its size
-        // (`measurePlainMemoized`), which the pass's prune would drop with
-        // nothing to say it is on screen.
-        if memo.frameBodies.holds(context.identity) { cache.markActive(context.identity) }
-        return render(view, context)
+extension PlainMemo {
+    /// ``renderToBuffer(_:context:)``'s composite branch, through the memo.
+    @inline(never)
+    @MainActor
+    static func renderPlainMemoized<V: View>(
+        _ view: V, comparison: ValueComparison, context: RenderContext, render: (V, RenderContext) -> FrameBuffer
+    ) -> FrameBuffer {
+        let cache = unsafe context.renderCache.unsafelyUnwrapped
+        let memo = cache.plainMemo
+        if memo.valueMemoDepth > 0, !memo.asksInsideValueMemo(V.self) { return render(view, context) }
+        let hash = context.identity.structuralHash ^ slot
+        if memo.isCoolingDown(hash) {
+            memo.counts.cooled &+= 1
+            // Above a live timeline its measure still keeps its size
+            // (`measurePlainMemoized`), which the pass's prune would drop with
+            // nothing to say it is on screen.
+            if memo.frameBodies.holds(context.identity) { cache.markActive(context.identity) }
+            return render(view, context)
+        }
+        let plans = cache.valueHashPlans
+        let renderedBefore = unsafe cache.rowWork.rendered
+        let buffer = renderValueMemoized(
+            key: PlainKey(
+                view: view, comparison: comparison, plans: plans,
+                stamp: cache.revalidation.stamps.stamp(of: context.environment)),
+            viewType: V.self, context: context, slot: slot,
+            build: { PlainRow(view: view, comparison: comparison, plans: plans) },
+            render: { render($0.view, $1) })
+        unsafe memo.noteDrawn(at: hash, served: cache.rowWork.rendered == renderedBefore, measuring: context.isMeasuring)
+        return buffer
     }
-    let plans = cache.valueHashPlans
-    let renderedBefore = unsafe cache.rowWork.rendered
-    let buffer = renderValueMemoized(
-        key: PlainKey(
-            view: view, comparison: comparison, plans: plans,
-            stamp: cache.revalidation.stamps.stamp(of: context.environment)),
-        viewType: V.self, context: context, slot: plainMemoSlot,
-        build: { PlainRow(view: view, comparison: comparison, plans: plans) },
-        render: { render($0.view, $1) })
-    unsafe memo.noteDrawn(at: hash, served: cache.rowWork.rendered == renderedBefore, measuring: context.isMeasuring)
-    return buffer
-}
 
-/// `measureChild`'s composite branch, through the memo.
-@inline(never)
-@MainActor
-func measurePlainMemoized<V: View>(
-    _ view: V, comparison: ValueComparison, proposal: ProposedViewSize, context: RenderContext,
-    measure: (V, RenderContext) -> ViewSize
-) -> ViewSize {
-    let cache = unsafe context.renderCache.unsafelyUnwrapped
-    let memo = cache.plainMemo
-    if memo.valueMemoDepth > 0, !memo.asksInsideValueMemo(V.self) {
-        let started = memo.startTiming()
-        let size = measure(view, context)
-        memo.noteMeasured(V.self, since: started)
-        return size
+    /// `measureChild`'s composite branch, through the memo.
+    @inline(never)
+    @MainActor
+    static func measurePlainMemoized<V: View>(
+        _ view: V, comparison: ValueComparison, proposal: ProposedViewSize, context: RenderContext,
+        measure: (V, RenderContext) -> ViewSize
+    ) -> ViewSize {
+        let cache = unsafe context.renderCache.unsafelyUnwrapped
+        let memo = cache.plainMemo
+        if memo.valueMemoDepth > 0, !memo.asksInsideValueMemo(V.self) {
+            let started = memo.startTiming()
+            let size = measure(view, context)
+            memo.noteMeasured(V.self, since: started)
+            return size
+        }
+        // A composite cooling down is drawn straight through, and measured so too,
+        // except one above a live timeline (its body kept across frames): its draw
+        // can never be stored, which cools it for good, while its size can be.
+        // Measured straight through, a game's board in its border beside its loop
+        // was measured afresh at every entry, down to the canvas's own memo, though
+        // the loop's frame pinned its size and nothing on the board had moved.
+        if memo.isCoolingDown(context.identity.structuralHash ^ slot),
+            !memo.frameBodies.holds(context.identity, isMeasuring: true)
+        {
+            return measure(view, context)
+        }
+        let plans = cache.valueHashPlans
+        return measureValueMemoized(
+            key: PlainKey(
+                view: view, comparison: comparison, plans: plans,
+                stamp: cache.revalidation.stamps.stamp(of: context.environment)),
+            proposal: proposal, context: context, slot: slot,
+            build: { PlainRow(view: view, comparison: comparison, plans: plans) },
+            measure: { measure($0.view, $1) })
     }
-    // A composite cooling down is drawn straight through, and measured so too,
-    // except one above a live timeline (its body kept across frames): its draw
-    // can never be stored, which cools it for good, while its size can be.
-    // Measured straight through, a game's board in its border beside its loop
-    // was measured afresh at every entry, down to the canvas's own memo, though
-    // the loop's frame pinned its size and nothing on the board had moved.
-    if memo.isCoolingDown(context.identity.structuralHash ^ plainMemoSlot),
-        !memo.frameBodies.holds(context.identity, isMeasuring: true)
-    {
-        return measure(view, context)
-    }
-    let plans = cache.valueHashPlans
-    return measureValueMemoized(
-        key: PlainKey(
-            view: view, comparison: comparison, plans: plans,
-            stamp: cache.revalidation.stamps.stamp(of: context.environment)),
-        proposal: proposal, context: context, slot: plainMemoSlot,
-        build: { PlainRow(view: view, comparison: comparison, plans: plans) },
-        measure: { measure($0.view, $1) })
 }

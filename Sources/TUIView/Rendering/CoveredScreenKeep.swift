@@ -18,12 +18,12 @@
 
 import TUICore
 
-/// Where a covered screen's entry is filed: beside a live view's memo at the
-/// same identity (`plainMemoSlot`), which draws the screen when it is on top.
-private let coveredScreenSlot = 0x61D8_4B35
-
 /// What a covered screen's hidden render is kept under.
 private struct CoveredScreenKey {
+    /// Where a covered screen's entry is filed: beside a live view's memo at the
+    /// same identity (`PlainMemo.slot`), which draws the screen when it is on top.
+    static let slot = 0x61D8_4B35
+
     /// The screen's view, as the frame has it.
     let view: AnyView
     /// Which declaration made ``view``, or `nil` for a stack's root, which the
@@ -117,7 +117,7 @@ extension RenderContext {
             key: CoveredScreenKey(
                 view: view, declaration: declaration, path: path, plans: plans,
                 stamp: cache.revalidation.stamps.stamp(of: environment)),
-            viewType: view.erasedViewType, context: self, slot: coveredScreenSlot,
+            viewType: view.erasedViewType, context: self, slot: CoveredScreenKey.slot,
             build: { CoveredScreenRow(view: view, plans: plans) },
             render: { _, context in
                 if !render() { context.environment.volatileReadTracker?.recordRenderSideEffect() }

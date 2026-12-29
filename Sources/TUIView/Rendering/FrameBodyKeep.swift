@@ -313,123 +313,125 @@ extension RenderContext {
     }
 }
 
-/// The body a composite kept across frames at `context`'s identity, prepared
-/// as an evaluation would have left the view, or `nil`.
-@MainActor
-func frameKeptBody<V: View>(of view: V, context: RenderContext) -> V.Body? {
-    guard let cache = context.renderCache,
-        cache.plainMemo.frameBodies.holds(context.identity, isMeasuring: context.isMeasuring),
-        let key = context.frameBodyKey(of: view),
-        let taken = cache.plainMemo.frameBodies.take(
-            key, identity: context.identity, leases: cache.leases, isMeasuring: context.isMeasuring)
-    else { return nil }
-    if let plan = SlotPlan.propertyPlan(for: V.self) {
-        var prepared = taken.preparedView
-        plan.prepareProperties(
-            of: &prepared, identity: context.identity, storage: context.stateStorage,
-            environment: context.environment, isMeasuring: context.isMeasuring)
-        var incoming = view
-        plan.prepareProperties(
-            of: &incoming, identity: context.identity, storage: context.stateStorage,
-            environment: context.environment, isMeasuring: context.isMeasuring, updates: .none)
-    }
-    context.stateStorage?.markActive(context.identity)
-    return taken.body
-}
-
-/// A measure of the body kept across frames at `context`'s identity, or `nil`
-/// when none is kept for `view`. Out of line, so the measure of a composite
-/// with nothing kept asks the runtime for no `V.Body?` metadata.
-@inline(never)
-@MainActor
-func measureFrameKeptBody<V: View>(
-    _ view: V, proposal: ProposedViewSize, context: RenderContext, childContext: RenderContext
-) -> ViewSize? {
-    guard let kept = frameKeptBody(of: view, context: context) else { return nil }
-    return measureChild(kept, proposal: proposal, context: childContext)
-}
-
-/// Where a draw is to keep the body it evaluates: a view a live timeline was
-/// drawn below last frame. Opens the computation the body's scopes are leased
-/// to, which ``keepFrameBody(_:plan:context:)`` closes.
-@MainActor
-func beginFrameBody<V: View>(of view: V, context: RenderContext) -> FrameBodyPlan<V>? {
-    guard !context.isMeasuring, let cache = context.renderCache, !cache.plainMemo.frameBodies.isIdle,
-        cache.plainMemo.frameBodies.wants(context.identity), let key = context.frameBodyKey(of: view)
-    else { return nil }
-    return FrameBodyPlan(
-        key: key, mark: cache.leases.beginComputation(),
-        unsafeBefore: context.environment.volatileReadTracker?.cacheUnsafeCount ?? 0)
-}
-
-/// Closes what ``beginFrameBody(of:context:)`` opened, keeping `body` unless
-/// its evaluation read something volatile. Whether it kept it.
-@MainActor
-func keepFrameBody<V: View>(
-    _ body: V.Body, preparedView: V, plan: FrameBodyPlan<V>, context: RenderContext
-) -> Bool {
-    guard let cache = context.renderCache else { return false }
-    let lease = cache.leases.endComputation(plan.mark)
-    guard (context.environment.volatileReadTracker?.cacheUnsafeCount ?? 0) == plan.unsafeBefore else { return false }
-    cache.plainMemo.frameBodies.keep(
-        body, preparedView: preparedView, key: plan.key, identity: context.identity, lease: lease)
-    return true
-}
-
-// The stampless-environment case: commit ab701fc43.
-/// Keeps across frames what a measure evaluated to keep for this pass's draw
-/// (`BodyKeep`), at a view a live timeline was drawn below last frame: the
-/// draw would take the pass's keep and never come to keep its own. Whether
-/// it kept it; if not, the pass's keep is the caller's.
-///
-/// The measure's body is one `BodyKeep` hands the draw, so it is one the
-/// draw may be walked from, and a kept body is prepared again on the view of
-/// each walk that takes it. Not kept: one whose evaluation read something
-/// volatile, as at the draw; and one under an environment with no stamp,
-/// whose key compares equal with none, so that the draw, finding nothing it
-/// can take here, takes the pass's keep.
-///
-/// Out of line, so a measure that keeps for the pass alone asks the runtime
-/// for no `PlainKey<V>?` metadata.
-@inline(never)
-@MainActor
-func keepMeasuredFrameBody<V: View>(
-    _ body: V.Body, of view: V, preparedView: V, lease: ObservationLease?, unsafeBefore: Int, context: RenderContext
-) -> Bool {
-    guard let cache = context.renderCache, let key = context.frameBodyKey(of: view), key.stamp != nil,
-        (context.environment.volatileReadTracker?.cacheUnsafeCount ?? 0) == unsafeBefore
-    else { return false }
-    cache.plainMemo.frameBodies.keep(
-        body, preparedView: preparedView, key: key, identity: context.identity, lease: lease, fromMeasure: true)
-    return true
-}
-
-/// The count a composite's draw reads before and after, to learn whether a
-/// live timeline was drawn below it: the frame's tracker, which every memo
-/// below shares. `nil` while measuring, which asks for no wake.
-@inline(__always)
-@MainActor
-func timelineWakesSoFar(_ context: RenderContext) -> Int? {
-    guard !context.isMeasuring, let cache = context.renderCache, cache.plainMemo.frameBodies.isOn else { return nil }
-    return cache.volatileReadTracker?.timelineWakes
-}
-
-/// After a composite's draw: what was drawn below it says whether its body is
-/// worth keeping across frames.
-/// A framework composite (a stack, a modifier, the timeline itself) is never
-/// wanted: it could not be kept, and its body only forwards.
-@MainActor
-func noteFrameBody<V: View>(of _: V.Type, at context: RenderContext, timelineWakesBefore: Int?, kept: Bool) {
-    guard let timelineWakesBefore, let cache = context.renderCache else { return }
-    let frameBodies = cache.plainMemo.frameBodies
-    let live = (cache.volatileReadTracker?.timelineWakes ?? 0) != timelineWakesBefore
-    if live {
-        if kept {
-            frameBodies.touch(context.identity)
-        } else if cache.bodyKeep.mayKeepAcrossFrames(V.self), context.plainMemoComparison(of: V.self) != nil {
-            frameBodies.want(context.identity)
+extension FrameBodyKeep {
+    /// The body a composite kept across frames at `context`'s identity, prepared
+    /// as an evaluation would have left the view, or `nil`.
+    @MainActor
+    static func frameKeptBody<V: View>(of view: V, context: RenderContext) -> V.Body? {
+        guard let cache = context.renderCache,
+            cache.plainMemo.frameBodies.holds(context.identity, isMeasuring: context.isMeasuring),
+            let key = context.frameBodyKey(of: view),
+            let taken = cache.plainMemo.frameBodies.take(
+                key, identity: context.identity, leases: cache.leases, isMeasuring: context.isMeasuring)
+        else { return nil }
+        if let plan = SlotPlan.propertyPlan(for: V.self) {
+            var prepared = taken.preparedView
+            plan.prepareProperties(
+                of: &prepared, identity: context.identity, storage: context.stateStorage,
+                environment: context.environment, isMeasuring: context.isMeasuring)
+            var incoming = view
+            plan.prepareProperties(
+                of: &incoming, identity: context.identity, storage: context.stateStorage,
+                environment: context.environment, isMeasuring: context.isMeasuring, updates: .none)
         }
-    } else if kept {
-        frameBodies.forget(context.identity)
+        context.stateStorage?.markActive(context.identity)
+        return taken.body
+    }
+
+    /// A measure of the body kept across frames at `context`'s identity, or `nil`
+    /// when none is kept for `view`. Out of line, so the measure of a composite
+    /// with nothing kept asks the runtime for no `V.Body?` metadata.
+    @inline(never)
+    @MainActor
+    static func measureFrameKeptBody<V: View>(
+        _ view: V, proposal: ProposedViewSize, context: RenderContext, childContext: RenderContext
+    ) -> ViewSize? {
+        guard let kept = frameKeptBody(of: view, context: context) else { return nil }
+        return measureChild(kept, proposal: proposal, context: childContext)
+    }
+
+    /// Where a draw is to keep the body it evaluates: a view a live timeline was
+    /// drawn below last frame. Opens the computation the body's scopes are leased
+    /// to, which ``keepFrameBody(_:plan:context:)`` closes.
+    @MainActor
+    static func beginFrameBody<V: View>(of view: V, context: RenderContext) -> FrameBodyPlan<V>? {
+        guard !context.isMeasuring, let cache = context.renderCache, !cache.plainMemo.frameBodies.isIdle,
+            cache.plainMemo.frameBodies.wants(context.identity), let key = context.frameBodyKey(of: view)
+        else { return nil }
+        return FrameBodyPlan(
+            key: key, mark: cache.leases.beginComputation(),
+            unsafeBefore: context.environment.volatileReadTracker?.cacheUnsafeCount ?? 0)
+    }
+
+    /// Closes what ``beginFrameBody(of:context:)`` opened, keeping `body` unless
+    /// its evaluation read something volatile. Whether it kept it.
+    @MainActor
+    static func keepFrameBody<V: View>(
+        _ body: V.Body, preparedView: V, plan: FrameBodyPlan<V>, context: RenderContext
+    ) -> Bool {
+        guard let cache = context.renderCache else { return false }
+        let lease = cache.leases.endComputation(plan.mark)
+        guard (context.environment.volatileReadTracker?.cacheUnsafeCount ?? 0) == plan.unsafeBefore else { return false }
+        cache.plainMemo.frameBodies.keep(
+            body, preparedView: preparedView, key: plan.key, identity: context.identity, lease: lease)
+        return true
+    }
+
+    // The stampless-environment case: commit ab701fc43.
+    /// Keeps across frames what a measure evaluated to keep for this pass's draw
+    /// (`BodyKeep`), at a view a live timeline was drawn below last frame: the
+    /// draw would take the pass's keep and never come to keep its own. Whether
+    /// it kept it; if not, the pass's keep is the caller's.
+    ///
+    /// The measure's body is one `BodyKeep` hands the draw, so it is one the
+    /// draw may be walked from, and a kept body is prepared again on the view of
+    /// each walk that takes it. Not kept: one whose evaluation read something
+    /// volatile, as at the draw; and one under an environment with no stamp,
+    /// whose key compares equal with none, so that the draw, finding nothing it
+    /// can take here, takes the pass's keep.
+    ///
+    /// Out of line, so a measure that keeps for the pass alone asks the runtime
+    /// for no `PlainKey<V>?` metadata.
+    @inline(never)
+    @MainActor
+    static func keepMeasuredFrameBody<V: View>(
+        _ body: V.Body, of view: V, preparedView: V, lease: ObservationLease?, unsafeBefore: Int, context: RenderContext
+    ) -> Bool {
+        guard let cache = context.renderCache, let key = context.frameBodyKey(of: view), key.stamp != nil,
+            (context.environment.volatileReadTracker?.cacheUnsafeCount ?? 0) == unsafeBefore
+        else { return false }
+        cache.plainMemo.frameBodies.keep(
+            body, preparedView: preparedView, key: key, identity: context.identity, lease: lease, fromMeasure: true)
+        return true
+    }
+
+    /// The count a composite's draw reads before and after, to learn whether a
+    /// live timeline was drawn below it: the frame's tracker, which every memo
+    /// below shares. `nil` while measuring, which asks for no wake.
+    @inline(__always)
+    @MainActor
+    static func timelineWakesSoFar(_ context: RenderContext) -> Int? {
+        guard !context.isMeasuring, let cache = context.renderCache, cache.plainMemo.frameBodies.isOn else { return nil }
+        return cache.volatileReadTracker?.timelineWakes
+    }
+
+    /// After a composite's draw: what was drawn below it says whether its body is
+    /// worth keeping across frames.
+    /// A framework composite (a stack, a modifier, the timeline itself) is never
+    /// wanted: it could not be kept, and its body only forwards.
+    @MainActor
+    static func noteFrameBody<V: View>(of _: V.Type, at context: RenderContext, timelineWakesBefore: Int?, kept: Bool) {
+        guard let timelineWakesBefore, let cache = context.renderCache else { return }
+        let frameBodies = cache.plainMemo.frameBodies
+        let live = (cache.volatileReadTracker?.timelineWakes ?? 0) != timelineWakesBefore
+        if live {
+            if kept {
+                frameBodies.touch(context.identity)
+            } else if cache.bodyKeep.mayKeepAcrossFrames(V.self), context.plainMemoComparison(of: V.self) != nil {
+                frameBodies.want(context.identity)
+            }
+        } else if kept {
+            frameBodies.forget(context.identity)
+        }
     }
 }
