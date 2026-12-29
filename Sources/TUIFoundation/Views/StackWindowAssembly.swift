@@ -46,7 +46,7 @@
     /// blank slot, which is never aligned.
     /// The explicit-guide run over the rows a lazy column actually placed, or
     /// `nil` — the common answer, which is why the question is asked before the
-    /// three arrays that would carry it are built. See ``anyAlignmentGuide(in:for:)``.
+    /// three arrays that would carry it are built. See ``AlignmentGuideQuery/mayBeExplicit(in:)``.
     func placedGuideRun(
         _ collected: [(buffer: FrameBuffer, spacingBefore: Int, child: ChildView?)],
         fixedExtent: Int?, minimumExtent: Int, context: RenderContext
@@ -54,7 +54,7 @@
         let query = AlignmentGuideQuery.horizontal(alignment)
         guard collected.contains(where: { $0.child?.mayHaveExplicitGuide(query) == true }) else { return nil }
         let placed = collected.compactMap { entry in entry.child.map { ($0, entry.buffer) } }
-        return horizontalGuideRun(
+        return AlignmentGuideRun.horizontal(
             placed.map(\.0),
             sizes: placed.map { (width: $0.1.width, height: $0.1.height) },
             alignment: alignment,

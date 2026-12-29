@@ -151,9 +151,9 @@ extension HorizontalAlignment {
 extension View {
     /// Whether a view of this type may set a separator guide: a custom guide, so
     /// one that holds no guide, or only guides of other kinds, answers from its
-    /// type (``mayReportGuide(_:_:)``).
+    /// type (``GuideKind/mayBeReported(by:)``).
     static var mayReportSeparatorGuides: Bool {
-        mayReportGuide(.custom, self)
+        GuideKind.custom.mayBeReported(by: self)
     }
 
     /// The separator a row of this view, laid out at `size` in `context`, draws with
@@ -167,8 +167,8 @@ extension View {
         var measuring = context
         measuring.isMeasuring = true
         let dimensions = ViewDimensions(width: size.width, height: size.height)
-        let leading = explicitGuide(of: self, .horizontal(.listRowSeparatorLeading), in: dimensions, context: measuring)
-        let trailing = explicitGuide(of: self, .horizontal(.listRowSeparatorTrailing), in: dimensions, context: measuring)
+        let leading = AlignmentGuideQuery.horizontal(.listRowSeparatorLeading).explicitValue(of: self, in: dimensions, context: measuring)
+        let trailing = AlignmentGuideQuery.horizontal(.listRowSeparatorTrailing).explicitValue(of: self, in: dimensions, context: measuring)
         guard leading != nil || trailing != nil else { return nil }
         return (leading.map(ListRowSeparatorLine.column), trailing.map(ListRowSeparatorLine.column))
     }

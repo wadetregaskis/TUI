@@ -407,13 +407,13 @@ extension FlexibleFrameView: Equatable where Content: Equatable {
         // would place it.
         let contentSize = (width: buffer.width, height: buffer.height)
         let horizontalGuide =
-            horizontalGuidePlacement(
+            AlignmentGuideRun.horizontalPlacement(
                 of: content, size: contentSize, alignment: alignment.horizontal, in: targetWidth,
                 context: contentContext)
             ?? (drawsPast && buffer.width > targetWidth
                 ? alignment.horizontal.offsetDrawingPast(childWidth: buffer.width, in: targetWidth) : nil)
         let verticalGuide =
-            verticalGuidePlacement(
+            AlignmentGuideRun.verticalPlacement(
                 of: content, size: contentSize, alignment: alignment.vertical, in: targetHeight,
                 context: contentContext)
             ?? (drawsPast && buffer.height > targetHeight

@@ -33,8 +33,8 @@ struct PaddingExplicitGuideTests {
         let padded = Text("AB")
             .alignmentGuide(.leading) { dimensions in dimensions[.trailing] }
             .padding(.horizontal, -2)
-        let guide = TUIFoundation.explicitGuide(
-            of: padded, .horizontal(.leading), in: ViewDimensions(width: 0, height: 1), context: context)
+        let guide = AlignmentGuideQuery.horizontal(.leading).explicitValue(
+            of: padded, in: ViewDimensions(width: 0, height: 1), context: context)
         #expect(guide == 0.0, "expected trailing edge of 2-cell text at -2 overhang to lie at 0, got \(String(describing: guide))")
 
         let stack = VStack(alignment: .leading, spacing: 0) {

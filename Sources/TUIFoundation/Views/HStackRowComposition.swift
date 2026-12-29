@@ -158,7 +158,7 @@ private protocol ElementwiseResolving {
         of children: [ChildView], widthLimit: Int, asksIdealWidth: Bool, context: RenderContext
     ) -> (gaps: StackGaps, layout: ResolvedRowLayout) {
         guard !asksIdealWidth, widthLimit == context.availableWidth, let cache = context.renderCache,
-            cache.keepsRowLayouts, !gapsAskChildren(children), !anyAlignmentGuide(in: children, for: .vertical(alignment))
+            cache.keepsRowLayouts, !gapsAskChildren(children), !AlignmentGuideQuery.vertical(alignment).mayBeExplicit(in: children)
         else {
             let gaps = gaps(between: children, context: context)
             return (

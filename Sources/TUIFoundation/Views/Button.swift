@@ -1043,7 +1043,7 @@ extension _ButtonCore {
     ///
     /// Resolved as a measure resolves it, whatever pass asks: a question
     /// draws nothing, so it registers nothing. `nil` for every guide but a
-    /// text baseline, as the button's type says (``mayReportGuide(_:)``),
+    /// text baseline, as the button's type says (``GuideKind/mayBeReported(by:)``),
     /// however the question reaches it.
     func explicitGuide(
         _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext

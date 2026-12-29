@@ -364,9 +364,9 @@ struct AlignmentGuideModifierTests {
         ]
         let sizes = [(width: 3, height: 1), (width: 6, height: 1)]
         let context = makeRenderContext(width: 20, height: 4)
-        #expect(horizontalGuideRun(children, sizes: sizes, alignment: .center, context: context) == nil)
-        #expect(verticalGuideRun(children, sizes: sizes, alignment: .top, context: context) == nil)
-        #expect(horizontalGuideRun(children, sizes: sizes, alignment: .leading, context: context) != nil)
+        #expect(AlignmentGuideRun.horizontal(children, sizes: sizes, alignment: .center, context: context) == nil)
+        #expect(AlignmentGuideRun.vertical(children, sizes: sizes, alignment: .top, context: context) == nil)
+        #expect(AlignmentGuideRun.horizontal(children, sizes: sizes, alignment: .leading, context: context) != nil)
     }
 
     @Test("Chained guides both apply")

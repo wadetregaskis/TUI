@@ -212,7 +212,7 @@ struct AlignmentGuideTests {
         #expect(run.extent == 3, "extent \(run.extent)")
         #expect(run.offsets == [0, 0], "offsets \(run.offsets)")
         // `resolve` reports only the push; a non-finite guide is reported
-        // where its view's size is known (`checkedGuide`).
+        // where its view's size is known (`AlignmentGuideRun.checkedGuide`).
         #expect(reports.count == (resolved.allSatisfy(\.isFinite) ? 1 : 0), "reports \(reports)")
     }
 

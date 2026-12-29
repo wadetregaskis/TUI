@@ -143,10 +143,10 @@ struct _ZStackCore<Content: View>: View, Renderable {
         // line pushes the others across — so they are resolved before the frame
         // size is decided.
         let sizes = buffers.map { (width: $0.width, height: $0.height) }
-        let horizontalRun = horizontalGuideRun(
+        let horizontalRun = AlignmentGuideRun.horizontal(
             drawn, sizes: sizes, alignment: alignment.horizontal,
             minimumExtent: buffers.map(\.width).max() ?? 0, context: layersContext)
-        let verticalRun = verticalGuideRun(
+        let verticalRun = AlignmentGuideRun.vertical(
             drawn, sizes: sizes, alignment: alignment.vertical,
             minimumExtent: buffers.map(\.height).max() ?? 0, context: layersContext)
         let frameWidth = horizontalRun?.extent ?? buffers.map(\.width).max() ?? 0
@@ -276,8 +276,8 @@ extension _ZStackCore: Layoutable {
         // the READ, so asking it here too spares an ordinary layered stack an
         // allocation and a fill per pass that nothing reads.
         let hasGuides =
-            anyAlignmentGuide(in: children, for: .horizontal(alignment.horizontal))
-            || anyAlignmentGuide(in: children, for: .vertical(alignment.vertical))
+            AlignmentGuideQuery.horizontal(alignment.horizontal).mayBeExplicit(in: children)
+            || AlignmentGuideQuery.vertical(alignment.vertical).mayBeExplicit(in: children)
         var guideSizes: [(width: Int, height: Int)] = []
         if hasGuides { guideSizes.reserveCapacity(children.count) }
         let widthLimit = proposal.width ?? context.availableWidth
@@ -315,13 +315,13 @@ extension _ZStackCore: Layoutable {
         // past the largest child; the render does this, so the measure must.
         if hasGuides {
             let drawn = children.indices.filter { !children[$0].isSpacer }
-            if let run = horizontalGuideRun(
+            if let run = AlignmentGuideRun.horizontal(
                 drawn.map { children[$0] }, sizes: drawn.map { guideSizes[$0] },
                 alignment: alignment.horizontal, minimumExtent: maxWidth, context: context)
             {
                 maxWidth = run.extent
             }
-            if let run = verticalGuideRun(
+            if let run = AlignmentGuideRun.vertical(
                 drawn.map { children[$0] }, sizes: drawn.map { guideSizes[$0] },
                 alignment: alignment.vertical, minimumExtent: maxHeight, context: context)
             {
@@ -373,7 +373,7 @@ extension _ZStackCore {
 /// centre guide.
 extension _ZStackCore: GuideReaching {
     package static func mayReportGuide(_ kind: GuideKind) -> Bool {
-        TUIFoundation.mayReportGuide(kind, ofStackContent: Content.self)
+        kind.mayBeReported(byStackContent: Content.self)
     }
 }
 
@@ -390,7 +390,7 @@ extension _ZStackCore: AlignmentGuideQuerying {
         guard !query.staysInside(contentOf: Content.self) else { return nil }
         let context = context.takingSectionsApart().offeringAWidth(unless: isStaticallyOneView(Content.self))
         let children = stackChildren(of: content, context: context).laidOut
-        guard anyAlignmentGuide(in: children, for: query) else { return nil }
+        guard query.mayBeExplicit(in: children) else { return nil }
         let drawn = children.filter { !$0.isSpacer }
         let sizes = drawn.map { child -> (width: Int, height: Int) in
             let size = child.measure(
@@ -400,10 +400,10 @@ extension _ZStackCore: AlignmentGuideQuerying {
         }
         let widest = sizes.map(\.width).max() ?? 0
         let tallest = sizes.map(\.height).max() ?? 0
-        let horizontalRun = horizontalGuideRun(
+        let horizontalRun = AlignmentGuideRun.horizontal(
             drawn, sizes: sizes, alignment: alignment.horizontal, minimumExtent: widest,
             context: context)
-        let verticalRun = verticalGuideRun(
+        let verticalRun = AlignmentGuideRun.vertical(
             drawn, sizes: sizes, alignment: alignment.vertical, minimumExtent: tallest,
             context: context)
         let frameWidth = horizontalRun?.extent ?? widest
@@ -417,7 +417,7 @@ extension _ZStackCore: AlignmentGuideQuerying {
                 width: size.width, height: size.height
             )
         }
-        return mergedExplicitGuide(query, of: drawn, frames: frames, context: context)
+        return query.mergedExplicitValue(of: drawn, frames: frames, context: context)
     }
 }
 

@@ -20,11 +20,11 @@ import TUIView
     ) -> Double? {
         switch self {
         case .trueContent(let content):
-            TUIFoundation.explicitGuide(
-                of: content, query, in: dimensions, context: context.withBranchIdentity("true"))
+            query.explicitValue(
+                of: content, in: dimensions, context: context.withBranchIdentity("true"))
         case .falseContent(let content):
-            TUIFoundation.explicitGuide(
-                of: content, query, in: dimensions, context: context.withBranchIdentity("false"))
+            query.explicitValue(
+                of: content, in: dimensions, context: context.withBranchIdentity("false"))
         }
     }
 }
@@ -36,6 +36,6 @@ extension Optional: AlignmentGuideQuerying where Wrapped: View {
         _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext
     ) -> Double? {
         guard case .some(let view) = self else { return nil }
-        return TUIFoundation.explicitGuide(of: view, query, in: dimensions, context: context)
+        return query.explicitValue(of: view, in: dimensions, context: context)
     }
 }

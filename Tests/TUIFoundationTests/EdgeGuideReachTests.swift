@@ -70,14 +70,14 @@ struct EdgeGuideReachTests {
     @Test("A type answers whether an edge or centre guide can leave it")
     func typeReach() {
         #expect(MarkedRow._providesAlignmentGuide, "it holds a guide")
-        #expect(!mayReportGuide(.edgeOrCentre, MarkedRow.self), "kept inside a row of two")
-        #expect(mayReportGuide(.edgeOrCentre, LeadingRow.self), "a guide of one view leaves")
-        #expect(!mayReportGuide(.edgeOrCentre, Text.self))
+        #expect(!GuideKind.edgeOrCentre.mayBeReported(by: MarkedRow.self), "kept inside a row of two")
+        #expect(GuideKind.edgeOrCentre.mayBeReported(by: LeadingRow.self), "a guide of one view leaves")
+        #expect(!GuideKind.edgeOrCentre.mayBeReported(by: Text.self))
         #expect(
-            !mayReportGuide(
-                .edgeOrCentre, VStack<TupleView<_AlignmentGuideView<Text>, Text>>.self),
+            !GuideKind.edgeOrCentre.mayBeReported(
+                by: VStack<TupleView<_AlignmentGuideView<Text>, Text>>.self),
             "a column of two")
-        #expect(mayReportGuide(.edgeOrCentre, VStack<_AlignmentGuideView<Text>>.self), "a column of one")
+        #expect(GuideKind.edgeOrCentre.mayBeReported(by: VStack<_AlignmentGuideView<Text>>.self), "a column of one")
     }
 
     /// The window was given up for any row type holding a guide anywhere:
@@ -105,8 +105,8 @@ struct EdgeGuideReachTests {
         let dimensions = ViewDimensions(width: 1, height: 2)
         let context = makeRenderContext(width: 30, height: 4)
         let column = GuidedColumn(evaluations: guided)
-        #expect(explicitGuide(of: column, .vertical(.center), in: dimensions, context: context) == nil)
-        #expect(explicitGuide(of: column, .horizontal(.leading), in: dimensions, context: context) == nil)
+        #expect(AlignmentGuideQuery.vertical(.center).explicitValue(of: column, in: dimensions, context: context) == nil)
+        #expect(AlignmentGuideQuery.horizontal(.leading).explicitValue(of: column, in: dimensions, context: context) == nil)
         #expect(guided.times == 0, "evaluated \(guided.times) times to ask")
     }
 

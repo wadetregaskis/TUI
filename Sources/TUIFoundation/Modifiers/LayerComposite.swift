@@ -138,7 +138,7 @@ extension LayerComposite {
         // it is aligned to rather than sit squarely on it.
         let overlaySize = (width: overlayBuffer.width, height: overlayBuffer.height)
         let horizontalGuide =
-            horizontalGuidePlacement(
+            AlignmentGuideRun.horizontalPlacement(
                 of: layer, size: overlaySize, alignment: alignment.horizontal, in: baseBuffer.width,
                 context: framedContext)
             ?? (drawsPast && overlaySize.width > baseBuffer.width
@@ -148,7 +148,7 @@ extension LayerComposite {
 
         // Calculate vertical position
         let verticalGuide =
-            verticalGuidePlacement(
+            AlignmentGuideRun.verticalPlacement(
                 of: layer, size: overlaySize, alignment: alignment.vertical, in: baseBuffer.height,
                 context: framedContext)
             ?? (drawsPast && overlaySize.height > baseBuffer.height

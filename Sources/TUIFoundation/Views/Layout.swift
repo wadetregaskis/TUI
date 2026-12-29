@@ -608,7 +608,7 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
         guard defines || Content._providesAlignmentGuide else { return nil }
         let context = publishingChildAxis(context)
         let (resolved, _, _) = resolve(context: context)
-        guard defines || anyAlignmentGuide(in: resolved.children, for: query) else { return nil }
+        guard defines || query.mayBeExplicit(in: resolved.children) else { return nil }
         var cache = freshCache(resolved)
         let proposal = ProposedViewSize(
             width: max(0, dimensions.width), height: max(0, dimensions.height))

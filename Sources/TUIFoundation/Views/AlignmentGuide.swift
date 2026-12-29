@@ -64,46 +64,48 @@ nonisolated struct _AlignmentGuideView<Content: View>: View {
     @MainActor static var _providesAlignmentGuide: Bool { true }
 }
 
-/// The view that answers for `view`'s explicit guides: `view` itself, or —
-/// through a `Subview` placed in a container — the member it stands for
-/// (`LayoutTraitsForwarding`), or a memoised `ForEach` row's row
-/// (`_ValueMemoWrapping`), built to be asked.
-///
-/// Asked by a `Layout`'s ``LayoutSubview/dimensions(in:)`` of the view it
-/// places, and by a guide wrapper of the view it wraps — so a guide written
-/// on a proxy (`$0.alignmentGuide(.leading) { … }`) adds to the member's own
-/// rather than hiding them, as the stacks' path already had it: they reach a
-/// member's guides through `AlignmentGuideQuerying`, which `Subview` forwards.
-@MainActor
-func alignmentGuideProvider(of view: any View) -> AlignmentGuideProviding? {
-    if let provider = view as? AlignmentGuideProviding { return provider }
-    if let memo = view as? _ValueMemoWrapping {
-        guard mayStandForGuideProvider(memo.memoizedContentType) else { return nil }
-        return alignmentGuideProvider(of: memo.memoizedContent)
+extension AlignmentGuideQuery {
+    /// The view that answers for `view`'s explicit guides: `view` itself, or —
+    /// through a `Subview` placed in a container — the member it stands for
+    /// (`LayoutTraitsForwarding`), or a memoised `ForEach` row's row
+    /// (`_ValueMemoWrapping`), built to be asked.
+    ///
+    /// Asked by a `Layout`'s ``LayoutSubview/dimensions(in:)`` of the view it
+    /// places, and by a guide wrapper of the view it wraps — so a guide written
+    /// on a proxy (`$0.alignmentGuide(.leading) { … }`) adds to the member's own
+    /// rather than hiding them, as the stacks' path already had it: they reach a
+    /// member's guides through `AlignmentGuideQuerying`, which `Subview` forwards.
+    @MainActor
+    static func provider(of view: any View) -> AlignmentGuideProviding? {
+        if let provider = view as? AlignmentGuideProviding { return provider }
+        if let memo = view as? _ValueMemoWrapping {
+            guard mayStandForProvider(memo.memoizedContentType) else { return nil }
+            return provider(of: memo.memoizedContent)
+        }
+        guard let proxy = view as? LayoutTraitsForwarding else { return nil }
+        return provider(of: proxy.forwardedChild.wrappedView)
     }
-    guard let proxy = view as? LayoutTraitsForwarding else { return nil }
-    return alignmentGuideProvider(of: proxy.forwardedChild.wrappedView)
-}
 
-// Found in review: gated on the witness alone, a layout reading its subviews'
-// dimensions built every memoised row holding a button, on every pass, to
-// find nothing.
-/// Whether a view of `type` may answer ``alignmentGuideProvider(of:)``: a
-/// guide wrapper, or a proxy or a memo that may stand for one. Asked of a
-/// memoised row before it is built: a row of any other type — a stack, a
-/// view of the app's own, a button — answers `nil` there, whatever guides it
-/// holds inside, so it is not built to be asked.
-@MainActor
-private func mayStandForGuideProvider(_ type: any View.Type) -> Bool {
-    guard type._providesAlignmentGuide else { return false }
-    return type is any AlignmentGuideProviding.Type || type is any LayoutTraitsForwarding.Type
-        || type is any _ValueMemoWrapping.Type
+    // Found in review: gated on the witness alone, a layout reading its subviews'
+    // dimensions built every memoised row holding a button, on every pass, to
+    // find nothing.
+    /// Whether a view of `type` may answer ``AlignmentGuideQuery/provider(of:)``: a
+    /// guide wrapper, or a proxy or a memo that may stand for one. Asked of a
+    /// memoised row before it is built: a row of any other type — a stack, a
+    /// view of the app's own, a button — answers `nil` there, whatever guides it
+    /// holds inside, so it is not built to be asked.
+    @MainActor
+    private static func mayStandForProvider(_ type: any View.Type) -> Bool {
+        guard type._providesAlignmentGuide else { return false }
+        return type is any AlignmentGuideProviding.Type || type is any LayoutTraitsForwarding.Type
+            || type is any _ValueMemoWrapping.Type
+    }
 }
 
 @MainActor extension _AlignmentGuideView: AlignmentGuideProviding {
     var explicitAlignmentGuideKeys: [AlignmentKey] {
         guard Content._providesAlignmentGuide,
-            let inner = alignmentGuideProvider(of: content)?.explicitAlignmentGuideKeys
+            let inner = AlignmentGuideQuery.provider(of: content)?.explicitAlignmentGuideKeys
         else { return [key] }
         // This wrapper's own guide first: a repeated key resolves to the
         // outermost value, and building the dictionary in this order lets the
@@ -120,7 +122,7 @@ private func mayStandForGuideProvider(_ type: any View.Type) -> Bool {
         // OUTERMOST wrapper wins for a repeated guide, matching the usual
         // modifier rule that the later application is the one in force.
         guard Content._providesAlignmentGuide else { return nil }
-        return alignmentGuideProvider(of: content)?.explicitAlignmentGuide(for: key, in: dimensions)
+        return AlignmentGuideQuery.provider(of: content)?.explicitAlignmentGuide(for: key, in: dimensions)
     }
 }
 
@@ -341,74 +343,79 @@ package protocol AlignmentGuideQuerying {
     ) -> Double?
 }
 
-/// The explicit value `view` has for `query`'s guide, laid out at `dimensions`
-/// in `context` (its own), or `nil` when it has none.
-///
-/// The static witness (``View/_providesAlignmentGuide``) gates everything: a
-/// view whose type cannot hold a guide is answered without a cast, and so is
-/// one whose type cannot report a guide of the kind asked about
-/// (``mayReportGuide(_:_:)``): an edge or centre guide of a view that keeps
-/// every guide it holds inside a stack of several views. Past it, a
-/// view answers itself (``AlignmentGuideQuerying``, or the public
-/// `AlignmentGuideProviding`), or — a framework composite such as `VStack`,
-/// whose witness forwards its content's, or a view of the app's own, whose
-/// witness is its body's — its `body` is asked, at the identity its body
-/// renders at.
-@MainActor
-package func explicitGuide<V: View>(
-    of view: V, _ query: AlignmentGuideQuery, in dimensions: ViewDimensions,
-    context: RenderContext
-) -> Double? {
-    guard mayReportGuide(query.kind, V.self) else { return nil }
-    if let querying = view as? AlignmentGuideQuerying {
-        return querying.explicitGuide(query, in: dimensions, context: context)
+extension AlignmentGuideQuery {
+    /// The explicit value `view` has for this query's guide, laid out at `dimensions`
+    /// in `context` (its own), or `nil` when it has none.
+    ///
+    /// The static witness (``View/_providesAlignmentGuide``) gates everything: a
+    /// view whose type cannot hold a guide is answered without a cast, and so is
+    /// one whose type cannot report a guide of the kind asked about
+    /// (``GuideKind/mayBeReported(by:)``): an edge or centre guide of a view that keeps
+    /// every guide it holds inside a stack of several views. Past it, a
+    /// view answers itself (``AlignmentGuideQuerying``, or the public
+    /// `AlignmentGuideProviding`), or — a framework composite such as `VStack`,
+    /// whose witness forwards its content's, or a view of the app's own, whose
+    /// witness is its body's — its `body` is asked, at the identity its body
+    /// renders at.
+    @MainActor
+    package func explicitValue<V: View>(
+        of view: V, in dimensions: ViewDimensions,
+        context: RenderContext
+    ) -> Double? {
+        guard kind.mayBeReported(by: V.self) else { return nil }
+        if let querying = view as? AlignmentGuideQuerying {
+            return querying.explicitGuide(self, in: dimensions, context: context)
+        }
+        if let provider = view as? AlignmentGuideProviding {
+            return provider.explicitAlignmentGuide(for: key, in: dimensions)
+        }
+        // A wrapper that lays its content out where it is itself: its content's
+        // guide, unmoved, laid out in the context the wrapper gives it — or none
+        // where the wrapper has not said what that is.
+        if let wrapper = view as? any SingleContentWrapper, wrapper.keepsItsContentGeometry {
+            return explicitValue(ofContentOf: wrapper, in: dimensions, context: context)
+        }
+        // A view nested in itself has no guide to find at the end of this walk, which
+        // stops where the stack runs short and says it found none.
+        guard V.Body.self != Never.self, !(view is Renderable), StackGuard.hasHeadroomUncounted() else { return nil }
+        // The body as the measure walk evaluates it: `@Environment` resolved and
+        // `@State` bound at this view's identity, so it is the body that is drawn.
+        let childContext = context.withChildIdentity(type: V.Body.self)
+        guard let plan = propertyPlan(for: V.self) else {
+            return explicitValue(of: view.body, in: dimensions, context: childContext)
+        }
+        return explicitValue(
+            of: preparedBody(of: view, plan: plan, context: context, isMeasuring: true), in: dimensions,
+            context: childContext)
     }
-    if let provider = view as? AlignmentGuideProviding {
-        return provider.explicitAlignmentGuide(for: query.key, in: dimensions)
-    }
-    // A wrapper that lays its content out where it is itself: its content's
-    // guide, unmoved, laid out in the context the wrapper gives it — or none
-    // where the wrapper has not said what that is.
-    if let wrapper = view as? any SingleContentWrapper, keepsItsContentGeometry(wrapper) {
-        return explicitGuide(ofContentOf: wrapper, query, in: dimensions, context: context)
-    }
-    // A view nested in itself has no guide to find at the end of this walk, which
-    // stops where the stack runs short and says it found none.
-    guard V.Body.self != Never.self, !(view is Renderable), StackGuard.hasHeadroomUncounted() else { return nil }
-    // The body as the measure walk evaluates it: `@Environment` resolved and
-    // `@State` bound at this view's identity, so it is the body that is drawn.
-    let childContext = context.withChildIdentity(type: V.Body.self)
-    guard let plan = propertyPlan(for: V.self) else {
-        return explicitGuide(of: view.body, query, in: dimensions, context: childContext)
-    }
-    return explicitGuide(
-        of: preparedBody(of: view, plan: plan, context: context, isMeasuring: true), query, in: dimensions,
-        context: childContext)
 }
 
-/// Whether `wrapper` lays its content out where it is itself
-/// (`keepsContentGeometry(_:)`), the existential opened.
-@MainActor
-private func keepsItsContentGeometry<W: SingleContentWrapper>(_: W) -> Bool {
-    keepsContentGeometry(W.self)
+extension SingleContentWrapper {
+    /// Whether this wrapper lays its content out where it is itself
+    /// (`keepsContentGeometry(_:)`), the existential opened.
+    fileprivate var keepsItsContentGeometry: Bool {
+        keepsContentGeometry(Self.self)
+    }
 }
 
-/// ``explicitGuide(of:_:in:context:)`` of `wrapper`'s content, the existential
-/// opened: unmoved, as a wrapper that keeps its content's geometry draws it,
-/// in the context the wrapper lays it out in
-/// (``SingleContentWrapper/wrappedContentContext(_:)``) — `.textCase(_:)`'s
-/// style, `.environment(_:_:)`'s value, which can change what the content
-/// lays out. Asked in the wrapper's own, it answered from a layout that is
-/// never drawn: `HStack { Text("ßß"); Text("x").alignmentGuide(…) }
-/// .textCase(.uppercase)` placed the guide two cells in, where the drawn row
-/// is `SSSSX` (found in review). `nil`, a stop, where the wrapper has not
-/// said: a wrong position is worse than none.
-@MainActor
-private func explicitGuide<W: SingleContentWrapper>(
-    ofContentOf wrapper: W, _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext
-) -> Double? {
-    guard let contentContext = wrapper.wrappedContentContext(context) else { return nil }
-    return explicitGuide(of: wrapper.wrappedContent, query, in: dimensions, context: contentContext)
+extension AlignmentGuideQuery {
+    /// ``AlignmentGuideQuery/explicitValue(of:in:context:)`` of `wrapper`'s content, the existential
+    /// opened: unmoved, as a wrapper that keeps its content's geometry draws it,
+    /// in the context the wrapper lays it out in
+    /// (``SingleContentWrapper/wrappedContentContext(_:)``) — `.textCase(_:)`'s
+    /// style, `.environment(_:_:)`'s value, which can change what the content
+    /// lays out. Asked in the wrapper's own, it answered from a layout that is
+    /// never drawn: `HStack { Text("ßß"); Text("x").alignmentGuide(…) }
+    /// .textCase(.uppercase)` placed the guide two cells in, where the drawn row
+    /// is `SSSSX` (found in review). `nil`, a stop, where the wrapper has not
+    /// said: a wrong position is worse than none.
+    @MainActor
+    private func explicitValue<W: SingleContentWrapper>(
+        ofContentOf wrapper: W, in dimensions: ViewDimensions, context: RenderContext
+    ) -> Double? {
+        guard let contentContext = wrapper.wrappedContentContext(context) else { return nil }
+        return explicitValue(of: wrapper.wrappedContent, in: dimensions, context: contentContext)
+    }
 }
 
 // MARK: - Reading a Child's Guide
@@ -432,7 +439,7 @@ extension ChildView {
         childContext.availableWidth = dimensions.width
         childContext.availableHeight = dimensions.height
         childContext.isMeasuring = true
-        return TUIFoundation.explicitGuide(of: wrappedView, query, in: dimensions, context: childContext)
+        return query.explicitValue(of: wrappedView, in: dimensions, context: childContext)
     }
 
     /// The value this child gives `guide` laid out `width` by `height` in its
@@ -440,7 +447,7 @@ extension ChildView {
     /// that works its own guide arithmetic out, `Grid` in another module.
     ///
     /// An explicit value is checked as a stack's run checks one
-    /// (`checkedGuide(_:dimensions:context:)`), and one that is not a number
+    /// (`AlignmentGuideRun.checkedGuide(_:dimensions:context:)`), and one that is not a number
     /// is the child's own origin, as a run takes it.
     package func guide(
         _ guide: HorizontalAlignment, width: Int, height: Int, context: RenderContext
@@ -449,7 +456,7 @@ extension ChildView {
         guard let explicit = explicitGuide(.horizontal(guide), at: dimensions, context: context) else {
             return (dimensions[guide], false)
         }
-        let checked = checkedGuide(explicit, dimensions: dimensions, context: context)
+        let checked = AlignmentGuideRun.checkedGuide(explicit, dimensions: dimensions, context: context)
         return (checked.isFinite ? checked : 0, true)
     }
 
@@ -461,29 +468,31 @@ extension ChildView {
         guard let explicit = explicitGuide(.vertical(guide), at: dimensions, context: context) else {
             return (dimensions[guide], false)
         }
-        let checked = checkedGuide(explicit, dimensions: dimensions, context: context)
+        let checked = AlignmentGuideRun.checkedGuide(explicit, dimensions: dimensions, context: context)
         return (checked.isFinite ? checked : 0, true)
     }
 }
 
-/// The explicit values `children` give `query`'s guide, each translated into
-/// the container by where the child sits, merged by the guide's rule — what a
-/// container reports for a guide it does not set itself. `nil` when no child
-/// gives one.
-@MainActor
-func mergedExplicitGuide(
-    _ query: AlignmentGuideQuery, of children: [ChildView],
-    frames: [(x: Int, y: Int, width: Int, height: Int)], context: RenderContext
-) -> Double? {
-    var values: [Double?] = []
-    values.reserveCapacity(children.count)
-    for (child, frame) in zip(children, frames) {
-        values.append(
-            child.explicitGuide(
-                query, at: ViewDimensions(width: frame.width, height: frame.height), context: context
-            ).map { query.translated($0, by: (x: frame.x, y: frame.y)) })
+extension AlignmentGuideQuery {
+    /// The explicit values `children` give this query's guide, each translated into
+    /// the container by where the child sits, merged by the guide's rule — what a
+    /// container reports for a guide it does not set itself. `nil` when no child
+    /// gives one.
+    @MainActor
+    func mergedExplicitValue(
+        of children: [ChildView],
+        frames: [(x: Int, y: Int, width: Int, height: Int)], context: RenderContext
+    ) -> Double? {
+        var values: [Double?] = []
+        values.reserveCapacity(children.count)
+        for (child, frame) in zip(children, frames) {
+            values.append(
+                child.explicitGuide(
+                    self, at: ViewDimensions(width: frame.width, height: frame.height), context: context
+                ).map { translated($0, by: (x: frame.x, y: frame.y)) })
+        }
+        return combine(values)
     }
-    return query.combine(values)
 }
 
 @MainActor extension _AlignmentGuideView: AlignmentGuideQuerying {
@@ -493,8 +502,8 @@ func mergedExplicitGuide(
         _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext
     ) -> Double? {
         if query.key == key { return computeValue(dimensions) }
-        return TUIFoundation.explicitGuide(
-            of: content, query, in: dimensions,
+        return query.explicitValue(
+            of: content, in: dimensions,
             context: context.withChildIdentity(type: Body.self))
     }
 }
@@ -602,7 +611,7 @@ struct AlignmentGuideRun {
     ///     content; `nil` to grow to fit the run.
     ///   - minimumExtent: A floor on a content-sized region's extent.
     ///   - report: Where a guide that would push a view past ``maximumPush``
-    ///     is reported — ``guideErrorReporter(in:)``: ``reportGuideError(_:)``
+    ///     is reported — ``AlignmentGuideRun/errorReporter(in:)``: ``reportGuideError(_:)``
     ///     on a render pass, `nil` on a measure pass, which works out the
     ///     same placement and says nothing.
     ///   - holdsChildrenInside: Whether a child the run would put past the
@@ -748,7 +757,7 @@ struct AlignmentGuideRun {
     /// on both. A non-finite guide becomes the position a view with no guide
     /// has; NaN has no order and so no nearer edge to fall back to. Where its
     /// view has a width and a height it is a logic error, and is reported
-    /// (`checkedGuide(_:dimensions:context:)`).
+    /// (`AlignmentGuideRun.checkedGuide(_:dimensions:context:)`).
     ///
     /// A finite guide is NOT held to its own view. It used to be held to
     /// `[-w, 2w]` of the view's extent `w`, on the premise that a guide is a
@@ -806,190 +815,198 @@ extension AlignmentGuideRun {
     }
 }
 
-/// `value`, the guide a view of `dimensions` gives, reported first when it is
-/// a logic error: not a number, on a view with a width and a height, on a
-/// render pass.
-///
-/// Not on a view with no width or no height: TUI measures at sizes SwiftUI
-/// never offers (the zero-height measure the run's fallback was written for),
-/// and a small terminal can squeeze a row to nothing, so a
-/// `d.width / d.height` guide is legitimately `+∞` there. Not on a measure
-/// pass, which proposes such sizes. Either way the run takes the value as the
-/// view's own origin.
-@MainActor
-func checkedGuide(_ value: Double, dimensions: ViewDimensions, context: RenderContext) -> Double {
-    if !value.isFinite, dimensions.width > 0, dimensions.height > 0, !context.isMeasuring {
-        AlignmentGuideRun.reportGuideError(AlignmentGuideRun.nonFiniteGuideMessage(value))
-    }
-    return value
-}
-
-/// The reporter a run resolved in `context` gives a runaway push to:
-/// `AlignmentGuideRun.reportGuideError(_:)` on a render pass, and none on a
-/// measure pass, which works out the same placement.
-@MainActor
-func guideErrorReporter(in context: RenderContext) -> ((String) -> Void)? {
-    guard !context.isMeasuring else { return nil }
-    return { AlignmentGuideRun.reportGuideError($0) }
-}
-
-/// Whether any of `children` may set an explicit value for `query`'s guide
-/// (``ChildView/mayHaveExplicitGuide(_:)``).
-///
-/// The test both guide-run builders open with, hoisted out so a caller can make
-/// it BEFORE building the arrays it would otherwise pass in. Every call site was
-/// assembling two or three temporary arrays — a spacer-filtered `placed`, its
-/// children, and their sizes — to hand to a function whose first line throws
-/// them away, and no view sets a guide in the overwhelming majority of stacks.
-///
-/// A caller that has only the unfiltered children may ask with those: a spacer
-/// never provides a guide, so the answer is the same, and a wider set can only
-/// ever say "yes" where the narrower one would have said "no" — which costs the
-/// arrays, not correctness.
-///
-/// Asked of the guide the caller places by, not of any guide: a child whose
-/// type keeps every edge and centre guide inside itself (a stack of several
-/// views, a button) answers a stack aligned on its edge or centre `false`
-/// from its type, so such a stack builds no run and keeps the layouts it
-/// keeps for a stack with no guide in it.
-@MainActor
-func anyAlignmentGuide(in children: [ChildView], for query: AlignmentGuideQuery) -> Bool {
-    children.contains { $0.mayHaveExplicitGuide(query) }
-}
-
-/// The horizontal placement of `children`, or `nil` when none of them gives an
-/// explicit value for `alignment` and the caller should keep its own
-/// arithmetic.
-///
-/// - Parameters:
-///   - children: The children being placed, in order.
-///   - sizes: Each child's rendered size, for evaluating its guide.
-///   - alignment: The container's alignment.
-///   - fixedExtent: The container's width when it does not size to content.
-///   - minimumExtent: A floor on a content-sized container's width.
-///   - holdsChildrenInside: Whether a child past the far edge of a region too
-///     small for the run is pulled back inside, or left on the line for the
-///     caller to draw past the edge — see
-///     ``AlignmentGuideRun/resolve(resolved:sizes:fixedExtent:minimumExtent:report:holdsChildrenInside:regionGuide:)``.
-///   - context: The container's context, which a child that is itself a
-///     container needs to work out a guide it holds further in.
-@MainActor
-func horizontalGuideRun(
-    _ children: [ChildView],
-    sizes: [(width: Int, height: Int)],
-    alignment: HorizontalAlignment,
-    fixedExtent: Int? = nil,
-    minimumExtent: Int = 0,
-    holdsChildrenInside: Bool = true,
-    context: RenderContext
-) -> AlignmentGuideRun? {
-    guard anyAlignmentGuide(in: children, for: .horizontal(alignment)) else { return nil }
-    var resolved: [Double] = []
-    resolved.reserveCapacity(children.count)
-    var anyExplicit = false
-    for (child, size) in zip(children, sizes) {
-        let dimensions = ViewDimensions(width: size.width, height: size.height)
-        let guide: Double
-        if let explicit = child.explicitGuide(.horizontal(alignment), at: dimensions, context: context) {
-            anyExplicit = true
-            guide = explicit
-        } else {
-            guide = alignment[dimensions: dimensions]
+extension AlignmentGuideRun {
+    /// `value`, the guide a view of `dimensions` gives, reported first when it is
+    /// a logic error: not a number, on a view with a width and a height, on a
+    /// render pass.
+    ///
+    /// Not on a view with no width or no height: TUI measures at sizes SwiftUI
+    /// never offers (the zero-height measure the run's fallback was written for),
+    /// and a small terminal can squeeze a row to nothing, so a
+    /// `d.width / d.height` guide is legitimately `+∞` there. Not on a measure
+    /// pass, which proposes such sizes. Either way the run takes the value as the
+    /// view's own origin.
+    @MainActor
+    static func checkedGuide(_ value: Double, dimensions: ViewDimensions, context: RenderContext) -> Double {
+        if !value.isFinite, dimensions.width > 0, dimensions.height > 0, !context.isMeasuring {
+            Self.reportGuideError(Self.nonFiniteGuideMessage(value))
         }
-        resolved.append(checkedGuide(guide, dimensions: dimensions, context: context))
+        return value
     }
-    guard anyExplicit else { return nil }
-    return .resolve(
-        resolved: resolved, sizes: sizes.map(\.width),
-        fixedExtent: fixedExtent, minimumExtent: minimumExtent, report: guideErrorReporter(in: context),
-        holdsChildrenInside: holdsChildrenInside
-    ) { extent in
-        alignment[dimensions: ViewDimensions(width: extent, height: 0)]
+
+    /// The reporter a run resolved in `context` gives a runaway push to:
+    /// `AlignmentGuideRun.reportGuideError(_:)` on a render pass, and none on a
+    /// measure pass, which works out the same placement.
+    @MainActor
+    static func errorReporter(in context: RenderContext) -> ((String) -> Void)? {
+        guard !context.isMeasuring else { return nil }
+        return { Self.reportGuideError($0) }
+    }
+}
+
+extension AlignmentGuideQuery {
+    /// Whether any of `children` may set an explicit value for this query's guide
+    /// (``ChildView/mayHaveExplicitGuide(_:)``).
+    ///
+    /// The test both guide-run builders open with, hoisted out so a caller can make
+    /// it BEFORE building the arrays it would otherwise pass in. Every call site was
+    /// assembling two or three temporary arrays — a spacer-filtered `placed`, its
+    /// children, and their sizes — to hand to a function whose first line throws
+    /// them away, and no view sets a guide in the overwhelming majority of stacks.
+    ///
+    /// A caller that has only the unfiltered children may ask with those: a spacer
+    /// never provides a guide, so the answer is the same, and a wider set can only
+    /// ever say "yes" where the narrower one would have said "no" — which costs the
+    /// arrays, not correctness.
+    ///
+    /// Asked of the guide the caller places by, not of any guide: a child whose
+    /// type keeps every edge and centre guide inside itself (a stack of several
+    /// views, a button) answers a stack aligned on its edge or centre `false`
+    /// from its type, so such a stack builds no run and keeps the layouts it
+    /// keeps for a stack with no guide in it.
+    @MainActor
+    func mayBeExplicit(in children: [ChildView]) -> Bool {
+        children.contains { $0.mayHaveExplicitGuide(self) }
+    }
+}
+
+extension AlignmentGuideRun {
+    /// The horizontal placement of `children`, or `nil` when none of them gives an
+    /// explicit value for `alignment` and the caller should keep its own
+    /// arithmetic.
+    ///
+    /// - Parameters:
+    ///   - children: The children being placed, in order.
+    ///   - sizes: Each child's rendered size, for evaluating its guide.
+    ///   - alignment: The container's alignment.
+    ///   - fixedExtent: The container's width when it does not size to content.
+    ///   - minimumExtent: A floor on a content-sized container's width.
+    ///   - holdsChildrenInside: Whether a child past the far edge of a region too
+    ///     small for the run is pulled back inside, or left on the line for the
+    ///     caller to draw past the edge — see
+    ///     ``AlignmentGuideRun/resolve(resolved:sizes:fixedExtent:minimumExtent:report:holdsChildrenInside:regionGuide:)``.
+    ///   - context: The container's context, which a child that is itself a
+    ///     container needs to work out a guide it holds further in.
+    @MainActor
+    static func horizontal(
+        _ children: [ChildView],
+        sizes: [(width: Int, height: Int)],
+        alignment: HorizontalAlignment,
+        fixedExtent: Int? = nil,
+        minimumExtent: Int = 0,
+        holdsChildrenInside: Bool = true,
+        context: RenderContext
+    ) -> AlignmentGuideRun? {
+        guard AlignmentGuideQuery.horizontal(alignment).mayBeExplicit(in: children) else { return nil }
+        var resolved: [Double] = []
+        resolved.reserveCapacity(children.count)
+        var anyExplicit = false
+        for (child, size) in zip(children, sizes) {
+            let dimensions = ViewDimensions(width: size.width, height: size.height)
+            let guide: Double
+            if let explicit = child.explicitGuide(.horizontal(alignment), at: dimensions, context: context) {
+                anyExplicit = true
+                guide = explicit
+            } else {
+                guide = alignment[dimensions: dimensions]
+            }
+            resolved.append(checkedGuide(guide, dimensions: dimensions, context: context))
+        }
+        guard anyExplicit else { return nil }
+        return .resolve(
+            resolved: resolved, sizes: sizes.map(\.width),
+            fixedExtent: fixedExtent, minimumExtent: minimumExtent, report: errorReporter(in: context),
+            holdsChildrenInside: holdsChildrenInside
+        ) { extent in
+            alignment[dimensions: ViewDimensions(width: extent, height: 0)]
+        }
     }
 }
 
 // MARK: - Placing a Single Child
 
-// Probe: `Tools/SwiftUIProbes/Alignment guides/guide2.out`, `guide5.out`.
-/// The horizontal offset at which to place `view` in a fixed-width region so
-/// its explicit guide meets the region's — or `nil` when it set no guide.
-///
-/// The single-child counterpart of the run helpers, for the modifiers that
-/// place exactly one child in a region whose size is already decided:
-/// `.frame(alignment:)`, `.overlay(alignment:)`, `.background(alignment:)`.
-/// There is no run to merge, so the child's guide simply meets the region's,
-/// wherever that puts it: SwiftUI places a single child at the region's guide
-/// less its own, outside the region if need be (measured: in
-/// `.frame(width: 20, alignment: .leading)` a 6-wide view whose leading guide
-/// is 5 is at -5, and with `.trailing` and guide 0 at 20). The caller draws
-/// what falls outside past the region
-/// (`FrameBuffer.splitPlacing(at:inWidth:height:)`). `context` is the one
-/// `view` was rendered in.
-@MainActor
-func horizontalGuidePlacement<V: View>(
-    of view: V, size: (width: Int, height: Int), alignment: HorizontalAlignment, in extent: Int,
-    context: RenderContext
-) -> Int? {
-    guard V._providesAlignmentGuide else { return nil }
-    let dimensions = ViewDimensions(width: size.width, height: size.height)
-    guard let guide = explicitGuide(of: view, .horizontal(alignment), in: dimensions, context: context) else { return nil }
-    return AlignmentGuideRun.place(
-        guide: checkedGuide(guide, dimensions: dimensions, context: context),
-        regionGuide: alignment[dimensions: ViewDimensions(width: extent, height: 0)], extent: extent,
-        report: guideErrorReporter(in: context))
-}
-
-/// The vertical twin of ``horizontalGuidePlacement(of:size:alignment:in:context:)``.
-@MainActor
-func verticalGuidePlacement<V: View>(
-    of view: V, size: (width: Int, height: Int), alignment: VerticalAlignment, in extent: Int,
-    context: RenderContext
-) -> Int? {
-    guard V._providesAlignmentGuide else { return nil }
-    let dimensions = ViewDimensions(width: size.width, height: size.height)
-    guard let guide = explicitGuide(of: view, .vertical(alignment), in: dimensions, context: context) else { return nil }
-    return AlignmentGuideRun.place(
-        guide: checkedGuide(guide, dimensions: dimensions, context: context),
-        regionGuide: alignment[dimensions: ViewDimensions(width: 0, height: extent)], extent: extent,
-        report: guideErrorReporter(in: context))
-}
-
-/// The vertical placement of `children`, or `nil` when none of them gives an
-/// explicit value for `alignment`.
-///
-/// The vertical twin of ``horizontalGuideRun(_:sizes:alignment:fixedExtent:minimumExtent:holdsChildrenInside:context:)``.
-@MainActor
-func verticalGuideRun(
-    _ children: [ChildView],
-    sizes: [(width: Int, height: Int)],
-    alignment: VerticalAlignment,
-    fixedExtent: Int? = nil,
-    minimumExtent: Int = 0,
-    holdsChildrenInside: Bool = true,
-    context: RenderContext
-) -> AlignmentGuideRun? {
-    guard anyAlignmentGuide(in: children, for: .vertical(alignment)) else { return nil }
-    var resolved: [Double] = []
-    resolved.reserveCapacity(children.count)
-    var anyExplicit = false
-    for (child, size) in zip(children, sizes) {
+extension AlignmentGuideRun {
+    // Probe: `Tools/SwiftUIProbes/Alignment guides/guide2.out`, `guide5.out`.
+    /// The horizontal offset at which to place `view` in a fixed-width region so
+    /// its explicit guide meets the region's — or `nil` when it set no guide.
+    ///
+    /// The single-child counterpart of the run helpers, for the modifiers that
+    /// place exactly one child in a region whose size is already decided:
+    /// `.frame(alignment:)`, `.overlay(alignment:)`, `.background(alignment:)`.
+    /// There is no run to merge, so the child's guide simply meets the region's,
+    /// wherever that puts it: SwiftUI places a single child at the region's guide
+    /// less its own, outside the region if need be (measured: in
+    /// `.frame(width: 20, alignment: .leading)` a 6-wide view whose leading guide
+    /// is 5 is at -5, and with `.trailing` and guide 0 at 20). The caller draws
+    /// what falls outside past the region
+    /// (`FrameBuffer.splitPlacing(at:inWidth:height:)`). `context` is the one
+    /// `view` was rendered in.
+    @MainActor
+    static func horizontalPlacement<V: View>(
+        of view: V, size: (width: Int, height: Int), alignment: HorizontalAlignment, in extent: Int,
+        context: RenderContext
+    ) -> Int? {
+        guard V._providesAlignmentGuide else { return nil }
         let dimensions = ViewDimensions(width: size.width, height: size.height)
-        let guide: Double
-        if let explicit = child.explicitGuide(.vertical(alignment), at: dimensions, context: context) {
-            anyExplicit = true
-            guide = explicit
-        } else {
-            guide = alignment[dimensions: dimensions]
-        }
-        resolved.append(checkedGuide(guide, dimensions: dimensions, context: context))
+        guard let guide = AlignmentGuideQuery.horizontal(alignment).explicitValue(of: view, in: dimensions, context: context) else { return nil }
+        return Self.place(
+            guide: checkedGuide(guide, dimensions: dimensions, context: context),
+            regionGuide: alignment[dimensions: ViewDimensions(width: extent, height: 0)], extent: extent,
+            report: errorReporter(in: context))
     }
-    guard anyExplicit else { return nil }
-    return .resolve(
-        resolved: resolved, sizes: sizes.map(\.height),
-        fixedExtent: fixedExtent, minimumExtent: minimumExtent, report: guideErrorReporter(in: context),
-        holdsChildrenInside: holdsChildrenInside
-    ) { extent in
-        alignment[dimensions: ViewDimensions(width: 0, height: extent)]
+
+    /// The vertical twin of ``AlignmentGuideRun/horizontalPlacement(of:size:alignment:in:context:)``.
+    @MainActor
+    static func verticalPlacement<V: View>(
+        of view: V, size: (width: Int, height: Int), alignment: VerticalAlignment, in extent: Int,
+        context: RenderContext
+    ) -> Int? {
+        guard V._providesAlignmentGuide else { return nil }
+        let dimensions = ViewDimensions(width: size.width, height: size.height)
+        guard let guide = AlignmentGuideQuery.vertical(alignment).explicitValue(of: view, in: dimensions, context: context) else { return nil }
+        return Self.place(
+            guide: checkedGuide(guide, dimensions: dimensions, context: context),
+            regionGuide: alignment[dimensions: ViewDimensions(width: 0, height: extent)], extent: extent,
+            report: errorReporter(in: context))
+    }
+
+    /// The vertical placement of `children`, or `nil` when none of them gives an
+    /// explicit value for `alignment`.
+    ///
+    /// The vertical twin of ``AlignmentGuideRun/horizontal(_:sizes:alignment:fixedExtent:minimumExtent:holdsChildrenInside:context:)``.
+    @MainActor
+    static func vertical(
+        _ children: [ChildView],
+        sizes: [(width: Int, height: Int)],
+        alignment: VerticalAlignment,
+        fixedExtent: Int? = nil,
+        minimumExtent: Int = 0,
+        holdsChildrenInside: Bool = true,
+        context: RenderContext
+    ) -> AlignmentGuideRun? {
+        guard AlignmentGuideQuery.vertical(alignment).mayBeExplicit(in: children) else { return nil }
+        var resolved: [Double] = []
+        resolved.reserveCapacity(children.count)
+        var anyExplicit = false
+        for (child, size) in zip(children, sizes) {
+            let dimensions = ViewDimensions(width: size.width, height: size.height)
+            let guide: Double
+            if let explicit = child.explicitGuide(.vertical(alignment), at: dimensions, context: context) {
+                anyExplicit = true
+                guide = explicit
+            } else {
+                guide = alignment[dimensions: dimensions]
+            }
+            resolved.append(checkedGuide(guide, dimensions: dimensions, context: context))
+        }
+        guard anyExplicit else { return nil }
+        return .resolve(
+            resolved: resolved, sizes: sizes.map(\.height),
+            fixedExtent: fixedExtent, minimumExtent: minimumExtent, report: errorReporter(in: context),
+            holdsChildrenInside: holdsChildrenInside
+        ) { extent in
+            alignment[dimensions: ViewDimensions(width: 0, height: extent)]
+        }
     }
 }
 

@@ -232,14 +232,14 @@ nonisolated public struct VStackLayout: Layout, Sendable, Equatable {
 
     /// The subviews' places across the column where any of them states its
     /// own guide for ``alignment`` with `alignmentGuide`: every guide on one
-    /// line, as a `VStack`'s rows are (``horizontalGuideRun(_:sizes:alignment:fixedExtent:minimumExtent:holdsChildrenInside:context:)``).
+    /// line, as a `VStack`'s rows are (``AlignmentGuideRun/horizontal(_:sizes:alignment:fixedExtent:minimumExtent:holdsChildrenInside:context:)``).
     /// `nil` where none does — almost every column — and the subviews are
     /// placed by the guide's default instead (``alignedOffset(for:in:)``).
     @MainActor private func guideRun(
         _ subviews: Subviews, sizes: [(width: Int, height: Int)], fixedExtent: Int?
     ) -> AlignmentGuideRun? {
         guard subviews.contains(where: { $0.child.mayHaveExplicitGuide(.horizontal(alignment)) }) else { return nil }
-        return horizontalGuideRun(
+        return AlignmentGuideRun.horizontal(
             subviews.map(\.child), sizes: sizes, alignment: alignment, fixedExtent: fixedExtent,
             context: subviews.context)
     }
@@ -425,12 +425,12 @@ nonisolated public struct HStackLayout: Layout, Sendable, Equatable {
     }
 
     /// See ``VStackLayout/guideRun(_:sizes:fixedExtent:)`` — same rule, other
-    /// axis (``verticalGuideRun(_:sizes:alignment:fixedExtent:minimumExtent:holdsChildrenInside:context:)``).
+    /// axis (``AlignmentGuideRun/vertical(_:sizes:alignment:fixedExtent:minimumExtent:holdsChildrenInside:context:)``).
     @MainActor private func guideRun(
         _ subviews: Subviews, sizes: [(width: Int, height: Int)], fixedExtent: Int?
     ) -> AlignmentGuideRun? {
         guard subviews.contains(where: { $0.child.mayHaveExplicitGuide(.vertical(alignment)) }) else { return nil }
-        return verticalGuideRun(
+        return AlignmentGuideRun.vertical(
             subviews.map(\.child), sizes: sizes, alignment: alignment, fixedExtent: fixedExtent,
             context: subviews.context)
     }
@@ -623,10 +623,10 @@ nonisolated public struct ZStackLayout: Layout, Sendable, Equatable {
         else { return (nil, nil) }
         let children = subviews.map(\.child)
         return (
-            horizontalGuideRun(
+            AlignmentGuideRun.horizontal(
                 children, sizes: sizes, alignment: alignment.horizontal, fixedExtent: bounds?.width,
                 context: subviews.context),
-            verticalGuideRun(
+            AlignmentGuideRun.vertical(
                 children, sizes: sizes, alignment: alignment.vertical, fixedExtent: bounds?.height,
                 context: subviews.context)
         )

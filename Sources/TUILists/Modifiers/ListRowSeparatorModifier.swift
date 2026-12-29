@@ -89,12 +89,12 @@ extension ListRowSeparatorModifier: Equatable where Content: Equatable {}
 
 @MainActor extension ListRowSeparatorModifier: GuideReaching {
     /// Its content's reach, as it reports its content's guides.
-    package static func mayReportGuide(_ kind: GuideKind) -> Bool { TUIFoundation.mayReportGuide(kind, Content.self) }
+    package static func mayReportGuide(_ kind: GuideKind) -> Bool { kind.mayBeReported(by: Content.self) }
 }
 
 @MainActor extension ListRowSeparatorModifier: AlignmentGuideQuerying {
     package func explicitGuide(_ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext) -> Double? {
-        TUIFoundation.explicitGuide(of: content, query, in: dimensions, context: context)
+        query.explicitValue(of: content, in: dimensions, context: context)
     }
 }
 

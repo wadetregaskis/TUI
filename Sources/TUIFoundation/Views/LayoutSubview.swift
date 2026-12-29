@@ -188,7 +188,7 @@ public struct LayoutSubview: Equatable, Sendable {
         MainActor.assumeIsolated {
             let size = child.measure(proposal: offered(proposal), context: context)
             let bare = ViewDimensions(width: size.width, height: size.height)
-            guard child.providesAlignmentGuide, let provider = alignmentGuideProvider(of: child.wrappedView)
+            guard child.providesAlignmentGuide, let provider = AlignmentGuideQuery.provider(of: child.wrappedView)
             else { return bare }
             var explicit: [AlignmentKey: Double] = [:]
             for key in provider.explicitAlignmentGuideKeys {
@@ -379,7 +379,7 @@ public struct LayoutSubviews: RandomAccessCollection, Equatable, Sendable {
                 height: Swift.min(size.height, entry.proposal.height ?? size.height)
             )
         }
-        return TUIFoundation.mergedExplicitGuide(query, of: placedChildren, frames: frames, context: context)
+        return query.mergedExplicitValue(of: placedChildren, frames: frames, context: context)
     }
 
     // Probe: `Tools/SwiftUIProbes/Custom layout placement (LAYOUT-UNPLACED, LAYOUT-ORDER)/layoutplace.out`:

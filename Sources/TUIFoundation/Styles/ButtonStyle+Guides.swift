@@ -25,11 +25,11 @@ extension ButtonStyle {
         _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext,
         configuration: () -> Configuration
     ) -> Double? {
-        guard mayReportGuide(query.kind, Body.self) else { return nil }
+        guard query.kind.mayBeReported(by: Body.self) else { return nil }
         let body = observingStyleBody(of: Self.self, kind: .styleMeasure, context: context) {
             makeBody(configuration: configuration())
         }
-        return explicitGuide(of: body, query, in: dimensions, context: context)
+        return query.explicitValue(of: body, in: dimensions, context: context)
     }
 }
 
@@ -42,11 +42,11 @@ extension PrimitiveButtonStyle {
         _ query: AlignmentGuideQuery, configuration: Configuration, in dimensions: ViewDimensions,
         context: RenderContext
     ) -> Double? {
-        guard mayReportGuide(query.kind, Body.self) else { return nil }
+        guard query.kind.mayBeReported(by: Body.self) else { return nil }
         let body = observingStyleBody(of: Self.self, kind: .styleMeasure, context: context) {
             makeBody(configuration: configuration)
         }
-        return explicitGuide(of: body, query, in: dimensions, context: context)
+        return query.explicitValue(of: body, in: dimensions, context: context)
     }
 }
 

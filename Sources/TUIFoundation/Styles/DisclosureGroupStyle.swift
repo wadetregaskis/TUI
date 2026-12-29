@@ -58,7 +58,7 @@ public struct DisclosureGroupStyleConfiguration {
         // Where the body's `AnyView` draws, and its content with it.
         let contentContext = context.withChildIdentity(type: AnyView.self)
         func ask<V: View>(_ view: V) -> Double? {
-            TUIFoundation.explicitGuide(of: view, query, in: dimensions, context: contentContext)
+            query.explicitValue(of: view, in: dimensions, context: contentContext)
         }
         return ask(content.erasedView)
     }

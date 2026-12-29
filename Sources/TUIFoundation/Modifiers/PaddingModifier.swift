@@ -327,8 +327,8 @@ nonisolated package struct PaddingModifier: BufferModifier {
             contentContext.availableHeight = dimensions.height - insets.top - insets.bottom
             let contentDimensions = ViewDimensions(
                 width: contentContext.availableWidth, height: contentContext.availableHeight)
-            return TUIFoundation.explicitGuide(
-                of: content, query, in: contentDimensions, context: contentContext
+            return query.explicitValue(
+                of: content, in: contentDimensions, context: contentContext
             ).map { query.translated($0, by: (x: insets.leading, y: insets.top)) }
         }
         var base = context
@@ -348,8 +348,8 @@ nonisolated package struct PaddingModifier: BufferModifier {
             positive.leading, positive.trailing, in: space.availableWidth, contentIsEmpty: contentSize.width == 0)
         let vertical = Self.drawnInsets(
             positive.top, positive.bottom, in: space.availableHeight, contentIsEmpty: contentSize.height == 0)
-        return TUIFoundation.explicitGuide(
-            of: content, query, in: ViewDimensions(width: contentSize.width, height: contentSize.height),
+        return query.explicitValue(
+            of: content, in: ViewDimensions(width: contentSize.width, height: contentSize.height),
             context: contentContext
         ).map { query.translated($0, by: (x: horizontal.before - out.leading, y: vertical.before - out.top)) }
     }

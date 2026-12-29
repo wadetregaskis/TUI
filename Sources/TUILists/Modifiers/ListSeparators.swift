@@ -114,12 +114,12 @@ nonisolated struct _ListRowSeparatorPreferenceView<Content: View>: View {
 
 @MainActor extension _ListRowSeparatorPreferenceView: GuideReaching {
     /// Its content's reach, as it reports its content's guides.
-    package static func mayReportGuide(_ kind: GuideKind) -> Bool { TUIFoundation.mayReportGuide(kind, Content.self) }
+    package static func mayReportGuide(_ kind: GuideKind) -> Bool { kind.mayBeReported(by: Content.self) }
 }
 
 @MainActor extension _ListRowSeparatorPreferenceView: AlignmentGuideQuerying {
     func explicitGuide(_ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext) -> Double? {
-        TUIFoundation.explicitGuide(of: content, query, in: dimensions, context: context)
+        query.explicitValue(of: content, in: dimensions, context: context)
     }
 }
 

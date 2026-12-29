@@ -175,7 +175,7 @@ nonisolated struct _ContentShapeView<Content: View, S: Shape>: View {
 
 @MainActor extension _ContentShapeView: AlignmentGuideQuerying {
     func explicitGuide(_ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext) -> Double? {
-        TUIFoundation.explicitGuide(of: content, query, in: dimensions, context: context)
+        query.explicitValue(of: content, in: dimensions, context: context)
     }
 }
 

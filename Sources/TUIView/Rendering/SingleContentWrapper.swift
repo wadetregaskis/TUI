@@ -211,7 +211,7 @@ package func throughWrappers<T>(_ view: any View, as type: T.Type = T.self) -> T
 ///   position.
 ///
 ///   The witness only says a guide may be inside. The guide query
-///   (`explicitGuide(of:_:in:context:)` in TUIFoundation) steps through
+///   (`AlignmentGuideQuery.explicitValue(of:in:context:)` in TUIFoundation) steps through
 ///   such a wrapper only where it states the context it lays its content out
 ///   in (``SingleContentWrapper/wrappedContentContext(_:)``), and asks in that
 ///   context. Where it states nothing the query answers `nil`, as for a

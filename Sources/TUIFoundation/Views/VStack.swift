@@ -180,10 +180,10 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         // nothing (`renderClip` gives it no buffer either).
         //
         // Built only when a guide will ask for it. The test below already gates
-        // the READ on `anyAlignmentGuide(in:for:)`; asking it up here as
+        // the READ on `AlignmentGuideQuery.mayBeExplicit(in:)`; asking it up here as
         // well means an ordinary column — which is nearly all of them — no
         // longer allocates and fills a tuple array per pass that nothing reads.
-        let hasGuides = anyAlignmentGuide(in: children, for: .horizontal(alignment))
+        let hasGuides = AlignmentGuideQuery.horizontal(alignment).mayBeExplicit(in: children)
         var guideSizes: [(width: Int, height: Int)] = []
         if hasGuides { guideSizes.reserveCapacity(children.count) }
 
@@ -294,7 +294,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         // fixing the run to it made every answer capped, and the ladder climb
         // after it to the edge of `Int`.
         if hasGuides,
-            let run = horizontalGuideRun(
+            let run = AlignmentGuideRun.horizontal(
                 children, sizes: guideSizes, alignment: alignment,
                 fixedExtent: hasFlexibleWidth && !asksIdealWidth ? max(0, widthLimit) : nil,
                 minimumExtent: maxWidth, context: context)
@@ -486,7 +486,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         // `fixedExtent: nil` the render uses, and the measure's own widest row
         // as the floor (the render's floor is the widest buffer), then held to
         // `widthLimit` as the render holds it to its width. Costs nothing when
-        // no row sets a guide, which is almost always: `anyAlignmentGuide` is
+        // no row sets a guide, which is almost always: `AlignmentGuideQuery.mayBeExplicit` is
         // asked first.
         // The guide run counts rows as `counted` does. Given a filler's raw
         // width — the rung it was offered — it came out at the limit, the rule
@@ -678,8 +678,8 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         // column was given — keeps every guide on one line, and what hangs past
         // the column's trailing edge is drawn past it (decisions B-GUIDE-1).
         var guideRun: AlignmentGuideRun?
-        if anyAlignmentGuide(in: children, for: .horizontal(alignment)) {
-            guideRun = horizontalGuideRun(
+        if AlignmentGuideQuery.horizontal(alignment).mayBeExplicit(in: children) {
+            guideRun = AlignmentGuideRun.horizontal(
                 children,
                 sizes: buffers.map { (width: $0?.width ?? 0, height: $0?.height ?? 0) },
                 alignment: alignment,
@@ -901,21 +901,21 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
     /// the direct content of a vertical ScrollView.
     /// The explicit-guide run over a windowed stack's slots, or `nil` — the
     /// common answer, which is why the question is asked before the two arrays
-    /// that would carry it are built. See ``anyAlignmentGuide(in:for:)``.
+    /// that would carry it are built. See ``AlignmentGuideQuery/mayBeExplicit(in:)``.
     ///
     /// - Parameters:
     ///   - idealWidthLimit: The limit of an ideal-width ask, whose rows are
     ///     counted by ``wholeContentWidth(of:limit:)``; `nil` for any other,
     ///     whose rows count as drawn.
     ///   - holdsChildrenInside: See
-    ///     ``horizontalGuideRun(_:sizes:alignment:fixedExtent:minimumExtent:holdsChildrenInside:context:)``.
+    ///     ``AlignmentGuideRun/horizontal(_:sizes:alignment:fixedExtent:minimumExtent:holdsChildrenInside:context:)``.
     @MainActor private func slotGuideRun(
         _ slots: [RowSlot], fixedExtent: Int?, minimumExtent: Int = 0,
         idealWidthLimit: Int? = nil, holdsChildrenInside: Bool = true, context: RenderContext
     ) -> AlignmentGuideRun? {
         let query = AlignmentGuideQuery.horizontal(alignment)
         guard slots.contains(where: { $0.child.mayHaveExplicitGuide(query) }) else { return nil }
-        return horizontalGuideRun(
+        return AlignmentGuideRun.horizontal(
             slots.map(\.child),
             sizes: slots.map { slot in
                 (

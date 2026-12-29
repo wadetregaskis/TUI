@@ -46,7 +46,7 @@ extension _ZStackCore: ScrollPlacing {}
         let proposal = ProposedViewSize(width: context.availableWidth, height: nil)
         let sizes = drawn.map { $0.measure(proposal: proposal, context: context) }
         let extents = sizes.map { (width: $0.width, height: $0.height) }
-        let verticalRun = verticalGuideRun(
+        let verticalRun = AlignmentGuideRun.vertical(
             drawn, sizes: extents, alignment: alignment.vertical,
             minimumExtent: sizes.map(\.height).max() ?? 0, context: context)
         let frameWidth = sizes.map(\.width).max() ?? 0
@@ -78,7 +78,7 @@ extension _ZStackCore: ScrollPlacing {}
         let rendered = drawn.indices.map { index in
             (width: band.pieces[index]?.buffer.width ?? sizes[index].width, height: sizes[index].height)
         }
-        let across = horizontalGuideRun(
+        let across = AlignmentGuideRun.horizontal(
             drawn, sizes: rendered, alignment: alignment.horizontal,
             minimumExtent: rendered.map(\.width).max() ?? 0, context: context)
         let width = across?.extent ?? rendered.map(\.width).max() ?? frameWidth

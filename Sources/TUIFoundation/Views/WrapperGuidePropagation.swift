@@ -53,17 +53,17 @@ import TUIView
             context: contentContext)
         let size = (width: measured.width, height: measured.height)
         let x =
-            horizontalGuidePlacement(
+            AlignmentGuideRun.horizontalPlacement(
                 of: content, size: size, alignment: alignment.horizontal, in: dimensions.width,
                 context: contentContext)
             ?? alignment.horizontal.childOffset(childWidth: size.width, in: dimensions.width)
         let y =
-            verticalGuidePlacement(
+            AlignmentGuideRun.verticalPlacement(
                 of: content, size: size, alignment: alignment.vertical, in: dimensions.height,
                 context: contentContext)
             ?? alignment.vertical.childOffset(childHeight: size.height, in: dimensions.height)
-        return TUIFoundation.explicitGuide(
-            of: content, query, in: ViewDimensions(width: size.width, height: size.height),
+        return query.explicitValue(
+            of: content, in: ViewDimensions(width: size.width, height: size.height),
             context: contentContext
         ).map { query.translated($0, by: (x: x, y: y)) }
     }
@@ -85,7 +85,7 @@ import TUIView
     package func explicitGuide(
         _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext
     ) -> Double? {
-        TUIFoundation.explicitGuide(of: content, query, in: dimensions, context: context)
+        query.explicitValue(of: content, in: dimensions, context: context)
     }
 }
 
@@ -102,28 +102,30 @@ import TUIView
     package func explicitGuide(
         _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext
     ) -> Double? {
-        explicitGuideInsideRing(rings.erasedView, query, in: dimensions, context: context)
+        query.explicitValue(insideRing: rings.erasedView, in: dimensions, context: context)
     }
 }
 
-// HUNT-DEPTH-2, 2026-12-05.
-/// The guide of what a border's ring `ring` holds — the next ring in, or the
-/// bordered view — moved by where the ring puts it. `ring` is the value an
-/// erased ring holds, a ``ContainerView`` drawn at `context`'s identity, as an
-/// `AnyView` draws its content: one environment application deeper
-/// (`AnyView.contentContext`). Asked at the `AnyView`'s own depth, as it was,
-/// the bordered view was laid out for the query a depth shallower than it is
-/// drawn, a depth for each ring, and its slots and erased types noted where
-/// the drawing does not note them (a custom layout
-/// in a border, whose subviews the query measures).
-@MainActor
-private func explicitGuideInsideRing(
-    _ ring: any View, _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext
-) -> Double? {
-    guard let holder = ring as? BorderRingQuerying else { return nil }
-    var ringContext = context
-    ringContext.environmentApplicationDepth += 1
-    return holder.contentGuide(query, in: dimensions, context: ringContext)
+extension AlignmentGuideQuery {
+    // HUNT-DEPTH-2, 2026-12-05.
+    /// The guide of what a border's ring `ring` holds — the next ring in, or the
+    /// bordered view — moved by where the ring puts it. `ring` is the value an
+    /// erased ring holds, a ``ContainerView`` drawn at `context`'s identity, as an
+    /// `AnyView` draws its content: one environment application deeper
+    /// (`AnyView.contentContext`). Asked at the `AnyView`'s own depth, as it was,
+    /// the bordered view was laid out for the query a depth shallower than it is
+    /// drawn, a depth for each ring, and its slots and erased types noted where
+    /// the drawing does not note them (a custom layout
+    /// in a border, whose subviews the query measures).
+    @MainActor
+    fileprivate func explicitValue(
+        insideRing ring: any View, in dimensions: ViewDimensions, context: RenderContext
+    ) -> Double? {
+        guard let holder = ring as? BorderRingQuerying else { return nil }
+        var ringContext = context
+        ringContext.environmentApplicationDepth += 1
+        return holder.contentGuide(self, in: dimensions, context: ringContext)
+    }
 }
 
 /// A border's ring, asked for the guide of what it holds.
@@ -153,9 +155,9 @@ private protocol BorderRingQuerying {
         contentContext.availableHeight = inner.height
         let guide: Double?
         if let erased = content as? AnyView {
-            guide = explicitGuideInsideRing(erased.erasedView, query, in: inner, context: contentContext)
+            guide = query.explicitValue(insideRing: erased.erasedView, in: inner, context: contentContext)
         } else {
-            guide = TUIFoundation.explicitGuide(of: content, query, in: inner, context: contentContext)
+            guide = query.explicitValue(of: content, in: inner, context: contentContext)
         }
         return guide.map { query.translated($0, by: origin) }
     }
@@ -171,7 +173,7 @@ private protocol BorderRingQuerying {
     package func explicitGuide(
         _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext
     ) -> Double? {
-        TUIFoundation.explicitGuide(of: memoizedContent, query, in: dimensions, context: context)
+        query.explicitValue(of: memoizedContent, in: dimensions, context: context)
     }
 }
 
@@ -195,8 +197,8 @@ private protocol BorderRingQuerying {
     ) -> Double? {
         let size = measureChild(
             content, proposal: ProposedViewSize(width: dimensions.width, height: dimensions.height), context: context)
-        return TUIFoundation.explicitGuide(
-            of: content, query, in: ViewDimensions(width: size.width, height: size.height), context: context
+        return query.explicitValue(
+            of: content, in: ViewDimensions(width: size.width, height: size.height), context: context
         ).map { query.translated($0, by: (x: x - size.width / 2, y: y - size.height / 2)) }
     }
 }
@@ -216,7 +218,7 @@ private protocol BorderRingQuerying {
     package func explicitGuide(
         _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext
     ) -> Double? {
-        TUIFoundation.explicitGuide(of: base, query, in: dimensions, context: context)
+        query.explicitValue(of: base, in: dimensions, context: context)
     }
 }
 
@@ -230,6 +232,6 @@ private protocol BorderRingQuerying {
     func explicitGuide(
         _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext
     ) -> Double? {
-        TUIFoundation.explicitGuide(of: base, query, in: dimensions, context: context)
+        query.explicitValue(of: base, in: dimensions, context: context)
     }
 }

@@ -45,7 +45,7 @@ import TUIView
         guard overflow == .clip, !query.staysInside(contentOf: Content.self) else { return nil }
         let context = context.publishingContainerAxis(.vertical, passesNoWidthOn: isStaticallyOneView(Content.self))
         let children = stackChildren(of: content, context: context).laidOut
-        guard anyAlignmentGuide(in: children, for: query) else { return nil }
+        guard query.mayBeExplicit(in: children) else { return nil }
 
         var naturalHeights: [Int] = []
         var isFlexible: [Bool] = []
@@ -86,7 +86,7 @@ import TUIView
         let widest = sizes.map(\.width).max() ?? 0
         // Placed as the column draws them: a guide past its trailing edge stays
         // on the line (`holdsChildrenInside: false`), and is reported from there.
-        let run = horizontalGuideRun(
+        let run = AlignmentGuideRun.horizontal(
             children, sizes: sizes, alignment: alignment,
             fixedExtent: fillsWidth ? dimensions.width : nil, minimumExtent: widest,
             holdsChildrenInside: false, context: context)
@@ -102,7 +102,7 @@ import TUIView
             // A row of no lines earns no gap — `gradientOffsets`' rule.
             y += heights[index] + (heights[index] > 0 ? spacing : 0)
         }
-        return mergedExplicitGuide(query, of: children, frames: frames, context: context)
+        return query.mergedExplicitValue(of: children, frames: frames, context: context)
     }
 }
 
@@ -132,8 +132,8 @@ import TUIView
     ) -> Double? {
         guard let modifier = modifier as? PaddingModifier else {
             guard Modifier._keepsContentGeometry else { return nil }
-            return TUIFoundation.explicitGuide(
-                of: content, query, in: dimensions, context: self.modifier.adjustContext(context))
+            return query.explicitValue(
+                of: content, in: dimensions, context: self.modifier.adjustContext(context))
         }
         return modifier.explicitGuide(of: content, query, in: dimensions, context: context)
     }
