@@ -18,7 +18,7 @@ import TUIView
 /// release build reports it once and draws without the member.
 ///
 /// The containers that read their content's members through the shared member
-/// resolution (``subviewGroups(of:in:)``) — a `Picker`'s options, an alert's
+/// resolution (``SubviewGroup/groups(of:in:)``) — a `Picker`'s options, an alert's
 /// and a confirmation dialog's actions — sort each member by what it is, and a
 /// member that answers to nothing they show is left out. Most of those are left
 /// out deliberately, as SwiftUI leaves them out; the rest are gaps, which until

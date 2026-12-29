@@ -79,7 +79,7 @@ struct SubviewMembers {
             return
         }
         var members: [Member] = []
-        appendMembers(of: base, in: scope, flatteningSections: true, into: &members)
+        Self.appendMembers(of: base, in: scope, flatteningSections: true, into: &members)
         self.init(storage: .eager(members))
     }
 
@@ -142,116 +142,119 @@ protocol SubviewsLoop {
 
 // MARK: - The Walk
 
-/// Appends the members `base` resolves to under `scope`, pinned there.
-///
-/// - Parameters:
-///   - flatteningSections: Whether a `Section` among them becomes its parts'
-///     members. The section APIs keep the top level's sections whole and
-///     flatten only those nested inside a section's content.
-///   - takingRowsApart: Whether a `ForEach` row that is one child to a
-///     container that draws it is the views it holds here
-///     (``viewsOfRow(_:in:)``).
-@MainActor
-func appendMembers(
-    of base: some View, in scope: RenderContext, flatteningSections: Bool, takingRowsApart: Bool = false,
-    into members: inout [SubviewMembers.Member]
-) {
-    // Sections whole (`RenderContext.keepsSectionsWhole`), so this walk takes
-    // them apart itself — or, for the section APIs, keeps them — rather than
-    // the splice handing over their parts unlabelled.
-    let whole = scope.keepingSectionsWhole()
-    let children = resolveChildViews(from: base, context: whole)
-    // Only a `ForEach` makes a keyed child, so a container of hand-written
-    // views has no implicit tags to place.
-    let rowIDs =
-        children.contains { $0.identityChildKey != nil }
-        ? FlattenedRowIDs<AnyHashable>(content: base, children: children, sectionsWhole: true) : nil
-    func append(_ child: ChildView, at index: Int) {
-        if isEmptyMember(child) { return }
-        if takingRowsApart, let views = viewsOfRow(child, in: whole) {
-            for view in views { append(view, at: index) }
-            return
-        }
-        if flatteningSections, let section = SectionParts.parts(of: child) {
-            let sectionScope = pinnedScope(of: child, in: scope)
-            for part in section.scopedParts(in: sectionScope) {
-                appendMembers(
-                    of: part.view, in: part.scope, flatteningSections: true, takingRowsApart: takingRowsApart,
-                    into: &members)
+extension SubviewMembers {
+    /// Appends the members `base` resolves to under `scope`, pinned there.
+    ///
+    /// - Parameters:
+    ///   - flatteningSections: Whether a `Section` among them becomes its parts'
+    ///     members. The section APIs keep the top level's sections whole and
+    ///     flatten only those nested inside a section's content.
+    ///   - takingRowsApart: Whether a `ForEach` row that is one child to a
+    ///     container that draws it is the views it holds here
+    ///     (``ChildView/viewsOfRow(in:)``).
+    static func appendMembers(
+        of base: some View, in scope: RenderContext, flatteningSections: Bool, takingRowsApart: Bool = false,
+        into members: inout [SubviewMembers.Member]
+    ) {
+        // Sections whole (`RenderContext.keepsSectionsWhole`), so this walk takes
+        // them apart itself — or, for the section APIs, keeps them — rather than
+        // the splice handing over their parts unlabelled.
+        let whole = scope.keepingSectionsWhole()
+        let children = resolveChildViews(from: base, context: whole)
+        // Only a `ForEach` makes a keyed child, so a container of hand-written
+        // views has no implicit tags to place.
+        let rowIDs =
+            children.contains { $0.identityChildKey != nil }
+            ? FlattenedRowIDs<AnyHashable>(content: base, children: children, sectionsWhole: true) : nil
+        func append(_ child: ChildView, at index: Int) {
+            if child.isEmptyMember { return }
+            if takingRowsApart, let views = child.viewsOfRow(in: whole) {
+                for view in views { append(view, at: index) }
+                return
             }
-            return
+            if flatteningSections, let section = SectionParts.parts(of: child) {
+                let sectionScope = child.pinnedScope(in: scope)
+                for part in section.scopedParts(in: sectionScope) {
+                    appendMembers(
+                        of: part.view, in: part.scope, flatteningSections: true, takingRowsApart: takingRowsApart,
+                        into: &members)
+                }
+                return
+            }
+            members.append(
+                Member(
+                    child: child.pinningIdentity(to: scope.identity), rowIDs: rowIDs, rowIndex: index))
         }
-        members.append(
-            SubviewMembers.Member(
-                child: child.pinningIdentity(to: scope.identity), rowIDs: rowIDs, rowIndex: index))
+        for (index, child) in children.enumerated() { append(child, at: index) }
     }
-    for (index, child) in children.enumerated() { append(child, at: index) }
 }
 
-// The rows kept whole: decisions D1S, B-D1S-3 and B-D1S-5 (`staticRowMemberCount(_:)`).
-/// The views `child` holds, where it is a `ForEach` row that chooses what it
-/// is — an `if`, an `if`/`else`, a `switch` — or erases it in an `AnyView`, and
-/// `nil` where it is anything else.
-///
-/// A loop hands such a row over whole, as one child, so that a lazy stack or a
-/// `List` need not build every row to count them: drawn, it is what it holds.
-/// Read, it is nothing: a dialog's button, a picker's option and its tag are
-/// what is IN the row, and were not found. A container that reads its content
-/// builds every row anyway, so for it the row is its views, as SwiftUI counts
-/// them — none for an `if` that holds nothing.
-///
-/// Each at the identity it has drawn in the row, and keyed by the row's
-/// element, as the views of a row a loop takes apart itself are
-/// (`ForEach.rowMembers(of:context:)`).
-@MainActor
-private func viewsOfRow(_ child: ChildView, in scope: RenderContext) -> [ChildView]? {
-    guard let key = child.identityChildKey else { return nil }
-    let view = child.wrappedView
-    let memo = view as? any _ValueMemoWrapping
-    let rowType: any View.Type = memo?.memoizedContentType ?? type(of: view)
-    guard rowTypeHoldsViews(rowType) else { return nil }
-    let rowScope = child.renderContext(under: scope)
-    func views<Row: View>(of row: Row) -> [ChildView] {
-        resolveChildViews(from: row, context: rowScope).map {
-            $0.pinningIdentity(to: rowScope.identity).keyedAsMember(ofRowKeyed: key)
+extension ChildView {
+    // The rows kept whole: decisions D1S, B-D1S-3 and B-D1S-5 (`staticRowMemberCount(_:)`).
+    /// The views this child holds, where it is a `ForEach` row that chooses what it
+    /// is — an `if`, an `if`/`else`, a `switch` — or erases it in an `AnyView`, and
+    /// `nil` where it is anything else.
+    ///
+    /// A loop hands such a row over whole, as one child, so that a lazy stack or a
+    /// `List` need not build every row to count them: drawn, it is what it holds.
+    /// Read, it is nothing: a dialog's button, a picker's option and its tag are
+    /// what is IN the row, and were not found. A container that reads its content
+    /// builds every row anyway, so for it the row is its views, as SwiftUI counts
+    /// them — none for an `if` that holds nothing.
+    ///
+    /// Each at the identity it has drawn in the row, and keyed by the row's
+    /// element, as the views of a row a loop takes apart itself are
+    /// (`ForEach.rowMembers(of:context:)`).
+    fileprivate func viewsOfRow(in scope: RenderContext) -> [ChildView]? {
+        guard let key = identityChildKey else { return nil }
+        let view = wrappedView
+        let memo = view as? any _ValueMemoWrapping
+        let rowType: any View.Type = memo?.memoizedContentType ?? type(of: view)
+        guard rowType.rowTypeHoldsViews else { return nil }
+        let rowScope = renderContext(under: scope)
+        func views<Row: View>(of row: Row) -> [ChildView] {
+            resolveChildViews(from: row, context: rowScope).map {
+                $0.pinningIdentity(to: rowScope.identity).keyedAsMember(ofRowKeyed: key)
+            }
         }
+        guard let memo else {
+            let held = views(of: view)
+            // One the resolution keeps whole after all, an `AnyView` round one view.
+            return held.count == 1 && type(of: held[0].wrappedView) == type(of: view) ? nil : held
+        }
+        // Built here rather than by the memo as it draws, so what the loop's
+        // closure reads is observed here.
+        let row = observingBodyClosure(of: type(of: view), context: rowScope, observesWhenMeasuring: true) {
+            memo.memoizedContent
+        }
+        return views(of: row)
     }
-    guard let memo else {
-        let held = views(of: view)
-        // One the resolution keeps whole after all, an `AnyView` round one view.
-        return held.count == 1 && type(of: held[0].wrappedView) == type(of: view) ? nil : held
-    }
-    // Built here rather than by the memo as it draws, so what the loop's
-    // closure reads is observed here.
-    let row = observingBodyClosure(of: type(of: view), context: rowScope, observesWhenMeasuring: true) {
-        memo.memoizedContent
-    }
-    return views(of: row)
 }
 
-/// Whether a row of `type` is taken apart by ``viewsOfRow(_:in:)``: a provider
-/// of children, or a view of the app's own that hands over its body's. Not a
-/// section, which the walk takes apart, or keeps, itself.
-@MainActor
-private func rowTypeHoldsViews<Row: View>(_ type: Row.Type) -> Bool {
-    (type is any ChildViewProvider.Type || isTakenApartAsComposite(type)) && !type.isSectionType
+extension View {
+    /// Whether a row of this type is taken apart by ``ChildView/viewsOfRow(in:)``: a provider
+    /// of children, or a view of the app's own that hands over its body's. Not a
+    /// section, which the walk takes apart, or keeps, itself.
+    fileprivate static var rowTypeHoldsViews: Bool {
+        (self is any ChildViewProvider.Type || isTakenApartAsComposite(self)) && !isSectionType
+    }
 }
 
-/// `scope` moved to the identity `child` pins to in it — where a section's
-/// parts resolve.
-@MainActor
-func pinnedScope(of child: ChildView, in scope: RenderContext) -> RenderContext {
-    var pinned = scope
-    pinned.identity = child.pinningIdentity(to: scope.identity).pinnedIdentity ?? scope.identity
-    return pinned
-}
+extension ChildView {
+    /// `scope` moved to the identity this child pins to in it — where a section's
+    /// parts resolve.
+    func pinnedScope(in scope: RenderContext) -> RenderContext {
+        var pinned = scope
+        pinned.identity = pinningIdentity(to: scope.identity).pinnedIdentity ?? scope.identity
+        return pinned
+    }
 
-/// Whether `child` is an `EmptyView`, which SwiftUI does not count as a
-/// subview — `if false { … }` contributes nothing either, but that is already
-/// gone by the time a child exists.
-@MainActor
-func isEmptyMember(_ child: ChildView) -> Bool {
-    throughWrappers(child.wrappedView, as: EmptyView.self) != nil
+    /// Whether this child is an `EmptyView`, which SwiftUI does not count as a
+    /// subview — `if false { … }` contributes nothing either, but that is already
+    /// gone by the time a child exists.
+    var isEmptyMember: Bool {
+        throughWrappers(wrappedView, as: EmptyView.self) != nil
+    }
 }
 
 // MARK: - Sections as Members

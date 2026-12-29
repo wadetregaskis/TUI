@@ -81,7 +81,7 @@ struct _MenuSectionedItems<Items: View>: View, Renderable, Layoutable, ChildView
                 rows.append(child)
                 continue
             }
-            let scope = pinnedScope(of: child, in: context)
+            let scope = child.pinnedScope(in: context)
             for part in parts.scopedParts(in: scope).dropFirst() {
                 for row in resolveChildViews(from: part.view, context: part.scope) {
                     rows.append(row.pinningIdentity(to: part.scope.identity))
@@ -118,7 +118,7 @@ struct _MenuSectionedItems<Items: View>: View, Renderable, Layoutable, ChildView
                 }
                 continue
             }
-            let scope = pinnedScope(of: child, in: context)
+            let scope = child.pinnedScope(in: context)
             let scoped = parts.scopedParts(in: scope)
             entries.append(.sectionEdge(separator(MenuSectionSeparatorIndex.before, in: scope)))
             if parts.hasHeader {
@@ -142,7 +142,7 @@ struct _MenuSectionedItems<Items: View>: View, Renderable, Layoutable, ChildView
     /// Answers whether it did; the caller appends any other item itself.
     private func appendSetOff(_ child: ChildView, to entries: inout [Entry], in context: RenderContext) -> Bool {
         guard child.menuSectionDrawing(in: context) else { return false }
-        let scope = pinnedScope(of: child, in: context)
+        let scope = child.pinnedScope(in: context)
         entries.append(.sectionEdge(separator(MenuSectionSeparatorIndex.before, in: scope)))
         entries.append(.row(child.rewrapped(by: Self.separatorsPlaced)))
         entries.append(.sectionEdge(separator(MenuSectionSeparatorIndex.after, in: scope)))

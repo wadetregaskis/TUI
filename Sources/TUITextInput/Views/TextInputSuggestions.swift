@@ -380,7 +380,7 @@ extension View {
 // view types this replaced.
 /// The entries of `suggestions`, in menu order, resolved in `scope` as
 /// ``Group/init(subviews:transform:)`` resolves members
-/// (`subviewGroups(of:in:)`): so a suggestion is found inside a view of the
+/// (`SubviewGroup.groups(of:in:)`): so a suggestion is found inside a view of the
 /// app's own, a `Group`, an `AnyView`, a `Section` or an `if`, and its
 /// completion or token behind any modifier written after it — where the walk
 /// of seven view types this replaced found none of those.
@@ -395,7 +395,7 @@ extension View {
 @MainActor
 package func textSuggestionEntries(of suggestions: some View, in scope: RenderContext) -> [_TextSuggestionEntry] {
     var entries: [_TextSuggestionEntry] = []
-    for group in subviewGroups(of: suggestions, in: scope) {
+    for group in SubviewGroup.groups(of: suggestions, in: scope) {
         if !group.header.isEmpty { entries.append(.divider) }
         for member in group.members {
             if member.isDivider {

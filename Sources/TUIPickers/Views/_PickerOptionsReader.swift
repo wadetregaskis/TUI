@@ -15,7 +15,7 @@ import TUIFoundation
 /// and measures and draws what `build` makes of them.
 ///
 /// The options are the content's members, as ``Group/init(subviews:transform:)``
-/// resolves them (`subviewGroups(of:in:)`): so an option is found inside a
+/// resolves them (`SubviewGroup.groups(of:in:)`): so an option is found inside a
 /// view of the app's own, a `Group`, an `AnyView` or an `if`, and its tag
 /// behind any modifier written after `.tag(_:)` — the reading SwiftUI's
 /// pickers have, where TUI's used to ask the content's type and found
@@ -95,7 +95,7 @@ struct _PickerOptionsReader<SelectionValue: Hashable, Content: View, Built: View
     /// it, between its separators over no options, and sizes the collapsed
     /// control to it, as the title counts here.
     func entries(in context: RenderContext) -> [_PickerEntry<SelectionValue>] {
-        let groups = subviewGroups(of: content, in: context.withChildIdentity(type: Content.self, index: 0))
+        let groups = SubviewGroup.groups(of: content, in: context.withChildIdentity(type: Content.self, index: 0))
         var entries: [_PickerEntry<SelectionValue>] = []
         for group in groups {
             // A section is set apart by rules with a header or without one,

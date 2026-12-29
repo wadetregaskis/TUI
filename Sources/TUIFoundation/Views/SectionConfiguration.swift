@@ -138,7 +138,7 @@ extension SectionCollection {
         }
 
         for (index, child) in children.enumerated() {
-            if isEmptyMember(child) { continue }
+            if child.isEmptyMember { continue }
             guard let parts = SectionParts.parts(of: child) else {
                 loose.append(
                     SubviewMembers.Member(
@@ -147,10 +147,10 @@ extension SectionCollection {
                 continue
             }
             closeImplicitSection()
-            let sectionScope = pinnedScope(of: child, in: scope)
+            let sectionScope = child.pinnedScope(in: scope)
             let collections = parts.scopedParts(in: sectionScope).map { part in
                 var members: [SubviewMembers.Member] = []
-                appendMembers(of: part.view, in: part.scope, flatteningSections: true, into: &members)
+                SubviewMembers.appendMembers(of: part.view, in: part.scope, flatteningSections: true, into: &members)
                 return SubviewsCollection(members: SubviewMembers(members))
             }
             sections.append(

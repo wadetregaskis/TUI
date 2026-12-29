@@ -142,7 +142,7 @@ private enum AlertActionsID {}
 /// The actions an alert's `actions` builder produced, in declaration order.
 ///
 /// Resolved as ``Group/init(subviews:transform:)`` resolves members
-/// (`subviewGroups(of:in:)`), so a button is found wherever it is written —
+/// (`SubviewGroup.groups(of:in:)`), so a button is found wherever it is written —
 /// in an `if`/`else`, a `Group`, a `ForEach` whose rows each choose theirs, a
 /// view of the app's own — and behind the modifiers written on it, as SwiftUI
 /// keeps "a Button … wherever in the builder it was written". Of those
@@ -163,8 +163,8 @@ func alertActions(from view: some View, in context: RenderContext) -> [AlertActi
             : extracted.map { $0.modified(disabled: true, shortcut: nil, fallback: nil) }
     }
     var actions: [AlertAction] = []
-    forEachViewWithinMembers(
-        of: view, in: context.withChildIdentity(type: AlertActionsID.self), carrying: ActionModifiers()
+    view.forEachViewWithinMembers(
+        in: context.withChildIdentity(type: AlertActionsID.self), carrying: ActionModifiers()
     ) { view, scope, said in
         if !scope.environment.isEnabled { said.disabled = true }
         if let provider = view as? ButtonProvider {

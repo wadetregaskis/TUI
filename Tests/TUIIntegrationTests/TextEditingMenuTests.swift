@@ -278,7 +278,7 @@ struct TextEditingMenuTests {
         }
 
         let context = makeBareRenderContext(width: 40, height: 10)
-        let groups = subviewGroups(of: TextEditingMenu(target: TextEditingMenuTarget()), in: context)
+        let groups = SubviewGroup.groups(of: TextEditingMenu(target: TextEditingMenuTarget()), in: context)
         let buttons = groups.flatMap(\.members).compactMap { member -> Button? in
             if let button = member.memberView as? Button { return button }
             if let wrapper = member.memberView as? any SingleContentWrapper { return wrapper.wrappedContent as? Button }

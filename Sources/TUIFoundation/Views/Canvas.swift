@@ -200,7 +200,7 @@ private struct _CanvasCore<Symbols: View>: View, Renderable, Layoutable {
         let members =
             Symbols.self == EmptyView.self
             ? []
-            : subviewGroups(of: symbols, in: context.withChildIdentity(erasedType: Self.self, key: "symbols"))
+            : SubviewGroup.groups(of: symbols, in: context.withChildIdentity(erasedType: Self.self, key: "symbols"))
                 .flatMap(\.members)
         var backdrop: CanvasRGBA?
         if isOpaque, let rgb = context.environment.palette.background.resolve(with: context.environment.palette).rgbComponents {

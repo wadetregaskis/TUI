@@ -431,7 +431,7 @@ public struct LayoutSubviews: RandomAccessCollection, Equatable, Sendable {
     /// outweighs a default one (``ViewSpacing``), so starting from `.zero` would
     /// answer `.zero` for every layout.
     ///
-    /// An `EmptyView` member is left out (`isEmptyMember`): SwiftUI does not
+    /// An `EmptyView` member is left out (`ChildView.isEmptyMember`): SwiftUI does not
     /// count one as a subview, so it states nothing there, and a layout whose
     /// only members are empty — its empty content resolves to one `EmptyView`
     /// here — answers `.zero`, as SwiftUI's with no subviews does (measured).
@@ -442,7 +442,7 @@ public struct LayoutSubviews: RandomAccessCollection, Equatable, Sendable {
     package var mergedSpacing: ViewSpacing {
         var merged = ViewSpacing()
         var mergedAny = false
-        for subview in self where !isEmptyMember(subview.child) {
+        for subview in self where !subview.child.isEmptyMember {
             merged.formUnion(subview.spacing)
             mergedAny = true
         }

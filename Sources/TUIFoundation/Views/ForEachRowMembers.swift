@@ -108,7 +108,7 @@ enum ForEachRowShape: Equatable {
             return [makeChild(for: element, context: context)]
         }
         return resolveChildViews(from: row, context: rowScope).compactMap { member in
-            guard !isEmptyMember(member) else { return nil }
+            guard !member.isEmptyMember else { return nil }
             return member.pinningIdentity(to: rowScope.identity).keyedAsMember(ofRowKeyed: key)
         }
     }

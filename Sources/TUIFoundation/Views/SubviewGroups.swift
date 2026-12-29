@@ -27,50 +27,50 @@ package struct SubviewGroup {
     package let isSection: Bool
 }
 
-/// The members of `base`, resolved in `scope` as ``Group/init(subviews:transform:)``
-/// resolves them, grouped by the top-level sections they are in.
-///
-/// What a container that reads its options rather than drawing them — a
-/// ``Picker`` — needs, to find them wherever SwiftUI finds them: inside a view
-/// of the app's own, a `Group`, an `AnyView` or an `if`, and behind a modifier
-/// written after the tag. A section nested inside a section's content is
-/// flattened into it, as ``Group/init(subviews:transform:)`` flattens one; a
-/// section's footer is not a member of either.
-@MainActor
-package func subviewGroups(of base: some View, in scope: RenderContext) -> [SubviewGroup] {
-    var top: [SubviewMembers.Member] = []
-    appendMembers(of: base, in: scope, flatteningSections: false, takingRowsApart: true, into: &top)
+extension SubviewGroup {
+    /// The members of `base`, resolved in `scope` as ``Group/init(subviews:transform:)``
+    /// resolves them, grouped by the top-level sections they are in.
+    ///
+    /// What a container that reads its options rather than drawing them — a
+    /// ``Picker`` — needs, to find them wherever SwiftUI finds them: inside a view
+    /// of the app's own, a `Group`, an `AnyView` or an `if`, and behind a modifier
+    /// written after the tag. A section nested inside a section's content is
+    /// flattened into it, as ``Group/init(subviews:transform:)`` flattens one; a
+    /// section's footer is not a member of either.
+    package static func groups(of base: some View, in scope: RenderContext) -> [SubviewGroup] {
+        var top: [SubviewMembers.Member] = []
+        SubviewMembers.appendMembers(of: base, in: scope, flatteningSections: false, takingRowsApart: true, into: &top)
 
-    var groups: [SubviewGroup] = []
-    var run: [SubviewMembers.Member] = []
-    func endRun() {
-        guard !run.isEmpty else { return }
-        groups.append(SubviewGroup(header: [], members: proxies(run), isSection: false))
-        run = []
-    }
-    for member in top {
-        guard let section = SectionParts.parts(of: member.child) else {
-            run.append(member)
-            continue
+        var groups: [SubviewGroup] = []
+        var run: [SubviewMembers.Member] = []
+        func endRun() {
+            guard !run.isEmpty else { return }
+            groups.append(SubviewGroup(header: [], members: proxies(run), isSection: false))
+            run = []
+        }
+        for member in top {
+            guard let section = SectionParts.parts(of: member.child) else {
+                run.append(member)
+                continue
+            }
+            endRun()
+            let parts = section.scopedParts(in: member.child.pinnedScope(in: scope))
+            var header: [SubviewMembers.Member] = []
+            SubviewMembers.appendMembers(of: parts[0].view, in: parts[0].scope, flatteningSections: true, takingRowsApart: true, into: &header)
+            var content: [SubviewMembers.Member] = []
+            SubviewMembers.appendMembers(of: parts[1].view, in: parts[1].scope, flatteningSections: true, takingRowsApart: true, into: &content)
+            groups.append(SubviewGroup(header: proxies(header), members: proxies(content), isSection: true))
         }
         endRun()
-        let parts = section.scopedParts(in: pinnedScope(of: member.child, in: scope))
-        var header: [SubviewMembers.Member] = []
-        appendMembers(of: parts[0].view, in: parts[0].scope, flatteningSections: true, takingRowsApart: true, into: &header)
-        var content: [SubviewMembers.Member] = []
-        appendMembers(of: parts[1].view, in: parts[1].scope, flatteningSections: true, takingRowsApart: true, into: &content)
-        groups.append(SubviewGroup(header: proxies(header), members: proxies(content), isSection: true))
+        return groups
     }
-    endRun()
-    return groups
-}
 
-/// A proxy for each of `members`, sharing one collection so each answers its
-/// implicit tag from the container it was resolved in.
-@MainActor
-private func proxies(_ members: [SubviewMembers.Member]) -> [Subview] {
-    let collection = SubviewMembers(members)
-    return members.indices.map { Subview(members: collection, index: $0) }
+    /// A proxy for each of `members`, sharing one collection so each answers its
+    /// implicit tag from the container it was resolved in.
+    private static func proxies(_ members: [SubviewMembers.Member]) -> [Subview] {
+        let collection = SubviewMembers(members)
+        return members.indices.map { Subview(members: collection, index: $0) }
+    }
 }
 
 @MainActor extension Subview {

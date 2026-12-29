@@ -91,8 +91,8 @@ extension MenuItemTitles {
     @MainActor
     package static func titles(of content: some View, in context: RenderContext) -> [String] {
         var titles: [String] = []
-        forEachViewWithinMembers(
-            of: content, in: context.withChildIdentity(type: MenuItemTitlesID.self), carrying: ()
+        content.forEachViewWithinMembers(
+            in: context.withChildIdentity(type: MenuItemTitlesID.self), carrying: ()
         ) { view, scope, _ in
             guard let titled = view as? any MenuItemTitled else { return .goIn }
             if let title = titled.menuItemTitle(in: scope) { titles.append(title) }
