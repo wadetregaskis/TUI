@@ -230,6 +230,14 @@ struct _LazyGridLayout: Layout, Sendable, Equatable {
 
 // MARK: - Windowed Lines
 
+/// The focus goes along a vertical grid's rows, its content's order, as it does
+/// where they are drawn as a lazy stack's. A horizontal one's content goes down
+/// its columns, and the focus goes by where the views are, as SwiftUI's does
+/// (`layoutfocus2d.out`, "LazyHGrid of two rows").
+@MainActor extension _LazyGridLayout: ContentOrderedLayout {
+    var visitsInContentOrder: Bool { axis == .vertical }
+}
+
 /// A vertical grid's rows are lines of as many views as it has columns, so in
 /// scroll content one taller than its scroll view is drawn as a lazy stack of
 /// its rows, as a ``LazyVStack`` draws its own: only the rows on screen are

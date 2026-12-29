@@ -41,6 +41,12 @@ import TUIView
 /// }
 /// ```
 ///
+/// Subviews that overlap are drawn by their `zIndex`, and in the order of the
+/// content within one. Tab goes by where they are placed: by rows from the top,
+/// and from left to right in a row, through all of a subview's controls before
+/// the next's. Two subviews that share any line are in one row. So the order
+/// you call ``LayoutSubview/place(at:anchor:proposal:)`` in changes neither.
+///
 /// ## Geometry is whole cells
 ///
 /// ``sizeThatFits(proposal:subviews:cache:)`` answers in ``ViewSize`` and
@@ -548,30 +554,25 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
         {
             return pulled
         }
-        let entries = placements.entries
-        let children = entries.map { subviews[$0.index].child }
         // In the context the subviews were measured in (`resolve(context:)`).
         let childContext = subviews.context
-        let pictures = entries.indices.map { index -> FrameBuffer in
-            let entry = entries[index]
-            let width: Int
-            let height: Int
-            if let proposedWidth = entry.proposal.width, let proposedHeight = entry.proposal.height {
-                width = proposedWidth
-                height = proposedHeight
-            } else {
-                let childSize = children[index].measure(proposal: entry.proposal, context: childContext)
-                width = entry.proposal.width ?? childSize.width
-                height = entry.proposal.height ?? childSize.height
+        // Rendered in the order the focus goes through them, as their controls
+        // register as they are rendered (`LayoutCore+FocusOrder.swift`).
+        let (placed, turns) = placedSubviews(subviews, placements: placements, context: childContext)
+        var preferences = LayoutPreferences(turns: turns, context: context)
+        let pictures = placed.indices.map { index -> FrameBuffer in
+            let (child, x, y) = (placed[index].child, placed[index].x, placed[index].y)
+            return preferences.drawing(turns[index]) {
+                child.render(
+                    width: placed[index].width,
+                    height: measuringHeight(placed[index].height, of: child, at: y, context: childContext),
+                    context: childContext.placingChild(gradient: gradientFrame, x: x, y: y))
             }
-            return children[index].render(
-                width: width,
-                height: measuringHeight(height, of: children[index], at: entry.y, context: childContext),
-                context: childContext.placingChild(gradient: gradientFrame, x: entry.x, y: entry.y))
         }
+        preferences.reduce()
         return composited(
-            children, turns: entries.map(\.index), pictures: pictures,
-            at: entries.map { ChildPlacement(x: $0.x, y: $0.y) }, departing: departing,
+            placed.map(\.child), turns: turns, pictures: pictures,
+            at: placed.map { ChildPlacement(x: $0.x, y: $0.y) }, departing: departing,
             on: LayoutCanvas(width: bounds.width, height: bounds.height, drawsPast: placements.drawsPast), context: context)
     }
 }

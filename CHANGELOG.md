@@ -72,6 +72,11 @@ such view, and not from the container.
 patches of solid background along it, where every dot of a cell was touched. An opaque canvas still has its ground.
 
 **A gradient with no colours draws nothing, as in SwiftUI.** It drew solid black over what was behind it.
+**Tab goes through a custom `Layout`'s views by where they are.** It goes along each row, from the top row down, instead of in the order
+`placeSubviews` happens to call `place` in. Views that share a line are one row, and all of a view's own controls come before the next view's.
+A `LazyHGrid` is gone along its rows too, as in SwiftUI. If you ordered your `place` calls to get the Tab order you wanted, you no longer
+need to. Preferences set inside a custom layout are now always combined in the order of its content.
+
 **The arrow on a split view's or an inspector's divider sits in the middle of its grip.** Where the divider is drawn on a box's edge, the
 grip is now an odd number of cells, with the arrow on the middle one, at every length. It used to sit a cell or two off, at the grip's end
 where the box is short. In a sidebar too short for a grip, the arrow is the grip.

@@ -132,6 +132,13 @@ What isn't here:
 - **Why:** a modifier in TUI wraps the whole subtree, and an inner control that reopened it could take the focus with nothing drawn to show it.
 - **When porting:** put `.focusable(false)` on the views it means, not on their container.
 
+### Tab finishes one of a layout's views before the next
+
+- **In SwiftUI:** Tab goes along the rows of the screen, control by control, so with two columns of buttons side by side it zigzags between them.
+- **In TUI:** it goes through a ``Layout``'s views along the rows too, but visits every control in one view before moving to the next. Two columns are gone down one at a time, as they are in an `HStack`.
+- **Why:** a view with several controls is usually a pane or a column, and people expect to finish it before they leave it.
+- **When porting:** nothing to change. A `.focusSection()` on each column, which asks SwiftUI for the same thing, does no harm.
+
 ### A link inside `Text` is a control
 
 - **In SwiftUI:** a link in a `Text`, or a `Link`, is drawn in the accent colour, and a link in a `Text` takes no place in the Tab order.

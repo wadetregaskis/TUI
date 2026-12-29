@@ -97,8 +97,8 @@ private struct Column: View {
 // MARK: - Tests
 
 // What SwiftUI does, measured:
-// `Tools/SwiftUIProbes/Custom layout placement (LAYOUT-UNPLACED, LAYOUT-ORDER)/layoutplace.out` (the drawing) and
-// `layoutfocus.out` (Tab).
+// `Tools/SwiftUIProbes/Custom layout placement (LAYOUT-UNPLACED, LAYOUT-ORDER)/layoutplace.out`. Tab's order is
+// `LayoutFocusOrderTests`'s.
 @MainActor
 @Suite("The order a Layout's overlapping subviews are drawn in")
 struct LayoutDrawOrderTests {
@@ -344,24 +344,5 @@ struct LayoutDrawOrderTests {
         app.click(at: CellPoint(x: 3, y: 0))
         app.click(at: CellPoint(x: 4, y: 0))
         #expect(tapped == ["A", "B"])
-    }
-
-    // Tab is not part of this: it goes through a layout's subviews in the
-    // order they were placed, as it did (SwiftUI's goes by where they are).
-    @Test("Tab still visits the subviews in the order they were placed", arguments: [[0, 1, 2], [2, 1, 0], [1, 2, 0]])
-    func tabOrderIsThePlacementOrder(calls: [Int]) {
-        let app = TestApp(width: 30, height: 1) {
-            Fanned(calls: calls, step: 8, width: 30) {
-                Button("a") {}.focusID("a")
-                Button("b") {}.focusID("b")
-                Button("c") {}.focusID("c")
-            }
-        }
-        var visited = [app.focusedID ?? "none"]
-        for _ in 0..<2 {
-            app.press(.tab)
-            visited.append(app.focusedID ?? "none")
-        }
-        #expect(visited == calls.map { ["a", "b", "c"][$0] })
     }
 }

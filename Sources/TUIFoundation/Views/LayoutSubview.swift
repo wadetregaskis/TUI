@@ -19,10 +19,10 @@ import TUIView
 final class LayoutPlacements {
     // Measured in SwiftUI on macOS 15.8: a subview placed again is drawn once,
     // at its last place.
-    /// The placement recorded for a subview index, in the order placed, which
-    /// is the order the subviews are then rendered in, and so the order Tab
-    /// visits them in. It is not the order they are drawn over one another in:
-    /// that is the content's (`_LayoutCore.composited`).
+    /// The placement recorded for a subview index, in the order placed. That
+    /// order decides nothing: the subviews are drawn over one another in the
+    /// content's (`_LayoutCore.composited`), and rendered, and so visited by
+    /// Tab, in the order of their places (`LayoutCore+FocusOrder.swift`).
     /// One each: a subview placed again is moved, and keeps its turn.
     private(set) var entries: [(index: Int, x: Int, y: Int, proposal: ProposedViewSize)] = []
 
@@ -386,8 +386,7 @@ public struct LayoutSubviews: RandomAccessCollection, Equatable, Sendable {
     // an unplaced subview is centred on the bounds' centre, past their edges
     // when it is the larger, and is sized by the proposal the layout was given,
     // not by its bounds. It is drawn in its turn in the content, as every
-    // subview is (`_LayoutCore.composited`), though it is rendered, and so
-    // visited by Tab, after those that were placed.
+    // subview is (`_LayoutCore.composited`), and visited by Tab by where it is.
     /// Gives every subview `placeSubviews` left without a place the one
     /// SwiftUI gives it: centred in `bounds`, offered `proposal`, the layout's
     /// own. Called after every `placeSubviews`, so the draw, a guide's merge

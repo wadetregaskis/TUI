@@ -308,3 +308,7 @@ extension GridLayout: Animatable {
 @MainActor extension GridLayout: WholeGridRowExpanding {
     package var expandsWholeGridRows: Bool { true }
 }
+
+@MainActor extension GridLayout: ContentOrderedLayout {
+    package var visitsInContentOrder: Bool { true }
+}

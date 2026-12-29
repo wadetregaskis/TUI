@@ -1403,6 +1403,35 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **Decided:** written down in the Focus System article and on the public
   list; no owner ruling is on record. **Recorded.**
 
+### I16. Tab goes through a custom layout a subview at a time
+
+- **SwiftUI:** Tab goes by where each control is: the topmost first, then
+  every control on its row, left to right, two controls being on one row where
+  they overlap vertically at all. The order a `Layout` calls `place` in, and
+  the order of its content, make no difference. It goes control by control,
+  whatever view each is in: with two columns of two buttons side by side, each
+  column a `VStack`, the focus went a c b d, in an `HStack` and in a custom
+  layout alike. Marking each column a `focusSection()` keeps it whole, a b c d.
+  Measured on 2026-12-28 (macOS 15,
+  `Tools/SwiftUIProbes/Custom layout placement (LAYOUT-UNPLACED,
+  LAYOUT-ORDER)/layoutfocus.out` and `layoutfocus2d.out`).
+- **TUI:** the same rows, of the layout's **subviews**: from the top, left to
+  right in a row, any vertical overlap making a row
+  (`LayoutPlacedSubview.readingOrder(of:heights:turns:)`). The controls inside one
+  subview are visited together, before the next subview's, so two columns go
+  a b c d with or without `focusSection()`, as they do in an `HStack` of TUI's.
+  A view as tall as two rows of others is read in the first of them, and leaves
+  them two rows. TUI's own layouts (`VStackLayout`, `HStackLayout`,
+  `ZStackLayout`, `FlowLayout`, `GridLayout`) keep their content's order, which
+  is what the views they stand for do. What is drawn over what is a separate
+  question, and is SwiftUI's (`zIndex`, then the content's order). Pinned by
+  `LayoutFocusOrderTests`.
+- **Why:** a subview is usually a pane, and a column of settings is read down,
+  not across into the next one. It also keeps a layout's order the same as the
+  stacks', which TUI has always walked view by view.
+- **Decided:** the owner, 2026-12-28 ("sure, go row by row"), on am's report
+  that Tab went round its panes in the order they were placed in.
+
 ---
 
 ## Text

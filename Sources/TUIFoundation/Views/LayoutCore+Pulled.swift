@@ -216,16 +216,20 @@ package enum LayoutPull {
         LayoutPull.serves(context: context) {
             let bounds = CellRect(x: 0, y: 0, width: max(0, size.width), height: max(0, size.height))
             let subviews = placing(subviews, in: bounds, answering: size, proposal: proposal, cache: &cache)
-            return placedSubviews(subviews, placements: subviews.placements, context: context)
+            return placedSubviews(subviews, placements: subviews.placements, context: context).placed
         }
     }
 
     /// Each placement, with the size its subview is drawn at: the proposal's,
-    /// else the subview's measure for it.
+    /// else the subview's measure for it. In the order the focus goes through
+    /// them, which they are rendered in
+    /// (``LayoutPlacedSubview/readingOrder(of:heights:turns:)``), with each one's
+    /// position in the layout's content in `turns`.
     func placedSubviews(
         _ subviews: LayoutSubviews, placements: LayoutPlacements, context: RenderContext
-    ) -> [LayoutPlacedSubview] {
-        placements.entries.map { entry in
+    ) -> (placed: [LayoutPlacedSubview], turns: [Int]) {
+        let turns = placements.entries.map(\.index)
+        let placed = placements.entries.map { entry in
             let child = subviews[entry.index].child
             if let width = entry.proposal.width, let height = entry.proposal.height {
                 return LayoutPlacedSubview(child: child, x: entry.x, y: entry.y, width: width, height: height)
@@ -235,6 +239,18 @@ package enum LayoutPull {
                 child: child, x: entry.x, y: entry.y, width: entry.proposal.width ?? size.width,
                 height: entry.proposal.height ?? size.height)
         }
+        // A framework's layout places its subviews in the order it has them.
+        guard placed.count > 1, (layout as? any ContentOrderedLayout)?.visitsInContentOrder != true else {
+            return (placed, turns)
+        }
+        // Measured already, by `place(at:anchor:proposal:)`.
+        let heights = placed.indices.map { index in
+            let proposal = placements.entries[index].proposal
+            guard proposal.height != nil else { return placed[index].height }
+            return placed[index].child.measure(proposal: proposal, context: context).height
+        }
+        let order = LayoutPlacedSubview.readingOrder(of: placed, heights: heights, turns: turns)
+        return (order.map { placed[$0] }, order.map { turns[$0] })
     }
 
     /// The band a request asks of this layout, when it holds a pulled view
@@ -248,18 +264,23 @@ package enum LayoutPull {
         gradientFrame: GradientFrame?, context: RenderContext
     ) -> FrameBuffer? {
         guard LayoutPull.isHandedRequest(context: context) else { return nil }
-        let placed = placedSubviews(subviews, placements: placements, context: context)
+        let (placed, turns) = placedSubviews(subviews, placements: placements, context: context)
+        var preferences = LayoutPreferences(turns: turns, context: context)
         guard
             let band = LayoutPull.band(
                 placed, stateIndex: LayoutStateIndex.pulledLayout, context: context,
                 render: { index, childContext, height in
-                    placed[index].child.render(
-                        width: placed[index].width, height: height,
-                        context: childContext.placingChild(gradient: gradientFrame, x: placed[index].x, y: placed[index].y))
+                    preferences.drawing(turns[index]) {
+                        placed[index].child.render(
+                            width: placed[index].width, height: height,
+                            context: childContext.placingChild(
+                                gradient: gradientFrame, x: placed[index].x, y: placed[index].y))
+                    }
                 })
         else { return nil }
+        preferences.reduce()
         return composited(
-            placed.map(\.child), turns: placements.entries.map(\.index), pictures: band.pieces.map { $0?.buffer },
+            placed.map(\.child), turns: turns, pictures: band.pieces.map { $0?.buffer },
             at: placed.indices.map { ChildPlacement(x: placed[$0].x, y: band.pieces[$0]?.y ?? 0) },
             departing: departing, on: LayoutCanvas(width: width, height: band.height, drawsPast: placements.drawsPast),
             context: context)

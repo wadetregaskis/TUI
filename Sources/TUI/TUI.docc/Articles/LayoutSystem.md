@@ -328,6 +328,11 @@ skip some, and draw the same. To put one on top out of turn, give it a
 ``View/zIndex(_:)``: a higher index is drawn over a lower, and the content's
 order decides between equals.
 
+<kbd>Tab</kbd> goes through the subviews by where you placed them, as people read: along
+each row, from the top row down. Subviews that share a line are one row. All the
+controls in one subview are visited before the next subview's, so a layout of two
+columns is gone down a column at a time.
+
 ``ProposedViewSize`` is SwiftUI's type, in cells, and `ProposedViewSize(_:)`
 makes a proposal of a size, whether a subview's ``ViewSize`` or a region's
 ``CellSize``. Those two stay apart because a ``ViewSize`` also says which axes can

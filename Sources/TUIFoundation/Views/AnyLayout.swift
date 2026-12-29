@@ -89,6 +89,12 @@ nonisolated public struct AnyLayout: Layout {
     package var expandsWholeGridRows: Bool { box.expandsWholeGridRows }
 }
 
+@MainActor extension AnyLayout: ContentOrderedLayout {
+    /// Whether the focus goes through the erased layout's subviews in the
+    /// content's order.
+    package var visitsInContentOrder: Bool { box.visitsInContentOrder }
+}
+
 @MainActor extension AnyLayout: ExplicitAlignmentForwarding {
     /// Whether the erased layout defines guides of its own along `axis` —
     /// what the static ``Layout/_definesExplicitAlignment``, `true` here,
@@ -134,8 +140,9 @@ extension AnyLayout: Animatable {
 /// thing that ever produced the value is this same box.
 ///
 /// `Sendable`, as the `AnyLayout` holding one is, and nonisolated, as the
-/// layout it erases is; the three questions the framework's own protocols ask
-/// (its axis, whether it lays out grid cells, whether it defines guides) are
+/// layout it erases is; the four questions the framework's own protocols ask
+/// (its axis, whether it lays out grid cells, whether the focus goes in its
+/// content's order, whether it defines guides) are
 /// the main actor's, as those protocols are.
 private protocol AnyLayoutBox: Sendable {
     /// The erased layout's axis, if it has one — see `AxisPublishingLayout`.
@@ -149,6 +156,9 @@ private protocol AnyLayoutBox: Sendable {
     func spacing(subviews: LayoutSubviews, cache: inout Any) -> ViewSpacing
     /// Whether the erased layout lays out grid cells.
     @MainActor var expandsWholeGridRows: Bool { get }
+    /// Whether the focus goes through the erased layout's subviews in the
+    /// content's order.
+    @MainActor var visitsInContentOrder: Bool { get }
     /// Whether the erased layout defines guides of its own along `axis`,
     /// through a nested `AnyLayout` too.
     @MainActor func definesExplicitAlignment(along axis: Axis) -> Bool
@@ -200,6 +210,10 @@ nonisolated private struct ConcreteBox<L: Layout>: AnyLayoutBox {
 
     @MainActor func definesExplicitAlignment(along axis: Axis) -> Bool {
         layout.definesExplicitAlignment(along: axis)
+    }
+
+    @MainActor var visitsInContentOrder: Bool {
+        (layout as? any ContentOrderedLayout)?.visitsInContentOrder ?? false
     }
 
     @MainActor var expandsWholeGridRows: Bool {

@@ -577,7 +577,7 @@ itself through `\.selectionEmphasis` holds still with no change at all.
 
 Most views don't need any of this: `focusable(_:interactions:)`, above, makes any view a Tab stop. The types here are for a view that draws itself through ``Renderable``.
 
-Each frame, interactive views register again as they are drawn, so the focus system always matches the views on screen, and the focus order follows the drawing order.
+Each frame, interactive views register again as they are drawn, so the focus system always matches the views on screen. The focus goes through them in the order they come in their stack or grid. In a ``Layout`` of your own it goes by where the views are placed: along each row, from the top row down.
 
 Views that want to receive focus conform to ``Focusable``:
 
