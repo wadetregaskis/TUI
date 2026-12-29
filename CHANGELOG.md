@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Tab finds a scroll view of text far down a lazy stack.** One 17 rows or more past the focus was passed by.
+
 **A `ScrollViewReader`'s proxy reaches scroll views inside another reader.** `scrollTo(_:anchor:)` on the outer proxy did nothing for
 them.
 

@@ -198,33 +198,47 @@ struct LazyStackFocusProbeSafetyTests {
         #expect(counter.hits == 1)
     }
 
-    /// A probe's plain texts drew nothing, so a scroll view of text had no
-    /// content to scroll, was no Tab stop, and the walk went by it.
-    @Test("A scroll view of plain text, far past plain text rows, is still a Tab stop", arguments: [true, false])
-    func nestedScrollViewOfTextIsFound(asOneText: Bool) {
+    /// A lazy stack of 30 plain rows between two buttons, and among them, or
+    /// after them, a scroll view of 12 lines of plain text, 4 lines tall.
+    ///
+    /// - Parameters:
+    ///   - asOneText: Whether its lines are one text, and not one each.
+    ///   - amongRows: Whether it is a row of the loop, which the walk looks
+    ///     through, and not a view beside it.
+    private func pageWithScrollView(asOneText: Bool, amongRows: Bool) -> TestApp {
         let body = (0..<12).map { "line \($0)" }.joined(separator: "\n")
-        let app = TestApp(width: 40, height: 8) {
+        return TestApp(width: 40, height: 8) {
+            let inner = ScrollView {
+                if asOneText {
+                    plain(body)
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(0..<12, id: \.self) { plain("line \($0)") }
+                    }
+                }
+            }
+            .focusID("inner")
+            .frame(height: 4)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     Button("Start") {}.focusID("start")
-                    ForEach(0..<30, id: \.self) { index in
-                        plain("Row-\(index)")
+                    ForEach(0..<(amongRows ? 40 : 30), id: \.self) { index in
+                        if amongRows, index == 30 { inner } else { plain("Row-\(index)") }
                     }
-                    ScrollView {
-                        if asOneText {
-                            plain(body)
-                        } else {
-                            VStack(alignment: .leading, spacing: 0) {
-                                ForEach(0..<12, id: \.self) { plain("line \($0)") }
-                            }
-                        }
-                    }
-                    .focusID("inner")
-                    .frame(height: 4)
+                    if !amongRows { inner }
                     Button("End") {}.focusID("end")
                 }
             }
         }
+    }
+
+    /// A probe's plain texts drew nothing, so a scroll view of text had no
+    /// content to scroll, was no Tab stop, and the walk went by it.
+    @Test(
+        "A scroll view of plain text, far past plain text rows, is still a Tab stop", arguments: [true, false],
+        [true, false])
+    func nestedScrollViewOfTextIsFound(asOneText: Bool, amongRows: Bool) {
+        let app = pageWithScrollView(asOneText: asOneText, amongRows: amongRows)
         #expect(app.focusedID == "start")
         app.press(.tab)
         #expect(app.focusedID == "inner")
@@ -243,31 +257,11 @@ struct LazyStackFocusProbeSafetyTests {
     /// screen. A scroll view takes its content's height from what was drawn,
     /// and holds its offset within it: content drawn as nothing is content
     /// with nowhere to scroll to.
-    @Test("A scroll view of plain text keeps its place when a later walk probes it", arguments: [true, false])
-    func nestedScrollViewKeepsItsOffsetAcrossAProbe(asOneText: Bool) {
-        let body = (0..<12).map { "line \($0)" }.joined(separator: "\n")
-        let app = TestApp(width: 40, height: 8) {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    Button("Start") {}.focusID("start")
-                    ForEach(0..<30, id: \.self) { index in
-                        plain("Row-\(index)")
-                    }
-                    ScrollView {
-                        if asOneText {
-                            plain(body)
-                        } else {
-                            VStack(alignment: .leading, spacing: 0) {
-                                ForEach(0..<12, id: \.self) { plain("line \($0)") }
-                            }
-                        }
-                    }
-                    .focusID("inner")
-                    .frame(height: 4)
-                    Button("End") {}.focusID("end")
-                }
-            }
-        }
+    @Test(
+        "A scroll view of plain text keeps its place when a later walk probes it", arguments: [true, false],
+        [true, false])
+    func nestedScrollViewKeepsItsOffsetAcrossAProbe(asOneText: Bool, amongRows: Bool) {
+        let app = pageWithScrollView(asOneText: asOneText, amongRows: amongRows)
         app.press(.tab)
         #expect(app.focusedID == "inner")
         #expect(innerLines(app) == ["line 0", "line 1", "line 2", "line 3"])

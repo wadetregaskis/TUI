@@ -334,12 +334,18 @@ extension _ScrollViewCore {
     /// view reads, ``ScrollView/showsIndicators`` applied
     /// (``hidingAutomaticIndicators(_:)``) and its focus's placement of the
     /// indicators (``placingIndicators(_:)``), as everything after this does.
+    ///
+    /// In a lazy stack's focus walk the content is drawn as it is on screen,
+    /// texts and all (``RenderContext/isFocusWalkProbe``): whether there is
+    /// anything to scroll, and so whether Tab can stop here, and how far the
+    /// kept offset may reach, are read off its drawing.
     func viewport(
         _ context: RenderContext
     ) -> (
         context: RenderContext, width: Int, height: Int, textLines: TextIndicatorLines, horizontalBar: Bool
     ) {
         var context = placingIndicators(hidingAutomaticIndicators(context))
+        context.isFocusWalkProbe = false
         // The note the content reports a container read on, for the pair's
         // reservation (``pageIsFixed(_:)``): handed to everything that runs
         // the content's bodies from here, the overflow measures included.
