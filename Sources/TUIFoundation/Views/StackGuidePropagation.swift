@@ -62,7 +62,7 @@ import TUIView
             }
         }
         // As the render distributes them, priorities included.
-        let priorities = layoutPriorities(of: children)
+        let priorities = ChildView.layoutPriorities(of: children)
         let fits = LinearSpace.fitsAtNaturalHeights(
             naturalHeights, isFlexible: isFlexible, spacing: spacing, available: dimensions.height)
         let heights = LinearSpace.distribute(
@@ -70,9 +70,9 @@ import TUIView
             available: dimensions.height, spacing: spacing, isSpacer: { children[$0].isSpacer },
             priorities: priorities,
             minimumSize: {
-                fits ? naturalHeights[$0] : minimumLength(of: children[$0], horizontally: false, across: nil, context: context)
+                fits ? naturalHeights[$0] : children[$0].minimumLength(horizontally: false, across: nil, context: context)
             },
-            statedMinimum: { statedMinimumLength(of: children[$0], horizontally: false) },
+            statedMinimum: { children[$0].statedMinimumLength(horizontally: false) },
             sizeAt: { index, offer in
                 children[index].measure(proposal: ProposedViewSize(width: nil, height: offer), context: context).height
             })

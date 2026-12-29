@@ -115,7 +115,7 @@ nonisolated public struct Subview: View, @MainActor Identifiable {
 @MainActor extension Subview: LayoutValueProviding {
     package func layoutValue(for key: ObjectIdentifier) -> Any? {
         guard child.providesLayoutValues else { return nil }
-        return TUIFoundation.layoutValue(for: key, in: child.wrappedView)
+        return ChildView.layoutValue(for: key, in: child.wrappedView)
     }
 }
 

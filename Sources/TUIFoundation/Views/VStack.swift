@@ -597,7 +597,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             context: rowsContext)
         var remeasuredWidthDependent = false
         for index in children.indices where !children[index].isSpacer {
-            guard childWidthFollowsItsHeight(children[index]),
+            guard children[index].widthFollowsItsHeight,
                 finalHeights[index] < naturalHeight[index]
                     || (childSizes[index].isHeightFlexible && finalHeights[index] < rowsContext.availableHeight)
             else { continue }

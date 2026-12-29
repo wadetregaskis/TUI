@@ -305,7 +305,7 @@ struct _GridCore<Content: View>: View, Renderable, Layoutable, ImageAspectEnding
         var lattice = GridLattice(rows: cells, horizontalSpacing: horizontalSpacing)
         lattice.fit(
             toWidth: width, grows: grows, rows: cells,
-            minimum: { minimumLength(of: rows[$0.row].cells[$0.cell], horizontally: true, across: nil, context: context) },
+            minimum: { rows[$0.row].cells[$0.cell].minimumLength(horizontally: true, across: nil, context: context) },
             measure: { rows[$0.row].cells[$0.cell].measure(proposal: $1, context: context) })
         return lattice
     }
@@ -519,6 +519,6 @@ extension ChildView {
     /// same values through the same wrapper directly.
     private func gridValue<K: LayoutValueKey>(_ key: K.Type) -> K.Value? {
         guard providesLayoutValues else { return nil }
-        return layoutValue(for: ObjectIdentifier(K.self), in: wrappedView) as? K.Value
+        return Self.layoutValue(for: ObjectIdentifier(K.self), in: wrappedView) as? K.Value
     }
 }

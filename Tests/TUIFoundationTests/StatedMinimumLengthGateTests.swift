@@ -9,7 +9,7 @@ import Testing
 @testable import TUIFoundation
 @testable import TUIView
 
-/// The type gate in front of `statedMinimumLength(of:horizontally:)`'s walk
+/// The type gate in front of `ChildView.statedMinimumLength(horizontally:)`'s walk
 /// answers as the walk does: it lets through every view the walk finds a frame
 /// in, and only those it can tell from the type alone have none.
 @MainActor
@@ -18,7 +18,7 @@ struct StatedMinimumLengthGateTests {
     /// The walk's own answer, ungated, beside the gated one.
     private func answers<V: View>(_ view: V) -> (walk: Int, gated: Int, gate: Bool) {
         let walk = throughWrappers(view, as: (any StatesMinimumLength).self)?.statedMinimumLength(horizontally: true) ?? 0
-        return (walk, statedMinimumLength(of: ChildView(view), horizontally: true), viewTypeStatesMinimumLength(V.self))
+        return (walk, ChildView(view).statedMinimumLength(horizontally: true), V.statesMinimumLength)
     }
 
     @Test("A frame is found through wrappers, and the gate lets it through")
@@ -51,7 +51,7 @@ struct StatedMinimumLengthGateTests {
 
     @Test("A view with no frame inside its wrappers is answered by its type, with no walk")
     func noFrameNoWalk() {
-        #expect(!viewTypeStatesMinimumLength(Text.self))
+        #expect(!Text.statesMinimumLength)
         #expect(!answers(Text("a").padding(1).foregroundStyle(.red)).gate)
         #expect(!answers(Spacer()).gate)
         #expect(!answers(HStack { Text("a").frame(width: 3) }).gate, "a stack states no minimum of its own")

@@ -159,7 +159,7 @@ struct TraitsThroughLayersTests {
 
     @Test("A view drawn at its own size is still drawn so under the wrapper", arguments: TraitLayer.allCases)
     func ownSize(_ layer: TraitLayer) {
-        func drawsAtOwnSize<V: View>(_: V) -> Bool { drawsAtItsOwnSize(V.self) }
+        func drawsAtOwnSize<V: View>(_: V) -> Bool { V.drawsAtItsOwnSize }
         let fixed = drawsAtOwnSize(wrapped(Text("x").fixedSize(), in: layer))
         let plain = drawsAtOwnSize(wrapped(Text("x"), in: layer))
         #expect(fixed)

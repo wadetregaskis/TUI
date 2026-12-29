@@ -162,9 +162,9 @@ public struct LayoutSubview: Equatable, Sendable {
     /// The value this subview set for `key`, or the key's default.
     public subscript<K: LayoutValueKey>(key: K.Type) -> K.Value {
         // A value of any type, so not one `assumeIsolated` can return.
-        onTheMainThread {
+        Self.onTheMainThread {
             guard child.providesLayoutValues else { return nil }
-            return layoutValue(for: ObjectIdentifier(K.self), in: child.wrappedView) as? K.Value
+            return ChildView.layoutValue(for: ObjectIdentifier(K.self), in: child.wrappedView) as? K.Value
         } ?? K.defaultValue
     }
 
@@ -234,7 +234,7 @@ public struct LayoutSubview: Equatable, Sendable {
     /// `VStack`, another layout — is not this subview's: it stops there.
     public var containerValues: ContainerValues {
         // Not `Sendable`, so not one `assumeIsolated` can return.
-        onTheMainThread {
+        Self.onTheMainThread {
             ContainerValues(of: child, implicitTag: storage.rowIDs.elementID(ofChildAt: rowIndex))
         }
     }
@@ -459,20 +459,22 @@ public struct LayoutSubviews: RandomAccessCollection, Equatable, Sendable {
 
 // MARK: - Main-thread access
 
-/// `body`'s result, from nonisolated code that is running on the main thread.
-///
-/// `MainActor.assumeIsolated` without its `Sendable` bound on the result: a
-/// layout value or a subview's container values may be of any type, and the
-/// caller, a ``LayoutSubview`` member, is always on the main thread, where a
-/// layout is called. Traps, as `assumeIsolated` does, anywhere else.
-///
-/// The cast is the one `assumeIsolated` makes itself: `@MainActor` is no part
-/// of a synchronous closure's representation, so this calls `body` as it is,
-/// with no thunk. It is not a hop to the main actor.
-@inline(__always)
-func onTheMainThread<T>(_ body: @MainActor () -> T) -> T {
-    MainActor.preconditionIsolated()
-    return withoutActuallyEscaping(body) { body in
-        unsafe unsafeBitCast(body, to: (() -> T).self)()
+extension LayoutSubview {
+    /// `body`'s result, from nonisolated code that is running on the main thread.
+    ///
+    /// `MainActor.assumeIsolated` without its `Sendable` bound on the result: a
+    /// layout value or a subview's container values may be of any type, and the
+    /// caller, a ``LayoutSubview`` member, is always on the main thread, where a
+    /// layout is called. Traps, as `assumeIsolated` does, anywhere else.
+    ///
+    /// The cast is the one `assumeIsolated` makes itself: `@MainActor` is no part
+    /// of a synchronous closure's representation, so this calls `body` as it is,
+    /// with no thunk. It is not a hop to the main actor.
+    @inline(__always)
+    static func onTheMainThread<T>(_ body: @MainActor () -> T) -> T {
+        MainActor.preconditionIsolated()
+        return withoutActuallyEscaping(body) { body in
+            unsafe unsafeBitCast(body, to: (() -> T).self)()
+        }
     }
 }

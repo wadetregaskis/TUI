@@ -229,7 +229,7 @@ struct PulledFixedSizeTests {
     }
 
     /// A frame shorter than the content draws it past its edges, offering it
-    /// its whole height (`ownSizePastOffer`), and places it by its alignment:
+    /// its whole height (`View.ownSizePastOffer`), and places it by its alignment:
     /// here its bottom, the table's last rows. All of it can show, so all of
     /// it is drawn.
     @Test("A frame that draws the content past its edges, by its bottom, shows the table's last rows")

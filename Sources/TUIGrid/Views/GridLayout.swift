@@ -223,7 +223,7 @@ nonisolated public struct GridLayout: Layout, Sendable, Equatable {
                 let subview = subviews[rows[index.row].cells[index.cell]]
                 return max(
                     subview.sizeThatFits(ProposedViewSize(width: 0, height: nil)).width,
-                    statedMinimumLength(of: subview.child, horizontally: true))
+                    subview.child.statedMinimumLength(horizontally: true))
             },
             measure: { subviews[rows[$0.row].cells[$0.cell]].sizeThatFits($1) })
         return lattice

@@ -103,8 +103,8 @@ extension LayerComposite {
         // B-GUIDE3-1). Only where the base has a frame on both axes.
         var drawsPast = false
         if baseBuffer.width > 0, baseBuffer.height > 0,
-            let own = ownSizePastOffer(
-                of: layer, width: framedContext.availableWidth, height: framedContext.availableHeight,
+            let own = layer.ownSizePastOffer(
+                width: framedContext.availableWidth, height: framedContext.availableHeight,
                 context: framedContext)
         {
             framedContext.availableWidth = own.width

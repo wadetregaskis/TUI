@@ -84,35 +84,36 @@ package protocol LayoutValueProviding {
         if key == self.key { return value }
         // Chained values nest, and non-layout wrappers may sit between them.
         // The OUTERMOST wins for a repeated key, as with every modifier.
-        return TUIFoundation.layoutValue(for: key, in: content)
+        return ChildView.layoutValue(for: key, in: content)
     }
 }
 
-/// Reads the layout value for `key` set on `view`, walking through non-layout
-/// wrappers, `LayoutTraitsForwarding` proxies, and `_ValueMemoWrapping` rows,
-/// and stopping at layout-changing modifiers (`.padding`, `.frame`,
-/// `.fixedSize`, `.position`).
-@MainActor
-package func layoutValue(for key: ObjectIdentifier, in view: any View) -> Any? {
-    guard type(of: view)._providesLayoutValues else { return nil }
-    var current = view
-    while true {
-        if let provider = current as? LayoutValueProviding {
-            return provider.layoutValue(for: key)
+extension ChildView {
+    /// Reads the layout value for `key` set on `view`, walking through non-layout
+    /// wrappers, `LayoutTraitsForwarding` proxies, and `_ValueMemoWrapping` rows,
+    /// and stopping at layout-changing modifiers (`.padding`, `.frame`,
+    /// `.fixedSize`, `.position`).
+    package static func layoutValue(for key: ObjectIdentifier, in view: any View) -> Any? {
+        guard type(of: view)._providesLayoutValues else { return nil }
+        var current = view
+        while true {
+            if let provider = current as? LayoutValueProviding {
+                return provider.layoutValue(for: key)
+            }
+            if let proxy = current as? LayoutTraitsForwarding {
+                guard proxy.forwardedChild.providesLayoutValues else { return nil }
+                return layoutValue(for: key, in: proxy.forwardedChild.wrappedView)
+            }
+            if let memo = current as? any _ValueMemoWrapping {
+                guard memo.memoizedContentType._providesLayoutValues else { return nil }
+                current = memo.memoizedContent
+                continue
+            }
+            guard let wrapper = current as? any SingleContentWrapper else { return nil }
+            let next = wrapper.wrappedContent
+            guard type(of: next)._providesLayoutValues else { return nil }
+            current = next
         }
-        if let proxy = current as? LayoutTraitsForwarding {
-            guard proxy.forwardedChild.providesLayoutValues else { return nil }
-            return layoutValue(for: key, in: proxy.forwardedChild.wrappedView)
-        }
-        if let memo = current as? any _ValueMemoWrapping {
-            guard memo.memoizedContentType._providesLayoutValues else { return nil }
-            current = memo.memoizedContent
-            continue
-        }
-        guard let wrapper = current as? any SingleContentWrapper else { return nil }
-        let next = wrapper.wrappedContent
-        guard type(of: next)._providesLayoutValues else { return nil }
-        current = next
     }
 }
 
@@ -173,48 +174,47 @@ extension LayoutSubview {
     }
 }
 
-/// The priority `child` was given with ``View/layoutPriority(_:)``, or `0`:
-/// read through every single-content wrapper written after it, as SwiftUI
-/// keeps it, and through a member's proxy to the member.
-///
-/// The child's stored flag (`ChildView/providesLayoutValues`, the static
-/// witness ``View/_providesLayoutValues`` read when the child was made) gates
-/// the walk, so a child whose type sets no layout value — almost every child
-/// of almost every stack — costs one load, where asking the witness here,
-/// through the existential, was a witness call per child per pass in every
-/// stack: the one per-frame cost the stacks' priorities added everywhere, and
-/// the A/B that landed them was +0.3% to +2.0% across the sweep.
-@MainActor
-func layoutPriority(of child: ChildView) -> Double {
-    guard child.providesLayoutValues else { return 0 }
-    return layoutPriority(ofView: child.wrappedView)
-}
-
-@MainActor
-private func layoutPriority(ofView view: any View) -> Double {
-    (layoutValue(for: ObjectIdentifier(LayoutPriorityKey.self), in: view) as? Double) ?? 0
-}
-
-/// `child`'s length along a stack's axis when offered none of it — what it
-/// keeps when its siblings take the rest (`…` for a truncating `Text`, a
-/// spacer's minimum length, a frame's `minWidth`). `across` is what it is
-/// offered on the other axis. Measured only when the distribution asks: where
-/// `child` may be offered less than its natural length
-/// (``LinearSpace/distribute(naturalSizes:isFlexible:available:gaps:shares:isSpacer:priorities:minimumSize:statedMinimum:sizeAt:)``).
-@MainActor
-package func minimumLength(of child: ChildView, horizontally: Bool, across: Int?, context: RenderContext) -> Int {
-    if child.isSpacer { return child.spacerLength(along: horizontally ? .horizontal : .vertical) }
-    // A column offered no height answers none, whatever it holds: it clamps its
-    // children's total to the offer (`_VStackCore.clipSizeThatFits`). Answered
-    // without the measure, which walked the whole column below to come back with
-    // that zero — a quarter of `stateful`'s frame once columns shared their height
-    // (decisions A-LAYOUT-1).
-    if !horizontally, child.wrappedView is any ClampsHeightToOffer {
-        return statedMinimumLength(of: child, horizontally: false)
+extension ChildView {
+    /// The priority this child was given with ``View/layoutPriority(_:)``, or `0`:
+    /// read through every single-content wrapper written after it, as SwiftUI
+    /// keeps it, and through a member's proxy to the member.
+    ///
+    /// The child's stored flag (`ChildView/providesLayoutValues`, the static
+    /// witness ``View/_providesLayoutValues`` read when the child was made) gates
+    /// the walk, so a child whose type sets no layout value — almost every child
+    /// of almost every stack — costs one load, where asking the witness here,
+    /// through the existential, was a witness call per child per pass in every
+    /// stack: the one per-frame cost the stacks' priorities added everywhere, and
+    /// the A/B that landed them was +0.3% to +2.0% across the sweep.
+    var layoutPriority: Double {
+        guard providesLayoutValues else { return 0 }
+        return Self.layoutPriority(ofView: wrappedView)
     }
-    let proposal = horizontally ? ProposedViewSize(width: 0, height: across) : ProposedViewSize(width: across, height: 0)
-    let size = child.measure(proposal: proposal, context: context)
-    return max(horizontally ? size.width : size.height, statedMinimumLength(of: child, horizontally: horizontally))
+
+    private static func layoutPriority(ofView view: any View) -> Double {
+        (layoutValue(for: ObjectIdentifier(LayoutPriorityKey.self), in: view) as? Double) ?? 0
+    }
+
+    /// This child's length along a stack's axis when offered none of it — what it
+    /// keeps when its siblings take the rest (`…` for a truncating `Text`, a
+    /// spacer's minimum length, a frame's `minWidth`). `across` is what it is
+    /// offered on the other axis. Measured only when the distribution asks: where
+    /// this child may be offered less than its natural length
+    /// (``LinearSpace/distribute(naturalSizes:isFlexible:available:gaps:shares:isSpacer:priorities:minimumSize:statedMinimum:sizeAt:)``).
+    package func minimumLength(horizontally: Bool, across: Int?, context: RenderContext) -> Int {
+        if isSpacer { return spacerLength(along: horizontally ? .horizontal : .vertical) }
+        // A column offered no height answers none, whatever it holds: it clamps its
+        // children's total to the offer (`_VStackCore.clipSizeThatFits`). Answered
+        // without the measure, which walked the whole column below to come back with
+        // that zero — a quarter of `stateful`'s frame once columns shared their height
+        // (decisions A-LAYOUT-1).
+        if !horizontally, wrappedView is any ClampsHeightToOffer {
+            return statedMinimumLength(horizontally: false)
+        }
+        let proposal = horizontally ? ProposedViewSize(width: 0, height: across) : ProposedViewSize(width: across, height: 0)
+        let size = measure(proposal: proposal, context: context)
+        return max(horizontally ? size.width : size.height, statedMinimumLength(horizontally: horizontally))
+    }
 }
 
 extension LinearSpace {
@@ -246,66 +246,60 @@ extension LinearSpace {
     }
 }
 
-// NAV-HIDDEN (2026-11-29): ungated, 2.2% of `session/notes`' main thread.
-/// The minimum length `child` states along an axis whatever it is offered —
-/// a frame's `minWidth` or `minHeight`, which `frame(width:)` sets — found
-/// through the wrappers around it, or `0`.
-///
-/// A measure does not say so: TUI clamps a frame to what it is offered, so
-/// offered nothing it answers nothing. SwiftUI's frame keeps its width and
-/// overflows, so a stack deals it out first, as a child that cannot shrink;
-/// without this, a label column `frame(width:)` fixes was squeezed like text.
-///
-/// Gated by ``viewTypeStatesMinimumLength(_:)``, as `throughWrappers` asks of
-/// every caller: the walk is a run of conformance casts, and a stack asks it of
-/// each child it deals space to, where almost no child has a frame inside its
-/// wrappers. Ungated it was 2.2% of `session/notes`' main thread, the rows of
-/// its lists being `HStack`s of a `Text`, a `Spacer` and a styled `Text`.
-@MainActor
-package func statedMinimumLength(of child: ChildView, horizontally: Bool) -> Int {
-    guard mayStateMinimumLength(child.wrappedView) else { return 0 }
-    return throughWrappers(child.wrappedView, as: (any StatesMinimumLength).self)?
-        .statedMinimumLength(horizontally: horizontally) ?? 0
-}
-
-/// ``viewTypeStatesMinimumLength(_:)`` of `view`'s dynamic type, the
-/// existential opened to reach it.
-@MainActor
-private func mayStateMinimumLength<V: View>(_ view: V) -> Bool {
-    viewTypeStatesMinimumLength(V.self)
-}
-
-/// Whether ``statedMinimumLength(of:horizontally:)``'s walk could find a
-/// minimum in a view of `type`: the type states one itself
-/// (``StatesMinimumLength``), or wraps, under any number of single-content
-/// wrappers and optionals, a type that does.
-///
-/// The walk's own question, asked of the type rather than the value: each step
-/// of it casts the value it holds, and a wrapper's content is of its
-/// `WrappedContent` type, so the casts it makes are this one's. Asked once per
-/// type and kept (``BodyWitnessMemo/minimumLength``), and read after from the
-/// memo's direct-mapped table, a shift, a mask and a comparison, as
-/// `View.carriesBadge` reads a row's badge.
-@MainActor
-package func viewTypeStatesMinimumLength<V: View>(_ type: V.Type) -> Bool {
-    unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.minimumLength, for: type) {
-        if type is any StatesMinimumLength.Type { return true }
-        // A cast looks through an optional to what it holds, so the walk finds
-        // a frame inside one, `if` content a wrapper was written round.
-        if let optional = type as? any OptionalOfAView.Type { return statesMinimumLength(optional.wrappedViewType) }
-        guard let wrapper = type as? any SingleContentWrapper.Type else { return false }
-        return wrappedTypeStatesMinimumLength(wrapper)
+extension ChildView {
+    // NAV-HIDDEN (2026-11-29): ungated, 2.2% of `session/notes`' main thread.
+    /// The minimum length this child states along an axis whatever it is offered —
+    /// a frame's `minWidth` or `minHeight`, which `frame(width:)` sets — found
+    /// through the wrappers around it, or `0`.
+    ///
+    /// A measure does not say so: TUI clamps a frame to what it is offered, so
+    /// offered nothing it answers nothing. SwiftUI's frame keeps its width and
+    /// overflows, so a stack deals it out first, as a child that cannot shrink;
+    /// without this, a label column `frame(width:)` fixes was squeezed like text.
+    ///
+    /// Gated by ``View/statesMinimumLength``, as `throughWrappers` asks of
+    /// every caller: the walk is a run of conformance casts, and a stack asks it of
+    /// each child it deals space to, where almost no child has a frame inside its
+    /// wrappers. Ungated it was 2.2% of `session/notes`' main thread, the rows of
+    /// its lists being `HStack`s of a `Text`, a `Spacer` and a styled `Text`.
+    package func statedMinimumLength(horizontally: Bool) -> Int {
+        guard wrappedView.typeStatesMinimumLength else { return 0 }
+        return throughWrappers(wrappedView, as: (any StatesMinimumLength).self)?
+            .statedMinimumLength(horizontally: horizontally) ?? 0
     }
 }
 
-/// ``viewTypeStatesMinimumLength(_:)`` of `type`, the existential metatype
-/// opened to reach it.
-@MainActor
-private func statesMinimumLength<V: View>(_ type: V.Type) -> Bool {
-    viewTypeStatesMinimumLength(type)
+extension View {
+    /// ``View/statesMinimumLength`` of this view's dynamic type, the
+    /// existential opened to reach it.
+    fileprivate var typeStatesMinimumLength: Bool {
+        Self.statesMinimumLength
+    }
+
+    /// Whether ``ChildView/statedMinimumLength(horizontally:)``'s walk could find a
+    /// minimum in a view of this type: the type states one itself
+    /// (``StatesMinimumLength``), or wraps, under any number of single-content
+    /// wrappers and optionals, a type that does.
+    ///
+    /// The walk's own question, asked of the type rather than the value: each step
+    /// of it casts the value it holds, and a wrapper's content is of its
+    /// `WrappedContent` type, so the casts it makes are this one's. Asked once per
+    /// type and kept (``BodyWitnessMemo/minimumLength``), and read after from the
+    /// memo's direct-mapped table, a shift, a mask and a comparison, as
+    /// `View.carriesBadge` reads a row's badge.
+    package static var statesMinimumLength: Bool {
+        unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.minimumLength, for: self) {
+            if self is any StatesMinimumLength.Type { return true }
+            // A cast looks through an optional to what it holds, so the walk finds
+            // a frame inside one, `if` content a wrapper was written round.
+            if let optional = self as? any OptionalOfAView.Type { return optional.wrappedViewType.statesMinimumLength }
+            guard let wrapper = self as? any SingleContentWrapper.Type else { return false }
+            return wrapper.wrappedContentStatesMinimumLength
+        }
+    }
 }
 
-/// An optional view, as ``viewTypeStatesMinimumLength(_:)`` sees through one.
+/// An optional view, as ``View/statesMinimumLength`` sees through one.
 private protocol OptionalOfAView {
     /// The type of the view it may hold.
     static var wrappedViewType: any View.Type { get }
@@ -315,17 +309,18 @@ extension Optional: OptionalOfAView where Wrapped: View {
     fileprivate static var wrappedViewType: any View.Type { Wrapped.self }
 }
 
-/// ``viewTypeStatesMinimumLength(_:)`` of what wrappers of type `W` wrap, the
-/// existential opened to reach it.
-@MainActor
-private func wrappedTypeStatesMinimumLength<W: SingleContentWrapper>(_: W.Type) -> Bool {
-    viewTypeStatesMinimumLength(W.WrappedContent.self)
+extension SingleContentWrapper {
+    /// ``View/statesMinimumLength`` of what wrappers of this type wrap, the
+    /// existential opened to reach it.
+    fileprivate static var wrappedContentStatesMinimumLength: Bool {
+        WrappedContent.statesMinimumLength
+    }
 }
 
 /// A view that, offered no height, answers none, whatever its content: the
 /// height it reports is clamped to the height it is offered. A `VStack` is one;
 /// a `.environment(_:_:)` around one changes nothing of its layout, so it is one
-/// too. ``minimumLength(of:horizontally:across:context:)`` answers such a
+/// too. ``ChildView/minimumLength(horizontally:across:context:)`` answers such a
 /// view's vertical minimum without measuring it.
 @MainActor
 protocol ClampsHeightToOffer {}
@@ -346,18 +341,19 @@ protocol StatesMinimumLength {
     }
 }
 
-/// Each of `children`'s layout priorities, or `nil` when every one is `0` —
-/// the common answer, for which a stack keeps the distribution it always had.
-@MainActor
-func layoutPriorities(of children: [ChildView]) -> [Double]? {
-    var priorities: [Double]?
-    for (index, child) in children.enumerated() {
-        let priority = layoutPriority(of: child)
-        guard priority != 0 else { continue }
-        if priorities == nil { priorities = [Double](repeating: 0, count: children.count) }
-        priorities?[index] = priority
+extension ChildView {
+    /// Each of `children`'s layout priorities, or `nil` when every one is `0` —
+    /// the common answer, for which a stack keeps the distribution it always had.
+    static func layoutPriorities(of children: [ChildView]) -> [Double]? {
+        var priorities: [Double]?
+        for (index, child) in children.enumerated() {
+            let priority = child.layoutPriority
+            guard priority != 0 else { continue }
+            if priorities == nil { priorities = [Double](repeating: 0, count: children.count) }
+            priorities?[index] = priority
+        }
+        return priorities
     }
-    return priorities
 }
 
 // MARK: - Seeing Through the Wrapper (the READ direction)

@@ -132,18 +132,18 @@ struct LayoutPriorityTests {
         #expect(padded == "aaaaa…bbbbb…", "lost under padding: \(padded)")
         // A frame makes the child flexible, which a row draws the same with or
         // without the priority, so the read itself is what shows it lost.
-        #expect(layoutPriority(of: ChildView(Text(tenB).layoutPriority(1).frame(minWidth: 0))) == 0)
-        #expect(layoutPriority(of: ChildView(Text(tenB).layoutPriority(1).padding(0))) == 0)
+        #expect(ChildView(Text(tenB).layoutPriority(1).frame(minWidth: 0)).layoutPriority == 0)
+        #expect(ChildView(Text(tenB).layoutPriority(1).padding(0)).layoutPriority == 0)
     }
 
     @Test("A child's priority is read through the modifiers that keep it")
     func priorityRead() {
-        #expect(layoutPriority(of: ChildView(Text(tenB))) == 0)
-        #expect(layoutPriority(of: ChildView(Text(tenB).layoutPriority(2))) == 2)
-        #expect(layoutPriority(of: ChildView(Text(tenB).layoutPriority(2).foregroundStyle(.red))) == 2)
-        #expect(layoutPriority(of: ChildView(Text(tenB).layoutPriority(2).background(Color.yellow))) == 2)
-        #expect(layoutPriority(of: ChildView(Text(tenB).layoutPriority(2).id(1))) == 2)
-        #expect(layoutPriority(of: ChildView(Text(tenB).layoutPriority(2).opacity(0.9))) == 2)
+        #expect(ChildView(Text(tenB)).layoutPriority == 0)
+        #expect(ChildView(Text(tenB).layoutPriority(2)).layoutPriority == 2)
+        #expect(ChildView(Text(tenB).layoutPriority(2).foregroundStyle(.red)).layoutPriority == 2)
+        #expect(ChildView(Text(tenB).layoutPriority(2).background(Color.yellow)).layoutPriority == 2)
+        #expect(ChildView(Text(tenB).layoutPriority(2).id(1)).layoutPriority == 2)
+        #expect(ChildView(Text(tenB).layoutPriority(2).opacity(0.9)).layoutPriority == 2)
     }
 
     @Test("A flexible child with priority leaves its sibling only its minimum (SwiftUI: flex-priority-vs-text)")
@@ -320,7 +320,7 @@ struct LayoutPriorityTests {
     @Test("Without priorities nothing changes, and no minimum is measured")
     func noPrioritiesNoChange() {
         let children = [ChildView]()
-        #expect(layoutPriorities(of: children) == nil)
+        #expect(ChildView.layoutPriorities(of: children) == nil)
         #expect(LinearSpace.distribute(naturalSizes: [10, 10], isFlexible: [false, false], available: 12) == [10, 2])
     }
 

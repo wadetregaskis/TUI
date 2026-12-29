@@ -26,28 +26,30 @@ package protocol OverflowProbedColumn {}
 
 @MainActor extension VStack: OverflowProbedColumn {}
 
-/// Whether measuring a `V` is measuring an eager column, by `V`'s type alone:
-/// `V` is a `VStack`, or a view of the app's own whose body is one, at any
-/// depth of such views.
-///
-/// The test that decides where the overflow mark may go, because a column
-/// that stops answers for its height exactly and for its width and
-/// flexibility only as far as it measured. A view of the app's own measures
-/// as its body does and nothing else (`measureCompositeBody`), so between it
-/// and the column nothing reads those. Anything else might — a `fixedSize`
-/// that proposes the column its own ideal width back, a row that hands its
-/// children the width the others leave, a `ViewThatFits` that picks by width
-/// — and a narrower width than the column's real one could pick a layout that
-/// is taller than the real one: a yes for content that fits. So the mark goes
-/// nowhere else, and such content is asked as before.
-///
-/// Bounded, for a view whose body type is itself, which could not be drawn
-/// either.
-func measuresAsEagerColumn<V: View>(_ type: V.Type, depth: Int = 0) -> Bool {
-    if type is any OverflowProbedColumn.Type { return true }
-    guard depth < 16, V.Body.self != Never.self, !(type is any Layoutable.Type), !(type is any Renderable.Type)
-    else { return false }
-    return measuresAsEagerColumn(V.Body.self, depth: depth + 1)
+extension View {
+    /// Whether measuring a view of this type is measuring an eager column, by the
+    /// type alone: it is `VStack`, or a view of the app's own whose body is one, at
+    /// any depth of such views.
+    ///
+    /// The test that decides where the overflow mark may go, because a column
+    /// that stops answers for its height exactly and for its width and
+    /// flexibility only as far as it measured. A view of the app's own measures
+    /// as its body does and nothing else (`measureCompositeBody`), so between it
+    /// and the column nothing reads those. Anything else might — a `fixedSize`
+    /// that proposes the column its own ideal width back, a row that hands its
+    /// children the width the others leave, a `ViewThatFits` that picks by width
+    /// — and a narrower width than the column's real one could pick a layout that
+    /// is taller than the real one: a yes for content that fits. So the mark goes
+    /// nowhere else, and such content is asked as before.
+    ///
+    /// Bounded, for a view whose body type is itself, which could not be drawn
+    /// either.
+    nonisolated static func measuresAsEagerColumn(depth: Int = 0) -> Bool {
+        if self is any OverflowProbedColumn.Type { return true }
+        guard depth < 16, Body.self != Never.self, !(self is any Layoutable.Type), !(self is any Renderable.Type)
+        else { return false }
+        return Body.measuresAsEagerColumn(depth: depth + 1)
+    }
 }
 
 // MARK: - The column's answer

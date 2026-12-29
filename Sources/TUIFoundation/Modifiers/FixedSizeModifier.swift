@@ -218,7 +218,7 @@ nonisolated struct _FixedSizeView<Content: View>: View {
     /// clamp every drawn view's buffer goes through (`renderResolved`), at the
     /// container's edge. `nil` where all of it can show: content no taller
     /// than its offer; content a frame, an overlay or a background draws past
-    /// them, which offer it its whole size (`ownSizePastOffer`) and place it by
+    /// them, which offer it its whole size (`View.ownSizePastOffer`) and place it by
     /// their alignment, so that any of its lines may show; and scroll content,
     /// which a scroll view pulls.
     private func shownLines(ofHeight height: Int, context: RenderContext) -> Range<Int>? {

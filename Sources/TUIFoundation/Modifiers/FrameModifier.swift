@@ -286,8 +286,8 @@ extension FlexibleFrameView: Equatable where Content: Equatable {
         // an image at its natural size): offered that size, so it comes back
         // whole rather than cut to the frame, and placed past the frame's edge
         // by its alignment (`alignBuffer`; decisions B-GUIDE3-1).
-        let drawsPast = ownSizePastOffer(
-            of: content, width: contentContext.availableWidth, height: contentContext.availableHeight,
+        let drawsPast = content.ownSizePastOffer(
+            width: contentContext.availableWidth, height: contentContext.availableHeight,
             context: contentContext)
         if let drawsPast {
             contentContext.availableWidth = drawsPast.width

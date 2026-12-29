@@ -140,7 +140,7 @@ nonisolated struct _AspectRatioView<Content: View>: View {
         // its centre, and a view drawn at its own size keeps it: both are
         // drawn in a frame of the space, as they always were. Laid out at the
         // fill's size, a picture would be converted for cells nobody sees.
-        if drawsAtItsOwnSize(Content.self) {
+        if Content.drawsAtItsOwnSize {
             return TUIView.renderToBuffer(
                 content.frame(width: target.width, height: target.height)
                     .frame(width: offered.width, height: offered.height),

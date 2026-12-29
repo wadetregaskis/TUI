@@ -31,39 +31,40 @@ package protocol DrawsAtItsOwnSize {}
 
 @MainActor extension Image: DrawsAtItsOwnSize {}
 
-/// Whether views of `type` are drawn at their own size: they say so
-/// (``DrawsAtItsOwnSize``), or the view a single-content wrapper of theirs
-/// wraps is, or — a view of the app's own — its body is. A question of the
-/// type, kept per type (`BodyWitnessMemo`), so a frame asks it for one table
-/// read.
-@MainActor
-func drawsAtItsOwnSize<V: View>(_ type: V.Type) -> Bool {
-    unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.ownSize, for: type) {
-        if type is any DrawsAtItsOwnSize.Type { return true }
-        if let wrapper = type as? any SingleContentWrapper.Type { return wrappedDrawsAtItsOwnSize(wrapper) }
-        guard V.Body.self != Never.self, !(type is any Renderable.Type) else { return false }
-        return drawsAtItsOwnSize(V.Body.self)
+extension View {
+    /// Whether views of this type are drawn at their own size: they say so
+    /// (``DrawsAtItsOwnSize``), or the view a single-content wrapper of theirs
+    /// wraps is, or — a view of the app's own — its body is. A question of the
+    /// type, kept per type (`BodyWitnessMemo`), so a frame asks it for one table
+    /// read.
+    static var drawsAtItsOwnSize: Bool {
+        unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.ownSize, for: self) {
+            if self is any DrawsAtItsOwnSize.Type { return true }
+            if let wrapper = self as? any SingleContentWrapper.Type { return wrapper.wrappedContentDrawsAtItsOwnSize }
+            guard Body.self != Never.self, !(self is any Renderable.Type) else { return false }
+            return Body.drawsAtItsOwnSize
+        }
     }
 }
 
-/// ``drawsAtItsOwnSize(_:)`` of a wrapper's content, the existential opened.
-@MainActor
-private func wrappedDrawsAtItsOwnSize<W: SingleContentWrapper>(_: W.Type) -> Bool {
-    drawsAtItsOwnSize(W.WrappedContent.self)
+extension SingleContentWrapper {
+    /// ``View/drawsAtItsOwnSize`` of a wrapper's content, the existential opened.
+    fileprivate static var wrappedContentDrawsAtItsOwnSize: Bool {
+        WrappedContent.drawsAtItsOwnSize
+    }
 }
 
-/// The size `content` draws at offered `width` × `height`, where it is drawn
-/// at its own size (``DrawsAtItsOwnSize``) and that is larger on an axis — and
-/// `nil` otherwise, the usual case, at the cost of a table read. On a render
-/// only: a measure places nothing past a region.
-@MainActor
-func ownSizePastOffer<V: View>(
-    of content: V, width: Int, height: Int, context: RenderContext
-) -> (width: Int, height: Int)? {
-    guard !context.isMeasuring, drawsAtItsOwnSize(V.self) else { return nil }
-    let size = measureChild(content, proposal: ProposedViewSize(width: width, height: height), context: context)
-    guard size.width > width || size.height > height else { return nil }
-    return (width: max(width, size.width), height: max(height, size.height))
+extension View {
+    /// The size this content draws at offered `width` × `height`, where it is drawn
+    /// at its own size (``DrawsAtItsOwnSize``) and that is larger on an axis — and
+    /// `nil` otherwise, the usual case, at the cost of a table read. On a render
+    /// only: a measure places nothing past a region.
+    func ownSizePastOffer(width: Int, height: Int, context: RenderContext) -> (width: Int, height: Int)? {
+        guard !context.isMeasuring, Self.drawsAtItsOwnSize else { return nil }
+        let size = measureChild(self, proposal: ProposedViewSize(width: width, height: height), context: context)
+        guard size.width > width || size.height > height else { return nil }
+        return (width: max(width, size.width), height: max(height, size.height))
+    }
 }
 
 extension HorizontalAlignment {

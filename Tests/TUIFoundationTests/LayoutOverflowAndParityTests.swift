@@ -91,7 +91,7 @@ struct LayoutOverflowAndParityTests {
         #expect(buffer.height >= 1)
     }
 
-    @Test("VStackLayout re-measures squeezed childWidthFollowsItsHeight subviews")
+    @Test("VStackLayout re-measures squeezed subviews whose width follows their height")
     func vStackLayoutRemeasuresSqueezedAspectChild() {
         // AspectRatioView (2:1, contentMode: .fit) has widthFollowsItsHeight == true:
         // at natural height (10), width is 20; squeezed to height 2, width shrinks to 4.

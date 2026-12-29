@@ -276,7 +276,7 @@ extension _ScrollViewCore {
     /// its first screenful already gave, and then whole again a column
     /// narrower for the scroll range — two walks of the content a frame, a
     /// quarter of the `churn` frame each. So for content whose measure is, by
-    /// its type, an eager column's (`measuresAsEagerColumn`: a `VStack`, or a
+    /// its type, an eager column's (`View.measuresAsEagerColumn`: a `VStack`, or a
     /// view of the app's own whose body is one), the rung's question is asked
     /// with the overflow mark (`RenderContext.asksOverflow`) at one line past
     /// the viewport. The column asks each row exactly what the rung asks it —
@@ -310,7 +310,7 @@ extension _ScrollViewCore {
             context: context
         ).askingIdealWidth(false)
         probe.availableWidth = contentWidth
-        if viewportHeight >= 0, viewportHeight < Int.max, measuresAsEagerColumn(Content.self) {
+        if viewportHeight >= 0, viewportHeight < Int.max, Content.measuresAsEagerColumn() {
             probe = probe.askingOverflow()
             probe.availableHeight = viewportHeight + 1
         } else {

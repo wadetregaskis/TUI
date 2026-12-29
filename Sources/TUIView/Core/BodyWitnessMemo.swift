@@ -125,7 +125,7 @@
 
     /// The memo for whether a view type states a minimum length under any
     /// number of single-content wrappers (TUIFoundation's
-    /// `viewTypeStatesMinimumLength(_:)`): a wrapper's answer, through its
+    /// `View.statesMinimumLength`): a wrapper's answer, through its
     /// content's type, as ``listRowBadge`` is.
     package static let minimumLength = unsafe permanentMemo()
 

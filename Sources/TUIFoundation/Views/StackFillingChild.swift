@@ -59,7 +59,7 @@
             }
         }
         // A priority on any child deals by levels, which may read it.
-        guard filling == 1, layoutPriorities(of: children) == nil else { return true }
+        guard filling == 1, ChildView.layoutPriorities(of: children) == nil else { return true }
         return fixed + LinearSpace.totalSpacing(occupiedChildren: occupying, spacing: max(0, spacing))
             > context.availableHeight
     }
@@ -69,7 +69,7 @@
     func dealtHeights(
         of children: [ChildView], naturalHeight: [Int], isFlexible: [Bool], available: Int, context: RenderContext
     ) -> [Int] {
-        let priorities = layoutPriorities(of: children)
+        let priorities = ChildView.layoutPriorities(of: children)
         // With room for every child, none is offered less than its natural
         // height (``LinearSpace/fitsAtNaturalHeights(_:isFlexible:spacing:available:)``).
         let fits = LinearSpace.fitsAtNaturalHeights(naturalHeight, isFlexible: isFlexible, spacing: spacing, available: available)
@@ -81,9 +81,9 @@
             isSpacer: { children[$0].isSpacer },
             priorities: priorities,
             minimumSize: {
-                fits ? naturalHeight[$0] : minimumLength(of: children[$0], horizontally: false, across: nil, context: context)
+                fits ? naturalHeight[$0] : children[$0].minimumLength(horizontally: false, across: nil, context: context)
             },
-            statedMinimum: { statedMinimumLength(of: children[$0], horizontally: false) },
+            statedMinimum: { children[$0].statedMinimumLength(horizontally: false) },
             sizeAt: { index, offer in
                 children[index].measure(proposal: ProposedViewSize(width: nil, height: offer), context: context).height
             }
@@ -156,10 +156,10 @@
     }
 
     /// The indices of the `children` whose width follows the height they are
-    /// given (``widthFollowsItsHeight(_:)``): a table read per child, asked
+    /// given (``View/widthFollowsItsHeight``): a table read per child, asked
     /// only of a column past its budget.
     private func childrenWhoseWidthFollowsHeight(_ children: [ChildView]) -> [Int] {
-        children.indices.filter { childWidthFollowsItsHeight(children[$0]) }
+        children.indices.filter { children[$0].widthFollowsItsHeight }
     }
 }
 
@@ -181,58 +181,61 @@ protocol WidthFollowingHeightReaching {
     static func widthFollowsItsHeight() -> Bool
 }
 
-/// Whether `child`'s width may follow the height it is given.
-@MainActor
-func childWidthFollowsItsHeight(_ child: ChildView) -> Bool {
-    func ask<V: View>(_: V) -> Bool { widthFollowsItsHeight(V.self) }
-    return ask(child.wrappedView)
-}
-
-/// Whether views of `type` have a width that follows the height they are given,
-/// kept per type in ``BodyWitnessMemo``.
-@MainActor
-func widthFollowsItsHeight<V: View>(_ type: V.Type) -> Bool {
-    unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.widthFollowsItsHeight, for: type) {
-        if type is any WidthFollowsItsHeight.Type { return true }
-        if let reaching = type as? any WidthFollowingHeightReaching.Type {
-            return reaching.widthFollowsItsHeight()
-        }
-        if let wrapper = type as? any SingleContentWrapper.Type {
-            return wrappedWidthFollowsItsHeight(wrapper)
-        }
-        guard V.Body.self != Never.self, !(type is any Renderable.Type) else { return false }
-        return widthFollowsItsHeight(V.Body.self)
+extension ChildView {
+    /// Whether this child's width may follow the height it is given.
+    var widthFollowsItsHeight: Bool {
+        func ask<V: View>(_: V) -> Bool { V.widthFollowsItsHeight }
+        return ask(wrappedView)
     }
 }
 
-@MainActor
-private func wrappedWidthFollowsItsHeight<W: SingleContentWrapper>(_: W.Type) -> Bool {
-    widthFollowsItsHeight(W.WrappedContent.self)
+extension View {
+    /// Whether views of this type have a width that follows the height they are given,
+    /// kept per type in ``BodyWitnessMemo``.
+    static var widthFollowsItsHeight: Bool {
+        unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.widthFollowsItsHeight, for: self) {
+            if self is any WidthFollowsItsHeight.Type { return true }
+            if let reaching = self as? any WidthFollowingHeightReaching.Type {
+                return reaching.widthFollowsItsHeight()
+            }
+            if let wrapper = self as? any SingleContentWrapper.Type {
+                return wrapper.wrappedContentWidthFollowsItsHeight
+            }
+            guard Body.self != Never.self, !(self is any Renderable.Type) else { return false }
+            return Body.widthFollowsItsHeight
+        }
+    }
+}
+
+extension SingleContentWrapper {
+    fileprivate static var wrappedContentWidthFollowsItsHeight: Bool {
+        WrappedContent.widthFollowsItsHeight
+    }
 }
 
 @MainActor extension _HStackCore: WidthFollowingHeightReaching {
-    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Content.self) }
+    static func widthFollowsItsHeight() -> Bool { Content.widthFollowsItsHeight }
 }
 
 @MainActor extension _ZStackCore: WidthFollowingHeightReaching {
-    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Content.self) }
+    static func widthFollowsItsHeight() -> Bool { Content.widthFollowsItsHeight }
 }
 
 @MainActor extension ConditionalView: WidthFollowingHeightReaching {
     static func widthFollowsItsHeight() -> Bool {
-        TUIFoundation.widthFollowsItsHeight(TrueContent.self) || TUIFoundation.widthFollowsItsHeight(FalseContent.self)
+        TrueContent.widthFollowsItsHeight || FalseContent.widthFollowsItsHeight
     }
 }
 
 extension Optional: WidthFollowingHeightReaching where Wrapped: View {
-    @MainActor static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Wrapped.self) }
+    @MainActor static func widthFollowsItsHeight() -> Bool { Wrapped.widthFollowsItsHeight }
 }
 
 @MainActor extension TupleView: WidthFollowingHeightReaching {
     static func widthFollowsItsHeight() -> Bool {
         var found = false
         func ask<T: View>(_: T.Type) {
-            if !found, TUIFoundation.widthFollowsItsHeight(T.self) { found = true }
+            if !found, T.widthFollowsItsHeight { found = true }
         }
         repeat ask((each V).self)
         return found
@@ -240,37 +243,37 @@ extension Optional: WidthFollowingHeightReaching where Wrapped: View {
 }
 
 @MainActor extension ForEach: WidthFollowingHeightReaching where Content: View {
-    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Content.self) }
+    static func widthFollowsItsHeight() -> Bool { Content.widthFollowsItsHeight }
 }
 
 @MainActor extension _MemoizedRow: WidthFollowingHeightReaching {
-    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Content.self) }
+    static func widthFollowsItsHeight() -> Bool { Content.widthFollowsItsHeight }
 }
 
 @MainActor extension FlexibleFrameView: WidthFollowingHeightReaching {
-    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Content.self) }
+    static func widthFollowsItsHeight() -> Bool { Content.widthFollowsItsHeight }
 }
 
 @MainActor extension OffsetView: WidthFollowingHeightReaching {
-    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Content.self) }
+    static func widthFollowsItsHeight() -> Bool { Content.widthFollowsItsHeight }
 }
 
 @MainActor extension PositionView: WidthFollowingHeightReaching {
-    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Content.self) }
+    static func widthFollowsItsHeight() -> Bool { Content.widthFollowsItsHeight }
 }
 
 @MainActor extension _BorderRings: WidthFollowingHeightReaching {
-    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Bordered.self) }
+    static func widthFollowsItsHeight() -> Bool { Bordered.widthFollowsItsHeight }
 }
 
 @MainActor extension _ContentShapeView: WidthFollowingHeightReaching {
-    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Content.self) }
+    static func widthFollowsItsHeight() -> Bool { Content.widthFollowsItsHeight }
 }
 
 @MainActor extension OverlayModifier: WidthFollowingHeightReaching {
-    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Base.self) }
+    static func widthFollowsItsHeight() -> Bool { Base.widthFollowsItsHeight }
 }
 
 @MainActor extension BackgroundLayerModifier: WidthFollowingHeightReaching {
-    static func widthFollowsItsHeight() -> Bool { TUIFoundation.widthFollowsItsHeight(Base.self) }
+    static func widthFollowsItsHeight() -> Bool { Base.widthFollowsItsHeight }
 }

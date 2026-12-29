@@ -351,7 +351,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         // A priority decides who is offered space first (`layoutPriority(_:)`).
         // A child's minimum is measured only where it may be offered less
         // than its ideal width.
-        let priorities = layoutPriorities(of: children)
+        let priorities = ChildView.layoutPriorities(of: children)
         // What a child offered less than its ideal width answered, kept for
         // the height below when it is given just that.
         var squeezed: [Int: ViewSize] = [:]
@@ -360,9 +360,9 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
             isSpacer: { children[$0].isSpacer }, priorities: priorities,
             minimumSize: {
                 probedBelowIdeal = true
-                return minimumLength(of: children[$0], horizontally: true, across: nil, context: context)
+                return children[$0].minimumLength(horizontally: true, across: nil, context: context)
             },
-            statedMinimum: { statedMinimumLength(of: children[$0], horizontally: true) },
+            statedMinimum: { children[$0].statedMinimumLength(horizontally: true) },
             sizeAt: { index, offer in
                 probedBelowIdeal = true
                 let size = children[index].measure(proposal: ProposedViewSize(width: offer, height: nil), context: context)

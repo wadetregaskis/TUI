@@ -188,13 +188,13 @@ nonisolated public struct VStackLayout: Layout, Sendable, Equatable {
             minimumSize: {
                 fits ? sizes[$0].height : max(
                     subviews[$0].sizeThatFits(ProposedViewSize(width: bounds.width, height: 0)).height,
-                    statedMinimumLength(of: subviews[$0].child, horizontally: false))
+                    subviews[$0].child.statedMinimumLength(horizontally: false))
             },
-            statedMinimum: { statedMinimumLength(of: subviews[$0].child, horizontally: false) },
+            statedMinimum: { subviews[$0].child.statedMinimumLength(horizontally: false) },
             sizeAt: { subviews[$0].sizeThatFits(ProposedViewSize(width: bounds.width, height: $1)).height })
         var placedWidths = sizes.map(\.width)
         for index in subviews.indices where heights[index] < sizes[index].height
-            && childWidthFollowsItsHeight(subviews[index].child)
+            && subviews[index].child.widthFollowsItsHeight
         {
             placedWidths[index] = subviews[index]
                 .sizeThatFits(ProposedViewSize(width: bounds.width, height: heights[index])).width
@@ -393,9 +393,9 @@ nonisolated public struct HStackLayout: Layout, Sendable, Equatable {
             minimumSize: {
                 max(
                     subviews[$0].sizeThatFits(ProposedViewSize(width: 0, height: height)).width,
-                    statedMinimumLength(of: subviews[$0].child, horizontally: true))
+                    subviews[$0].child.statedMinimumLength(horizontally: true))
             },
-            statedMinimum: { statedMinimumLength(of: subviews[$0].child, horizontally: true) },
+            statedMinimum: { subviews[$0].child.statedMinimumLength(horizontally: true) },
             sizeAt: { subviews[$0].sizeThatFits(ProposedViewSize(width: $1, height: height)).width })
         let heights: [Int] = (0..<sizes.count).map { index in
             guard widths[index] < sizes[index].width, !subviews[index].child.isSpacer else {
@@ -634,7 +634,7 @@ nonisolated public struct ZStackLayout: Layout, Sendable, Equatable {
 }
 
 /// Each subview's ``LayoutSubview/priority``, or `nil` when every one is `0`,
-/// for the stack layouts' distribution, as ``layoutPriorities(of:)`` is for the
+/// for the stack layouts' distribution, as ``ChildView/layoutPriorities(of:)`` is for the
 /// stacks'.
 @MainActor
 func subviewPriorities(_ subviews: LayoutSubviews) -> [Double]? {
