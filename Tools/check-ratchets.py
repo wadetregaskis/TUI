@@ -126,7 +126,7 @@ RATCHETS = [
         "code_only": True,
         "paths": ["Sources"],
         "exclude": r"^Sources/(Example|Stress)/|/main\.swift$",
-        "limit": 230,
+        "limit": 226,
         "instead": "put it on the type it is about, or in a caseless enum",
     },
     {

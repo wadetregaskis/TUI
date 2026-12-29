@@ -111,31 +111,34 @@ print("""
 //  rather than the standard library, and `CombiningMarkRangeTests` for what
 //  keeps it honest.
 
-/// The Unicode release the table below was generated from.
-let combiningMarkUnicodeVersion = "\(source.version)"
+/// The scalars that take no column of their own: a table, sorted and disjoint.
+enum CombiningMarks {
+    /// The Unicode release the table below was generated from.
+    static let unicodeVersion = "\(source.version)"
 
-/// Every codepoint range whose scalars are nonspacing (`Mn`) or enclosing
-/// (`Me`) marks — the ones that occupy no terminal column. Sorted and
-/// disjoint, so a binary search decides membership.
-///
-/// `Mc`, a spacing combining mark such as a Devanagari matra, is NOT here: it
-/// advances, and treating it as zero would make a line of Devanagari measure
-/// short.
-let combiningMarkRanges: [(UInt32, UInt32)] = [
+    /// Every codepoint range whose scalars are nonspacing (`Mn`) or enclosing
+    /// (`Me`) marks — the ones that occupy no terminal column. Sorted and
+    /// disjoint, so a binary search decides membership.
+    ///
+    /// `Mc`, a spacing combining mark such as a Devanagari matra, is NOT here: it
+    /// advances, and treating it as zero would make a line of Devanagari measure
+    /// short.
+    static let ranges: [(UInt32, UInt32)] = [
 """)
-var line = "   "
+var line = "       "
 for (low, high) in ranges {
     let entry = String(format: " (0x%05X, 0x%05X),", low, high)
-    if line.count + entry.count > 100 {
+    if line.count + entry.count > 104 {
         print(line)
-        line = "   "
+        line = "       "
     }
     line += entry
 }
-if line != "   " { print(line) }
-print("]")
+if line != "       " { print(line) }
+print("    ]")
 print("")
-print("/// The first and last codepoints any mark occupies, so the overwhelmingly")
-print("/// common answer — \"no\" — costs two comparisons rather than a search.")
-print(String(format: "let combiningMarkFloor: UInt32 = 0x%05X", ranges.first?.0 ?? 0))
-print(String(format: "let combiningMarkCeiling: UInt32 = 0x%05X", ranges.last?.1 ?? 0))
+print("    /// The first and last codepoints any mark occupies, so the overwhelmingly")
+print("    /// common answer — \"no\" — costs two comparisons rather than a search.")
+print(String(format: "    static let floor: UInt32 = 0x%05X", ranges.first?.0 ?? 0))
+print(String(format: "    static let ceiling: UInt32 = 0x%05X", ranges.last?.1 ?? 0))
+print("}")

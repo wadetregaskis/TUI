@@ -562,7 +562,7 @@ struct CombiningMarkWidthTests {
 
 /// The generated table against the standard library it stands in for.
 ///
-/// `combiningMarkRanges` exists only because asking
+/// `CombiningMarks.ranges` exists only because asking
 /// `Unicode.Scalar.Properties.generalCategory` on the width path cost a
 /// measured 2–3% on four Stress scenarios. That makes it an optimisation, and
 /// an optimisation that can disagree with the thing it replaces is a bug
@@ -603,7 +603,7 @@ struct CombiningMarkRangeTests {
         #expect(
             missing.isEmpty,
             """
-            the runtime knows marks Unicode \(combiningMarkUnicodeVersion) does not: regenerate with \
+            the runtime knows marks Unicode \(CombiningMarks.unicodeVersion) does not: regenerate with \
             Tools/GenerateCombiningMarks/generate.swift — \(Self.listed(missing))
             """)
     }
@@ -629,19 +629,19 @@ struct CombiningMarkRangeTests {
     /// has something to fail against.
     @Test("the floor and ceiling bracket every range")
     func boundsBracketTheTable() {
-        #expect(combiningMarkRanges.first?.0 == combiningMarkFloor)
-        #expect(combiningMarkRanges.last?.1 == combiningMarkCeiling)
-        #expect(!Character.isNonAdvancingMark(combiningMarkFloor - 1))
-        #expect(Character.isNonAdvancingMark(combiningMarkFloor))
-        #expect(Character.isNonAdvancingMark(combiningMarkCeiling))
-        #expect(!Character.isNonAdvancingMark(combiningMarkCeiling + 1))
+        #expect(CombiningMarks.ranges.first?.0 == CombiningMarks.floor)
+        #expect(CombiningMarks.ranges.last?.1 == CombiningMarks.ceiling)
+        #expect(!Character.isNonAdvancingMark(CombiningMarks.floor - 1))
+        #expect(Character.isNonAdvancingMark(CombiningMarks.floor))
+        #expect(Character.isNonAdvancingMark(CombiningMarks.ceiling))
+        #expect(!Character.isNonAdvancingMark(CombiningMarks.ceiling + 1))
     }
 
     /// Sorted and disjoint, or the binary search can walk past a range that
     /// contains the value.
     @Test("the ranges are sorted and do not overlap")
     func tableIsSearchable() {
-        for (previous, next) in zip(combiningMarkRanges, combiningMarkRanges.dropFirst()) {
+        for (previous, next) in zip(CombiningMarks.ranges, CombiningMarks.ranges.dropFirst()) {
             #expect(previous.0 <= previous.1)
             #expect(previous.1 < next.0, "ranges overlap or are out of order")
         }

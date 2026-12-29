@@ -772,7 +772,7 @@ reps, order randomised:
     kitchensink      634.8    644.3    +1.0%  +0.3% +2.1%     slower
 
 Four scenarios outside the interval is a real regression, so the property was
-replaced by a binary search over `combiningMarkRanges` — generated from the
+replaced by a binary search over `CombiningMarks.ranges` — generated from the
 **Unicode Character Database** by `Tools/GenerateCombiningMarks/generate.swift`,
 with a test that walks all 1,114,112 codepoints against the runtime's own
 property. The table is an optimisation, so it is checked against the thing it

@@ -64,7 +64,7 @@ extension Character {
     /// Whether `value` is a nonspacing (`Mn`) or enclosing (`Me`) mark, and so
     /// occupies no column.
     ///
-    /// A binary search over `combiningMarkRanges` rather than
+    /// A binary search over `CombiningMarks.ranges` rather than
     /// `Unicode.Scalar.Properties.generalCategory`, which is what this
     /// originally asked. The property is a second standard-library lookup for
     /// every non-ASCII scalar that the earlier fast paths do not take — in a
@@ -78,12 +78,12 @@ extension Character {
     /// The floor and ceiling are the point: the common answer is "no", and it
     /// costs two comparisons.
     static func isNonAdvancingMark(_ value: UInt32) -> Bool {
-        guard value >= combiningMarkFloor, value <= combiningMarkCeiling else { return false }
+        guard value >= CombiningMarks.floor, value <= CombiningMarks.ceiling else { return false }
         var low = 0
-        var high = combiningMarkRanges.count - 1
+        var high = CombiningMarks.ranges.count - 1
         while low <= high {
             let middle = (low + high) / 2
-            let range = combiningMarkRanges[middle]
+            let range = CombiningMarks.ranges[middle]
             if value < range.0 {
                 high = middle - 1
             } else if value > range.1 {
