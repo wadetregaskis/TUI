@@ -38,6 +38,7 @@ Set TUI_RUN_WRAPPER to a command to prefix the heavy steps with, e.g. a machine-
 gets the caller's environment, for its own settings, so one that runs the build should give it the fixed one.
 """
 
+import functools
 import importlib.util
 import os
 import re
@@ -69,22 +70,31 @@ def wrapped(command):
     return shlex.split(wrapper) + command if wrapper else command
 
 
-def parallel_test():
-    """Tools/ParallelTest/parallel_test.py, as a module: its `build_environment` is the build's."""
-    path = os.path.join(TOOLS, "ParallelTest", "parallel_test.py")
-    spec = importlib.util.spec_from_file_location("parallel_test", path)
+@functools.lru_cache(maxsize=None)
+def tool(*path):
+    """The script at `path` under Tools/, as a module, loaded once."""
+    name = os.path.splitext(path[-1])[0].replace("-", "_")
+    spec = importlib.util.spec_from_file_location(name, os.path.join(TOOLS, *path))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def parallel_test():
+    """Tools/ParallelTest/parallel_test.py, as a module: which swift builds (`swift_command`) and in what environment
+    (`build_environment`), and which checkout this is (`wrong_checkout`, `describe_tree`)."""
+    return tool("ParallelTest", "parallel_test.py")
 
 
 def compiler_warnings():
     """Tools/check-compiler-warnings.py, as a module: its `parse` reads a build's warnings, and their files."""
-    path = os.path.join(TOOLS, "check-compiler-warnings.py")
-    spec = importlib.util.spec_from_file_location("check_compiler_warnings", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return tool("check-compiler-warnings.py")
+
+
+def swiftlint():
+    """The SwiftLint to run: Homebrew's, which a shell with a short PATH misses, or the one on PATH."""
+    homebrew = "/opt/homebrew/bin/swiftlint"
+    return homebrew if os.path.exists(homebrew) else "swiftlint"
 
 
 def build_env(environment=None, wrapper=None, swift=("swift",)):
@@ -111,52 +121,13 @@ def relative(line):
     return line.replace(REPO + os.sep, "").replace(REPO + "/", "")
 
 
-def checkout_of(path):
-    """The top of the git checkout `path` is in, spelt for comparison, or None outside one (or with no git)."""
-    try:
-        out = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=path, capture_output=True, text=True)
-    except OSError:
-        return None
-    top = out.stdout.strip()
-    return os.path.normcase(os.path.realpath(top)) if out.returncode == 0 and top else None
-
-
-def wrong_checkout(cwd, repo):
-    """None when `cwd` is in the checkout `repo` (this script's); otherwise why not, naming both.
-
-    The script builds and tests the checkout it lives in, whatever the current directory, so main's copy run by
-    absolute path from a worktree tested main and passed while the worktree's change sat untested (H-56). Outside
-    any checkout (an export with no git) the current directory must be inside `repo`.
-    """
-    here, mine = checkout_of(cwd), checkout_of(repo) or os.path.normcase(os.path.realpath(repo))
-    if here is None:
-        inside = os.path.normcase(os.path.realpath(cwd))
-        if inside == mine or inside.startswith(mine.rstrip(os.sep) + os.sep):
-            return None
-        here = inside
-    if here == mine:
-        return None
-    return ("this script is in %s, but the current directory is in %s, and it tests the checkout it is in. "
-            "Run %s's copy, or run this one from %s." % (repo, here, here, repo))
-
-
-def describe_tree(repo):
-    """'<repo> @ <short HEAD>', for a verdict line; just the path when git cannot say."""
-    try:
-        out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=repo, capture_output=True, text=True)
-    except OSError:
-        return repo
-    head = out.stdout.strip()
-    return "%s @ %s" % (repo, head) if out.returncode == 0 and head else repo
-
-
 _TREE = []
 
 
 def where():
     """' in <checkout> @ <HEAD>', the suffix of every verdict line; asked of git once."""
     if not _TREE:
-        _TREE.append(" in " + describe_tree(REPO))
+        _TREE.append(" in " + parallel_test().describe_tree(REPO))
     return _TREE[0]
 
 
@@ -348,8 +319,7 @@ def lint(base=None):
     if not files:
         print(f"lint ok (no Swift files changed since {described}, so nothing checked)" + where())
         return True
-    swiftlint = "/opt/homebrew/bin/swiftlint" if os.path.exists("/opt/homebrew/bin/swiftlint") else "swiftlint"
-    code, out = run([swiftlint, "lint", "--strict", "--quiet", "--config", ".swiftlint.yml", *files])
+    code, out = run([swiftlint(), "lint", "--strict", "--quiet", "--config", ".swiftlint.yml", *files])
     problems = [relative(l)[:240] for l in out.splitlines() if l.strip()]
     for line in problems:
         print(line)
@@ -379,7 +349,7 @@ def main(argv):
         print(__doc__)
         return 0
     verb, rest = argv[0], argv[1:]
-    wrong = wrong_checkout(os.getcwd(), REPO)
+    wrong = parallel_test().wrong_checkout(os.getcwd(), REPO)
     if wrong:
         print("quick.py: " + wrong)
         return 2

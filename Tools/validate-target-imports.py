@@ -29,12 +29,12 @@ Usage: Tools/validate-target-imports.py [DUMP.json]  (reads `swift package dump-
 Exit status: 0 when every import is declared, 1 when one is not, 2 when the manifest cannot be read.
 """
 
-import json
 import os
 import re
-import subprocess
 import sys
 import tempfile
+
+from package_manifest import dump_package
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -42,18 +42,6 @@ IMPORT = re.compile(
     r"^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|package|internal|fileprivate|private)\s+)?"
     r"import\s+(?:(?:struct|class|enum|protocol|typealias|func|var|let)\s+)?([A-Za-z_][A-Za-z0-9_]*)"
 )
-
-
-def manifest(argv):
-    if argv:
-        with open(argv[0]) as handle:
-            return json.load(handle)
-    swift = os.environ.get("SWIFT", "swift").split()
-    result = subprocess.run(swift + ["package", "dump-package"], capture_output=True, text=True, cwd=ROOT)
-    if result.returncode != 0:
-        print(result.stderr, file=sys.stderr)
-        sys.exit(2)
-    return json.loads(result.stdout)
 
 
 def names(dependencies):
@@ -126,7 +114,7 @@ def self_test():
 def main(argv):
     if "--self-test" in argv:
         return self_test()
-    package = manifest(argv)
+    package = dump_package(argv)
     found = undeclared(package, ROOT)
     for path, number, name, module in found:
         print(f"✘ {path}:{number} imports {module}, which {name} does not list among its dependencies. Add it to "

@@ -60,7 +60,7 @@ class TestBase(unittest.TestCase):
     def refused(self, *argv):
         out = io.StringIO()
         with contextlib.redirect_stdout(out), mock.patch.object(preflight, "run_gates") as gates, \
-                mock.patch.object(preflight.quick, "wrong_checkout", return_value=None):
+                mock.patch.object(preflight.quick.parallel_test(), "wrong_checkout", return_value=None):
             code = preflight.main(list(argv))
         self.assertEqual(gates.call_count, 0)
         return code, out.getvalue()
@@ -280,6 +280,17 @@ class TestSwiftNamed(unittest.TestCase):
                 self.assertEqual(command[:5], self.NAMED + ["build"])
 
 
+class TestCheckedGate(unittest.TestCase):
+    def test_the_check_runs_only_after_its_self_test_passes(self):
+        def gate(*answers):
+            with mock.patch.object(preflight, "exec_cmd", side_effect=answers) as ran:
+                return preflight.checked("Tools/check-x.py")(), [call[0][0][1:] for call in ran.call_args_list]
+
+        self.assertEqual(gate(("ok", ""), ("ok", "")),
+                         (("ok", ""), [["Tools/check-x.py", "--self-test"], ["Tools/check-x.py"]]))
+        self.assertEqual(gate(("fail", "exit 1")), (("fail", "self-test failed"), [["Tools/check-x.py", "--self-test"]]))
+
+
 class TestRunGatesAndPlan(unittest.TestCase):
     def test_run_gates_stops_on_first_failure_and_reports_skips(self):
         called = []
@@ -411,7 +422,7 @@ class TestRunGatesAndPlan(unittest.TestCase):
         """`main` over `gates` in place of the plan: (exit code, its last line)."""
         said = io.StringIO()
         with contextlib.redirect_stdout(said), mock.patch.object(preflight, "build_plan", return_value=gates), \
-                mock.patch.object(preflight.quick, "wrong_checkout", return_value=None), \
+                mock.patch.object(preflight.quick.parallel_test(), "wrong_checkout", return_value=None), \
                 mock.patch.dict(os.environ, {"TUI_PREFLIGHT_ALLOW_SKIPS": "", **(environ or {})}):
             code = preflight.main([*argv, "HEAD"])
         return code, said.getvalue().splitlines()[-1]

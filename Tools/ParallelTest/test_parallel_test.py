@@ -242,10 +242,22 @@ class TestNarrowFilter(unittest.TestCase):
         self.assertEqual([i["selected"] for i in plan], [1])
 
 
+def make_checkouts(test):
+    """Two fresh git checkouts, each with a subdirectory, removed after the test."""
+    folder = tempfile.TemporaryDirectory()
+    test.addCleanup(folder.cleanup)
+    trees = []
+    for name in ("main", "worktree"):
+        path = os.path.realpath(os.path.join(folder.name, name))
+        os.makedirs(os.path.join(path, "Tools", "Dev"))
+        subprocess.run(["git", "init", "-q", path], check=True)
+        trees.append(path)
+    return trees
+
+
 class TestCheckout(unittest.TestCase):
-    """The harness tests the checkout it lives in, so it refuses to run from
-    another one (H-56, TOOLS-6). quick.py's tests cover the cases; this is
-    the harness's own copy against its own tree."""
+    """The harness, and quick.py and preflight.py through it, test the checkout they live in, so they must be run from
+    there (H-56, TOOLS-6)."""
 
     def test_run_from_its_tree_or_refused_naming_both(self):
         self.assertIsNone(pt.wrong_checkout(pt.REPO, pt.REPO))
@@ -254,6 +266,27 @@ class TestCheckout(unittest.TestCase):
             why = pt.wrong_checkout(elsewhere, pt.REPO)
         self.assertIn(pt.REPO, why or "")
         self.assertIn(os.path.normcase(os.path.realpath(elsewhere)), why or "")
+
+    def test_another_checkout_is_refused_naming_both(self):
+        main, worktree = make_checkouts(self)
+        why = pt.wrong_checkout(worktree, main)
+        self.assertIsNotNone(why)
+        self.assertIn(main, why)
+        self.assertIn(os.path.normcase(worktree), why)
+
+    def test_its_own_checkout_is_fine_from_any_directory_in_it(self):
+        main, _ = make_checkouts(self)
+        self.assertIsNone(pt.wrong_checkout(main, main))
+        self.assertIsNone(pt.wrong_checkout(os.path.join(main, "Tools", "Dev"), main))
+
+    def test_outside_any_checkout_it_must_be_run_from_inside_its_tree(self):
+        with tempfile.TemporaryDirectory() as folder:
+            tree = os.path.realpath(os.path.join(folder, "export"))
+            os.makedirs(os.path.join(tree, "Tools"))
+            elsewhere = os.path.realpath(os.path.join(folder, "elsewhere"))
+            os.makedirs(elsewhere)
+            self.assertIsNone(pt.wrong_checkout(os.path.join(tree, "Tools"), tree))
+            self.assertIn(tree, pt.wrong_checkout(elsewhere, tree) or "")
 
 
 class TestSummaryParsing(unittest.TestCase):

@@ -224,65 +224,40 @@ def exec_cmd(command, environment=None, tail_lines=25, scratch=None):
     return "fail", f"exit {code}"
 
 
+def checked(script):
+    """The gate that runs `script`'s `--self-test`, which proves it still finds what it looks for, and then `script`."""
+    command = [sys.executable, script] if script.endswith(".py") else ["./" + script]
+
+    def gate():
+        if exec_cmd([*command, "--self-test"])[0] != "ok":
+            return "fail", "self-test failed"
+        return exec_cmd(command)
+
+    return gate
+
+
 def fast_gates(base, full=False):
     """The 14 fast static, lint, and Python tool unit-test gates matching CI's lint/parity jobs."""
     py = sys.executable
     gates = []
     if full:
-        swiftlint = "/opt/homebrew/bin/swiftlint" if os.path.exists("/opt/homebrew/bin/swiftlint") else "swiftlint"
-        gates.append(("swiftlint --strict (full)", lambda: exec_cmd([swiftlint, "lint", "--strict", "--quiet", "--config", ".swiftlint.yml"])))
+        gates.append(("swiftlint --strict (full)", lambda: exec_cmd([quick.swiftlint(), "lint", "--strict", "--quiet", "--config", ".swiftlint.yml"])))
     else:
         gates.append((f"quick.py lint {base}", lambda: ("ok", "") if quick.lint(base) else ("fail", "lint violations")))
 
     gates.extend([
         ("dedup lint rules", lambda: exec_cmd(["Tools/DedupCheck/test-lint-rules.sh"])),
         ("test module boundaries", lambda: exec_cmd(["./Tools/validate-test-boundaries.sh"])),
-        ("target imports (self-test + check)", lambda: (
-            exec_cmd([py, "Tools/validate-target-imports.py"])
-            if exec_cmd([py, "Tools/validate-target-imports.py", "--self-test"])[0] == "ok"
-            else ("fail", "self-test failed")
-        )),
-        ("windows targets (self-test + check)", lambda: (
-            exec_cmd([py, "Tools/validate-windows-targets.py"])
-            if exec_cmd([py, "Tools/validate-windows-targets.py", "--self-test"])[0] == "ok"
-            else ("fail", "self-test failed")
-        )),
-        ("package manifest (self-test + check)", lambda: (
-            exec_cmd(["./Tools/validate-package-manifest.sh"])
-            if exec_cmd(["./Tools/validate-package-manifest.sh", "--self-test"])[0] == "ok"
-            else ("fail", "self-test failed")
-        )),
+        ("target imports (self-test + check)", checked("Tools/validate-target-imports.py")),
+        ("windows targets (self-test + check)", checked("Tools/validate-windows-targets.py")),
+        ("package manifest (self-test + check)", checked("Tools/validate-package-manifest.sh")),
         ("RowFillValues generated check", lambda: exec_cmd([py, "Tools/RowFillValues/generate.py", "--check"])),
-        ("markdown tables (self-test + check)", lambda: (
-            exec_cmd([py, "Tools/validate-markdown-tables.py"])
-            if exec_cmd([py, "Tools/validate-markdown-tables.py", "--self-test"])[0] == "ok"
-            else ("fail", "self-test failed")
-        )),
-        ("ratchets (self-test + check)", lambda: (
-            exec_cmd([py, "Tools/check-ratchets.py"])
-            if exec_cmd([py, "Tools/check-ratchets.py", "--self-test"])[0] == "ok"
-            else ("fail", "self-test failed")
-        )),
-        ("windows filenames (self-test + check)", lambda: (
-            exec_cmd([py, "Tools/validate-filenames.py"])
-            if exec_cmd([py, "Tools/validate-filenames.py", "--self-test"])[0] == "ok"
-            else ("fail", "self-test failed")
-        )),
-        ("markdown links (self-test + check)", lambda: (
-            exec_cmd([py, "Tools/validate-markdown-links.py"])
-            if exec_cmd([py, "Tools/validate-markdown-links.py", "--self-test"])[0] == "ok"
-            else ("fail", "self-test failed")
-        )),
-        ("doc links (self-test + check)", lambda: (
-            exec_cmd([py, "Tools/validate-doc-links.py"])
-            if exec_cmd([py, "Tools/validate-doc-links.py", "--self-test"])[0] == "ok"
-            else ("fail", "self-test failed")
-        )),
-        ("doc ids (self-test + check)", lambda: (
-            exec_cmd([py, "Tools/validate-doc-ids.py"])
-            if exec_cmd([py, "Tools/validate-doc-ids.py", "--self-test"])[0] == "ok"
-            else ("fail", "self-test failed")
-        )),
+        ("markdown tables (self-test + check)", checked("Tools/validate-markdown-tables.py")),
+        ("ratchets (self-test + check)", checked("Tools/check-ratchets.py")),
+        ("windows filenames (self-test + check)", checked("Tools/validate-filenames.py")),
+        ("markdown links (self-test + check)", checked("Tools/validate-markdown-links.py")),
+        ("doc links (self-test + check)", checked("Tools/validate-doc-links.py")),
+        ("doc ids (self-test + check)", checked("Tools/validate-doc-ids.py")),
     ])
 
     tool_suites = [
@@ -596,7 +571,7 @@ def main(argv):
     if "-h" in argv or "--help" in argv:
         print(__doc__)
         return 0
-    wrong = quick.wrong_checkout(os.getcwd(), REPO)
+    wrong = quick.parallel_test().wrong_checkout(os.getcwd(), REPO)
     if wrong:
         print("preflight.py: " + wrong)
         return 2

@@ -20,11 +20,11 @@ Exit status: 0 when every such module has a step, 1 when one has none, 2 when th
 read.
 """
 
-import json
 import os
 import re
-import subprocess
 import sys
+
+from package_manifest import dump_package
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKFLOW = os.path.join(ROOT, ".github", "workflows", "ci.yml")
@@ -41,18 +41,6 @@ EXEMPT = {
     # advisory "Build everything" builds it and TUIMacrosTests (passing in CI run 115 on both Windows jobs).
     "TUIMacros": "needs swift-syntax built on Windows; covered by the advisory whole-package build",
 }
-
-
-def manifest(argv):
-    if argv:
-        with open(argv[0]) as handle:
-            return json.load(handle)
-    swift = os.environ.get("SWIFT", "swift").split()
-    result = subprocess.run(swift + ["package", "dump-package"], capture_output=True, text=True, cwd=ROOT)
-    if result.returncode != 0:
-        print(result.stderr, file=sys.stderr)
-        sys.exit(2)
-    return json.loads(result.stdout)
 
 
 def windows_job(workflow):
@@ -158,7 +146,7 @@ def main(argv):
     if job is None:
         print(f"error: no `windows` job in {WORKFLOW}", file=sys.stderr)
         return 2
-    package = manifest(argv)
+    package = dump_package(argv)
     unbuilt = missing(package, job)
     if unbuilt:
         for name in unbuilt:
