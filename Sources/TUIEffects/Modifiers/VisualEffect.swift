@@ -178,9 +178,7 @@ nonisolated struct _VisualEffectView<Content: View, Effect: VisualEffect>: View 
 func animatedEffect<Effect: VisualEffect>(
     _ effect: Effect, owner: Any.Type, context: RenderContext, isMeasuring: Bool
 ) -> Effect {
-    animatedValueHoldingMotion(
-        of: _AnimatedEffect(effect: effect), owner: owner, context: context, isMeasuring: isMeasuring
-    )?.effect ?? effect
+    _AnimatedEffect(effect: effect).animatedValueHoldingMotion(owner: owner, context: context, isMeasuring: isMeasuring)?.effect ?? effect
 }
 
 /// An effect chain as the animation store sees it: the chain's data, and the

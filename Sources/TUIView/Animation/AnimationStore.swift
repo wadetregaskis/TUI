@@ -465,7 +465,7 @@ package final class AnimationStore {
     /// answering for the records.
     ///
     /// What lets the measure walk skip the store
-    /// (``animatedValue(of:owner:context:isMeasuring:)``): a measure writes
+    /// (``Animatable/animatedValue(owner:context:isMeasuring:)``): a measure writes
     /// nothing, so where this holds and no animation is in force its every
     /// lookup answers the target — and a lookup is not cheap on a deep tree,
     /// where the key's identity is compared node by node to the root.

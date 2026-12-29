@@ -59,8 +59,8 @@ enum PaintAnimation {
     static func resolving(_ target: Paint, owner: Any.Type, context: RenderContext) -> Paint {
         // A measure where every lookup answers the target asks none: a ramp's
         // stops and numbers are not walked, nor its arrays built again (WL-Q3,
-        // `measureAnswersEveryTarget(_:context:)`).
-        if let storage = context.stateStorage, measureAnswersEveryTarget(storage.animations, context: context) {
+        // `AnimationStore.measureAnswersEveryTarget(context:)`).
+        if let storage = context.stateStorage, storage.animations.measureAnswersEveryTarget(context: context) {
             return target
         }
         switch target.kind {

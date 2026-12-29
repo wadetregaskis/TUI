@@ -38,8 +38,7 @@ struct StrikeSweep: Animatable {
         guard let stated = style.strikethrough else { return draw(self) }
         let target = StrikeSweep(progress: stated == nil ? 0 : 1)
         guard
-            let drawn = animatedValue(
-                of: target, owner: StrikeSweep.self, context: context, isMeasuring: context.isMeasuring)
+            let drawn = target.animatedValue(owner: StrikeSweep.self, context: context, isMeasuring: context.isMeasuring)
         else { return draw(self) }
         var struck = self
         struck.style.strikethrough = .some(stated ?? .single)

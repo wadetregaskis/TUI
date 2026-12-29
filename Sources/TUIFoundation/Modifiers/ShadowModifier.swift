@@ -94,7 +94,7 @@ extension ShadowModifier: PartlySpatialAnimatable {
     static func _animated(
         _ modifier: Self, owner: Any.Type, context: RenderContext, isMeasuring: Bool
     ) -> Self? {
-        animatedValueHoldingMotion(of: modifier, owner: owner, context: context, isMeasuring: isMeasuring)
+        modifier.animatedValueHoldingMotion(owner: owner, context: context, isMeasuring: isMeasuring)
     }
 
     /// `value` rounded to whole cells, held to ±2^30 (`Int(cells:)`) — past

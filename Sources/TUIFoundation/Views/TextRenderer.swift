@@ -177,7 +177,7 @@ extension EnvironmentValues {
     /// `drawn` redrawn by `renderer`, animated toward it where its value
     /// changed under an animation, as an animatable modifier's is.
     private func redrawn<R: TextRenderer>(_ drawn: FrameBuffer, by renderer: R, context: RenderContext) -> FrameBuffer {
-        let shown = animatedValue(of: renderer, owner: R.self, context: context, isMeasuring: false) ?? renderer
+        let shown = renderer.animatedValue(owner: R.self, context: context, isMeasuring: false) ?? renderer
         let layout = layout(of: drawn, context: context)
         let surface = GraphicsContext.Surface(textOf: drawn.width, drawn.height, context: context)
         var graphics = GraphicsContext(surface: surface)

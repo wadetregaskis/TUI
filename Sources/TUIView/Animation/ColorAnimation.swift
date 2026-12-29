@@ -88,8 +88,8 @@ package enum ColorAnimation {
     ) -> Color {
         guard let storage = context.stateStorage else { return target }
         // A measure where every lookup answers the target asks nothing, not
-        // even the palette (WL-Q3, ``measureAnswersEveryTarget(_:context:)``).
-        if measureAnswersEveryTarget(storage.animations, context: context) { return target }
+        // even the palette (WL-Q3, ``AnimationStore/measureAnswersEveryTarget(context:)``).
+        if storage.animations.measureAnswersEveryTarget(context: context) { return target }
         let palette = context.environment.palette
         let resolved = target.resolve(with: palette)
         guard let components = resolved.rgbComponents else { return target }

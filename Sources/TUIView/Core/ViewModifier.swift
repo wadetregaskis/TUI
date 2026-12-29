@@ -140,7 +140,7 @@ extension ViewModifier where Self: Animatable {
     public static func _animatedModifier(
         _ modifier: Self, owner: Any.Type, context: RenderContext, isMeasuring: Bool
     ) -> Self? {
-        animatedValue(of: modifier, owner: owner, context: context, isMeasuring: isMeasuring)
+        modifier.animatedValue(owner: owner, context: context, isMeasuring: isMeasuring)
     }
 }
 

@@ -324,7 +324,7 @@ package enum MeasureWalk {
     private static func measureAnimating<V: View>(
         _ view: V, proposal: ProposedViewSize, context: RenderContext
     ) -> ViewSize {
-        if let animated = resolvingAnimation(view, context: context, isMeasuring: true) {
+        if let animated = RenderWalk.resolvingAnimation(view, context: context, isMeasuring: true) {
             return measureResolved(animated, proposal: proposal, context: context)
         }
         return measureResolved(view, proposal: proposal, context: context)
