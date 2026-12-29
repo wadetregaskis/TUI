@@ -88,6 +88,10 @@ struct EditedLines {
     /// Makes `edit`, on the lines the edits before it left, as
     /// ``TextEditorReplacement/apply(to:)`` makes it in an array: the span
     /// replaced grown to take in the lines it reaches.
+    ///
+    /// Of those, only the first and the last are read. Made from the text's
+    /// bytes one by one, the lines between cost a deletion of everything a
+    /// string for every line of the document, and all were dropped.
     mutating func apply(_ edit: TextEditorReplacement) {
         let reached = edit.start.line..<(edit.end.line + 1)
         // The span, in the lines as they are now, that the replacement holds.
@@ -100,13 +104,10 @@ struct EditedLines {
         let baseLower = lower
         let baseUpper = isUnedited ? upper : upper - replacement.count + replaced.count
         var window: [TextCharacters] = []
-        window.reserveCapacity(upper - lower)
-        for index in lower..<upper { window.append(self[index]) }
-        TextEditorReplacement(
-            from: TextEditorPosition(line: edit.start.line - lower, column: edit.start.column),
-            to: TextEditorPosition(line: edit.end.line - lower, column: edit.end.column),
-            with: edit.replacement
-        ).apply(to: &window)
+        window.reserveCapacity(upper - lower - reached.count + edit.replacement.count)
+        for index in lower..<reached.lowerBound { window.append(self[index]) }
+        window += edit.spliced(startingIn: self[edit.start.line], endingIn: self[edit.end.line])
+        for index in reached.upperBound..<upper { window.append(self[index]) }
         replaced = baseLower..<baseUpper
         replacement = window
     }

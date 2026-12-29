@@ -54,10 +54,18 @@ struct TextEditorReplacement: Equatable {
     /// its line. The lines it does not reach keep their storage, which is
     /// how ``EditorLayout/replacing(_:)`` tells them unchanged at once.
     func apply(to lines: inout [TextCharacters]) {
+        lines.replaceSubrange(
+            start.line...end.line, with: spliced(startingIn: lines[start.line], endingIn: lines[end.line]))
+    }
+
+    /// The lines that take the place of those from ``start``'s, `first`, to
+    /// ``end``'s, `last`: the text before the one, the replacement, and the
+    /// text after the other.
+    func spliced(startingIn first: TextCharacters, endingIn last: TextCharacters) -> [TextCharacters] {
         var spliced = replacement
-        spliced[0] = lines[start.line].characters(in: 0..<start.column) + spliced[0]
-        spliced[spliced.count - 1] += lines[end.line][end.column...]
-        lines.replaceSubrange(start.line...end.line, with: spliced)
+        spliced[0] = first.characters(in: 0..<start.column) + spliced[0]
+        spliced[spliced.count - 1] += last[end.column...]
+        return spliced
     }
 }
 

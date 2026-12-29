@@ -9,6 +9,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Synchronization
 import Testing
 
 @testable import TUIApp
@@ -73,6 +74,24 @@ struct EditedLinesTests {
             // Every line outside the span replaced is the base's own.
             #expect(base[..<edited.replaced.lowerBound] == expected[..<edited.replaced.lowerBound], "round \(round)")
         }
+    }
+
+    @Test("A deletion across thousands of lines reads the first and the last of them, not each between")
+    func deletionReadsItsEnds() {
+        let count = 10_000
+        let box = Box((0..<count).map { "line \($0)" }.joined(separator: "\n"))
+        let handler = TextEditorHandler(focusID: "editor", text: Binding(get: { box.text }, set: { box.text = $0 }))
+        handler.clipboard = FakeClipboard().access
+        handler.selectionAnchor = TextEditorPosition(line: 1, column: 2)
+        handler.cursorLine = count - 2
+        handler.cursorColumn = 4
+        let made = Mutex(0)
+        EditorLines.$madeReporter.withValue(TaskLocalReporter { made.withLock { $0 += 1 } }) {
+            _ = handler.handleKeyEvent(KeyEvent(key: .backspace))
+        }
+        #expect(box.text == "line 0\nli 9998\nline 9999")
+        #expect(handler.cursor == TextEditorPosition(line: 1, column: 2))
+        #expect(made.withLock { $0 } < 20, "\(made.withLock { $0 }) lines were made")
     }
 
     /// Each random edit made from the layout the edit before it left, as the
