@@ -7,17 +7,19 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
-/// One binding standing for every binding in `sources`: `true` when all of
-/// them are, and setting it sets them all — so a mixed toggle, which reads as
-/// not on, turns everything on, as a macOS mixed checkbox does.
-///
-/// With no sources the toggle is off, and setting it does nothing.
-nonisolated private func collectiveBinding(_ bindings: [Binding<Bool>]) -> Binding<Bool> {
-    Binding(
-        get: { !bindings.isEmpty && bindings.allSatisfy(\.wrappedValue) },
-        set: { value in
-            for binding in bindings { binding.wrappedValue = value }
-        })
+extension Toggle {
+    /// One binding standing for every binding in `sources`: `true` when all of
+    /// them are, and setting it sets them all — so a mixed toggle, which reads as
+    /// not on, turns everything on, as a macOS mixed checkbox does.
+    ///
+    /// With no sources the toggle is off, and setting it does nothing.
+    private static func collectiveBinding(_ bindings: [Binding<Bool>]) -> Binding<Bool> {
+        Binding(
+            get: { !bindings.isEmpty && bindings.allSatisfy(\.wrappedValue) },
+            set: { value in
+                for binding in bindings { binding.wrappedValue = value }
+            })
+    }
 }
 
 extension Toggle {
@@ -46,7 +48,7 @@ extension Toggle {
         // Read now: a toggle is made afresh in every evaluation of the body that
         // holds it, so this is the state the frame draws.
         let bindings = sources.map { $0[keyPath: isOn] }
-        self.init(isOn: collectiveBinding(bindings), label: label)
+        self.init(isOn: Self.collectiveBinding(bindings), label: label)
         let values = bindings.map(\.wrappedValue)
         if values.contains(true), values.contains(false) {
             proxy.insert(.isMixed)

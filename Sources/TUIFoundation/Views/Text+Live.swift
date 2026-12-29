@@ -55,13 +55,15 @@ extension LiveTextSource {
     }
 }
 
-/// The rungs of several ladders read together: rung `k` takes each ladder's
-/// `k`th spelling, or its narrowest where it has fewer. As many rungs as the
-/// longest ladder; `[]` for no ladders.
-func zippedSizeVariants(_ ladders: [[String]], joining join: ([String]) -> String) -> [String] {
-    let count = ladders.map(\.count).max() ?? 0
-    return (0..<count).map { rung in
-        join(ladders.map { $0.isEmpty ? "" : $0[min(rung, $0.count - 1)] })
+extension LiveTextBox {
+    /// The rungs of several ladders read together: rung `k` takes each ladder's
+    /// `k`th spelling, or its narrowest where it has fewer. As many rungs as the
+    /// longest ladder; `[]` for no ladders.
+    static func zippedSizeVariants(_ ladders: [[String]], joining join: ([String]) -> String) -> [String] {
+        let count = ladders.map(\.count).max() ?? 0
+        return (0..<count).map { rung in
+            join(ladders.map { $0.isEmpty ? "" : $0[min(rung, $0.count - 1)] })
+        }
     }
 }
 

@@ -134,7 +134,7 @@ nonisolated public struct Button: View {
 
     /// The action to perform when pressed. Read on the main actor, where a
     /// button is pressed: what makes keeping a `@MainActor` closure as a plain
-    /// one sound (``mainActorAction(_:)``).
+    /// one sound (``Button/mainActorAction(_:)``).
     @MainActor package var action: () -> Void { storedAction }
 
     /// The button's semantic role.
@@ -178,7 +178,7 @@ nonisolated public struct Button: View {
         _ titleKey: LocalizedStringKey,
         action: @escaping @MainActor () -> Void
     ) {
-        self.init(storedAction: mainActorAction(action), titleKey: titleKey, role: nil)
+        self.init(storedAction: Self.mainActorAction(action), titleKey: titleKey, role: nil)
     }
 
     /// Creates a button with a title and action, displayed as written.
@@ -195,7 +195,7 @@ nonisolated public struct Button: View {
         _ title: S,
         action: @escaping @MainActor () -> Void
     ) {
-        self.init(storedAction: mainActorAction(action), title: title, role: nil)
+        self.init(storedAction: Self.mainActorAction(action), title: title, role: nil)
     }
 
     /// Creates a button with an optional role for semantic meaning.
@@ -215,7 +215,7 @@ nonisolated public struct Button: View {
         role: ButtonRole?,
         action: @escaping @MainActor () -> Void
     ) {
-        self.init(storedAction: mainActorAction(action), titleKey: titleKey, role: role)
+        self.init(storedAction: Self.mainActorAction(action), titleKey: titleKey, role: role)
     }
 
     /// A key's title and an action kept as it is. The action comes first so
@@ -250,7 +250,7 @@ nonisolated public struct Button: View {
         role: ButtonRole?,
         action: @escaping @MainActor () -> Void
     ) {
-        self.init(storedAction: mainActorAction(action), title: title, role: role)
+        self.init(storedAction: Self.mainActorAction(action), title: title, role: role)
     }
 
     /// A title displayed as written and an action kept as it is.
@@ -276,7 +276,7 @@ nonisolated public struct Button: View {
     ///   - role: The button's role.
     ///   - action: The action to perform when pressed.
     public init(role: ButtonRole, action: @escaping @MainActor () -> Void) {
-        self.init(storedAction: mainActorAction(action), role: role)
+        self.init(storedAction: Self.mainActorAction(action), role: role)
     }
 
     /// A role's default title and an action kept as it is.
@@ -303,7 +303,7 @@ nonisolated public struct Button: View {
         action: @escaping @MainActor () -> Void,
         @ViewBuilder label: () -> Label
     ) {
-        self.init(storedAction: mainActorAction(action), role: nil, label: label)
+        self.init(storedAction: Self.mainActorAction(action), role: nil, label: label)
     }
 
     /// Makes a button from a primitive button style's configuration.
@@ -347,7 +347,7 @@ nonisolated public struct Button: View {
         action: @escaping @MainActor () -> Void,
         @ViewBuilder label: () -> Label
     ) {
-        self.init(storedAction: mainActorAction(action), role: role, label: label)
+        self.init(storedAction: Self.mainActorAction(action), role: role, label: label)
     }
 
     /// A composed label and an action kept as it is.

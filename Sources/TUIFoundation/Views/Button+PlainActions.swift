@@ -7,23 +7,25 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
-/// `action`, as the plain closure a ``Button`` keeps.
-///
-/// A cast rather than a conversion only because a nonisolated initialiser may
-/// not write the conversion. `@MainActor` is no part of a synchronous closure's
-/// representation: in a `@MainActor` context the compiler converts one with
-/// `convert_function`, no thunk and no allocation (read in the SIL of Swift
-/// 6.2.4, 6.3.3 and 6.4.0), and this is the same two words.
-///
-/// It is sound because the result is only ever called on the main actor:
-/// ``Button``'s field is private, and ``Button/action`` is `@MainActor`.
-///
-/// It is not a wrapping closure, which would allocate per button per body and
-/// give the memos, which hash a button's bytes, a new address each time. It is
-/// not a second field, which would cost every button 16 bytes
-/// (`ControlLayoutPaddingTests` pins 121).
-func mainActorAction(_ action: @escaping @MainActor () -> Void) -> () -> Void {
-    unsafe unsafeBitCast(action, to: (() -> Void).self)
+extension Button {
+    /// `action`, as the plain closure a ``Button`` keeps.
+    ///
+    /// A cast rather than a conversion only because a nonisolated initialiser may
+    /// not write the conversion. `@MainActor` is no part of a synchronous closure's
+    /// representation: in a `@MainActor` context the compiler converts one with
+    /// `convert_function`, no thunk and no allocation (read in the SIL of Swift
+    /// 6.2.4, 6.3.3 and 6.4.0), and this is the same two words.
+    ///
+    /// It is sound because the result is only ever called on the main actor:
+    /// ``Button``'s field is private, and ``Button/action`` is `@MainActor`.
+    ///
+    /// It is not a wrapping closure, which would allocate per button per body and
+    /// give the memos, which hash a button's bytes, a new address each time. It is
+    /// not a second field, which would cost every button 16 bytes
+    /// (`ControlLayoutPaddingTests` pins 121).
+    static func mainActorAction(_ action: @escaping @MainActor () -> Void) -> () -> Void {
+        unsafe unsafeBitCast(action, to: (() -> Void).self)
+    }
 }
 
 // Each `Button` initializer taking a `@MainActor` action has a twin here taking

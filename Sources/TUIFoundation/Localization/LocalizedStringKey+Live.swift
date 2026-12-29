@@ -146,7 +146,7 @@ struct LocalizedKeySource: LiveTextSource, Equatable {
             return live.source.sizeVariants(at: date, in: environment)
         }
         guard !ladders.isEmpty else { return [template] }
-        return zippedSizeVariants(ladders) { LocalizedStringKey.substituting($0, into: template) }
+        return LiveTextBox.zippedSizeVariants(ladders) { LocalizedStringKey.substituting($0, into: template) }
     }
 
     func nextChange(after date: Date, in environment: LiveTextEnvironment) -> Date? {
@@ -166,7 +166,7 @@ struct TextRunsSource: LiveTextSource, Equatable {
 
     /// Each live run's ladder, joined rung by rung.
     func sizeVariants(at date: Date, in environment: LiveTextEnvironment) -> [String] {
-        zippedSizeVariants(runs.map { $0.live?.source.sizeVariants(at: date, in: environment) ?? [$0.text] }) {
+        LiveTextBox.zippedSizeVariants(runs.map { $0.live?.source.sizeVariants(at: date, in: environment) ?? [$0.text] }) {
             $0.joined()
         }
     }
