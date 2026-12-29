@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A long `Text` under a line limit is measured from its first lines alone.** Finding out that it had more read all of it. 10 KB of Chinese
+under `lineLimit(1)` takes half the time it did, and 100 KB a fifth.
+
 **A long `Text` with a dash, an accent or an escape sequence in it wraps nearly as quickly as plain ASCII.** One such character had the
 whole text wrapped a character at a time: a new 100 KB `Text` took 13 ms or more, and now takes 3.
 

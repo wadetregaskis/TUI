@@ -47,19 +47,6 @@ extension TextWrapping {
         return Wrapped(lines: lines, widths: lines.map(\.strippedLength))
     }
 
-    /// Wraps `text` lazily up to `lineLimit` lines for line-limited `.tail`
-    /// fitting, stopping as soon as `lineLimit` lines are known so a 100 KB
-    /// cell under `.lineLimit(1)` does not wrap the entire text.
-    ///
-    /// Returns `stoppedEarly == false` when the whole text fit within
-    /// `lineLimit` lines (in which case `wrapped` is the complete wrap and may
-    /// be stored in the wrap memos).
-    static func wrapMeasuredBounded(
-        _ text: String, width: Int, lineLimit: Int
-    ) -> (wrapped: Wrapped, stoppedEarly: Bool) {
-        wrapByBytes(text, width: width, lineLimit: lineLimit)
-    }
-
     /// Bounded twin of `wrapParagraph`: stops as soon as `lineLimit` lines are
     /// emitted, avoiding splitting or scanning the entire paragraph for wide
     /// characters up front.

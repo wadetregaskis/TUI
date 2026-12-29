@@ -1033,17 +1033,10 @@ package struct TextStyle: Sendable, Equatable {
             shown.content, textCase: textCase,
             redaction: context.environment.effectiveRedactionReasons,
             context: context)
-        let wrapped = TextWrapping.wrapMeasured(
-            contentString,
-            width: maxWidth)
         // The blank rows a paragraph's `lineHeight` puts after its lines, as
         // the render draws them (`Text+ParagraphStyle.swift`).
         let gaps = Self.lineGaps(of: shown.runs, in: contentString, width: maxWidth)
 
-        // Reuse the per-line widths the wrap already computed instead of
-        // re-`strippedLength`-ing every line. When there is a line limit and
-        // more lines than it allows, the render folds the extra lines into the
-        // last kept line, which can make it wider; measure via `fitMeasured`.
         let policy = resolvedLineLimitPolicy(context: context)
         // Offered fewer rows than its lines take, a text gives up lines, as
         // SwiftUI's does: down to one, or to the lines a reservation keeps
@@ -1055,17 +1048,26 @@ package struct TextStyle: Sendable, Equatable {
         let spacing = resolvedLineSpacing(context: context)
         var rowLimit = policy.rowCount
         var offerBinds = false
-        if let offered = proposal.height {
-            let fitting = max(
-                policy.reservedLines ?? 1, LineSpacingRows.lines(fittingRows: offered, spacing: spacing, gaps: gaps))
-            if fitting < min(wrapped.lines.count, rowLimit ?? wrapped.lines.count) {
-                rowLimit = fitting
-                offerBinds = true
-            }
+        let fitting = proposal.height.map { offered in
+            max(policy.reservedLines ?? 1, LineSpacingRows.lines(fittingRows: offered, spacing: spacing, gaps: gaps))
+        }
+        let mode = style.truncationMode ?? context.environment.truncationMode
+        // Reuse the per-line widths the wrap already computed instead of
+        // re-`strippedLength`-ing every line. When there is a line limit and
+        // more lines than it allows, the render folds the extra lines into the
+        // last kept line, which can make it wider; measure via `fitMeasured`.
+        //
+        // All that is asked of the lines past the limit is whether there are
+        // any, so the wrap stops at the first of them, as the render's does:
+        // for a text cut at its tail, the others being cut from the whole.
+        let wrapped = TextWrapping.wrapMeasured(
+            contentString, width: maxWidth, lineLimit: mode == .tail ? Self.linesToTell(rowLimit, fitting) : nil)
+        if let fitting, fitting < min(wrapped.lines.count, rowLimit ?? wrapped.lines.count) {
+            rowLimit = fitting
+            offerBinds = true
         }
         let naturalWidth: Int
         if let limit = rowLimit, wrapped.lines.count > limit {
-            let mode = style.truncationMode ?? context.environment.truncationMode
             let atWordBoundary = style.truncatesAtWordBoundary
             let fitted = TextWrapping.fitMeasured(
                 contentString, width: maxWidth, maxLines: limit, mode: mode, atWordBoundary: atWordBoundary)
@@ -1104,6 +1106,13 @@ package struct TextStyle: Sendable, Equatable {
         return ViewSize.fixed(width, height).declaringNaturalSize(!offerBinds)
     }
 
+    /// How many of a text's lines tell whether it has more than the lower of
+    /// two limits, one past it: `nil`, for all of them, where neither limits.
+    private static func linesToTell(_ limit: Int?, _ other: Int?) -> Int? {
+        let lower = min(limit ?? .max, other ?? .max)
+        return lower < .max ? max(0, lower) + 1 : nil
+    }
+
     /// Whether this text, laid out `width` cells wide and at most `height`
     /// rows tall (`nil` for no bound), shows every character: no word cut or
     /// broken at the width, no line past its line limit or the height. What a
@@ -1120,13 +1129,14 @@ package struct TextStyle: Sendable, Equatable {
         let displayed = Self.displayString(
             shown.content, textCase: textCase, redaction: context.environment.effectiveRedactionReasons,
             context: context)
-        let wrapped = TextWrapping.wrapMeasured(displayed, width: width)
+        // Stopped at the first line past either limit: it does not fit then,
+        // whatever the lines after are.
+        let limit = resolvedLineLimitPolicy(context: context).rowCount
+        let wrapped = TextWrapping.wrapMeasured(displayed, width: width, lineLimit: Self.linesToTell(limit, height))
         // A word broken between its characters shows every one of them, but
         // not whole: a spelling that needs that is one that did not fit.
         guard (wrapped.widths.max() ?? 0) <= width, !wrapped.brokeAWord else { return false }
-        if let limit = resolvedLineLimitPolicy(context: context).rowCount, wrapped.lines.count > limit {
-            return false
-        }
+        if let limit, wrapped.lines.count > limit { return false }
         guard let height else { return true }
         return LineSpacingRows.displayRows(
             forLines: wrapped.lines.count, spacing: resolvedLineSpacing(context: context),

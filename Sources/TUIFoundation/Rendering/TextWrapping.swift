@@ -38,6 +38,9 @@ package enum TextWrapping {
         /// line could hold it: all of it is shown, but not whole. Set by the
         /// wrap only; a fit's result leaves it `false`.
         var brokeAWord = false
+        /// Whether the wrap stopped at a line limit with text left: these are
+        /// the first of its lines, and there are more.
+        var isStoppedEarly = false
         /// Whether some of the text is left out, for want of width or of
         /// lines. Set by a fit only; a wrap leaves nothing out.
         var isCut = false
@@ -59,6 +62,14 @@ package enum TextWrapping {
     /// per-line `strippedLength` the width already needs. For the `width <= 0`
     /// passthrough the widths are measured once from the (unwrapped) paragraphs.
     static func wrapMeasured(_ text: String, width: Int) -> Wrapped {
+        wrapMeasured(text, width: width, lineLimit: nil)
+    }
+
+    /// ``wrapMeasured(_:width:)`` as far as `lineLimit` lines, for a caller
+    /// that shows fewer: a long text under a line limit is not wrapped whole to
+    /// learn that it has more. The whole wrap where the text ends first, or is
+    /// known already, and at least `lineLimit` of its lines otherwise.
+    static func wrapMeasured(_ text: String, width: Int, lineLimit: Int?) -> Wrapped {
         // Memoized, because the same (text, width) is wrapped many times per
         // frame. Profiling the Example's Table page (Instruments, 4,745
         // samples): `TextWrapping.fit` was 68.3% of the frame inclusive,
@@ -87,9 +98,12 @@ package enum TextWrapping {
         // that fits, a source line nothing wraps), and a text in it is answered
         // by one probe where the keyed table would need one per budget.
         if width > 0, let known = unwrapped[text], known.widths[0] <= width { return known }
-        if let hit = cache[WrapKey(text: text, width: width)] { return hit }
-        let wrapped = uncachedWrapMeasured(text, width: width)
-        if width > 0, wrapped.lines.count == 1, wrapped.lines[0] == text {
+        let key = WrapKey(text: text, width: width)
+        let kept = cache[key]
+        // One stopped early answers for as many lines as it has.
+        if let kept, !kept.isStoppedEarly || lineLimit.map({ kept.lines.count >= $0 }) ?? false { return kept }
+        let wrapped = uncachedWrapMeasured(text, width: width, lineLimit: lineLimit)
+        if width > 0, wrapped.lines.count == 1, !wrapped.isStoppedEarly, wrapped.lines[0] == text {
             let entryBytes = text.utf8.count + 64
             if unwrapped.count >= cacheLimit || unwrappedBytes + entryBytes > tableByteLimit {
                 unwrapped.removeAll(keepingCapacity: true)
@@ -104,14 +118,20 @@ package enum TextWrapping {
         // and a byte cap stops a streaming multi-kilobyte `Text` from
         // retaining tens of megabytes while keeping the current frame's wrap
         // cached (even when a single text exceeds `tableByteLimit`).
-        let entryBytes = text.utf8.count * 2 + wrapped.lines.count * 32 + 64
+        if let kept { cacheBytes -= entryBytes(of: kept, text: text) }
+        let entryBytes = entryBytes(of: wrapped, text: text)
         if cache.count >= cacheLimit || cacheBytes + entryBytes > tableByteLimit {
             cache.removeAll(keepingCapacity: true)
             cacheBytes = 0
         }
-        cache[WrapKey(text: text, width: width)] = wrapped
+        cache[key] = wrapped
         cacheBytes += entryBytes
         return wrapped
+    }
+
+    /// The estimated bytes `wrapped`, `text`'s, holds in ``cache``.
+    private static func entryBytes(of wrapped: Wrapped, text: String) -> Int {
+        text.utf8.count * 2 + wrapped.lines.count * 32 + 64
     }
 
     /// The identity of a wrap: its explicit inputs. The one implicit input,
@@ -213,8 +233,12 @@ package enum TextWrapping {
         unwrappedBytes = 0
     }
 
-    private static func uncachedWrapMeasured(_ text: String, width: Int) -> Wrapped {
-        if width > 0 { return wrapByBytes(text, width: width, lineLimit: nil).wrapped }
+    private static func uncachedWrapMeasured(_ text: String, width: Int, lineLimit: Int?) -> Wrapped {
+        if width > 0 {
+            var (wrapped, stoppedEarly) = wrapByBytes(text, width: width, lineLimit: lineLimit)
+            wrapped.isStoppedEarly = stoppedEarly
+            return wrapped
+        }
         let paragraphs = text.split(
             omittingEmptySubsequences: false,
             whereSeparator: { $0 == "\n" || $0 == "\r\n" || $0 == "\r" }
@@ -312,38 +336,6 @@ package enum TextWrapping {
         return result
     }
 
-    private static func wrapMeasuredForFit(
-        _ text: String, width: Int, maxLines: Int?, mode: TruncationMode
-    ) -> Wrapped {
-        guard let maxLines, maxLines >= 1, maxLines < Int.max - 1, mode == .tail, width > 0 else {
-            return wrapMeasured(text, width: width)
-        }
-        dropMemosIfClaimMoved()
-        if let known = unwrapped[text], known.widths[0] <= width { return known }
-        if let hit = cache[WrapKey(text: text, width: width)] { return hit }
-        let (wrapped, stoppedEarly) = wrapMeasuredBounded(text, width: width, lineLimit: maxLines + 1)
-        if !stoppedEarly {
-            if wrapped.lines.count == 1, wrapped.lines[0] == text {
-                let entryBytes = text.utf8.count + 64
-                if unwrapped.count >= cacheLimit || unwrappedBytes + entryBytes > tableByteLimit {
-                    unwrapped.removeAll(keepingCapacity: true)
-                    unwrappedBytes = 0
-                }
-                unwrapped[text] = wrapped
-                unwrappedBytes += entryBytes
-            } else {
-                let entryBytes = text.utf8.count * 2 + wrapped.lines.count * 32 + 64
-                if cache.count >= cacheLimit || cacheBytes + entryBytes > tableByteLimit {
-                    cache.removeAll(keepingCapacity: true)
-                    cacheBytes = 0
-                }
-                cache[WrapKey(text: text, width: width)] = wrapped
-                cacheBytes += entryBytes
-            }
-        }
-        return wrapped
-    }
-
     private static func uncachedFitMeasured(
         _ text: String,
         width: Int,
@@ -351,7 +343,10 @@ package enum TextWrapping {
         mode: TruncationMode,
         atWordBoundary: Bool
     ) -> Wrapped {
-        let wrapped = wrapMeasuredForFit(text, width: width, maxLines: maxLines, mode: mode)
+        // The tail of a cut line is all that is shown past the first lines; the
+        // other modes show the text's end.
+        let lineLimit = maxLines.flatMap { mode == .tail && $0 >= 1 && $0 < Int.max - 1 ? $0 + 1 : nil }
+        let wrapped = wrapMeasured(text, width: width, lineLimit: lineLimit)
         var lines = wrapped.lines
         var changed = false
 
