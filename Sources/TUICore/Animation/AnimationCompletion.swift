@@ -154,7 +154,7 @@ extension Transaction {
         criteria: AnimationCompletionCriteria = .logicallyComplete,
         _ completion: @escaping @isolated(any) () -> Void
     ) {
-        addAnimationCompletion(criteria: criteria, assumedMainActorAction(plainAction(completion)))
+        addAnimationCompletion(criteria: criteria, MainActorClosure.assumedAction(MainActorClosure.plainAction(completion)))
     }
 }
 
@@ -209,5 +209,5 @@ public func withAnimation<Result>(
 ) rethrows -> Result {
     try withAnimation(
         animation, completionCriteria: completionCriteria, body,
-        completion: assumedMainActorAction(plainAction(completion)), isolation: isolation)
+        completion: MainActorClosure.assumedAction(MainActorClosure.plainAction(completion)), isolation: isolation)
 }

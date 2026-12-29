@@ -41,7 +41,7 @@ extension Button {
 //   mode, where it isn't `Sendable` either: "converting non-Sendable function
 //   value to '@MainActor @Sendable () -> Void' may introduce data races", in a
 //   `@MainActor` type's `Button("Duplicate", action: duplicate)`.
-// `plainAction(_:)` keeps either as the plain closure a button holds, run on
+// `MainActorClosure.plainAction(_:)` keeps either as the plain closure a button holds, run on
 // the main actor as the `@MainActor` one is; an action isolated to another
 // actor runs there.
 //
@@ -115,27 +115,27 @@ extension Button {
 // button made, and the action is called through that context. Nothing hashes a
 // button's action into a size (`_SizedWithoutItsActions`), so no memo misses.
 // TUI's own buttons that hold a plain value hand it to the `storedAction:`
-// initializers or through `assumedMainActorAction(_:)` instead.
+// initializers or through `MainActorClosure.assumedAction(_:)` instead.
 extension Button {
     /// As the initialiser of the same shape taking a `@MainActor` action, for a
     /// closure value that is not one.
     @_documentation(visibility: private)
     public init(_ titleKey: LocalizedStringKey, action: @escaping @isolated(any) () -> Void) {
-        self.init(storedAction: plainAction(action), titleKey: titleKey, role: nil)
+        self.init(storedAction: MainActorClosure.plainAction(action), titleKey: titleKey, role: nil)
     }
 
     /// As the initialiser of the same shape taking a `@MainActor` action, for a
     /// closure value that is not one.
     @_documentation(visibility: private)
     public init(_ titleKey: LocalizedStringKey, role: ButtonRole?, action: @escaping @isolated(any) () -> Void) {
-        self.init(storedAction: plainAction(action), titleKey: titleKey, role: role)
+        self.init(storedAction: MainActorClosure.plainAction(action), titleKey: titleKey, role: role)
     }
 
     /// As the initialiser of the same shape taking a `@MainActor` action, for a
     /// closure value that is not one.
     @_documentation(visibility: private)
     public init(role: ButtonRole, action: @escaping @isolated(any) () -> Void) {
-        self.init(storedAction: plainAction(action), role: role)
+        self.init(storedAction: MainActorClosure.plainAction(action), role: role)
     }
 
     // The twin of `init(action:label:)` as well, through the defaulted `role`.
@@ -151,14 +151,14 @@ extension Button {
     public init<Label: View>(
         role: ButtonRole? = nil, action: @escaping @isolated(any) () -> Void, @ViewBuilder label: () -> Label
     ) {
-        self.init(storedAction: plainAction(action), role: role, label: label)
+        self.init(storedAction: MainActorClosure.plainAction(action), role: role, label: label)
     }
 
     /// As the initialiser of the same shape taking a `@MainActor` action, for a
     /// closure value that is not one.
     @_documentation(visibility: private)
     public init(_ titleKey: LocalizedStringKey, systemImage: String, action: @escaping @isolated(any) () -> Void) {
-        self.init(storedAction: plainAction(action), role: nil) {
+        self.init(storedAction: MainActorClosure.plainAction(action), role: nil) {
             Label(titleKey, systemImage: systemImage)
         }
     }
@@ -170,7 +170,7 @@ extension Button {
         _ titleKey: LocalizedStringKey, systemImage: String, role: ButtonRole?,
         action: @escaping @isolated(any) () -> Void
     ) {
-        self.init(storedAction: plainAction(action), role: role) {
+        self.init(storedAction: MainActorClosure.plainAction(action), role: role) {
             Label(titleKey, systemImage: systemImage)
         }
     }
@@ -184,7 +184,7 @@ extension Button {
     @_documentation(visibility: private)
     @_disfavoredOverload
     public init<S: StringProtocol>(_ title: S, action: @escaping @isolated(any) () -> Void) {
-        self.init(storedAction: plainAction(action), title: title, role: nil)
+        self.init(storedAction: MainActorClosure.plainAction(action), title: title, role: nil)
     }
 
     /// As the initialiser of the same shape taking a `@MainActor` action, for a
@@ -192,7 +192,7 @@ extension Button {
     @_documentation(visibility: private)
     @_disfavoredOverload
     public init<S: StringProtocol>(_ title: S, role: ButtonRole?, action: @escaping @isolated(any) () -> Void) {
-        self.init(storedAction: plainAction(action), title: title, role: role)
+        self.init(storedAction: MainActorClosure.plainAction(action), title: title, role: role)
     }
 
     /// As the initialiser of the same shape taking a `@MainActor` action, for a
@@ -212,7 +212,7 @@ extension Button {
     public init<S: StringProtocol>(
         _ title: S, systemImage: String, role: ButtonRole?, action: @escaping @isolated(any) () -> Void
     ) {
-        self.init(storedAction: plainAction(action), role: role) {
+        self.init(storedAction: MainActorClosure.plainAction(action), role: role) {
             Label(title, systemImage: systemImage)
         }
     }

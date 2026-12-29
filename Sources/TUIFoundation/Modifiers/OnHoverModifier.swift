@@ -312,7 +312,7 @@ extension View {
     /// closure value that is not one.
     @_documentation(visibility: private)
     nonisolated public func onHover(perform action: @escaping @isolated(any) (Bool) -> Void) -> some View {
-        onHover(perform: assumedMainActorHandler(plainHandler(action)))
+        onHover(perform: MainActorClosure.assumedHandler(MainActorClosure.plainHandler(action)))
     }
 
     // `onContinuousHover(coordinateSpace:perform:)` again, as a pair of its
@@ -349,7 +349,7 @@ extension View {
         perform action: @escaping @isolated(any) (HoverPhase) -> Void
     ) -> some View {
         onContinuousHover(
-            coordinateSpace: coordinateSpace.coordinateSpace, perform: assumedMainActorHandler(plainHandler(action)))
+            coordinateSpace: coordinateSpace.coordinateSpace, perform: MainActorClosure.assumedHandler(MainActorClosure.plainHandler(action)))
     }
 }
 

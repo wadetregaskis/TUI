@@ -230,7 +230,7 @@ package enum RowEditUndo {
         // the binding and the value are not `Sendable`, and region isolation
         // rejects sending them into the main actor's closure ("sending
         // 'binding' risks causing data races", Swift 6.2 to 6.4). Nor
-        // `assumedMainActorHandler` (MainActorClosureValues.swift), which casts
+        // `MainActorClosure.assumedHandler` (MainActorClosureValues.swift), which casts
         // the other way, adding the attribute to a closure value an API keeps.
         MainActor.assumeIsolated {}
         let register = unsafe unsafeBitCast(

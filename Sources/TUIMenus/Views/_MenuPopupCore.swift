@@ -246,7 +246,7 @@ struct _MenuPopupCore: View, Renderable, Layoutable {
         HStack(spacing: 0) {
             // As the main actor's: the public initializer would take this plain
             // value through `@isolated(any)`, at an allocation per body.
-            Button(action: assumedMainActorAction(primaryAction)) { label }
+            Button(action: MainActorClosure.assumedAction(primaryAction)) { label }
                 .onKeyPress(.downArrow) {
                     if !state.isOpen {
                         state.isOpen = true
