@@ -988,7 +988,7 @@ extension StateStorage {
     package func endRenderPass() {
         // What a body evaluated outside the two places that put an object's
         // environment back left in place: a `List` asking a view for its rows
-        // (`listRowsBody`), a stack or a section taking a view's body apart
+        // (`ListRowsBody.body`), a stack or a section taking a view's body apart
         // into its members (`compositeMembers`), a `Form` reading its rows
         // through a view's body, a guide asked for. Each is put back at the
         // end of the content of the composite around it, or here.

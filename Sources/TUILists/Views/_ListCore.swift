@@ -116,7 +116,7 @@ final class RowSource<SelectionValue: Hashable>: ListRowSeparatorDeciding {
     /// The view these rows were extracted from, once every wrapper that only
     /// passes its content's rows through was taken off (see
     /// ``ListRowsPassThrough``) and every view of the app's own whose body is
-    /// rows was looked into (``listRowsBody(of:context:)``) — `nil` only until
+    /// rows was looked into (``ListRowsBody/body(of:context:)``) — `nil` only until
     /// `extractRows` has landed.
     ///
     /// What the list asks, rather than its own content, which `ForEach` owns
@@ -608,7 +608,7 @@ final class RowSource<SelectionValue: Hashable>: ListRowSeparatorDeciding {
 /// the whole content (`List { Counter() }`), and a lone `Section`'s content,
 /// both through the single-row fallback of the row extraction; and a view of
 /// the app's own whose body the list looks into for its rows
-/// (`listRowsBody(of:context:)`) is bound there too, exactly where drawing it
+/// (`ListRowsBody.body(of:context:)`) is bound there too, exactly where drawing it
 /// would bind it. A view of the app's own binds its `@State` from index 0, and
 /// these were 0 and 1: the first `@State` and the handler replaced each
 /// other's box on every frame, the types differing, so the row's state and the
@@ -4759,9 +4759,9 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // contributes its body's rows, looked through the same way: every
         // question below is asked of the body, evaluated as a render would
         // and extracted one identity step in, where drawing the view would
-        // have put its rows (see `listRowsBody(of:context:)`). Anything else
+        // have put its rows (see `ListRowsBody.body(of:context:)`). Anything else
         // is `nil` here, decided from its type, and draws as one row below.
-        if let body = listRowsBody(of: content, context: context) {
+        if let body = ListRowsBody.body(of: content, context: context) {
             return extractRows(from: body.content, context: body.context)
         }
         let source = extractRows(ofUnwrapped: content, context: context)
@@ -4914,12 +4914,12 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
 
         // Fallback: a single content row, carrying its badge
         // (`List { Text("Notifications").badge(5) }`), drawn when the list
-        // reads it (`loneListRow(of:context:)`). An `EmptyView` is not a row.
+        // reads it (`LazyListRowContent.lone(of:context:)`). An `EmptyView` is not a row.
         // This used to fall out of the id cast failing, which meant it
         // depended on the SELECTION type: a list of `EmptyView` was empty with
         // a `String?` selection and a blank row with an `Int?` one.
         let listRow = context.environment.listRowEditRestrictions?.rowIndexBase ?? 0
-        guard let lone = loneListRow(of: content, listRow: listRow, context: context) else {
+        guard let lone = LazyListRowContent.lone(of: content, listRow: listRow, context: context) else {
             return .eager([SelectableListRow<SelectionValue>]())
         }
         // A static row's own `.tag(_:)` names it; failing that its index, which
@@ -5028,7 +5028,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             // opacity `sectionRow(of:)` above goes through `_ValueMemoWrapping`
             // for — and its refusals and separator guides, stamped as THIS
             // row's, all as it draws.
-            let rowContent = deferredListRow(
+            let rowContent = LazyListRowContent.deferred(
                 of: child, listRow: result.count, context: childContext, placedByRamp: false)
             // A looped row — a `ForEach`'s, spliced in among other rows — by
             // its own loop's rule, the row's tag or its element's id (see
@@ -5045,7 +5045,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             // An outline's row, taken apart among the others: the list opens
             // and closes it as it does an outline that is its whole content
             // (``ListedOutlines``, OUTLINE-MIXED).
-            if let outlineRow = listedOutlineRow(child) {
+            if let outlineRow = child.listedOutlineRow {
                 outlineRows.append(ListedOutlineRow(place: result.count, row: outlineRow, id: askedID))
             }
             result.append(EagerListRow(asked: askedID, content: rowContent))

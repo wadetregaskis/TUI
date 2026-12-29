@@ -798,8 +798,8 @@ package struct SectionHeaderActions {
                 of: passThrough.listRowsContent, context: passThrough.listRowsContext(context))
         }
         // And a view of the app's own whose `body` is rows, by the same rule
-        // and for the same reason (see `listRowsBody(of:context:)`).
-        if let body = listRowsBody(of: content, context: context) {
+        // and for the same reason (see `ListRowsBody.body(of:context:)`).
+        if let body = ListRowsBody.body(of: content, context: context) {
             return listRows(of: body.content, context: body.context)
         }
         // An outline that is the section's whole content hands its rows over
@@ -905,10 +905,10 @@ package struct SectionHeaderActions {
                 // a refusal — stamped as THIS list row's.
                 let listRow = (context.environment.listRowEditRestrictions?.rowIndexBase ?? 0) + rows.count
                 // An outline's row, which the list opens and closes.
-                if let outlineRow = listedOutlineRow(child) {
+                if let outlineRow = child.listedOutlineRow {
                     outlineRows.append(ListedOutlineRow(place: rows.count, row: outlineRow, id: rowID))
                 }
-                rows.append(ListRow(askedID: rowID, content: deferredListRow(of: child, listRow: listRow, context: context)))
+                rows.append(ListRow(askedID: rowID, content: LazyListRowContent.deferred(of: child, listRow: listRow, context: context)))
                 rowKeys.append(child.identityChildKey)
             }
             return (rows, rowKeys, outlineRows)
@@ -917,7 +917,7 @@ package struct SectionHeaderActions {
         // Fallback: the content as a single row, carrying its badge, drawn
         // when the list reads it.
         let listRow = context.environment.listRowEditRestrictions?.rowIndexBase ?? 0
-        guard let lone = loneListRow(of: content, listRow: listRow, context: context) else { return ([], nil, []) }
+        guard let lone = LazyListRowContent.lone(of: content, listRow: listRow, context: context) else { return ([], nil, []) }
         return ([ListRow(id: content.staticListRowID(ordinal: 0, as: RowID.self), content: lone)], nil, [])
     }
 }

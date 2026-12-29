@@ -312,7 +312,7 @@ extension WindowedListRowExtractor {
 ///
 /// A view of the app's own whose `body` is rows is looked through as well, but
 /// not as a conformer: its rows are its body's, which only an evaluation —
-/// with its `@State` bound — can produce. See ``listRowsBody(of:context:)``.
+/// with its `@State` bound — can produce. See ``ListRowsBody/body(of:context:)``.
 @MainActor
 package protocol ListRowsPassThrough {
     /// The view whose rows these are.
@@ -331,7 +331,7 @@ package protocol ListRowsPassThrough {
 
     /// Every type ``listRowsContent`` can be — a `Group`'s content, both arms
     /// of an `if`/`else` — for the walk that decides from a view's TYPE
-    /// whether its body is list rows (``viewTypeHoldsListRowsInBody(_:)``).
+    /// whether its body is list rows (``View/holdsListRowsInBody``).
     static var listRowsContentTypes: [any View.Type] { get }
 }
 
@@ -459,7 +459,7 @@ extension ListRowsPassThrough {
 
     // Each row measured as its box's `tagProbe` measures it: an element's row
     // at the identity the box draws it at, one of a row of several as the
-    // member `deferredListRow` is handed, which applies its own.
+    // member `LazyListRowContent.deferred` is handed, which applies its own.
     package func listRow(holdingTag key: String, rowsPerElement: Int, context: RenderContext) -> Int? {
         NestedSeek.firstRow(holding: key, count: listRowCount, context: context) { index, proposal, searching in
             guard rowsPerElement <= 1 else {
@@ -489,7 +489,7 @@ extension ListRowsPassThrough {
 
     package func makeListRowContent(at index: Int, rowsPerElement: Int, context: RenderContext) -> LazyListRowContent {
         // Counted here, for both kinds of row below, rather than where each
-        // box is made: the member row's is made by `deferredListRow`, which
+        // box is made: the member row's is made by `LazyListRowContent.deferred`, which
         // counts its own, and would be counted twice.
         if rowsPerElement <= 1 { context.renderCache?.rowWork.listed &+= 1 }
         // One of a row of several views: a list row of its own, as SwiftUI's
@@ -647,7 +647,7 @@ extension ListRowsPassThrough {
         box.measureProbe = { [content] purpose in
             var probe = rowContext
             probe.isMeasuring = true
-            return measuringListRow(
+            return LazyListRowContent.measured(
                 for: purpose, row: listRowIndex, restrictions: context.environment.listRowEditRestrictions
             ) { TUIView.renderToBuffer(content(element), context: probe) }
         }
@@ -751,7 +751,7 @@ extension ListRowsPassThrough {
         at index: Int, perElement: Int, context: RenderContext
     ) -> LazyListRowContent {
         let element = self.element(at: index / perElement)
-        return deferredListRow(
+        return LazyListRowContent.deferred(
             of: rowMember(index % perElement, of: element, context: context),
             listRow: (context.environment.listRowEditRestrictions?.rowIndexBase ?? 0) + index, context: context,
             ownID: AnyHashable(elementID(of: element)))

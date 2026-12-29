@@ -377,7 +377,7 @@ private func keptBody<V: View>(of view: V, context: RenderContext) -> V.Body? {
 /// A function of its own so that anything needing a composite's body without
 /// drawing it evaluates that body exactly as a render would — a `List` or a
 /// `Section` asking a view of the app's own which rows its body holds
-/// (`listRowsBody(of:context:)`, in `TUI`) is the other caller. A body
+/// (`ListRowsBody.body(of:context:)`, in `TUI`) is the other caller. A body
 /// evaluated any other way would bind the view's `@State` somewhere else, or
 /// read an `@Environment` it was never handed, or be one no change to an
 /// `@Observable` it read could ever invalidate.

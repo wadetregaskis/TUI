@@ -39,25 +39,27 @@ package protocol OutlineRowMarking {
     var outlineLabel: any View { get }
 }
 
-/// The label of `row`, where it is an outline's row at its outside or inside
-/// single-content wrappers (``OutlineRowMarking/outlineLabel``): what a list's
-/// Copy draws of it. `nil` for any other row, which is copied as it draws.
-@MainActor
-package func copiedOutlineLabel(of row: any View) -> (any View)? {
-    throughWrappers(row, as: (any OutlineRowMarking).self)?.outlineLabel
+extension View {
+    /// The label of this row, where it is an outline's row at its outside or inside
+    /// single-content wrappers (``OutlineRowMarking/outlineLabel``): what a list's
+    /// Copy draws of it. `nil` for any other row, which is copied as it draws.
+    package var copiedOutlineLabel: (any View)? {
+        throughWrappers(self, as: (any OutlineRowMarking).self)?.outlineLabel
+    }
 }
 
-/// `child`, where it is a row a list's walk took an outline apart into
-/// (``OutlineRowMarking/isListedOutlineRow``), seen through the wrappers the
-/// splice puts round a modified provider's members; `nil` for any other child.
-/// Asked only of a keyed child: an outline's rows are keyed by their nodes, so
-/// a hand-written row costs one test.
-@MainActor
-package func listedOutlineRow(_ child: ChildView) -> (any OutlineRowMarking)? {
-    guard child.identityChildKey != nil, let row = throughWrappers(child.wrappedView, as: (any OutlineRowMarking).self),
-        row.isListedOutlineRow
-    else { return nil }
-    return row
+extension ChildView {
+    /// This child, where it is a row a list's walk took an outline apart into
+    /// (``OutlineRowMarking/isListedOutlineRow``), seen through the wrappers the
+    /// splice puts round a modified provider's members; `nil` for any other child.
+    /// Asked only of a keyed child: an outline's rows are keyed by their nodes, so
+    /// a hand-written row costs one test.
+    package var listedOutlineRow: (any OutlineRowMarking)? {
+        guard identityChildKey != nil, let row = throughWrappers(wrappedView, as: (any OutlineRowMarking).self),
+            row.isListedOutlineRow
+        else { return nil }
+        return row
+    }
 }
 
 /// A row a list's walk took an outline apart into, among its other rows:

@@ -240,7 +240,7 @@ package final class FlattenedRowIDs<ID: Hashable> {
             // keys could not reach it at all.
             if child.identityChildKey == nil {
                 answer = child.wrappedView.selectionTag(as: ID.self)
-            } else if let outlineRow = listedOutlineRow(child) {
+            } else if let outlineRow = child.listedOutlineRow {
                 answer = outlineRow.outlineNodeID(as: ID.self)
             } else {
                 answer = child.wrappedView.rowSelectionTag(as: ID.self)
@@ -282,7 +282,7 @@ package final class FlattenedRowIDs<ID: Hashable> {
             // for nothing. And a listed outline row's, which its node names as
             // an element names a looped row's.
             let looped = !placements.isEmpty && Self.isLooped(placements[index])
-            guard looped || listedOutlineRow(children[index]) != nil, !Self.isSection(children[index]),
+            guard looped || children[index].listedOutlineRow != nil, !Self.isSection(children[index]),
                 let answer = ownAnswer(ofChildAt: index)
             else { continue }
             loopedIDs.insert(answer)
