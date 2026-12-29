@@ -67,17 +67,34 @@ enum TextFieldMouseHandler {
         // A buffer-local x → character index, discounting the leading cap. The
         // display widths come from the handler's LIVE text (the click may
         // arrive frames after this render).
-        func index(at event: MouseEvent) -> Int {
+        func index(at event: MouseEvent, pastEnds: Bool) -> Int {
             let widths = TextFieldContentRenderer.displayCellWidths(
                 of: handler.text.wrappedValue, displayCharacter: displayCharacter)
             return handler.characterIndex(
                 forColumn: event.x - leadingCapWidth, contentWidth: contentWidth,
-                displayWidths: widths)
+                displayWidths: widths, pastEnds: pastEnds)
         }
         register(
             buffer: &buffer, context: context, handler: handler, persistedFocusID: persistedFocusID,
             hoverBox: hoverBox, isDisclosure: { event in disclosureRange?.contains(event.x) ?? false },
-            caretOffset: index(at:))
+            caretOffset: { index(at: $0, pastEnds: false) },
+            line: LineCallbacks(
+                dragOffset: { index(at: $0, pastEnds: true) },
+                edgeStep: { event in
+                    let column = event.x - leadingCapWidth
+                    return column < 0 ? -1 : column >= contentWidth ? 1 : nil
+                }))
+    }
+
+    /// What a field on one line answers about a drag, whose text may run on
+    /// out of sight past either end.
+    struct LineCallbacks {
+        /// The character offset a drag at the event's cell takes the
+        /// selection to: past an end, the first character out of sight there.
+        let dragOffset: (MouseEvent) -> Int
+        /// Which way the text goes on past the end the event is outside, a
+        /// character back or on, or `nil` for one over the content.
+        let edgeStep: (MouseEvent) -> Int?
     }
 
     /// What a vertical field's rows answer about a mouse event, where a field
@@ -109,6 +126,7 @@ enum TextFieldMouseHandler {
     ///   - vertical: A vertical field's answers (``VerticalCallbacks``). `nil`
     ///     for a field on one line, whose selection end is its caret's place,
     ///     and which leaves the wheel to the views around it.
+    ///   - line: A one-line field's answers about a drag (``LineCallbacks``).
     @MainActor
     static func register(
         buffer: inout FrameBuffer,
@@ -118,7 +136,8 @@ enum TextFieldMouseHandler {
         hoverBox: StateBox<Bool>,
         isDisclosure: @escaping (MouseEvent) -> Bool,
         caretOffset: @escaping (MouseEvent) -> Int,
-        vertical: VerticalCallbacks? = nil
+        vertical: VerticalCallbacks? = nil,
+        line: LineCallbacks? = nil
     ) {
         guard !context.isMeasuring,
             let mouseDispatcher = context.environment.mouseEventDispatcher
@@ -164,12 +183,16 @@ enum TextFieldMouseHandler {
                     handler.extendBlock(to: point, shift: event.shift)
                     return true
                 }
+                if let line { handler.noteEdgeDrag(step: line.edgeStep(event), press: mouseDispatcher?.leftPressHeld) }
+                let lineOffset = line?.dragOffset(event)
                 // After a multi-click, by its runs.
-                if handler.extendRun(to: vertical?.selectionEnd(event).offset ?? caretOffset(event)) { return true }
+                if handler.extendRun(to: lineOffset ?? vertical?.selectionEnd(event).offset ?? caretOffset(event)) {
+                    return true
+                }
                 // The press was claimed, so this drag is bound to us: extend the
                 // selection to the dragged column, anchored at the press.
                 handler.startOrExtendSelection(from: handler.pressAnchor)
-                placeHead(at: event)
+                if let lineOffset { handler.cursorPosition = lineOffset } else { placeHead(at: event) }
                 return true
             case .released where event.button == .left:
                 handler.finishBlock()

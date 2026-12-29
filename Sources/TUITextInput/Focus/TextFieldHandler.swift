@@ -292,6 +292,10 @@ final class TextFieldHandler: PersistedFocusable {
     /// the press focuses the field.
     var drawnScrollCells: Int?
 
+    /// A drag selection held past an end of a field on one line
+    /// (``driveEdgeDrag(context:)``).
+    var edgeDrag: EdgeDrag?
+
     /// The text content type used for input character filtering.
     ///
     /// When set, both typed characters and pasted text are filtered against
@@ -472,7 +476,13 @@ extension TextFieldHandler {
     /// — a `SecureField` bullet is one cell however wide the hidden character
     /// is), so a click on either cell of a wide character lands on that
     /// character.
-    func characterIndex(forColumn column: Int, contentWidth: Int, displayWidths: [Int]) -> Int {
+    ///
+    /// - Parameter pastEnds: Whether a column past either end of the content
+    ///   is the first character out of sight there, as a drag's is, rather
+    ///   than the last in sight, as a press's is.
+    func characterIndex(
+        forColumn column: Int, contentWidth: Int, displayWidths: [Int], pastEnds: Bool = false
+    ) -> Int {
         let count = displayWidths.count
         let scrollStart: Int
         if let drawn = drawnScrollCells {
@@ -504,7 +514,8 @@ extension TextFieldHandler {
         //
         // In CELLS, so a wide character straddling the right edge still
         // resolves to that character rather than to its left neighbour.
-        let targetCell = scrollStart + max(0, min(column, contentWidth - 1))
+        let cell = pastEnds ? max(-1, min(column, contentWidth)) : max(0, min(column, contentWidth - 1))
+        let targetCell = max(0, scrollStart + cell)
         var cellX = 0
         for (index, cellWidth) in displayWidths.enumerated() {
             if targetCell < cellX + cellWidth { return index }

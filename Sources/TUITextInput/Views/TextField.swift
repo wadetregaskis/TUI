@@ -864,6 +864,7 @@ struct _TextFieldCore<Label: View>: View, Renderable, Layoutable {
                 """)
         }
 
+        handler.driveEdgeDrag(context: context)
         let currentText = text.wrappedValue
 
         // Input suggestions (``View/textInputSuggestions(_:)``): sync the

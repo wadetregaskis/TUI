@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Dragging past the end of a text field selects on into the text out of sight.** Hold the pointer past either end and the field
+scrolls. The selection used to stop at the edge.
+
 **The highlighted suggestion stays highlighted when a text field's suggestions change.** Results that arrived late could move the
 highlight to another one, and Return chose that.
 
