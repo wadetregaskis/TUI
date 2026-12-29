@@ -196,8 +196,8 @@ extension GraphicsContext {
         // `Int`, which `Int(_:)` refused before the `min` (LEAF-11).
         let taps = max(1, min(4, Int(clamping: pixelScale.rounded(.up))))
         return .sampled { x, y in
-            averagedPictureSample(
-                x: x, y: y, taps: taps, pixels: pixels, rect: rect, inverse: inverse, smooth: smooth)
+            pixels.averagedSample(
+                x: x, y: y, taps: taps, rect: rect, inverse: inverse, smooth: smooth)
         }
     }
 
@@ -348,35 +348,37 @@ extension GraphicsContext.Surface {
     }
 }
 
-/// What `pixels`, stretched over `rect`, show at the canvas pixel (`x`, `y`): the
-/// average of `taps` × `taps` samples across it. Apart from its one caller because,
-/// inside the closure, the arithmetic runs past the type-check budget.
-private func averagedPictureSample(
-    x: Int, y: Int, taps: Int, pixels: ImagePaintPixels, rect: CGRect, inverse: CGAffineTransform, smooth: Bool
-) -> CanvasRGBA {
-    let step = CGFloat(taps)
-    var red = 0.0
-    var green = 0.0
-    var blue = 0.0
-    var total = 0.0
-    for tapY in 0..<taps {
-        for tapX in 0..<taps {
-            let offsetX: CGFloat = (CGFloat(tapX) + 0.5) / step
-            let offsetY: CGFloat = (CGFloat(tapY) + 0.5) / step
-            let point = CGPoint(x: CGFloat(x) + offsetX, y: CGFloat(y) + offsetY).applying(inverse)
-            let across: Double = Double((point.x - rect.minX) / rect.width) * Double(pixels.width)
-            let down: Double = Double((point.y - rect.minY) / rect.height) * Double(pixels.height)
-            let colour = smooth && taps == 1 ? pixels.blended(across, down) : pixels.nearest(across, down)
-            let alpha = Double(colour.alpha)
-            red += Double(colour.red) * alpha
-            green += Double(colour.green) * alpha
-            blue += Double(colour.blue) * alpha
-            total += alpha
+extension ImagePaintPixels {
+    /// What this pixels, stretched over `rect`, show at the canvas pixel (`x`, `y`): the
+    /// average of `taps` × `taps` samples across it. Apart from its one caller because,
+    /// inside the closure, the arithmetic runs past the type-check budget.
+    fileprivate func averagedSample(
+        x: Int, y: Int, taps: Int, rect: CGRect, inverse: CGAffineTransform, smooth: Bool
+    ) -> CanvasRGBA {
+        let step = CGFloat(taps)
+        var red = 0.0
+        var green = 0.0
+        var blue = 0.0
+        var total = 0.0
+        for tapY in 0..<taps {
+            for tapX in 0..<taps {
+                let offsetX: CGFloat = (CGFloat(tapX) + 0.5) / step
+                let offsetY: CGFloat = (CGFloat(tapY) + 0.5) / step
+                let point = CGPoint(x: CGFloat(x) + offsetX, y: CGFloat(y) + offsetY).applying(inverse)
+                let across: Double = Double((point.x - rect.minX) / rect.width) * Double(width)
+                let down: Double = Double((point.y - rect.minY) / rect.height) * Double(height)
+                let colour = smooth && taps == 1 ? blended(across, down) : nearest(across, down)
+                let alpha = Double(colour.alpha)
+                red += Double(colour.red) * alpha
+                green += Double(colour.green) * alpha
+                blue += Double(colour.blue) * alpha
+                total += alpha
+            }
         }
+        guard total > 0 else { return .clear }
+        let samples = Double(taps * taps)
+        return CanvasRGBA(
+            red: UInt8.clampedByte(red / total), green: UInt8.clampedByte(green / total),
+            blue: UInt8.clampedByte(blue / total), alpha: UInt8.clampedByte(total / samples))
     }
-    guard total > 0 else { return .clear }
-    let samples = Double(taps * taps)
-    return CanvasRGBA(
-        red: UInt8.clampedByte(red / total), green: UInt8.clampedByte(green / total),
-        blue: UInt8.clampedByte(blue / total), alpha: UInt8.clampedByte(total / samples))
 }

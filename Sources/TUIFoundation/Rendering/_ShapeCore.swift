@@ -34,11 +34,13 @@ protocol EnvironmentResolvedShape {
     func resolvedShape(in context: RenderContext, columns: Int, rows: Int) -> any Shape
 }
 
-/// `shape` as it is drawn in `context`: the shape it stands for, where it stands
-/// for another.
-func resolvedShape(_ shape: any Shape, in context: RenderContext, columns: Int, rows: Int) -> any Shape {
-    guard let resolving = shape as? any EnvironmentResolvedShape else { return shape }
-    return resolving.resolvedShape(in: context, columns: columns, rows: rows)
+extension ShapeDrawing {
+    /// `shape` as it is drawn in `context`: the shape it stands for, where it stands
+    /// for another.
+    static func resolvedShape(_ shape: any Shape, in context: RenderContext, columns: Int, rows: Int) -> any Shape {
+        guard let resolving = shape as? any EnvironmentResolvedShape else { return shape }
+        return resolving.resolvedShape(in: context, columns: columns, rows: rows)
+    }
 }
 
 // MARK: - Wrappers stand in for what they wrap
@@ -92,19 +94,21 @@ extension _SizedShape: EnvironmentResolvedShape where Content: EnvironmentResolv
     }
 }
 
-/// What `shape`, asked to draw `drawing` for a view `columns` × `rows` in
-/// `context`, draws: the shape it stands for — and a stroke as a shape
-/// (`stroke(lineWidth:)`) as the stroke it is, so a rectangle's is the box of
-/// glyphs.
-func resolvedDrawing(
-    of shape: any Shape, as drawing: ShapeDrawing, in context: RenderContext, columns: Int, rows: Int
-) -> (shape: any Shape, drawing: ShapeDrawing) {
-    let drawn = resolvedShape(shape, in: context, columns: columns, rows: rows)
-    guard let stroking = drawn as? any StrokingShape else { return (drawn, drawing) }
-    return (
-        resolvedShape(stroking.strokedShape.shape, in: context, columns: columns, rows: rows),
-        .stroke(stroking.strokedShape.style, antialiased: drawing.isAntialiased)
-    )
+extension ShapeDrawing {
+    /// What `shape`, asked to draw `drawing` for a view `columns` × `rows` in
+    /// `context`, draws: the shape it stands for — and a stroke as a shape
+    /// (`stroke(lineWidth:)`) as the stroke it is, so a rectangle's is the box of
+    /// glyphs.
+    static func resolved(
+        of shape: any Shape, as drawing: ShapeDrawing, in context: RenderContext, columns: Int, rows: Int
+    ) -> (shape: any Shape, drawing: ShapeDrawing) {
+        let drawn = resolvedShape(shape, in: context, columns: columns, rows: rows)
+        guard let stroking = drawn as? any StrokingShape else { return (drawn, drawing) }
+        return (
+            resolvedShape(stroking.strokedShape.shape, in: context, columns: columns, rows: rows),
+            .stroke(stroking.strokedShape.style, antialiased: drawing.isAntialiased)
+        )
+    }
 }
 
 // MARK: - The core
@@ -157,7 +161,7 @@ struct _ShapeCore<Content: Shape, Style: ShapeStyle>: View, Renderable, Layoutab
         let painter = ShapePainter(
             paint: paint.unshadowed, extent: extent, aspect: aspect, palette: environment.palette)
         let monochrome = ColorDepth.current == .noColor
-        let drawn = resolvedDrawing(of: shape, as: drawing, in: context, columns: columns, rows: rows)
+        let drawn = ShapeDrawing.resolved(of: shape, as: drawing, in: context, columns: columns, rows: rows)
         let cells = ShapeCells.drawing(
             drawn.shape, as: drawn.drawing, frame: ShapeFrame(columns: columns, rows: rows, aspect: aspect),
             painter: painter, monochrome: monochrome, blocks: BlockElementDrawing(environment),

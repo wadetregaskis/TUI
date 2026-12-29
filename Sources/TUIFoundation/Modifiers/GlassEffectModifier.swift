@@ -113,7 +113,7 @@ nonisolated struct _GlassEffect<Content: View, S: Shape>: View {
         // of the joined shape where its own glass would be.
         let joined = gathering?.piece(for: context.identity)
         let drawnShape: any Shape =
-            gathering == nil ? shape : resolvedShape(shape, in: context, columns: base.width, rows: base.height)
+            gathering == nil ? shape : ShapeDrawing.resolvedShape(shape, in: context, columns: base.width, rows: base.height)
         let layer: ShapeCells
         if let joined {
             layer = Self.part(

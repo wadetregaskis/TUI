@@ -64,7 +64,7 @@ nonisolated struct _MaskView<Content: View, Mask: View>: View {
         let (columns, rows) = (buffer.width, buffer.height)
         guard columns > 0, rows > 0 else { return buffer }
         if let shape = mask as? any Shape {
-            let drawn = resolvedShape(shape, in: context, columns: columns, rows: rows)
+            let drawn = ShapeDrawing.resolvedShape(shape, in: context, columns: columns, rows: rows)
             return buffer.clearing(
                 keeping: FrameBuffer.cellsKept(
                     by: drawn, columns: columns, rows: rows, aspect: context.environment.imageCellAspect))

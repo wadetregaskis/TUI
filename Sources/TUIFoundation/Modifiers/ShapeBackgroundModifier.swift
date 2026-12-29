@@ -102,7 +102,7 @@ nonisolated struct _ShapeBackground<Content: View, S: Shape, Style: ShapeStyle>:
         let (columns, rows) = (base.width, base.height)
         let environment = context.environment
         let aspect = environment.imageCellAspect
-        let drawn = resolvedDrawing(of: shape, as: .fill(fillStyle), in: context, columns: columns, rows: rows)
+        let drawn = ShapeDrawing.resolved(of: shape, as: .fill(fillStyle), in: context, columns: columns, rows: rows)
         let painter = ShapePainter(
             paint: style._paint(in: environment).unshadowed,
             extent: context.gradientFrame ?? GradientFrame(width: columns, height: rows),

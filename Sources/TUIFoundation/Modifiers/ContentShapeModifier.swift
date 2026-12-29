@@ -104,7 +104,7 @@ nonisolated struct _ContentShapeView<Content: View, S: Shape>: View {
         var buffer = TUIView.renderToBuffer(content, context: context)
         let (columns, rows) = (buffer.width, buffer.height)
         guard columns > 0, rows > 0, !kinds.isDisjoint(with: [.interaction, .dragPreview]) else { return buffer }
-        let drawn = resolvedShape(shape, in: context, columns: columns, rows: rows)
+        let drawn = ShapeDrawing.resolvedShape(shape, in: context, columns: columns, rows: rows)
         // A rectangle keeps the frame, which is what every hit area and every
         // drag preview already is.
         if let rectangle = drawn as? Rectangle, rectangle.insetAmount == 0 { return buffer }

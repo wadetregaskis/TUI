@@ -213,7 +213,7 @@ extension GraphicsContext {
                 matrix.applied(to: colour)
             }
         case .luminanceToAlpha:
-            drawing.transformPixels(preservingClear: true) { _, _, colour in luminanceAsAlpha(colour) }
+            drawing.transformPixels(preservingClear: true) { _, _, colour in colour.luminanceAsAlpha }
         case .alphaThreshold(let low, let high, let color):
             let inked = surface.pixel(of: color)
             let preservesClear = !(0 >= low && 0 <= high) || inked == .clear
@@ -383,14 +383,16 @@ extension CanvasRaster {
     }
 }
 
-/// `colour`'s luminance, Rec. 709, as the alpha of a black pixel. Apart from its
-/// one caller because, inside the filter switch's closure, the sum runs past the
-/// type-check budget.
-private func luminanceAsAlpha(_ colour: CanvasRGBA) -> CanvasRGBA {
-    let red: Double = 0.2126 * Double(colour.red)
-    let green: Double = 0.7152 * Double(colour.green)
-    let blue: Double = 0.0722 * Double(colour.blue)
-    let luminance: Double = red + green + blue
-    let alpha: Double = luminance * Double(colour.alpha) / 255
-    return CanvasRGBA(red: 0, green: 0, blue: 0, alpha: UInt8.clampedByte(alpha))
+extension CanvasRGBA {
+    /// This colour's luminance, Rec. 709, as the alpha of a black pixel. Apart from its
+    /// one caller because, inside the filter switch's closure, the sum runs past the
+    /// type-check budget.
+    fileprivate var luminanceAsAlpha: CanvasRGBA {
+        let red: Double = 0.2126 * Double(self.red)
+        let green: Double = 0.7152 * Double(self.green)
+        let blue: Double = 0.0722 * Double(self.blue)
+        let luminance: Double = red + green + blue
+        let alpha: Double = luminance * Double(self.alpha) / 255
+        return CanvasRGBA(red: 0, green: 0, blue: 0, alpha: UInt8.clampedByte(alpha))
+    }
 }
