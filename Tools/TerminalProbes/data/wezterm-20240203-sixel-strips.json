@@ -1,0 +1,72 @@
+{
+ "terminal": "wezterm",
+ "program": "WezTerm",
+ "version": "20240203-110809-5046fc22",
+ "date": "2026-12-29",
+ "size": [
+  80,
+  24
+ ],
+ "cell": [
+  14.0,
+  32.0
+ ],
+ "verdicts": {
+  "asked": {
+   "device attributes": "ESC[?65;4;6;18;22c",
+   "colour registers": "ESC[?1;0;65536S",
+   "cell": "ESC[6;32;14t",
+   "window pixels": [
+    1120,
+    768
+   ]
+  },
+  "cell pixels": [
+   14,
+   32
+  ],
+  "colours": {
+   "few colours": {
+    "whole": 41,
+    "a strip": 21
+   },
+   "256 colours a strip": {
+    "whole": 256,
+    "a strip": 256
+   }
+  },
+  "few colours: top down": {
+   "pixels that differ": 0,
+   "at most by": 0,
+   "rows of pixels": null
+  },
+  "few colours: bottom up": {
+   "pixels that differ": 0,
+   "at most by": 0,
+   "rows of pixels": null
+  },
+  "few colours: changed strip drawn again": {
+   "pixels that differ": 0,
+   "at most by": 0,
+   "rows of pixels": null
+  },
+  "few colours: colours seen in the whole one": 42,
+  "256 colours a strip: top down": {
+   "pixels that differ": 0,
+   "at most by": 0,
+   "rows of pixels": null
+  },
+  "256 colours a strip: bottom up": {
+   "pixels that differ": 0,
+   "at most by": 0,
+   "rows of pixels": null
+  },
+  "256 colours a strip: changed strip drawn again": {
+   "pixels that differ": 0,
+   "at most by": 0,
+   "rows of pixels": null
+  },
+  "256 colours a strip: colours seen in the whole one": 257
+ },
+ "cursors": {}
+}

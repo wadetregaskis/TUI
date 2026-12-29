@@ -378,6 +378,34 @@ extension KittyGraphics {
         try $taskSixel.withValue(drawn, operation: operation)
     }
 
+    // The ruling TUI-SIXEL-TILING asks that a host be measured first: `sixel_strip_probe.py`.
+    /// How many colour registers a Sixel host has, where a picture may be drawn there as strips, each an
+    /// image of its own, so that a change sends only the strips it is in: published from
+    /// `TerminalClient.applyGraphicsSupport()`. **Defaults to `nil`**: each picture is drawn whole.
+    package static var sixelStripRegisters: Int? {
+        get {
+            if let taskSixelStripRegisters { return taskSixelStripRegisters.count }
+            let count = processSixelStripRegisters.load(ordering: .relaxed)
+            return count > 0 ? count : nil
+        }
+        set { processSixelStripRegisters.store(newValue ?? 0, ordering: .relaxed) }
+    }
+
+    /// Atomic for the reason ``isSupported`` gives; 0 for `nil`.
+    private static let processSixelStripRegisters = Atomic(0)
+
+    /// What a task is pinned to, where `nil` is an answer too.
+    private struct StripRegisters { let count: Int? }
+
+    /// A task-scoped pin, bound by ``withSixelStrips(registers:operation:)``.
+    @TaskLocal private static var taskSixelStripRegisters: StripRegisters?
+
+    /// Runs `operation` with ``sixelStripRegisters`` pinned on this task only.
+    @discardableResult
+    package static func withSixelStrips<T>(registers: Int?, operation: () throws -> T) rethrows -> T {
+        try $taskSixelStripRegisters.withValue(StripRegisters(count: registers), operation: operation)
+    }
+
     /// `content` with each run of the bare placeholder a move past those cells. What
     /// the writer sends on a Sixel host for a picture's cells: they keep their place
     /// in the row's width, and are not written, as a written cell erases the pixels

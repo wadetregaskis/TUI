@@ -1547,6 +1547,14 @@ place in the picture, never from a cell that happens to hold the same pixels.
 - iTerm2 3.7.6 (2026-11-02, `sixel_probe.py`, `data/iterm2-3.7.6-sixel.json`): text, space, ECH, EL, ED erase pixels per
   cell; `TIOCGWINSZ` 14 × 34 is the true cell; pixels move with a scroll region; the cursor ends on the picture's last row,
   first column. iTerm2 cannot turn its Kitty graphics off (`no_kitty_proxy.py` drops APC to test Sixel).
+- **Strips** (`sixel_strip_probe.py`, `data/*-sixel-strips.json`, 2026-12-29): a picture sent as strips of four rows, each
+  its own image with colours from register 0, against the same picture whole. **WezTerm 20240203** (in a virtual Mac,
+  drawing by Metal) and **xterm 414** (XQuartz, `-ti vt340`): no pixel differs, with 21 colours a strip and with 256, sent
+  from the top or from the bottom, and with one strip drawn again. Both answer DA1 with 4; WezTerm says it has 65,536
+  registers, xterm 1,024 (its `numColorRegisters` changes that). TUI sends strips to these two, in as many colours as they
+  say (`TerminalClient.sixelStripRegisters(profile:registers:)`), and whole pictures to every other Sixel host, unmeasured.
+  By default TUI draws in WezTerm by the Kitty protocol's classic placements, which it acknowledges and draws (Example's
+  Images page), so strips go out there only under `TUI_GRAPHICS=sixel`.
 - Windows Terminal 1.24 (2026-11-16): `CSI 16 t` 10 × 20, `CSI 14 t` 1200 × 600 for 120 × 30; with DECSDM the cursor stays
   at the picture's start.
 

@@ -37,6 +37,11 @@ under `lineLimit(1)` takes half the time it did, and 100 KB a fifth.
 
 **A long `Text` with a dash, an accent or an escape sequence in it wraps nearly as quickly as plain ASCII.** One such character had the
 whole text wrapped a character at a time: a new 100 KB `Text` took 13 ms or more, and now takes 3.
+
+**A picture costs less to draw again on a Sixel terminal.** Each time a `Canvas` taller than four rows was drawn, TUI cut it into strips, found it couldn't
+send them, and drew it whole. In xterm, which joins the strips with no seam, it now sends only those that changed, and in WezTerm too with
+`TUI_GRAPHICS=sixel`. Elsewhere it draws the picture whole straight away.
+
 **A zero-width space no longer pushes the rest of its row along in Apple Terminal or iTerm2.** Both give one a cell,
 though it shows nothing, so what followed was drawn a cell too far to the right. In Apple Terminal, a row as wide as the
 window then wrapped onto the next, and on the last row it scrolled the whole screen. TUI now leaves the character out
@@ -142,6 +147,7 @@ such view, and not from the container.
 patches of solid background along it, where every dot of a cell was touched. An opaque canvas still has its ground.
 
 **A gradient with no colours draws nothing, as in SwiftUI.** It drew solid black over what was behind it.
+
 **No tooltip opens while the pointer is dragging.** One used to open over the place a drag paused at. One that is open goes as the drag starts, and
 the next can open once the pointer moves with no button held. A click leaves a tooltip where it is.
 

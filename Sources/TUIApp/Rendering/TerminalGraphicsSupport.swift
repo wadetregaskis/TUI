@@ -105,6 +105,8 @@ extension TerminalClient {
     package static func applyGraphicsSupport() {
         let sixel = sixelInUse
         KittyGraphics.drawsPicturesBySixel = sixel
+        KittyGraphics.sixelStripRegisters =
+            sixel ? sixelStripRegisters(profile: current.profile.id, registers: detectedSixelRegisters) : nil
         KittyGraphics.isSupported = graphicsSupported
         KittyGraphics.isCompressionSupported = graphicsCompressionSupported && !sixel
         KittyGraphics.isHairlineSupported = hairlinesSupported && !sixel
@@ -151,6 +153,16 @@ extension TerminalClient {
     /// reply shows it, so it is a table; a host not in it takes the protocol's word.
     static func classicPlacementsCrop(program: Program) -> Bool {
         program != .warp
+    }
+
+    // WezTerm 20240203 and xterm 414 measured 2026-12-29 (`sixel_strip_probe.py`).
+    /// How many colour registers a picture's strips have to fit, or `nil` where a Sixel picture is sent whole.
+    ///
+    /// Strips are for a host measured to put one Sixel picture against the next with no gap, overlap or change of
+    /// colour, known by its profile's `id`, and only once it has said how many `registers` it has: a person can give
+    /// xterm fewer.
+    static func sixelStripRegisters(profile id: String, registers: Int?) -> Int? {
+        ["wezterm", "xterm"].contains(id) ? registers : nil
     }
 
     // Not public. Could be public, or better an environment value, if an app needs to know whether pictures

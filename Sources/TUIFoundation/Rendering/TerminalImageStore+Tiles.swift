@@ -130,6 +130,8 @@ extension TerminalImageStore {
         }
         guard rows > Self.tileRows || changesInOneTile(token: token, signature: wanted, columns: columns, rows: rows)
         else { return nil }
+        let bySixel = KittyGraphics.drawsPicturesBySixel
+        guard !bySixel || KittyGraphics.sixelStripRegisters != nil else { return nil }
         let pixels = payload()
         let stride = pixels.width * pixels.format.stride
         // Pixels that don't divide into the cells, or fewer bytes than they say: drawn whole, where the
@@ -138,10 +140,11 @@ extension TerminalImageStore {
             pixels.width.isMultiple(of: columns), pixels.height.isMultiple(of: rows),
             pixels.bytes.count >= stride * pixels.height
         else { return nil }
-        // On Sixel, tile only when the whole picture fits in an exact 256-colour
-        // 5-bit palette (no semi-transparent pixels) so adjacent strips can never
-        // disagree on quantised colours and show a seam.
-        if KittyGraphics.drawsPicturesBySixel, !Self.fitsExactSixelPalette(pixels) {
+        // On Sixel, tile only when the whole picture fits exactly in a palette the
+        // terminal has the registers for, on a 5-bit grid and with no semi-transparent
+        // pixels, so adjacent strips can never disagree on quantised colours and show
+        // a seam.
+        if bySixel, !Self.fitsExactSixelPalette(pixels, limit: min(256, KittyGraphics.sixelStripRegisters ?? 256)) {
             return nil
         }
         let down = pixels.height / rows
@@ -234,11 +237,13 @@ extension TerminalImageStore {
     /// Whether `pixels` has no semi-transparent pixels and at most `limit`
     /// distinct 5-bit RGB buckets (the grid `SixelEncoder.Palette` quantises on),
     /// so every strip gets an exact palette with zero colour seams between strips.
-    static func fitsExactSixelPalette(_ pixels: TilePixels, limit: Int = 256) -> Bool {
+    /// Clear pixels take one more: the encoder draws them in the background.
+    static func fitsExactSixelPalette(_ pixels: TilePixels, limit: Int) -> Bool {
         let stride = pixels.format.stride
         guard stride == 3 || stride == 4 else { return false }
         var seen = [UInt64](repeating: 0, count: 512)  // 32,768 bits for 32×32×32 5-bit RGB buckets
         var unique = 0
+        var hasClear = false
         return pixels.bytes.withUnsafeBufferPointer { bytes in
             var offset = 0
             let count = bytes.count
@@ -246,6 +251,11 @@ extension TerminalImageStore {
                 if stride == 4 {
                     let alpha = unsafe bytes[offset + 3]
                     if alpha == 0 {
+                        if !hasClear {
+                            hasClear = true
+                            unique += 1
+                            if unique > limit { return false }
+                        }
                         offset += 4
                         continue
                     }
@@ -401,6 +411,9 @@ extension TerminalImageStore {
             batch.jobs, compressed: KittyGraphics.isCompressionSupported,
             compressJobCount: batch.compressJobCount, totalRawBytes: batch.totalRawBytes)
         for (job, encoded) in zip(batch.jobs, encodedJobs) {
+            // A host drawing by classic placements or by Sixel is sent no placement here: nothing to
+            // send, not a transmission that failed.
+            if case .placement = job, encoded.isEmpty { continue }
             guard !encoded.isEmpty else {
                 for made in tokens { release(token: made) }
                 releaseTiles(of: token)

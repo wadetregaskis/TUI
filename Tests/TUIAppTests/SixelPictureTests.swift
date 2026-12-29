@@ -480,8 +480,8 @@ struct SixelFrameTests {
 
     @Test("Exact-palette Sixel canvas tiles into strips and redraws only the strip that changed")
     func exactPaletteSixelCanvasTilesIntoStrips() {
-        KittyGraphics.withSupport(true) {
-            KittyGraphics.withSixel(true) {
+        onSixel {
+            KittyGraphics.withSixelStrips(registers: 256) {
                 let rig = Rig()
                 rig.layer.cell = Self.cell
                 let cols = 16
@@ -523,7 +523,7 @@ struct SixelFrameTests {
                             token: "canvas", signature: Signature(name: name), columns: cols, rows: rows,
                             tiles: true, pixels: { (pixels, .rgba, width, height) }) ?? []
                     let pending = rig.store.takePending()
-                    #expect(!pending.contains("a=t,"), "Sixel must never emit Kitty pixel transmits")
+                    #expect(pending.isEmpty, "a Sixel host is sent nothing of Kitty's")
                     _ = rig.writer.buildReusingOutputLines(
                         buffer: FrameBuffer(lines: lines), terminalWidth: 40, terminalHeight: 24, bgCode: "",
                         reset: "\u{1B}[0m")
@@ -553,8 +553,8 @@ struct SixelFrameTests {
 
     @Test("Rich true-colour or semi-transparent Sixel canvas stays whole to avoid palette seams")
     func richTrueColourSixelCanvasStaysWhole() {
-        KittyGraphics.withSupport(true) {
-            KittyGraphics.withSixel(true) {
+        onSixel {
+            KittyGraphics.withSixelStrips(registers: 256) {
                 let store = TerminalImageStore()
                 let cols = 16
                 let rows = 8
@@ -585,5 +585,56 @@ struct SixelFrameTests {
                 #expect(store.imageCount == 2, "semi-transparent canvas stays whole on Sixel")
             }
         }
+    }
+
+    /// The strips a host gets that answers XTVERSION with `version`, and says it has 1,024 registers.
+    private func stripRegisters(_ version: String?, environment: [String: String] = [:]) -> Int? {
+        let identity = TerminalIdentity(
+            primaryAttributes: "\u{1B}[?65;4;6;18;22c", answeredVersion: version != nil, version: version, sawFence: true)
+        let profile = TerminalHost.detectProfile(environment: environment, identity: identity)
+        return TerminalClient.sixelStripRegisters(profile: profile.id, registers: 1_024)
+    }
+
+    @Test("Strips go only to the hosts measured to join them, once they say how many registers they have")
+    func stripsGoToMeasuredHosts() {
+        #expect(stripRegisters("WezTerm 20240203-110809-5046fc22") == 1_024)
+        #expect(stripRegisters("XTerm(414)") == 1_024)
+        #expect(stripRegisters("XTerm(414)", environment: ["TERM_PROGRAM": "WezTerm"]) == 1_024)
+        #expect(stripRegisters("foot(1.18.1)", environment: ["TERM_PROGRAM": "WezTerm"]) == nil)
+        #expect(stripRegisters("tmux 3.7c", environment: ["TERM_PROGRAM": "tmux", "TMUX": "/tmp/tmux-501/default,1,0"]) == nil)
+        #expect(stripRegisters(nil) == nil)
+        for id in ["wezterm", "xterm"] {
+            #expect(TerminalClient.sixelStripRegisters(profile: id, registers: nil) == nil, "\(id) said nothing")
+        }
+    }
+
+    @Test("A Sixel canvas is tiled only where the host takes strips, and has a register for each of its colours")
+    func stripsNeedAHostWithTheRegisters() {
+        let (columns, rows, width, height) = (8, 8, 32, 64)
+        /// Eight colours, in another order in each half (two strips alike are one image), and a clear pixel if `clear`.
+        func canvas(clear: Bool) -> [UInt8] {
+            var bytes = [UInt8](repeating: 255, count: width * height * 4)
+            for pixel in 0..<(width * height) { bytes[pixel * 4] = UInt8((pixel + pixel / (width * 32)) % 8 * 32) }
+            if clear { bytes[3] = 0 }
+            return bytes
+        }
+        func images(registers: Int?, clear: Bool = false) -> Int {
+            var count = 0
+            onSixel {
+                KittyGraphics.withSixelStrips(registers: registers) {
+                    let store = TerminalImageStore()
+                    _ = store.placeholderRows(
+                        token: "canvas", signature: Signature(name: "canvas"), columns: columns, rows: rows,
+                        tiles: true, pixels: { (canvas(clear: clear), .rgba, width, height) })
+                    count = store.imageCount
+                }
+            }
+            return count
+        }
+        #expect(images(registers: nil) == 1, "no host has been measured to take strips")
+        #expect(images(registers: 7) == 1)
+        #expect(images(registers: 8) == 2)
+        #expect(images(registers: 8, clear: true) == 1, "the background takes a register")
+        #expect(images(registers: 9, clear: true) == 2)
     }
 }

@@ -1,0 +1,72 @@
+{
+ "terminal": "xterm",
+ "program": "XTerm",
+ "version": "414",
+ "date": "2026-12-29",
+ "size": [
+  100,
+  40
+ ],
+ "cell": [
+  12.0,
+  26.0
+ ],
+ "verdicts": {
+  "asked": {
+   "device attributes": "ESC[?63;1;2;4;6;9;15;17;22;28c",
+   "colour registers": "ESC[?1;0;1024S",
+   "cell": "ESC[6;13;6t",
+   "window pixels": [
+    604,
+    524
+   ]
+  },
+  "cell pixels": [
+   6,
+   13
+  ],
+  "colours": {
+   "few colours": {
+    "whole": 41,
+    "a strip": 21
+   },
+   "256 colours a strip": {
+    "whole": 256,
+    "a strip": 256
+   }
+  },
+  "few colours: top down": {
+   "pixels that differ": 0,
+   "at most by": 0,
+   "rows of pixels": null
+  },
+  "few colours: bottom up": {
+   "pixels that differ": 0,
+   "at most by": 0,
+   "rows of pixels": null
+  },
+  "few colours: changed strip drawn again": {
+   "pixels that differ": 0,
+   "at most by": 0,
+   "rows of pixels": null
+  },
+  "few colours: colours seen in the whole one": 42,
+  "256 colours a strip: top down": {
+   "pixels that differ": 0,
+   "at most by": 0,
+   "rows of pixels": null
+  },
+  "256 colours a strip: bottom up": {
+   "pixels that differ": 0,
+   "at most by": 0,
+   "rows of pixels": null
+  },
+  "256 colours a strip: changed strip drawn again": {
+   "pixels that differ": 0,
+   "at most by": 0,
+   "rows of pixels": null
+  },
+  "256 colours a strip: colours seen in the whole one": 257
+ },
+ "cursors": {}
+}

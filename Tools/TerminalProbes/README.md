@@ -30,6 +30,9 @@ when unset), the visual/aspect probes print to the terminal.
   SGR 22 to 29 to turn an attribute off, and `CSI 2K` with a background set. Each is drawn beside the longer spelling
   it stands for and the two are compared: `drive` launches the terminal and compares its pixels; `keeper` compares
   tmux's own grid, and GNU screen's inside a tmux, with no window. The survey's "Shorter spellings of a row".
+- `sixel_strip_probe.py` — whether a picture sent to a Sixel host as strips looks like the same picture sent whole, pixel
+  for pixel: in both orders, with a strip drawn again, with few colours and with 256 a strip. `drive` is
+  `row_bytes_probe.py`'s. The survey's "Sixel".
 - `zero_width_probe.py` — how far a character that shows nothing (U+200B, a byte-order mark, a direction mark) moves the
   cursor, whether a full row holding one wraps, and whether the host reorders right-to-left text. `drive` and `keeper`
   are `row_bytes_probe.py`'s. The survey's "Zero-width characters a text input holds".
