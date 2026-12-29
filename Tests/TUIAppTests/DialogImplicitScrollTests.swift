@@ -5,7 +5,7 @@
 //  implicitly embedded in a height-capped ScrollView so their footer/buttons
 //  stay reachable by scrolling, instead of being clipped off the bottom of the
 //  screen. A dialog that fits is rendered as-is — no ScrollView, nothing to
-//  detect. See `renderPresentedDialog`.
+//  detect. See `View.renderPresentedDialog`.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -47,7 +47,7 @@ struct DialogImplicitScrollTests {
         let tui = TUIContext()
         let ctx = context(width: 40, height: 20, tui: tui)
         tui.stateStorage.beginRenderPass()
-        let buffer = renderPresentedDialog(rows(3), context: ctx, capHeight: 12)
+        let buffer = rows(3).renderPresentedDialog(context: ctx, capHeight: 12)
         tui.stateStorage.endRenderPass()
 
         #expect(buffer.height == 3, "a fitting dialog keeps its natural height, got \(buffer.height)")
@@ -61,7 +61,7 @@ struct DialogImplicitScrollTests {
         let ctx = context(width: 40, height: 20, tui: tui)
         tui.stateStorage.beginRenderPass()
         // 30 rows of content, only 10 lines of room.
-        let buffer = renderPresentedDialog(rows(30), context: ctx, capHeight: 10)
+        let buffer = rows(30).renderPresentedDialog(context: ctx, capHeight: 10)
         tui.stateStorage.endRenderPass()
 
         #expect(
@@ -91,7 +91,7 @@ struct DialogImplicitScrollTests {
         let tui = TUIContext()
         let ctx = context(width: 40, height: 20, tui: tui)
         tui.stateStorage.beginRenderPass()
-        let buffer = renderPresentedDialog(rows(6_000), context: ctx, capHeight: 10)
+        let buffer = rows(6_000).renderPresentedDialog(context: ctx, capHeight: 10)
         tui.stateStorage.endRenderPass()
 
         let indicator = buffer.lines.map { $0.stripped }.first { $0.contains("more lines below") }

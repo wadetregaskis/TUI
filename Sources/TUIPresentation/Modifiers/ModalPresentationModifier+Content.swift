@@ -98,7 +98,7 @@ import TUIFoundation
     /// sheet is: `.fitted`, a card centred where the band would be.
     private func isBand(_ modal: Modal, sizing: (any PresentationSizing)?, hasDetent: Bool) -> Bool {
         guard hasDetent, sizing == nil || sizing is AutomaticPresentationSizing,
-            let interaction = presentationTrait(PresentationBackgroundInteractionProviding.self, of: modal)?
+            let interaction = PresentationTraits.outermost(PresentationBackgroundInteractionProviding.self, of: modal)?
                 .backgroundInteraction,
             case .enabled = interaction.kind
         else { return false }
@@ -166,7 +166,7 @@ import TUIFoundation
         // A `presentationBackground` the content named fills the presentation —
         // the sheet's box, or the cover's whole area — so it goes around what
         // is presented here, where that size is known.
-        let background = presentationTrait(PresentationBackgroundProviding.self, of: modal)
+        let background = PresentationTraits.outermost(PresentationBackgroundProviding.self, of: modal)
 
         switch style {
         case .sheet:
@@ -174,13 +174,13 @@ import TUIFoundation
             var capHeight = overlayHeight
             // The corners the content named for its sheet go to the sheet's
             // box, as its detent's height does (``EnvironmentValues/sheetCornerRadius``).
-            if let radius = presentationTrait(PresentationCornerRadiusProviding.self, of: modal)?.cornerRadius {
+            if let radius = PresentationTraits.outermost(PresentationCornerRadiusProviding.self, of: modal)?.cornerRadius {
                 sheetContext.environment.sheetCornerRadius = radius
             }
             // A sizing the content named proposes the sheet's size, and its box
             // takes it — the height as a detent's, the width likewise (see
             // ``EnvironmentValues/sheetProposedWidth``). A detent's height wins.
-            let sizing = presentationTrait(PresentationSizingProviding.self, of: modal)?.sizing
+            let sizing = PresentationTraits.outermost(PresentationSizingProviding.self, of: modal)?.sizing
             if isBand(modal, sizing: sizing, hasDetent: detentHeight != nil) {
                 // A sheet beside a live page is a band across the whole
                 // content area, as a `VSplitView`'s pane is (owner Q3) — at
@@ -206,7 +206,7 @@ import TUIFoundation
                 capHeight = detentHeight
             }
             let drag = dragHandler(context: context)
-            let persisted = presentationTrait(PresentationPersistedSizeProviding.self, of: modal)
+            let persisted = PresentationTraits.outermost(PresentationPersistedSizeProviding.self, of: modal)
             // Not once the user has put the sheet back at its own size: a
             // persisted size is where it opens, not where Home takes it.
             if let persisted, drag?.isSizeReset != true {
@@ -255,7 +255,7 @@ import TUIFoundation
             } else {
                 box = Self.sheetBox(
                     hostingToolbar(context: sheetContext, capHeight: capHeight) { inner, cap in
-                        renderPresentedDialog(modal, context: inner, capHeight: cap)
+                        modal.renderPresentedDialog(context: inner, capHeight: cap)
                     },
                     userWidth: userWidth, detentHeight: boxHeight, least: least, palette: context.environment.palette)
             }
@@ -282,10 +282,10 @@ import TUIFoundation
             return hostingToolbar(context: modalContext, capHeight: overlayHeight) { inner, height in
                 let cover = modal.frame(width: width, height: height, alignment: .center)
                 if let background {
-                    return renderPresentedDialog(
-                        background.presentationBackground(behind: cover), context: inner, capHeight: height)
+                    return background.presentationBackground(behind: cover).renderPresentedDialog(
+                        context: inner, capHeight: height)
                 }
-                return renderPresentedDialog(cover, context: inner, capHeight: height)
+                return cover.renderPresentedDialog(context: inner, capHeight: height)
             }
         }
     }
@@ -349,7 +349,7 @@ private struct _SheetBoxContent<Content: View>: View, Renderable, Layoutable {
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        let drawn = renderPresentedDialog(content, context: context, capHeight: capHeight)
+        let drawn = content.renderPresentedDialog(context: context, capHeight: capHeight)
         let size = DialogDrag.sheetBoxSize(of: drawn, userWidth: userWidth, detentHeight: height, least: least)
         guard size.width > drawn.width || size.height > drawn.height else { return drawn }
         return TUIView.renderToBuffer(

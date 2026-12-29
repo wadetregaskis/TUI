@@ -259,7 +259,7 @@ protocol PresentationSizingProviding {
 
 /// The wrapper ``View/presentationSizing(_:)`` produces. Renders and measures
 /// as its content; carrying the sizing is its whole job, read by the presenter
-/// before the content renders — see ``presentationTrait(_:of:)``.
+/// before the content renders — see ``PresentationTraits/outermost(_:of:)``.
 nonisolated struct _PresentationSizingView<Content: View>: View, PresentationSizingProviding {
     let content: Content
     let sizing: any PresentationSizing

@@ -124,11 +124,11 @@ nonisolated package struct PopoverPresentationModifier<Content: View, Popover: V
         // SwiftUI's swipe-down in terminal form. A `Done` button inside, or
         // `@Environment(\.dismiss)`, still works; that is the point.
         let dismissIsDisabled =
-            presentationTrait(InteractiveDismissDisabling.self, of: popover)?
+            PresentationTraits.outermost(InteractiveDismissDisabling.self, of: popover)?
             .interactiveDismissIsDisabled ?? false
         // Through the gate, so content with a `dismissalConfirmationDialog` can
-        // ask first — see `presentationDismissalGate(context:propertyIndex:)`.
-        let gate = presentationDismissalGate(context: context, propertyIndex: StateIndex.dismissalGate)
+        // ask first — see `DismissalGate.forPresentation(context:propertyIndex:)`.
+        let gate = DismissalGate.forPresentation(context: context, propertyIndex: StateIndex.dismissalGate)
         // A manual box at this identity, which nothing else hydrates: marked
         // so the end of the pass does not prune it and hand the content a new
         // gate — a new environment value — every frame.
@@ -165,7 +165,7 @@ nonisolated package struct PopoverPresentationModifier<Content: View, Popover: V
         // sheet's content, so nothing is left to know it by then.
         focusManager?.noteClosingWithHost(id: sectionID) { isPresented.wrappedValue = false }
         context.environment.keyEventDispatcher!.grabInput(sectionID: sectionID)
-        if presentationPreventsTermination(of: popover) {
+        if PresentationTraits.preventTermination(of: popover) {
             context.environment.statusBar?.preventQuit()
         }
         // The popover's name for its Escape, until the content has drawn
@@ -225,8 +225,8 @@ nonisolated package struct PopoverPresentationModifier<Content: View, Popover: V
         // top-level dismissal, which is to quit the application.
         popoverContext.environment.isPresented = true
         // The same action every frame, or every memo in the popover keyed by
-        // its environment missed on every frame (`presentationDismissAction`).
-        popoverContext.environment.dismiss = presentationDismissAction(
+        // its environment missed on every frame (`DismissAction.forPresentation`).
+        popoverContext.environment.dismiss = DismissAction.forPresentation(
             context: context, propertyIndex: StateIndex.dismiss
         ) {
             isPresented.wrappedValue = false
@@ -235,8 +235,8 @@ nonisolated package struct PopoverPresentationModifier<Content: View, Popover: V
 
         var panel = gate.drawingContent(context: context) {
             context.drawingPresentedContent(sectionID: sectionID) {
-                renderPresentedDialog(
-                    panelView(context: context), context: popoverContext,
+                panelView(context: context).renderPresentedDialog(
+                    context: popoverContext,
                     capHeight: context.environment.overlayContentHeight)
             }
         }
@@ -358,7 +358,7 @@ nonisolated package struct PopoverPresentationModifier<Content: View, Popover: V
     @ViewBuilder
     private func panelView(context: RenderContext) -> some View {
         let padded = popover.padding(EdgeInsets(horizontal: 1, vertical: 0))
-        if let background = withPresentationBackground(padded, from: popover) {
+        if let background = PresentationTraits.withBackground(padded, from: popover) {
             background.bordered(
                 style: nil, colour: AnimatedColor(context.environment.palette.border), width: 1, insetsContent: true)
         } else {
@@ -442,7 +442,7 @@ private enum StateIndex {
     static let dismissalGate = 0
     /// What the popover keeps for its presentation (`PopoverTeardown`).
     static let teardown = 1
-    /// The box its content's `\.dismiss` runs (`presentationDismissAction`).
+    /// The box its content's `\.dismiss` runs (`DismissAction.forPresentation`).
     static let dismiss = 2
 }
 

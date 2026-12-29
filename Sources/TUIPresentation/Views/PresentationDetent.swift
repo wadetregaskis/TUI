@@ -190,7 +190,7 @@ public protocol CustomPresentationDetent: SendableMetatype {
 /// the navigation bar's height is a constant: a preference is only readable
 /// *after* the subtree renders, and the detent has to be known *before* it, to
 /// be the height it renders into. It is found through any other presentation
-/// trait applied around it — see ``presentationTrait(_:of:)``.
+/// trait applied around it — see ``PresentationTraits/outermost(_:of:)``.
 @MainActor
 protocol PresentationDetentsProviding {
     /// The detents this content offers.
@@ -275,7 +275,7 @@ struct PresentedDetents {
     /// or `nil` when it names none.
     @MainActor
     init?(of content: any View, extent: Int, environment: EnvironmentValues, state: SheetDetentState) {
-        guard let provider = presentationTrait(PresentationDetentsProviding.self, of: content) else { return nil }
+        guard let provider = PresentationTraits.outermost(PresentationDetentsProviding.self, of: content) else { return nil }
         selection = provider.detentSelection
         self.state = state
         stops = provider.stops(in: extent, environment: environment)

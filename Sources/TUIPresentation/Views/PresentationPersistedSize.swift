@@ -12,7 +12,7 @@ import TUIFoundation
 import TUIView
 
 /// A view specifying persisted dimensions and a resize callback for a presented dialog,
-/// found through presentation traits (`presentationTrait(_:of:)`).
+/// found through presentation traits (`PresentationTraits.outermost(_:of:)`).
 @MainActor
 package protocol PresentationPersistedSizeProviding {
     var persistedWidth: Int? { get }

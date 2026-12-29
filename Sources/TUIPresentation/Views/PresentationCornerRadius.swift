@@ -15,7 +15,7 @@ import TUIFoundation
 import TUIView
 
 /// A view naming the corner radius of the sheet it is presented in, found
-/// through any other presentation trait around it (`presentationTrait(_:of:)`).
+/// through any other presentation trait around it (`PresentationTraits.outermost(_:of:)`).
 @MainActor
 protocol PresentationCornerRadiusProviding {
     /// The radius; `nil` for the appearance's corners.

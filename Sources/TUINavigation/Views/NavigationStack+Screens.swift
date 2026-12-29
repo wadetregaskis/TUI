@@ -34,9 +34,9 @@ extension _NavigationStackCore {
         // coordinator, which its action holds: a new action each render
         // differed from the last on every frame, and every memo in a pushed
         // screen keyed by its environment missed on every frame
-        // (`presentationDismissAction`).
+        // (`DismissAction.forPresentation`).
         let coordinator = coordinator
-        screen.environment.dismiss = presentationDismissAction(
+        screen.environment.dismiss = DismissAction.forPresentation(
             context: context, propertyIndex: StateStorage.StateKey.navigationStackDismissIndex
         ) {
             coordinator.pop()

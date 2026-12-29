@@ -17,11 +17,13 @@ package protocol AppTerminationPreventing {
     var preventsAppTermination: Bool? { get }
 }
 
-/// Whether a presentation of `content` stops the app being quit: SwiftUI's
-/// rule for several statements, where a non-`nil` one overrides `nil` and
-/// `true` takes precedence over `false`, and the automatic `nil` does not.
-@MainActor
-package func presentationPreventsTermination(of content: any View) -> Bool {
-    presentationTraits(AppTerminationPreventing.self, of: content)
-        .contains { $0.preventsAppTermination == true }
+extension PresentationTraits {
+    /// Whether a presentation of `content` stops the app being quit: SwiftUI's
+    /// rule for several statements, where a non-`nil` one overrides `nil` and
+    /// `true` takes precedence over `false`, and the automatic `nil` does not.
+    @MainActor
+    package static func preventTermination(of content: any View) -> Bool {
+        all(AppTerminationPreventing.self, of: content)
+            .contains { $0.preventsAppTermination == true }
+    }
 }

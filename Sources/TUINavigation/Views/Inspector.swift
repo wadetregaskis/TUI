@@ -185,7 +185,7 @@ struct _InspectorHost<Content: View, Inspector: View>: View, Renderable, Layouta
     /// How the divider collapses the inspector: through `isPresented`; `nil`
     /// where its content says it is not to be dismissed by hand.
     private var collapse: SplitPaneCollapse? {
-        let trait = presentationTrait(InteractiveDismissDisabling.self, of: inspector)
+        let trait = PresentationTraits.outermost(InteractiveDismissDisabling.self, of: inspector)
         guard trait?.interactiveDismissIsDisabled != true else { return nil }
         let isPresented = isPresented
         return SplitPaneCollapse(
@@ -198,7 +198,7 @@ struct _InspectorHost<Content: View, Inspector: View>: View, Renderable, Layouta
     /// inspector's content states, as a ``VSplitView`` pane's frame does.
     private func inspectorPane(at edge: Edge) -> some View {
         guard edge == .top || edge == .bottom else {
-            let width = presentationTrait(InspectorColumnWidthProviding.self, of: inspector)
+            let width = PresentationTraits.outermost(InspectorColumnWidthProviding.self, of: inspector)
             return inspector.frame(
                 minWidth: width?.minimumWidth,
                 idealWidth: Swift.max(1, width?.idealWidth ?? _InspectorModifier<Content, Inspector>.defaultWidth),

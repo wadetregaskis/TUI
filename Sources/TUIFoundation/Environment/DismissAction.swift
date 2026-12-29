@@ -190,32 +190,34 @@ extension EnvironmentValues {
 
 // MARK: - A presenter's action
 
-// FILEPANEL-MEMO: until 2026-11-29 the sheets, popovers and pushed screens made a new
-// action on every render, so every memo in the presentation missed.
-/// The `\.dismiss` a presenter puts into what it presents, running `action`:
-/// one box for the presenter's life, kept in a manual `StateStorage` box at its
-/// identity, with what it does brought up to date on every render — the shape
-/// "Equality" above asks for, as ``presentationDismissalGate(context:propertyIndex:)``
-/// keeps the gate, and its identity marked live for the pass. Without a state
-/// storage (a standalone render), a new action.
-///
-/// A new action on every render would differ from last frame's on every
-/// frame, so every memo in the presentation keyed by its environment's stamp
-/// would miss: an app's composite in a still sheet would be drawn afresh on
-/// every frame. An alert still makes one a render: what it presents
-/// is the framework's own buttons and text, which no plain memo keys, beside a
-/// `dismissMenu` that has no equality at all.
-@MainActor
-package func presentationDismissAction(
-    context: RenderContext, propertyIndex: Int, _ action: @escaping @MainActor @Sendable () -> Void
-) -> DismissAction {
-    let key = StateStorage.StateKey(identity: context.identity, propertyIndex: propertyIndex)
-    guard let box: StateBox<DismissAction.Box> = context.stateStorage?.storage(for: key, default: DismissAction.Box())
-    else { return DismissAction(action) }
-    // Live while the presenter is drawn, or the pass's prune drops the box and
-    // the next frame makes another: a core whose identity holds no `@State`
-    // of its own (a `NavigationStack`'s) is marked by nothing else.
-    context.stateStorage?.markActive(context.identity)
-    box.value.action = action
-    return DismissAction(box: box.value)
+extension DismissAction {
+    // FILEPANEL-MEMO: until 2026-11-29 the sheets, popovers and pushed screens made a new
+    // action on every render, so every memo in the presentation missed.
+    /// The `\.dismiss` a presenter puts into what it presents, running `action`:
+    /// one box for the presenter's life, kept in a manual `StateStorage` box at its
+    /// identity, with what it does brought up to date on every render — the shape
+    /// "Equality" above asks for, as ``DismissalGate/forPresentation(context:propertyIndex:)``
+    /// keeps the gate, and its identity marked live for the pass. Without a state
+    /// storage (a standalone render), a new action.
+    ///
+    /// A new action on every render would differ from last frame's on every
+    /// frame, so every memo in the presentation keyed by its environment's stamp
+    /// would miss: an app's composite in a still sheet would be drawn afresh on
+    /// every frame. An alert still makes one a render: what it presents
+    /// is the framework's own buttons and text, which no plain memo keys, beside a
+    /// `dismissMenu` that has no equality at all.
+    @MainActor
+    package static func forPresentation(
+        context: RenderContext, propertyIndex: Int, _ action: @escaping @MainActor @Sendable () -> Void
+    ) -> DismissAction {
+        let key = StateStorage.StateKey(identity: context.identity, propertyIndex: propertyIndex)
+        guard let box: StateBox<DismissAction.Box> = context.stateStorage?.storage(for: key, default: Box())
+        else { return DismissAction(action) }
+        // Live while the presenter is drawn, or the pass's prune drops the box and
+        // the next frame makes another: a core whose identity holds no `@State`
+        // of its own (a `NavigationStack`'s) is marked by nothing else.
+        context.stateStorage?.markActive(context.identity)
+        box.value.action = action
+        return DismissAction(box: box.value)
+    }
 }

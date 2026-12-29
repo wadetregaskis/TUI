@@ -25,22 +25,24 @@ import TUIView
 @MainActor
 package protocol DrawsBox {}
 
-// One trait and one walk (FOLLOWUPS-1209): the sheet's grabber had a trait of
-// its own, `SheetContentDrawsBox`. The split view walked this one too, through
-// single-content wrappers, until PANEL-EDGE (2026-12-13) moved it onto the
-// marks a box leaves in its drawing.
-/// Whether `view` draws a box (``DrawsBox``): it, or the view inside the
-/// presentation-trait wrappers round it (``PresentationTraitWrapper``: a
-/// trait modifier, a view builder's `if`). A view of the app's own is not
-/// looked into, nor is a frame, a padding or another wrapper: the box must be
-/// the content's own outside, as a grabber that finds no box's edge on the
-/// top row goes above it after all, a row past the detent.
-@MainActor
-package func drawsBox(_ view: any View) -> Bool {
-    var current = view
-    while true {
-        if current is any DrawsBox { return true }
-        guard let wrapper = current as? any PresentationTraitWrapper else { return false }
-        current = wrapper.presentationTraitContent
+extension PresentationTraits {
+    // One trait and one walk (FOLLOWUPS-1209): the sheet's grabber had a trait of
+    // its own, `SheetContentDrawsBox`. The split view walked this one too, through
+    // single-content wrappers, until PANEL-EDGE (2026-12-13) moved it onto the
+    // marks a box leaves in its drawing.
+    /// Whether `view` draws a box (``DrawsBox``): it, or the view inside the
+    /// presentation-trait wrappers round it (``PresentationTraitWrapper``: a
+    /// trait modifier, a view builder's `if`). A view of the app's own is not
+    /// looked into, nor is a frame, a padding or another wrapper: the box must be
+    /// the content's own outside, as a grabber that finds no box's edge on the
+    /// top row goes above it after all, a row past the detent.
+    @MainActor
+    package static func drawsBox(_ view: any View) -> Bool {
+        var current = view
+        while true {
+            if current is any DrawsBox { return true }
+            guard let wrapper = current as? any PresentationTraitWrapper else { return false }
+            current = wrapper.presentationTraitContent
+        }
     }
 }

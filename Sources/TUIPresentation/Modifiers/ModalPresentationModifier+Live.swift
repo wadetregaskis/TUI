@@ -258,7 +258,7 @@ private let dismissedSheetDockKind = EffectJournal.Kind("dismissedSheetDock")
         -> (modal: Modal, interaction: PresentationBackgroundInteraction)?
     {
         guard presentedStyle(of: modal, style: style, sizeClasses: sizeClasses) == .sheet,
-            let interaction = presentationTrait(PresentationBackgroundInteractionProviding.self, of: modal)?
+            let interaction = PresentationTraits.outermost(PresentationBackgroundInteractionProviding.self, of: modal)?
                 .backgroundInteraction,
             interaction.isEnabled
         else { return nil }
@@ -330,7 +330,7 @@ private let dismissedSheetDockKind = EffectJournal.Kind("dismissedSheetDock")
             focusManager.activatePresentedSection(id: sectionID)
             entry.hasEntered = true
         }
-        if presentationPreventsTermination(of: modal) {
+        if PresentationTraits.preventTermination(of: modal) {
             context.environment.statusBar?.preventQuit()
         }
         let escape = presented.escape

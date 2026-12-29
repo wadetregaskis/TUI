@@ -16,10 +16,12 @@ package protocol PresentationBackgroundProviding {
     func presentationBackground<V: View>(behind view: V) -> AnyView
 }
 
-/// `view` with the background `content` named for its presentation, if it
-/// named one.
-@MainActor
-func withPresentationBackground<V: View>(_ view: V, from content: any View) -> AnyView? {
-    presentationTrait(PresentationBackgroundProviding.self, of: content)?
-        .presentationBackground(behind: view)
+extension PresentationTraits {
+    /// `view` with the background `content` named for its presentation, if it
+    /// named one.
+    @MainActor
+    static func withBackground<V: View>(_ view: V, from content: any View) -> AnyView? {
+        outermost(PresentationBackgroundProviding.self, of: content)?
+            .presentationBackground(behind: view)
+    }
 }

@@ -165,7 +165,7 @@ import TUICore
         static let erasedContentIndex = -270
 
         /// Where a `NavigationStack` keeps the box its pushed screens'
-        /// `\.dismiss` runs (`presentationDismissAction`, in TUIFoundation), so
+        /// `\.dismiss` runs (`DismissAction.forPresentation`, in TUIFoundation), so
         /// the action is the same value every frame. From the table above: the
         /// stack's core shares its identity with the stack, whose `@State` has
         /// the indices from `0`.

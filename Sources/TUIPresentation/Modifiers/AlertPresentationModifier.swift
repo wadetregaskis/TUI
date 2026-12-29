@@ -242,8 +242,8 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
             dismissAlert.wrappedValue = false
         }
         var alertBuffer = context.drawingPresentedContent(sectionID: sectionID) {
-            renderPresentedDialog(
-                alert, context: alertContext,
+            alert.renderPresentedDialog(
+                context: alertContext,
                 capHeight: context.environment.overlayContentHeight)
         }
 

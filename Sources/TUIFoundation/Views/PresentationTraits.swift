@@ -36,29 +36,33 @@ package protocol PresentationTraitWrapper {
     var presentationTraitContent: any View { get }
 }
 
-/// The outermost `T` in a chain of presentation-trait wrappers, if there is one.
-///
-/// Each step strictly descends one wrapper, so the walk terminates on any tree.
-@MainActor
-package func presentationTrait<T>(_ type: T.Type, of view: any View) -> T? {
-    var current = view
-    while true {
-        if let match = current as? T { return match }
-        guard let wrapper = current as? any PresentationTraitWrapper else { return nil }
-        current = wrapper.presentationTraitContent
+/// What a presentation's content says of how it is to be presented, read through
+/// the trait wrappers around it.
+package enum PresentationTraits {
+    /// The outermost `T` in a chain of presentation-trait wrappers, if there is one.
+    ///
+    /// Each step strictly descends one wrapper, so the walk terminates on any tree.
+    @MainActor
+    package static func outermost<T>(_ type: T.Type, of view: any View) -> T? {
+        var current = view
+        while true {
+            if let match = current as? T { return match }
+            guard let wrapper = current as? any PresentationTraitWrapper else { return nil }
+            current = wrapper.presentationTraitContent
+        }
     }
-}
 
-/// Every `T` in a chain of presentation-trait wrappers, outermost first — for a
-/// trait whose statements combine rather than the outermost winning.
-@MainActor
-func presentationTraits<T>(_ type: T.Type, of view: any View) -> [T] {
-    var found: [T] = []
-    var current = view
-    while true {
-        if let match = current as? T { found.append(match) }
-        guard let wrapper = current as? any PresentationTraitWrapper else { return found }
-        current = wrapper.presentationTraitContent
+    /// Every `T` in a chain of presentation-trait wrappers, outermost first — for a
+    /// trait whose statements combine rather than the outermost winning.
+    @MainActor
+    static func all<T>(_ type: T.Type, of view: any View) -> [T] {
+        var found: [T] = []
+        var current = view
+        while true {
+            if let match = current as? T { found.append(match) }
+            guard let wrapper = current as? any PresentationTraitWrapper else { return found }
+            current = wrapper.presentationTraitContent
+        }
     }
 }
 

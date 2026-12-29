@@ -143,17 +143,18 @@ extension EnvironmentValues {
     }
 }
 
-/// The presentation's gate, kept in a manual `StateStorage` box at the
-/// presenter's identity, with last frame's interceptor, cancel button and
-/// interactive-dismissal flag cleared: the content renders next and sets them
-/// again if it still has them.
-@MainActor
-package func presentationDismissalGate(context: RenderContext, propertyIndex: Int) -> DismissalGate {
-    let key = StateStorage.StateKey(identity: context.identity, propertyIndex: propertyIndex)
-    let gate: StateBox<DismissalGate>? = context.stateStorage?.storage(for: key, default: DismissalGate())
-    let resolved = gate?.value ?? DismissalGate()
-    resolved.interceptor = nil
-    resolved.cancelButton = nil
-    resolved.interactiveDismissIsDisabled = false
-    return resolved
+extension DismissalGate {
+    /// The presentation's gate, kept in a manual `StateStorage` box at the
+    /// presenter's identity, with last frame's interceptor, cancel button and
+    /// interactive-dismissal flag cleared: the content renders next and sets them
+    /// again if it still has them.
+    package static func forPresentation(context: RenderContext, propertyIndex: Int) -> DismissalGate {
+        let key = StateStorage.StateKey(identity: context.identity, propertyIndex: propertyIndex)
+        let gate: StateBox<DismissalGate>? = context.stateStorage?.storage(for: key, default: DismissalGate())
+        let resolved = gate?.value ?? DismissalGate()
+        resolved.interceptor = nil
+        resolved.cancelButton = nil
+        resolved.interactiveDismissIsDisabled = false
+        return resolved
+    }
 }

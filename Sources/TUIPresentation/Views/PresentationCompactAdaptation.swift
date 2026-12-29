@@ -168,7 +168,7 @@ extension View {
 func compactAdaptation(
     of content: any View, horizontal: UserInterfaceSizeClass?, vertical: UserInterfaceSizeClass?
 ) -> PresentationAdaptation? {
-    let stated = presentationTrait((any PresentationCompactAdapting).self, of: content)
+    let stated = PresentationTraits.outermost((any PresentationCompactAdapting).self, of: content)
     if vertical == .compact { return stated?.verticalAdaptation ?? .automatic }
     if horizontal == .compact { return stated?.horizontalAdaptation ?? .automatic }
     return nil

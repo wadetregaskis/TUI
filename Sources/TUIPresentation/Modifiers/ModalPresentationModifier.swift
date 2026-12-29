@@ -125,11 +125,11 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
     /// (see ``View/modal(isPresented:onDismiss:content:)``), so it
     /// runs for `dismiss()` exactly as it does for ESC.
     ///
-    /// The same action every frame (`presentationDismissAction`), or every memo
+    /// The same action every frame (`DismissAction.forPresentation`), or every memo
     /// in the sheet keyed by its environment missed on every frame.
     @MainActor func dismissAction(context: RenderContext) -> DismissAction {
         let isPresented = self.isPresented
-        return presentationDismissAction(context: context, propertyIndex: ModalPresentationStateIndex.dismiss) {
+        return DismissAction.forPresentation(context: context, propertyIndex: ModalPresentationStateIndex.dismiss) {
             isPresented.wrappedValue = false
         }
     }
@@ -192,7 +192,7 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
         // (`postDock`).
         let backgroundInteraction =
             style == .sheet
-            ? presentationTrait(PresentationBackgroundInteractionProviding.self, of: modal)?.backgroundInteraction
+            ? PresentationTraits.outermost(PresentationBackgroundInteractionProviding.self, of: modal)?.backgroundInteraction
             : nil
         if let backgroundInteraction {
             postDock(presented: (modal, backgroundInteraction), sectionID: sectionID, context: context)
@@ -213,12 +213,12 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
         // status-bar item below, which is why it rides a static conformance
         // rather than a preference — the same constraint the detent has.
         let dismissIsDisabled =
-            presentationTrait(InteractiveDismissDisabling.self, of: modal)?
+            PresentationTraits.outermost(InteractiveDismissDisabling.self, of: modal)?
             .interactiveDismissIsDisabled ?? false
 
         // Kept for the presentation's life, its question cleared each frame —
-        // see `presentationDismissalGate(context:propertyIndex:)`.
-        let gate = presentationDismissalGate(context: context, propertyIndex: StateIndex.dismissalGate)
+        // see `DismissalGate.forPresentation(context:propertyIndex:)`.
+        let gate = DismissalGate.forPresentation(context: context, propertyIndex: StateIndex.dismissalGate)
         // The reader's ways out go through the gate, so content with a
         // `dismissalConfirmationDialog` can ask first — and Escape is the
         // content's cancel button where it drew one, as on macOS
@@ -255,7 +255,7 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
         // The grabber's rule is the sheet's top row, so the content is drawn a
         // row short of the detent — and at least one row tall.
         let isGrabbed = SheetGrabber.isShown(
-            detents, visibility: presentationTrait(PresentationDragIndicatorProviding.self, of: modal)?
+            detents, visibility: PresentationTraits.outermost(PresentationDragIndicatorProviding.self, of: modal)?
                 .dragIndicatorVisibility)
         // Live, where the content lets the page through at this detent and
         // there is room for both: docked under the page, a pane beside it
@@ -352,7 +352,7 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
         guard !modalBuffer.isEmpty else { return baseBuffer }
 
         let dimsBackdrop =
-            presentationTrait(PresentationBackdropDimmingProviding.self, of: modal)?
+            PresentationTraits.outermost(PresentationBackdropDimmingProviding.self, of: modal)?
             .backdropDimmingVisibility != .hidden
 
         // A detented sheet rests on the bottom edge, as a sheet with detents
@@ -438,7 +438,7 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
                 item, inSection: sectionID, registeredAs: escapeItemRegistration)
         }
         guard !modalBuffer.isEmpty, isGrabbed, let detents, detents.height != nil else { return modalBuffer }
-        let interaction = presentationTrait(PresentationContentInteractionProviding.self, of: modal)
+        let interaction = PresentationTraits.outermost(PresentationContentInteractionProviding.self, of: modal)
         return SheetGrabber.attach(
             to: modalBuffer, detents: detents, contentInteraction: interaction?.contentInteraction ?? .automatic,
             inTopBorder: inTopBorder, sectionID: sectionID, focusIDIndex: StateIndex.grabberFocusID, handlerIndex: StateIndex.grabber,
@@ -488,7 +488,7 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
         context.environment.statusBar?.withdrawEscapeClaim()
         // Content that asked to stop the quit key does, for as long as it
         // is drawn.
-        if presentationPreventsTermination(of: modal) {
+        if PresentationTraits.preventTermination(of: modal) {
             context.environment.statusBar?.preventQuit()
         }
 
