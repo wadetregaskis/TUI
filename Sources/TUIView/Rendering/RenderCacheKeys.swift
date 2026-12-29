@@ -135,22 +135,22 @@ extension RenderCache {
         }
 
         /// The fields folded into one word before `Hasher` sees any of them —
-        /// see ``mixHashWord(_:_:)``, and ``RenderCache/MeasureKey`` for why a
+        /// see ``HashFold/mix(_:_:)``, and ``RenderCache/MeasureKey`` for why a
         /// process-local cache key does not need SipHash per field.
         package func hash(into hasher: inout Hasher) {
-            var folded = mixHashWord(hashFoldSeed, UInt64(bitPattern: Int64(identityHash)))
-            folded = mixHashWord(folded, UInt64(bitPattern: Int64(proposalWidth ?? -1)))
-            folded = mixHashWord(folded, UInt64(bitPattern: Int64(proposalHeight ?? -1)))
-            folded = mixHashWord(folded, UInt64(bitPattern: Int64(availableWidth)))
-            folded = mixHashWord(folded, UInt64(bitPattern: Int64(availableHeight)))
+            var folded = HashFold.mix(HashFold.seed, UInt64(bitPattern: Int64(identityHash)))
+            folded = HashFold.mix(folded, UInt64(bitPattern: Int64(proposalWidth ?? -1)))
+            folded = HashFold.mix(folded, UInt64(bitPattern: Int64(proposalHeight ?? -1)))
+            folded = HashFold.mix(folded, UInt64(bitPattern: Int64(availableWidth)))
+            folded = HashFold.mix(folded, UInt64(bitPattern: Int64(availableHeight)))
             // The generation rides in the flags word rather than a seventh mix
             // round: it is one byte, the two flags occupy bits 0 and 1, so bits
             // 8…15 are free and folding it in costs a shift and an or.
-            folded = mixHashWord(
+            folded = HashFold.mix(
                 folded,
                 (hasExplicitWidth ? 1 : 0) | (hasExplicitHeight ? 2 : 0)
                     | (UInt64(measureGeneration) << 8))
-            hasher.combine(finalizeHashWord(folded))
+            hasher.combine(HashFold.finalize(folded))
         }
     }
 
@@ -271,18 +271,18 @@ extension RenderCache {
         let valueHash: Int
 
         /// The six fields folded into one word before `Hasher` sees any of them
-        /// — see ``mixHashWord(_:_:)``. This key is probed around two thousand
+        /// — see ``HashFold/mix(_:_:)``. This key is probed around two thousand
         /// times a frame, and the synthesised conformance made that six SipHash
         /// rounds where one does.
         package func hash(into hasher: inout Hasher) {
-            var folded = mixHashWord(hashFoldSeed, UInt64(bitPattern: Int64(identityHash)))
-            folded = mixHashWord(folded, UInt64(bitPattern: Int64(effectiveWidth)))
-            folded = mixHashWord(folded, UInt64(bitPattern: Int64(availableWidth)))
-            folded = mixHashWord(folded, UInt64(bitPattern: Int64(valueHash)))
-            folded = mixHashWord(folded, UInt64(UInt(bitPattern: viewType)))
-            folded = mixHashWord(
+            var folded = HashFold.mix(HashFold.seed, UInt64(bitPattern: Int64(identityHash)))
+            folded = HashFold.mix(folded, UInt64(bitPattern: Int64(effectiveWidth)))
+            folded = HashFold.mix(folded, UInt64(bitPattern: Int64(availableWidth)))
+            folded = HashFold.mix(folded, UInt64(bitPattern: Int64(valueHash)))
+            folded = HashFold.mix(folded, UInt64(UInt(bitPattern: viewType)))
+            folded = HashFold.mix(
                 folded, (hasExplicitWidth ? 1 : 0) | (hasExplicitHeight ? 2 : 0))
-            hasher.combine(finalizeHashWord(folded))
+            hasher.combine(HashFold.finalize(folded))
         }
 
         package init(
@@ -374,13 +374,13 @@ extension RenderCache {
         }
 
         /// The fields folded into one word before `Hasher` sees any of them —
-        /// see ``mixHashWord(_:_:)``, and ``RenderCache/MeasureKey`` for why a
+        /// see ``HashFold/mix(_:_:)``, and ``RenderCache/MeasureKey`` for why a
         /// process-local cache key does not need SipHash per field.
         package func hash(into hasher: inout Hasher) {
-            var folded = mixHashWord(hashFoldSeed, UInt64(bitPattern: Int64(identityHash)))
-            folded = mixHashWord(folded, UInt64(UInt(bitPattern: viewType)))
-            folded = mixHashWord(folded, UInt64(bitPattern: Int64(valueHash)))
-            hasher.combine(finalizeHashWord(folded))
+            var folded = HashFold.mix(HashFold.seed, UInt64(bitPattern: Int64(identityHash)))
+            folded = HashFold.mix(folded, UInt64(UInt(bitPattern: viewType)))
+            folded = HashFold.mix(folded, UInt64(bitPattern: Int64(valueHash)))
+            hasher.combine(HashFold.finalize(folded))
         }
     }
 
@@ -404,20 +404,20 @@ extension RenderCache {
         }
 
         /// The fields folded into one word before `Hasher` sees any of them —
-        /// see ``mixHashWord(_:_:)``, and ``RenderCache/MeasureKey`` for why a
+        /// see ``HashFold/mix(_:_:)``, and ``RenderCache/MeasureKey`` for why a
         /// process-local cache key does not need SipHash per field.
         package func hash(into hasher: inout Hasher) {
-            var folded = mixHashWord(
-                hashFoldSeed, UInt64(bitPattern: Int64(identity.structuralHash)))
+            var folded = HashFold.mix(
+                HashFold.seed, UInt64(bitPattern: Int64(identity.structuralHash)))
             // The key path's own hash: it has to be the VALUE's, not the
             // object's, because two `\.foregroundStyle` literals from different
             // call sites are equal and must hash alike. No two key paths a fold
             // could make equal share one (identity, depth): manifest.json in
             // Tools/DedupCheck, `RenderCache.EnvironmentSlot`.
             // swiftlint:disable:next key_path_identity
-            folded = mixHashWord(folded, UInt64(bitPattern: Int64(keyPath.hashValue)))
-            folded = mixHashWord(folded, UInt64(bitPattern: Int64(depth)))
-            hasher.combine(finalizeHashWord(folded))
+            folded = HashFold.mix(folded, UInt64(bitPattern: Int64(keyPath.hashValue)))
+            folded = HashFold.mix(folded, UInt64(bitPattern: Int64(depth)))
+            hasher.combine(HashFold.finalize(folded))
         }
     }
 

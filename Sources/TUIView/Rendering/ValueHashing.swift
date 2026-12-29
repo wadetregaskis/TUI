@@ -95,10 +95,10 @@ extension Optional: _ValueHashing {
         at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans
     ) -> Bool {
         if unsafe isNone(pointer.assumingMemoryBound(to: Self.self).pointee) {
-            hash = mixHashWord(hash, ValueHashMark.none)
+            hash = HashFold.mix(hash, ValueHashMark.none)
             return true
         }
-        hash = mixHashWord(hash, ValueHashMark.some)
+        hash = HashFold.mix(hash, ValueHashMark.some)
         return unsafe plans.mix(at: pointer, type: Wrapped.self, into: &hash)
     }
 }
@@ -116,8 +116,8 @@ extension UUID: _ValueHashing {
         at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans
     ) -> Bool {
         unsafe withUnsafeBytes(of: pointer.assumingMemoryBound(to: Self.self).pointee.uuid) { bytes in
-            hash = unsafe mixHashWord(hash, bytes.loadUnaligned(as: UInt64.self))
-            hash = unsafe mixHashWord(hash, bytes.loadUnaligned(fromByteOffset: 8, as: UInt64.self))
+            hash = unsafe HashFold.mix(hash, bytes.loadUnaligned(as: UInt64.self))
+            hash = unsafe HashFold.mix(hash, bytes.loadUnaligned(fromByteOffset: 8, as: UInt64.self))
         }
         return true
     }
@@ -163,9 +163,9 @@ extension String: _ValueHashing {
         }
         // Its bytes, after a word no count of units can be, so that no string
         // hashed by its units mixes the words one hashed by its bytes does.
-        hash = mixHashWord(hash, .max)
-        hash = unsafe mixHashWord(hash, pointer.loadUnaligned(as: UInt64.self))
-        hash = unsafe mixHashWord(hash, pointer.loadUnaligned(fromByteOffset: 8, as: UInt64.self))
+        hash = HashFold.mix(hash, .max)
+        hash = unsafe HashFold.mix(hash, pointer.loadUnaligned(as: UInt64.self))
+        hash = unsafe HashFold.mix(hash, pointer.loadUnaligned(fromByteOffset: 8, as: UInt64.self))
         return true
     }
 }
@@ -182,17 +182,17 @@ let stringCodeUnitsHashed = 1024
 /// times a prime, chains that start alike cancel, and every short string, with
 /// whatever was mixed before it, would hash the same.
 private func mixCodeUnits(_ units: UnsafeRawBufferPointer, into hash: UInt64) -> UInt64 {
-    var even = mixHashWord(hash, UInt64(units.count))
+    var even = HashFold.mix(hash, UInt64(units.count))
     var odd: UInt64 = 0x9E37_79B9_7F4A_7C15
     var offset = 0
     while offset + 16 <= units.count {
-        even = mixHashWord(even, UInt64(littleEndian: unsafe units.loadUnaligned(fromByteOffset: offset, as: UInt64.self)))
-        odd = mixHashWord(odd, UInt64(littleEndian: unsafe units.loadUnaligned(fromByteOffset: offset + 8, as: UInt64.self)))
+        even = HashFold.mix(even, UInt64(littleEndian: unsafe units.loadUnaligned(fromByteOffset: offset, as: UInt64.self)))
+        odd = HashFold.mix(odd, UInt64(littleEndian: unsafe units.loadUnaligned(fromByteOffset: offset + 8, as: UInt64.self)))
         offset += 16
     }
-    var hash = mixHashWord(even, finalizeHashWord64(odd))
+    var hash = HashFold.mix(even, HashFold.finalize64(odd))
     if offset + 8 <= units.count {
-        hash = mixHashWord(hash, UInt64(littleEndian: unsafe units.loadUnaligned(fromByteOffset: offset, as: UInt64.self)))
+        hash = HashFold.mix(hash, UInt64(littleEndian: unsafe units.loadUnaligned(fromByteOffset: offset, as: UInt64.self)))
         offset += 8
     }
     guard offset < units.count else { return hash }
@@ -203,7 +203,7 @@ private func mixCodeUnits(_ units: UnsafeRawBufferPointer, into hash: UInt64) ->
         shift += 8
         offset += 1
     }
-    return mixHashWord(hash, word)
+    return HashFold.mix(hash, word)
 }
 
 // MARK: - Arrays
@@ -265,7 +265,7 @@ extension ArraySlice: _ValueHashing, _ComparedByItsFields {
         at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans
     ) -> Bool {
         let startIndex = unsafe pointer.assumingMemoryBound(to: Self.self).pointee.startIndex
-        hash = mixHashWord(hash, UInt64(bitPattern: Int64(startIndex)))
+        hash = HashFold.mix(hash, UInt64(bitPattern: Int64(startIndex)))
         return unsafe mixElements(at: pointer, as: Self.self, into: &hash, plans: plans)
     }
 }
@@ -302,7 +302,7 @@ private func mixElements<Elements: RandomAccessCollection>(
             break
         }
     }
-    hash = mixHashWord(hash, .max)
+    hash = HashFold.mix(hash, .max)
     unsafe mixDefinedRun(pointer, from: 0, count: MemoryLayout<Elements>.size, into: &hash)
     return true
 }
@@ -427,7 +427,7 @@ package func mixOpened<Payload>(_ value: Payload, into hash: inout UInt64, plans
         plans.noteStackRanShort()
         return false
     }
-    hash = mixHashWord(hash, UInt64(UInt(bitPattern: ObjectIdentifier(Payload.self))))
+    hash = HashFold.mix(hash, UInt64(UInt(bitPattern: ObjectIdentifier(Payload.self))))
     return plans.mixValue(value, into: &hash)
 }
 

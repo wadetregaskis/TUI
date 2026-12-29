@@ -365,9 +365,9 @@ extension ValueHashPlans {
     /// path. The caller has armed the stack check.
     @inline(never)
     func hashByPlan(_ base: UnsafeRawPointer, _ entry: Entry) -> Int? {
-        var hash = hashFoldSeed
+        var hash = HashFold.seed
         guard unsafe mix(at: base, entry: entry, into: &hash) else { return nil }
-        return finalizeHashWord(hash)
+        return HashFold.finalize(hash)
     }
 
     /// Mixes the value of `type` at `base` into `hash`, by `type`'s plan;
@@ -383,7 +383,7 @@ extension ValueHashPlans {
     /// type, so two cases never mix the same words whatever their payloads;
     /// pass `()` for a case without one.
     package func mixCase<Payload>(_ caseIndex: Int, _ payload: Payload, into hash: inout UInt64) -> Bool {
-        hash = mixHashWord(hash, UInt64(bitPattern: Int64(caseIndex)))
+        hash = HashFold.mix(hash, UInt64(bitPattern: Int64(caseIndex)))
         return mixValue(payload, into: &hash)
     }
 
@@ -426,7 +426,7 @@ extension ValueHashPlans {
     ) -> Bool? {
         let entry = entry(for: Element.self)
         guard entry.shape != .bypass else { return nil }
-        var mixed = mixHashWord(hash, UInt64(elements.count))
+        var mixed = HashFold.mix(hash, UInt64(elements.count))
         let stride = MemoryLayout<Element>.stride
         guard let first = elements.baseAddress, entry.size > 0 else {
             hash = mixed
@@ -453,10 +453,10 @@ extension ValueHashPlans {
         if let kept = unsafe elementDigests[place] {
             elementDigestCounts.served &+= 1
             guard let digest = kept.digest else { return nil }
-            hash = mixHashWord(mixed, digest)
+            hash = HashFold.mix(mixed, digest)
             return true
         }
-        var digest = hashFoldSeed
+        var digest = HashFold.seed
         let read = unsafe mixEach(of: base, count: elements.count, stride: stride, entry: entry, into: &digest)
         // A stack that ran short says nothing of the elements: kept nowhere.
         if read == false { return false }
@@ -464,7 +464,7 @@ extension ValueHashPlans {
         unsafe elementDigests[place] = ElementsDigest(digest: read == true ? digest : nil, owner: owner)
         elementDigestCounts.kept &+= 1
         guard read == true else { return nil }
-        hash = mixHashWord(mixed, digest)
+        hash = HashFold.mix(mixed, digest)
         return true
     }
 
@@ -555,22 +555,22 @@ func mixDefinedRun(_ base: UnsafeRawPointer, from start: Int, count: Int, into h
     if count >= 8 {
         var offset = start
         while offset + 8 <= end {
-            hash = unsafe mixHashWord(hash, base.loadUnaligned(fromByteOffset: offset, as: UInt64.self))
+            hash = unsafe HashFold.mix(hash, base.loadUnaligned(fromByteOffset: offset, as: UInt64.self))
             offset += 8
         }
         if offset < end {
-            hash = unsafe mixHashWord(hash, base.loadUnaligned(fromByteOffset: end - 8, as: UInt64.self))
+            hash = unsafe HashFold.mix(hash, base.loadUnaligned(fromByteOffset: end - 8, as: UInt64.self))
         }
     } else if count >= 4 {
         let low = unsafe base.loadUnaligned(fromByteOffset: start, as: UInt32.self)
         let high = unsafe base.loadUnaligned(fromByteOffset: end - 4, as: UInt32.self)
-        hash = mixHashWord(hash, UInt64(low) | UInt64(high) &<< 32)
+        hash = HashFold.mix(hash, UInt64(low) | UInt64(high) &<< 32)
     } else if count >= 2 {
         let low = unsafe base.loadUnaligned(fromByteOffset: start, as: UInt16.self)
         let high = unsafe base.loadUnaligned(fromByteOffset: end - 2, as: UInt16.self)
-        hash = mixHashWord(hash, UInt64(low) | UInt64(high) &<< 16)
+        hash = HashFold.mix(hash, UInt64(low) | UInt64(high) &<< 16)
     } else if count == 1 {
-        hash = unsafe mixHashWord(hash, UInt64(base.load(fromByteOffset: start, as: UInt8.self)))
+        hash = unsafe HashFold.mix(hash, UInt64(base.load(fromByteOffset: start, as: UInt8.self)))
     }
 }
 

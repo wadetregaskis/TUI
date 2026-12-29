@@ -48,10 +48,10 @@ nonisolated public enum ConditionalView<TrueContent: View, FalseContent: View>: 
     ) -> Bool {
         switch unsafe pointer.assumingMemoryBound(to: Self.self).pointee {
         case .trueContent(let content):
-            hash = mixHashWord(hash, ValueHashMark.firstBranch)
+            hash = HashFold.mix(hash, ValueHashMark.firstBranch)
             return plans.mixValue(content, into: &hash)
         case .falseContent(let content):
-            hash = mixHashWord(hash, ValueHashMark.secondBranch)
+            hash = HashFold.mix(hash, ValueHashMark.secondBranch)
             return plans.mixValue(content, into: &hash)
         }
     }

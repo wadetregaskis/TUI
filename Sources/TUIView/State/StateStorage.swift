@@ -184,16 +184,16 @@ import TUICore
         package static let windowEditModeIndex = -310
 
         /// The fields folded into one word before `Hasher` sees any — see
-        /// ``mixHashWord(_:_:)``, and ``RenderCache/MeasureKey`` for why a
+        /// ``HashFold/mix(_:_:)``, and ``RenderCache/MeasureKey`` for why a
         /// process-local cache key does not need SipHash per field. `scope`
         /// is XORed into the index's word rather than mixed in after it: a
         /// view's own keys, scope `0`, fold as they did before scopes, and
         /// the equality that follows a hash match tells keys apart.
         package func hash(into hasher: inout Hasher) {
-            let folded = mixHashWord(
-                mixHashWord(hashFoldSeed, UInt64(bitPattern: Int64(identity.structuralHash))),
+            let folded = HashFold.mix(
+                HashFold.mix(HashFold.seed, UInt64(bitPattern: Int64(identity.structuralHash))),
                 UInt64(bitPattern: Int64(propertyIndex)) ^ scope)
-            hasher.combine(finalizeHashWord(folded))
+            hasher.combine(HashFold.finalize(folded))
         }
     }
 

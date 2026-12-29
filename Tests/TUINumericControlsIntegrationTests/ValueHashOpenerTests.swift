@@ -102,8 +102,8 @@ struct ValueHashOpenerTests {
     func palette() {
         let holder = Holds(value: SystemPalette(.green) as any Palette, tail: 3)
         #expect(cast.plan(for: Holds<any Palette>.self).stepDescriptions == ["0: existential palette"])
-        var direct = hashFoldSeed
-        var viaCast = hashFoldSeed
+        var direct = HashFold.seed
+        var viaCast = HashFold.seed
         withUnsafePointer(to: holder.value) { pointer in
             unsafe #expect(ExistentialField.palette.mix(at: pointer, into: &direct, plans: cast))
             unsafe #expect(ExistentialField.other((any Palette).self).mix(at: pointer, into: &viaCast, plans: cast))

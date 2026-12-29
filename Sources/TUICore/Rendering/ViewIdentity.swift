@@ -521,34 +521,34 @@ final class IdentityNode: Sendable {
         }
         self.step = step
         self.depth = (parent?.depth ?? -1) + 1
-        var acc = mixHashWord(hashFoldSeed, UInt64(bitPattern: Int64(parent?.cachedHash ?? 0)))
+        var acc = HashFold.mix(HashFold.seed, UInt64(bitPattern: Int64(parent?.cachedHash ?? 0)))
         switch step {
         case .typed(let type, let index):
-            acc = mixHashWord(acc, 0)
-            acc = mixHashWord(acc, UInt64(UInt(bitPattern: ObjectIdentifier(type))))
+            acc = HashFold.mix(acc, 0)
+            acc = HashFold.mix(acc, UInt64(UInt(bitPattern: ObjectIdentifier(type))))
             if let index {
-                acc = mixHashWord(mixHashWord(acc, 1), UInt64(bitPattern: Int64(index)))
+                acc = HashFold.mix(HashFold.mix(acc, 1), UInt64(bitPattern: Int64(index)))
             } else {
-                acc = mixHashWord(acc, 0)
+                acc = HashFold.mix(acc, 0)
             }
         case .branch(let label):
-            acc = mixHashWord(acc, 1)
+            acc = HashFold.mix(acc, 1)
             var hasher = Hasher()
             hasher.combine(label)
-            acc = mixHashWord(acc, UInt64(bitPattern: Int64(hasher.finalize())))
+            acc = HashFold.mix(acc, UInt64(bitPattern: Int64(hasher.finalize())))
         case .raw(let raw):
-            acc = mixHashWord(acc, 2)
+            acc = HashFold.mix(acc, 2)
             var hasher = Hasher()
             hasher.combine(raw)
-            acc = mixHashWord(acc, UInt64(bitPattern: Int64(hasher.finalize())))
+            acc = HashFold.mix(acc, UInt64(bitPattern: Int64(hasher.finalize())))
         case .keyed(let type, let key):
-            acc = mixHashWord(acc, 3)
-            acc = mixHashWord(acc, UInt64(UInt(bitPattern: ObjectIdentifier(type))))
+            acc = HashFold.mix(acc, 3)
+            acc = HashFold.mix(acc, UInt64(UInt(bitPattern: ObjectIdentifier(type))))
             var hasher = Hasher()
             hasher.combine(key)
-            acc = mixHashWord(acc, UInt64(bitPattern: Int64(hasher.finalize())))
+            acc = HashFold.mix(acc, UInt64(bitPattern: Int64(hasher.finalize())))
         }
-        self.cachedHash = finalizeHashWord(acc)
+        self.cachedHash = HashFold.finalize(acc)
     }
 
     /// Returns a child node, or `self` once ``maxDepth`` is reached (cap).

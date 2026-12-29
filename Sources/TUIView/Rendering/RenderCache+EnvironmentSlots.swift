@@ -251,9 +251,9 @@ extension RenderCache {
     package func noteErasedContent(_ type: ObjectIdentifier, identity: ViewIdentity, depth: Int) -> Bool {
         guard throwawayDepth == 0 else { return false }
         erasedContentWitness?(type, identity, depth, frameCounter)
-        let key = finalizeHashWord(
-            mixHashWord(
-                mixHashWord(hashFoldSeed, UInt64(bitPattern: Int64(identity.structuralHash))),
+        let key = HashFold.finalize(
+            HashFold.mix(
+                HashFold.mix(HashFold.seed, UInt64(bitPattern: Int64(identity.structuralHash))),
                 UInt64(bitPattern: Int64(depth))))
         guard let index = erasedContent.index(forKey: key) else {
             erasedContent[key] = ErasedContent(type: type, lastSeenFrame: frameCounter, identity: identity)

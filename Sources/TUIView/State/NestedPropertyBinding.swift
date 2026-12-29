@@ -35,8 +35,8 @@ import TUICore
 ///
 /// A scope is a 64-bit code, not the path itself, so that building one
 /// allocates nothing. For a given parent, each step is injective in either
-/// of its inputs while the other is fixed — ``mixHashWord(_:_:)`` and
-/// ``finalizeHashWord64(_:)`` are bijections — so two fields of one type in
+/// of its inputs while the other is fixed — ``HashFold/mix(_:_:)`` and
+/// ``HashFold/finalize64(_:)`` are bijections — so two fields of one type in
 /// one container, or two types in one field, share a scope only by one
 /// coincidence: a step whose code comes out `0`, the view's own scope, is
 /// given `1`, which another step's code may be (one chance in 2^64). It is
@@ -62,9 +62,9 @@ enum NestedScope {
     /// The scope of the payload of an enum's case `label`, the enum's own
     /// properties being keyed in `parent`.
     static func enumCase(_ label: String, in parent: UInt64) -> UInt64 {
-        var labelHash = hashFoldSeed
+        var labelHash = HashFold.seed
         for byte in label.utf8 {
-            labelHash = mixHashWord(labelHash, UInt64(byte))
+            labelHash = HashFold.mix(labelHash, UInt64(byte))
         }
         // `UInt64.max` is never a position, which `container` folds in at
         // the same place.
@@ -87,8 +87,8 @@ enum NestedScope {
     }
 
     private static func step(_ parent: UInt64, _ first: UInt64, _ second: UInt64) -> UInt64 {
-        let code = finalizeHashWord64(
-            mixHashWord(mixHashWord(mixHashWord(hashFoldSeed, parent), first), second))
+        let code = HashFold.finalize64(
+            HashFold.mix(HashFold.mix(HashFold.mix(HashFold.seed, parent), first), second))
         // `0` is the view's own scope; a nested one must never be it.
         return code == view ? 1 : code
     }

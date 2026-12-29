@@ -104,11 +104,11 @@ package func viewValueHash<V: View>(at value: UnsafePointer<V>, in cache: Render
 /// was measured against.
 @inline(__always)
 func hashOfRawBytes(_ bytes: UnsafeRawBufferPointer) -> Int {
-    var hash = hashFoldSeed
+    var hash = HashFold.seed
     let count = bytes.count
     var index = 0
     while index + 8 <= count {
-        hash = unsafe mixHashWord(hash, bytes.loadUnaligned(fromByteOffset: index, as: UInt64.self))
+        hash = unsafe HashFold.mix(hash, bytes.loadUnaligned(fromByteOffset: index, as: UInt64.self))
         index += 8
     }
     // The tail, packed into one word so a short struct still mixes every
@@ -121,7 +121,7 @@ func hashOfRawBytes(_ bytes: UnsafeRawBufferPointer) -> Int {
             shift &+= 8
             index += 1
         }
-        hash = mixHashWord(hash, tail)
+        hash = HashFold.mix(hash, tail)
     }
-    return finalizeHashWord(hash)
+    return HashFold.finalize(hash)
 }
