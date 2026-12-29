@@ -79,7 +79,7 @@ struct WindowedGroupedFormFocusTests {
     /// its section, Tab moved the focus but brought none of those rows into
     /// view: the scroll view stayed where the wheel left it. The section's
     /// rows were framed two cells wider than its box offered them
-    /// (`groupedSectionChromeWidth`), and the clamp that cut them back
+    /// (`_FormSection.groupedChromeWidth`), and the clamp that cut them back
     /// dropped the regions the section's lazy stack carries outside its
     /// lines for the focused row off screen, so the scroll view never saw
     /// where the row was.

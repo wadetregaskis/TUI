@@ -37,7 +37,7 @@ final class _FormComposition {
     lazy var holdsSectionLoop = elements.contains(where: \.holdsSectionLoop)
     /// Whether one of those loops is longer by itself than a lazy stack
     /// draws whole: the sections are then pulled, so that section, on
-    /// screen, draws only its rows on screen (`fileWindowedGroupedColumn`).
+    /// screen, draws only its rows on screen (`RenderContext.fileWindowedGroupedColumn`).
     lazy var holdsLongSectionLoop = elements.contains(where: \.holdsLongSectionLoop)
 
     init(elements: [_FormElement], pillar: Int, contentWidth: Int, walk: _FormWalkVersion?) {

@@ -130,8 +130,8 @@ final class FormColumnWidths {
         let rows = ForEach(
             storing: 0..<loop.formRowCount, directID: { loop.formRowID(at: $0) },
             content: { ordinal in
-                columnsElementView(
-                    loop.formElement(at: ordinal, in: walk), pillar: pillar, contentWidth: contentWidth, walk: nil,
+                loop.formElement(at: ordinal, in: walk).columnsView(
+                    pillar: pillar, contentWidth: contentWidth, walk: nil,
                     isFirst: ordinal == 0)
             })
         return AnyView(
@@ -211,7 +211,7 @@ final class FormColumnWidths {
         var widest = 0
         for (index, element) in elements.enumerated() {
             let size = measureChild(
-                columnsElementView(element, pillar: pillar, contentWidth: contentWidth, walk: nil, isFirst: index == 0),
+                element.columnsView(pillar: pillar, contentWidth: contentWidth, walk: nil, isFirst: index == 0),
                 proposal: proposal, context: Self.columnProbe(index, .element, context: context))
             if size.isWidthFlexible { return context.availableWidth }
             widest = max(widest, size.width)

@@ -450,7 +450,7 @@ protocol FormSectionParts {
         let elements = _FormElement.elements(from: row, in: rowScope)
         // Each row keyed by the element it was made from, as `ForEach` keys
         // its rows anywhere else (`makeChild(for:context:)`), so the form can
-        // serve one whose element is unchanged (`memoizedRowView`). Non-Equatable
+        // serve one whose element is unchanged (`_FormRow.memoizedView`). Non-Equatable
         // loop elements clear `staticPlace` so they stay unmemoised.
         guard let equatable = element as? any Equatable else {
             return elements.map { $0.clearingStaticPlace() }

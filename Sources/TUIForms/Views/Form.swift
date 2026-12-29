@@ -204,7 +204,7 @@ struct _FormSection {
 /// row at all: a Form rebuilds its rows from `content` every render pass, and
 /// display-only rows want exactly that. A row a loop over comparable data made
 /// is memoised inside, by its element and what the form's walk read
-/// (``memoizedRowView(_:row:pillar:walk:)``), never by its position.
+/// (``_FormRow/memoizedView(for:pillar:walk:)``), never by its position.
 ///
 /// Identified by position, stable across frames, except for a loop's rows
 /// (``_FormElement/group(_:branch:rowID:)`` with a `rowID`), which are
@@ -240,32 +240,34 @@ extension _FormRowID: IdentityKeySpelling {
     }
 }
 
-/// `items` to draw side by side, a loop's rows spliced in among them in
-/// order, each under its element's id, the loop's other elements' places
-/// unmoved by how many rows it has. Spliced, not drawn in a stack of the
-/// loop's own: a stack in the form's column measured each row once more for
-/// every measure of the column (Stress `form-columns-tab@10n`, bodies +46%).
-func indexedFormElements(_ items: [_FormElement]) -> [_IndexedFormRow] {
-    var indexed: [_IndexedFormRow] = []
-    indexed.reserveCapacity(items.count)
-    func append(_ id: _FormRowID, _ element: _FormElement) {
-        indexed.append(_IndexedFormRow(id: id, isFirst: indexed.isEmpty, value: element))
-    }
-    func appendLoopRow(_ row: _FormElement, slot: Int) {
-        guard case .group(let parts, _, let rowID?) = row else { return }
-        for (part, element) in parts.enumerated() { append(.element(slot: slot, id: rowID, part: part), element) }
-    }
-    for (slot, element) in items.enumerated() {
-        switch element {
-        case .group(let rows, nil, nil) where !rows.isEmpty && rows.allSatisfy(\.isLoopRow):
-            for row in rows { appendLoopRow(row, slot: slot) }
-        case _ where element.isLoopRow:
-            appendLoopRow(element, slot: slot)
-        default:
-            append(.position(slot), element)
+extension _IndexedFormRow {
+    /// `items` to draw side by side, a loop's rows spliced in among them in
+    /// order, each under its element's id, the loop's other elements' places
+    /// unmoved by how many rows it has. Spliced, not drawn in a stack of the
+    /// loop's own: a stack in the form's column measured each row once more for
+    /// every measure of the column (Stress `form-columns-tab@10n`, bodies +46%).
+    static func rows(of items: [_FormElement]) -> [_IndexedFormRow] {
+        var indexed: [_IndexedFormRow] = []
+        indexed.reserveCapacity(items.count)
+        func append(_ id: _FormRowID, _ element: _FormElement) {
+            indexed.append(_IndexedFormRow(id: id, isFirst: indexed.isEmpty, value: element))
         }
+        func appendLoopRow(_ row: _FormElement, slot: Int) {
+            guard case .group(let parts, _, let rowID?) = row else { return }
+            for (part, element) in parts.enumerated() { append(.element(slot: slot, id: rowID, part: part), element) }
+        }
+        for (slot, element) in items.enumerated() {
+            switch element {
+            case .group(let rows, nil, nil) where !rows.isEmpty && rows.allSatisfy(\.isLoopRow):
+                for row in rows { appendLoopRow(row, slot: slot) }
+            case _ where element.isLoopRow:
+                appendLoopRow(element, slot: slot)
+            default:
+                append(.position(slot), element)
+            }
+        }
+        return indexed
     }
-    return indexed
 }
 
 extension _FormElement {
@@ -290,7 +292,7 @@ enum _FormElement {
     ///
     /// A loop's row is one too, with the id of the element it was made from
     /// as its `rowID`, under which its elements are drawn, spliced among the
-    /// elements beside the loop (`indexedFormElements`): the
+    /// elements beside the loop (`_IndexedFormRow.rows`): the
     /// drawn controls' state — a field's caret, a `DisclosureGroup`'s
     /// expansion, the focus — follows the element, as it does in a `VStack`'s
     /// `ForEach`. Flattened into the form's elements and drawn by position, as
@@ -350,27 +352,29 @@ protocol FormRowAligning {
 
 // MARK: - Row view builder
 
-/// Where the control column begins: one cell past the label pillar (the ~6pt
-/// label/control gap), or column 0 when there are no field labels.
-private func controlIndent(pillar: Int) -> Int { pillar == 0 ? 0 : pillar + 1 }
+extension _FormRow {
+    /// Where the control column begins: one cell past the label pillar (the ~6pt
+    /// label/control gap), or column 0 when there are no field labels.
+    private static func controlIndent(pillar: Int) -> Int { pillar == 0 ? 0 : pillar + 1 }
 
-/// One row's natural per-kind layout, before any explicit alignment override:
-/// a field puts a right-aligned label in the pillar then its content; a
-/// checkbox/radio control is indented to the control column; a button and a plain
-/// row render at their natural width.
-@MainActor @ViewBuilder
-private func baseRowView(_ row: _FormRow, pillar: Int) -> some View {
-    switch row.kind {
-    case .field(let label, let content):
-        _FormFieldRow(
-            label: label, content: content, pillar: pillar, leadingInset: row.leadingInset,
-            hidesLabel: row.hidesLabel)
-    case .control(let view, let parts):
-        _FormControlRowView(view: view, parts: parts, indent: controlIndent(pillar: pillar))
-    case .button(let view):
-        view
-    case .plain(let view):
-        view
+    /// One row's natural per-kind layout, before any explicit alignment override:
+    /// a field puts a right-aligned label in the pillar then its content; a
+    /// checkbox/radio control is indented to the control column; a button and a plain
+    /// row render at their natural width.
+    @MainActor @ViewBuilder
+    fileprivate func baseView(pillar: Int) -> some View {
+        switch kind {
+        case .field(let label, let content):
+            _FormFieldRow(
+                label: label, content: content, pillar: pillar, leadingInset: leadingInset,
+                hidesLabel: hidesLabel)
+        case .control(let view, let parts):
+            _FormControlRowView(view: view, parts: parts, indent: Self.controlIndent(pillar: pillar))
+        case .button(let view):
+            view
+        case .plain(let view):
+            view
+        }
     }
 }
 
@@ -393,252 +397,259 @@ private struct _FormControlRowView: View {
     }
 }
 
-/// A row's natural layout (``baseRowView(_:pillar:)``) inside the modifiers
-/// that were written on it (``_FormRow/rewrap``) — and, for a row a loop over
-/// comparable data made, inside the form's row memo (``memoizedRowView(_:pillar:walk:)``),
-/// so a row whose element, label column and walk are as they were is served
-/// rather than run and measured again.
-///
-/// A row of each kind keeps the arm it had: a memoised row is erased as a
-/// rewrapped one is, so the plain arm, and every row written out, draws at
-/// the identity and through the views it always did.
-@MainActor @ViewBuilder
-func rewrappedRowView(_ row: _FormRow, pillar: Int, walk: _FormWalkVersion?) -> some View {
-    if row.rewrap != nil || (walk != nil && row.memoElement != nil) {
-        erasedRowView(row, pillar: pillar, walk: walk)
-    } else {
-        baseRowView(row, pillar: pillar)
-    }
-}
-
-/// ``rewrappedRowView(_:pillar:walk:)``'s erased arm: the row in its memo,
-/// or, for a row no loop or static place keys, inside its modifiers.
-@MainActor
-private func erasedRowView(_ row: _FormRow, pillar: Int, walk: _FormWalkVersion?) -> AnyView {
-    if let walk, let element = row.memoElement {
-        return memoizedRowView(element, row: row, pillar: pillar, walk: walk)
-    }
-    return unmemoizedRowView(row, pillar: pillar)
-}
-
-/// A row's natural layout inside the modifiers written on it, drawn afresh.
-@MainActor
-func unmemoizedRowView(_ row: _FormRow, pillar: Int) -> AnyView {
-    let base = AnyView(baseRowView(row, pillar: pillar))
-    return row.rewrap?(base) ?? base
-}
-
-/// Builds one row's view. An explicit ``View/formRowAlignment(_:)``
-/// frames the row to `contentWidth` at that alignment; otherwise every kind keeps
-/// its natural width, a button in the control column where `inControlColumn`
-/// (columns), as SwiftUI's columns form puts one (measured: a bare button starts
-/// where a checkbox does), and at the row's leading edge where not (grouped).
-/// `contentWidth` is 0 while the form measures its rows.
-@MainActor @ViewBuilder
-private func formRowView(
-    _ row: _FormRow, pillar: Int, contentWidth: Int, walk: _FormWalkVersion?, inControlColumn: Bool = true
-) -> some View {
-    let base = rewrappedRowView(row, pillar: pillar, walk: walk)
-    if contentWidth > 0, let alignment = row.alignment {
-        base.frame(width: contentWidth, alignment: Alignment(horizontal: alignment, vertical: .center))
-    } else if inControlColumn, case .button = row.kind {
-        base.padding(.leading, controlIndent(pillar: pillar))
-    } else {
-        base
-    }
-}
-
-/// A bold section header right-aligned to the pillar (left-aligned when there are
-/// no field labels). There is no direct AppKit analogue for a header in a columns
-/// form, so it is aligned with the field labels.
-///
-/// At LEAST the pillar, not exactly it: the pillar is the field labels' width, and
-/// a header is not a field label. Framed to exactly the pillar, a header wider than
-/// every label was cut — "Measurements" over a column sized by "Page height" drew
-/// as "Measuremen…". Wider, it simply runs on past the column's edge, on a line of
-/// its own.
-@MainActor @ViewBuilder
-private func sectionHeaderView(_ header: AnyView, pillar: Int) -> some View {
-    if pillar > 0 {
-        header.bold().frame(minWidth: pillar, alignment: .trailing)
-    } else {
-        header.bold()
-    }
-}
-
-/// Columns layout for one element: rows pillar-aligned; a section renders a
-/// leading blank line (except the first), its bold right-aligned header, its
-/// rows, then its footer — all to one pillar.
-@MainActor @ViewBuilder
-func columnsElementView(
-    _ element: _FormElement, pillar: Int, contentWidth: Int, walk: _FormWalkVersion?, isFirst: Bool
-) -> some View {
-    switch element {
-    case .row(let row):
-        formRowView(row, pillar: pillar, contentWidth: contentWidth, walk: walk)
-    case .section(let section):
-        VStack(alignment: .leading, spacing: 0) {
-            if !isFirst { Text("") }  // blank line between sections
-            if let header = section.header { sectionHeaderView(header, pillar: pillar) }
-            ForEach(indexedFormElements(section.rows)) { row in
-                columnsSectionRowView(row.value, pillar: pillar, contentWidth: contentWidth, walk: walk)
-            }
-            if let footer = section.footer { footer }
-        }
-    case .group(let elements, let branch, _):
-        groupView(branch: branch, spacing: 0) {
-            ForEach(indexedFormElements(elements)) { entry in
-                columnsElementView(
-                    entry.value, pillar: pillar, contentWidth: contentWidth, walk: walk,
-                    isFirst: isFirst && entry.isFirst)
-            }
-        }
-    }
-}
-
-/// One element of a columns section: a row, or an `if`'s rows (a section's
-/// rows hold no section).
-@MainActor @ViewBuilder
-private func columnsSectionRowView(
-    _ element: _FormElement, pillar: Int, contentWidth: Int, walk: _FormWalkVersion?
-) -> some View {
-    switch element {
-    case .row(let row):
-        formRowView(row, pillar: pillar, contentWidth: contentWidth, walk: walk)
-    case .group(let elements, let branch, _):
-        groupView(branch: branch, spacing: 0) {
-            ForEach(indexedFormElements(elements)) { entry in
-                columnsSectionRowView(entry.value, pillar: pillar, contentWidth: contentWidth, walk: walk)
-            }
-        }
-    case .section:
-        EmptyView()
-    }
-}
-
-/// The elements of an `if` or of an arm of an `if`/`else`
-/// (``_FormElement/group(_:branch:)``), stacked `spacing` apart as the form
-/// stacks its elements, under the arm's branch. Erased, as the element views
-/// that call it are what it draws. TUIFoundation identifies and erases the
-/// stack (`erasedID(_:)`): `id(_:)`'s result names a type only it can see, which
-/// this module would look up at run time on every call (CONTRIBUTING.md,
-/// "Crossing a module boundary").
-@MainActor
-func groupView(branch: String?, spacing: Int, @ViewBuilder _ elements: () -> some View) -> AnyView {
-    let stack = VStack(alignment: .leading, spacing: spacing, content: elements)
-    guard let branch else { return AnyView(stack) }
-    return stack.erasedID(branch)
-}
-
-// WINDOWED-FOCUS: the clamp from the old width of 4 kept Tab from bringing an off-screen row into view.
-/// The cells a grouped form's section box adds to its rows' width: each side,
-/// a cell of padding (`.padding(.horizontal, 1)`), the chrome's blank cell
-/// inside the line (`erasedBorder`, `bordered(…, insetsContent: true)`) and
-/// the line. A form that fills its width frames its rows to the width less
-/// these, so each box is as wide as the form.
-///
-/// It was 4, which left out the chrome's blank cells: every box's rows were
-/// framed two cells wider than the box offered them, and cut back to it. The
-/// cut showed nothing, but it is a clamp, and a clamp drops the regions a
-/// windowed section's lazy stack carries outside its lines for the focused
-/// row off screen (`FrameBuffer.clamped(toWidth:height:)`): so Tab, after the
-/// wheel had taken the focus off screen, moved the focus down a long section
-/// without bringing the row into view.
-let groupedSectionChromeWidth = 6
-
-/// Whether `row` stretches across a grouped form's width when standing bare
-/// (outside a `Section`): fields and self-labelled controls with separated
-/// label/control parts fill whatever width they are offered, whereas buttons and
-/// plain rows (including stateful disclosures) size to their own content.
-private func rowSpreadsAcrossGroupedForm(_ row: _FormRow) -> Bool {
-    switch row.kind {
-    case .field:
-        return true
-    case .control(_, let parts):
-        return parts != nil
-    case .button, .plain:
-        return false
-    }
-}
-
-/// Grouped layout for one element: a section is a bordered box (its title bold
-/// above it); a bare row renders as-is. Every section box is framed to the same
-/// `contentWidth` (the form's widest row, or the width it fills) so the boxes'
-/// right borders line up vertically, and a button sits at its row's leading edge, as SwiftUI's
-/// grouped form puts one (measured).
-@MainActor @ViewBuilder
-func groupedElementView(
-    _ element: _FormElement, pillar: Int, contentWidth: Int, walk: _FormWalkVersion?,
-    bareWidth: Int? = nil
-) -> some View {
-    switch element {
-    case .row(let row):
-        let built = formRowView(row, pillar: pillar, contentWidth: contentWidth, walk: walk, inControlColumn: false)
-        if let bareWidth {
-            if rowSpreadsAcrossGroupedForm(row) {
-                built.frame(width: bareWidth, alignment: .leading)
-            } else {
-                built.frame(minWidth: bareWidth, alignment: .leading)
-            }
+extension _FormRow {
+    /// A row's natural layout (``_FormRow/baseView(pillar:)``) inside the modifiers
+    /// that were written on it (``_FormRow/rewrap``) — and, for a row a loop over
+    /// comparable data made, inside the form's row memo (``_FormRow/memoizedView(for:pillar:walk:)``),
+    /// so a row whose element, label column and walk are as they were is served
+    /// rather than run and measured again.
+    ///
+    /// A row of each kind keeps the arm it had: a memoised row is erased as a
+    /// rewrapped one is, so the plain arm, and every row written out, draws at
+    /// the identity and through the views it always did.
+    @MainActor @ViewBuilder
+    func rewrappedView(pillar: Int, walk: _FormWalkVersion?) -> some View {
+        if rewrap != nil || (walk != nil && memoElement != nil) {
+            erasedView(pillar: pillar, walk: walk)
         } else {
-            built
+            baseView(pillar: pillar)
         }
-    case .section(let section):
-        VStack(alignment: .leading, spacing: 0) {
-            if let header = section.header { header.bold() }
-            if section.isOpen {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(indexedFormElements(section.rows)) { row in
-                        groupedSectionRowView(row.value, pillar: pillar, walk: walk)
-                    }
+    }
+
+    /// ``_FormRow/rewrappedView(pillar:walk:)``'s erased arm: the row in its memo,
+    /// or, for a row no loop or static place keys, inside its modifiers.
+    @MainActor
+    private func erasedView(pillar: Int, walk: _FormWalkVersion?) -> AnyView {
+        if let walk, let element = memoElement {
+            return memoizedView(for: element, pillar: pillar, walk: walk)
+        }
+        return unmemoizedView(pillar: pillar)
+    }
+
+    /// A row's natural layout inside the modifiers written on it, drawn afresh.
+    @MainActor
+    func unmemoizedView(pillar: Int) -> AnyView {
+        let base = AnyView(baseView(pillar: pillar))
+        return rewrap?(base) ?? base
+    }
+
+    /// Builds one row's view. An explicit ``View/formRowAlignment(_:)``
+    /// frames the row to `contentWidth` at that alignment; otherwise every kind keeps
+    /// its natural width, a button in the control column where `inControlColumn`
+    /// (columns), as SwiftUI's columns form puts one (measured: a bare button starts
+    /// where a checkbox does), and at the row's leading edge where not (grouped).
+    /// `contentWidth` is 0 while the form measures its rows.
+    @MainActor @ViewBuilder
+    fileprivate func columnsView(
+        pillar: Int, contentWidth: Int, walk: _FormWalkVersion?, inControlColumn: Bool = true
+    ) -> some View {
+        let base = rewrappedView(pillar: pillar, walk: walk)
+        if contentWidth > 0, let alignment = self.alignment {
+            base.frame(width: contentWidth, alignment: Alignment(horizontal: alignment, vertical: .center))
+        } else if inControlColumn, case .button = kind {
+            base.padding(.leading, Self.controlIndent(pillar: pillar))
+        } else {
+            base
+        }
+    }
+}
+
+extension _FormSection {
+    /// A bold section header right-aligned to the pillar (left-aligned when there are
+    /// no field labels). There is no direct AppKit analogue for a header in a columns
+    /// form, so it is aligned with the field labels.
+    ///
+    /// At LEAST the pillar, not exactly it: the pillar is the field labels' width, and
+    /// a header is not a field label. Framed to exactly the pillar, a header wider than
+    /// every label was cut — "Measurements" over a column sized by "Page height" drew
+    /// as "Measuremen…". Wider, it simply runs on past the column's edge, on a line of
+    /// its own.
+    @MainActor @ViewBuilder
+    fileprivate static func headerView(_ header: AnyView, pillar: Int) -> some View {
+        if pillar > 0 {
+            header.bold().frame(minWidth: pillar, alignment: .trailing)
+        } else {
+            header.bold()
+        }
+    }
+}
+
+extension _FormElement {
+    /// Columns layout for one element: rows pillar-aligned; a section renders a
+    /// leading blank line (except the first), its bold right-aligned header, its
+    /// rows, then its footer — all to one pillar.
+    @MainActor @ViewBuilder
+    func columnsView(pillar: Int, contentWidth: Int, walk: _FormWalkVersion?, isFirst: Bool) -> some View {
+        switch self {
+        case .row(let row):
+            row.columnsView(pillar: pillar, contentWidth: contentWidth, walk: walk)
+        case .section(let section):
+            VStack(alignment: .leading, spacing: 0) {
+                if !isFirst { Text("") }  // blank line between sections
+                if let header = section.header { _FormSection.headerView(header, pillar: pillar) }
+                ForEach(_IndexedFormRow.rows(of: section.rows)) { row in
+                    row.value.columnsSectionRowView(pillar: pillar, contentWidth: contentWidth, walk: walk)
                 }
-                .frame(width: contentWidth, alignment: .leading)
-                .padding(.horizontal, 1)
-                // Bordered, and erased, by TUIFoundation: `border()`'s
-                // result names a type only it can see (`groupView`). The
-                // windowed form draws its sections' boxes alike
-                // (`windowedGroupedSectionView`). Erasing
-                // costs this box's static member count nothing: the footer
-                // beside it is an `AnyView` already.
-                .erasedBorder()
-                .frame(width: contentWidth > 0 ? contentWidth + groupedSectionChromeWidth : nil, alignment: .leading)
                 if let footer = section.footer { footer }
             }
-        }
-    case .group(let elements, let branch, _):
-        groupView(branch: branch, spacing: 1) {
-            ForEach(indexedFormElements(elements)) { entry in
-                groupedElementView(
-                    entry.value, pillar: pillar, contentWidth: contentWidth, walk: walk, bareWidth: bareWidth)
+        case .group(let elements, let branch, _):
+            Self.groupView(branch: branch, spacing: 0) {
+                ForEach(_IndexedFormRow.rows(of: elements)) { entry in
+                    entry.value.columnsView(
+                        pillar: pillar, contentWidth: contentWidth, walk: walk,
+                        isFirst: isFirst && entry.isFirst)
+                }
             }
+        }
+    }
+
+    /// One element of a columns section: a row, or an `if`'s rows (a section's
+    /// rows hold no section).
+    @MainActor @ViewBuilder
+    private func columnsSectionRowView(pillar: Int, contentWidth: Int, walk: _FormWalkVersion?) -> some View {
+        switch self {
+        case .row(let row):
+            row.columnsView(pillar: pillar, contentWidth: contentWidth, walk: walk)
+        case .group(let elements, let branch, _):
+            Self.groupView(branch: branch, spacing: 0) {
+                ForEach(_IndexedFormRow.rows(of: elements)) { entry in
+                    entry.value.columnsSectionRowView(pillar: pillar, contentWidth: contentWidth, walk: walk)
+                }
+            }
+        case .section:
+            EmptyView()
+        }
+    }
+
+    /// The elements of an `if` or of an arm of an `if`/`else`
+    /// (``_FormElement/group(_:branch:)``), stacked `spacing` apart as the form
+    /// stacks its elements, under the arm's branch. Erased, as the element views
+    /// that call it are what it draws. TUIFoundation identifies and erases the
+    /// stack (`erasedID(_:)`): `id(_:)`'s result names a type only it can see, which
+    /// this module would look up at run time on every call (CONTRIBUTING.md,
+    /// "Crossing a module boundary").
+    @MainActor
+    static func groupView(branch: String?, spacing: Int, @ViewBuilder _ elements: () -> some View) -> AnyView {
+        let stack = VStack(alignment: .leading, spacing: spacing, content: elements)
+        guard let branch else { return AnyView(stack) }
+        return stack.erasedID(branch)
+    }
+}
+
+extension _FormSection {
+    // WINDOWED-FOCUS: the clamp from the old width of 4 kept Tab from bringing an off-screen row into view.
+    /// The cells a grouped form's section box adds to its rows' width: each side,
+    /// a cell of padding (`.padding(.horizontal, 1)`), the chrome's blank cell
+    /// inside the line (`erasedBorder`, `bordered(…, insetsContent: true)`) and
+    /// the line. A form that fills its width frames its rows to the width less
+    /// these, so each box is as wide as the form.
+    ///
+    /// It was 4, which left out the chrome's blank cells: every box's rows were
+    /// framed two cells wider than the box offered them, and cut back to it. The
+    /// cut showed nothing, but it is a clamp, and a clamp drops the regions a
+    /// windowed section's lazy stack carries outside its lines for the focused
+    /// row off screen (`FrameBuffer.clamped(toWidth:height:)`): so Tab, after the
+    /// wheel had taken the focus off screen, moved the focus down a long section
+    /// without bringing the row into view.
+    static let groupedChromeWidth = 6
+}
+
+extension _FormRow {
+    /// Whether this row stretches across a grouped form's width when standing bare
+    /// (outside a `Section`): fields and self-labelled controls with separated
+    /// label/control parts fill whatever width they are offered, whereas buttons and
+    /// plain rows (including stateful disclosures) size to their own content.
+    fileprivate var spreadsAcrossGroupedForm: Bool {
+        switch kind {
+        case .field:
+            return true
+        case .control(_, let parts):
+            return parts != nil
+        case .button, .plain:
+            return false
         }
     }
 }
 
-/// One element inside a grouped section's box: a row, or an `if`'s rows
-/// (a section's rows hold no section).
-@MainActor @ViewBuilder
-func groupedSectionRowView(_ element: _FormElement, pillar: Int, walk: _FormWalkVersion?) -> some View {
-    switch element {
-    case .row(let row):
-        groupedRowView(row, pillar: pillar, walk: walk)
-    case .group(let elements, let branch, _):
-        groupView(branch: branch, spacing: 0) {
-            ForEach(indexedFormElements(elements)) { entry in
-                groupedSectionRowView(entry.value, pillar: pillar, walk: walk)
+extension _FormElement {
+    /// Grouped layout for one element: a section is a bordered box (its title bold
+    /// above it); a bare row renders as-is. Every section box is framed to the same
+    /// `contentWidth` (the form's widest row, or the width it fills) so the boxes'
+    /// right borders line up vertically, and a button sits at its row's leading edge, as SwiftUI's
+    /// grouped form puts one (measured).
+    @MainActor @ViewBuilder
+    func groupedView(pillar: Int, contentWidth: Int, walk: _FormWalkVersion?, bareWidth: Int? = nil) -> some View {
+        switch self {
+        case .row(let row):
+            let built = row.columnsView(pillar: pillar, contentWidth: contentWidth, walk: walk, inControlColumn: false)
+            if let bareWidth {
+                if row.spreadsAcrossGroupedForm {
+                    built.frame(width: bareWidth, alignment: .leading)
+                } else {
+                    built.frame(minWidth: bareWidth, alignment: .leading)
+                }
+            } else {
+                built
+            }
+        case .section(let section):
+            VStack(alignment: .leading, spacing: 0) {
+                if let header = section.header { header.bold() }
+                if section.isOpen {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(_IndexedFormRow.rows(of: section.rows)) { row in
+                            row.value.groupedSectionRowView(pillar: pillar, walk: walk)
+                        }
+                    }
+                    .frame(width: contentWidth, alignment: .leading)
+                    .padding(.horizontal, 1)
+                    // Bordered, and erased, by TUIFoundation: `border()`'s
+                    // result names a type only it can see (`_FormElement.groupView`). The
+                    // windowed form draws its sections' boxes alike
+                    // (`_FormSection.windowedGroupedView`). Erasing
+                    // costs this box's static member count nothing: the footer
+                    // beside it is an `AnyView` already.
+                    .erasedBorder()
+                    .frame(width: contentWidth > 0 ? contentWidth + _FormSection.groupedChromeWidth : nil, alignment: .leading)
+                    if let footer = section.footer { footer }
+                }
+            }
+        case .group(let elements, let branch, _):
+            Self.groupView(branch: branch, spacing: 1) {
+                ForEach(_IndexedFormRow.rows(of: elements)) { entry in
+                    entry.value.groupedView(
+                        pillar: pillar, contentWidth: contentWidth, walk: walk, bareWidth: bareWidth)
+                }
             }
         }
-    case .section:
-        EmptyView()
+    }
+
+    /// One element inside a grouped section's box: a row, or an `if`'s rows
+    /// (a section's rows hold no section).
+    @MainActor @ViewBuilder
+    func groupedSectionRowView(pillar: Int, walk: _FormWalkVersion?) -> some View {
+        switch self {
+        case .row(let row):
+            row.groupedView(pillar: pillar, walk: walk)
+        case .group(let elements, let branch, _):
+            Self.groupView(branch: branch, spacing: 0) {
+                ForEach(_IndexedFormRow.rows(of: elements)) { entry in
+                    entry.value.groupedSectionRowView(pillar: pillar, walk: walk)
+                }
+            }
+        case .section:
+            EmptyView()
+        }
     }
 }
 
-/// One row inside a grouped section's box, at its natural per-kind layout: a
-/// button at the row's leading edge, as SwiftUI's grouped form puts one
-/// (measured).
-@MainActor @ViewBuilder
-private func groupedRowView(_ row: _FormRow, pillar: Int, walk: _FormWalkVersion?) -> some View {
-    rewrappedRowView(row, pillar: pillar, walk: walk)
+extension _FormRow {
+    /// One row inside a grouped section's box, at its natural per-kind layout: a
+    /// button at the row's leading edge, as SwiftUI's grouped form puts one
+    /// (measured).
+    @MainActor @ViewBuilder
+    fileprivate func groupedView(pillar: Int, walk: _FormWalkVersion?) -> some View {
+        rewrappedView(pillar: pillar, walk: walk)
+    }
 }
 
 // MARK: - Internal Core View
@@ -730,15 +741,15 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
         let composition = context.renderCache?.composedOncePerPass(for: self, context: context, read) ?? read()
         // A grouped form fills the width it is laid out at, being a scroll
         // view, and its sections span it, as SwiftUI's do: each box is its
-        // rows' width and its chrome (`groupedSectionChromeWidth`). Asked for its
+        // rows' width and its chrome (`_FormSection.groupedChromeWidth`). Asked for its
         // ideal width it hugs its widest row, so a parent that sizes to fit
         // lays it out at that.
         let fills = grouped && fillsWidth
         // A windowed grouped form's column is drawn at this form's identity,
         // so it is filed as placing its rows before any is measured
-        // (`fileWindowedGroupedColumn`).
+        // (`RenderContext.fileWindowedGroupedColumn`).
         let windowed = grouped && composition.holdsSectionLoop
-        if windowed, composition.holdsLongSectionLoop { fileWindowedGroupedColumn(context: context) }
+        if windowed, composition.holdsLongSectionLoop { context.fileWindowedGroupedColumn() }
         if let column = composition.columns[fills] { return column }
         let elements = composition.elements
         let pillar = composition.pillar
@@ -747,11 +758,11 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
         let bareWidth: Int?
         if grouped {
             if fills {
-                contentWidth = max(contentWidth, context.availableWidth - groupedSectionChromeWidth)
+                contentWidth = max(contentWidth, context.availableWidth - _FormSection.groupedChromeWidth)
                 bareWidth = nil
             } else {
                 let maxBare = max(0, context.availableWidth)
-                let maxSection = max(0, context.availableWidth - groupedSectionChromeWidth)
+                let maxSection = max(0, context.availableWidth - _FormSection.groupedChromeWidth)
                 bareWidth = contentWidth > 0 ? min(contentWidth, maxBare) : nil
                 contentWidth =
                     elements.contains(where: \.holdsSection)
@@ -764,20 +775,20 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
         // A windowed grouped form's sections are a lazy stack's rows too, so
         // the sections off screen are not drawn (`FormGroupedWindowing.swift`).
         if windowed {
-            let column = windowedGroupedColumn(
+            let column = _FormElement.windowedGroupedColumn(
                 elements, pillar: pillar, contentWidth: contentWidth, bareWidth: bareWidth)
             composition.columns[fills] = column
             return column
         }
         let column = VStack(alignment: .leading, spacing: grouped ? 1 : 0) {
-            ForEach(indexedFormElements(elements)) { entry in
+            ForEach(_IndexedFormRow.rows(of: elements)) { entry in
                 if grouped {
-                    groupedElementView(
-                        entry.value, pillar: pillar, contentWidth: contentWidth, walk: walk,
+                    entry.value.groupedView(
+                        pillar: pillar, contentWidth: contentWidth, walk: walk,
                         bareWidth: bareWidth)
                 } else {
-                    columnsElementView(
-                        entry.value, pillar: pillar, contentWidth: contentWidth, walk: walk,
+                    entry.value.columnsView(
+                        pillar: pillar, contentWidth: contentWidth, walk: walk,
                         isFirst: entry.isFirst)
                 }
             }
@@ -879,7 +890,7 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
                 let control: AnyView
                 switch row.kind {
                 case .field(_, let content): control = content
-                case .control: control = AnyView(baseRowView(row, pillar: 0))
+                case .control: control = AnyView(row.baseView(pillar: 0))
                 case .button, .plain: return nil
                 }
                 return measureChild(
@@ -919,7 +930,7 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
                 if place == ordinal { places[shape] = ordinal }
             }
             let size = measureChild(
-                formRowView(row, pillar: pillar, contentWidth: 0, walk: walk, inControlColumn: !grouped),
+                row.columnsView(pillar: pillar, contentWidth: 0, walk: walk, inControlColumn: !grouped),
                 proposal: ProposedViewSize(width: nil, height: nil),
                 context: rowWidthContext(row, ordinal: ordinal, place: place, walk: walk, context: probeBase))
             widest = max(widest, size.width)

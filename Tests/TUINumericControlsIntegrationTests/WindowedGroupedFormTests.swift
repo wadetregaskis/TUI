@@ -291,7 +291,7 @@ struct WindowedGroupedFormTests {
     func builtRowsIndependentOfRowCount(pulled: Bool) {
         let tenThousand = Self.builtPerStep(sections: 500, pulled: pulled)
         let twoThousand = Self.builtPerStep(sections: 100, pulled: pulled)
-        // The rows of the sections on screen (`groupedLoopRowsView`): as its
+        // The rows of the sections on screen (`_FormSectionLoop.groupedRowsView`): as its
         // own scroll view the same however many rows the form has; in a
         // page's, as few, the sections' stacks sampling a little more past
         // 256 sections.

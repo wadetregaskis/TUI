@@ -26,9 +26,11 @@ private enum FormWalkStateIndex {
     static let walkVersion = -231
 }
 
-/// Where the walk's mark is kept in the render cache, beside anything else
-/// kept at the walk's identity (`RenderCache.store(…slot:)`).
-private let formWalkMarkSlot = 0x2F0A_7C51
+extension _FormWalkVersion {
+    /// Where the walk's mark is kept in the render cache, beside anything else
+    /// kept at the walk's identity (`RenderCache.store(…slot:)`).
+    fileprivate static let markSlot = 0x2F0A_7C51
+}
 
 /// One version of what a form's content walk read: the same from frame to
 /// frame while nothing the walk read changed, and a new one when something
@@ -115,24 +117,26 @@ struct _FormRowSource {
     let pillar: Int
 }
 
-/// `row` in the form's row memo, keyed by its loop element (``_FormLoopRowKey``):
-/// served from the cache while the key is the same, and drawn as
-/// ``unmemoizedRowView(_:pillar:)`` draws it when not. The memo is the one a
-/// `ForEach` row has (`_MemoizedRow`), with its contract: a row is a pure
-/// function of its element and of what its own views observe.
-@MainActor
-func memoizedRowView(_ element: any Equatable, row: _FormRow, pillar: Int, walk: _FormWalkVersion) -> AnyView {
-    func memoized<Element: Equatable>(_ element: Element) -> AnyView {
-        AnyView(
-            _MemoizedRow(
-                element: _FormLoopRowKey(
-                    element: element, pillar: pillar, leadingInset: row.leadingInset, hidesLabel: row.hidesLabel,
-                    walk: walk),
-                source: _FormRowSource(row: row, pillar: pillar),
-                isMemoized: walk.memoisesRows,
-                build: { source in unmemoizedRowView(source.row, pillar: source.pillar) }))
+extension _FormRow {
+    /// This row in the form's row memo, keyed by its loop element (``_FormLoopRowKey``):
+    /// served from the cache while the key is the same, and drawn as
+    /// ``_FormRow/unmemoizedView(pillar:)`` draws it when not. The memo is the one a
+    /// `ForEach` row has (`_MemoizedRow`), with its contract: a row is a pure
+    /// function of its element and of what its own views observe.
+    @MainActor
+    func memoizedView(for element: any Equatable, pillar: Int, walk: _FormWalkVersion) -> AnyView {
+        func memoized<Element: Equatable>(_ element: Element) -> AnyView {
+            AnyView(
+                _MemoizedRow(
+                    element: _FormLoopRowKey(
+                        element: element, pillar: pillar, leadingInset: leadingInset, hidesLabel: hidesLabel,
+                        walk: walk),
+                    source: _FormRowSource(row: self, pillar: pillar),
+                    isMemoized: walk.memoisesRows,
+                    build: { source in source.row.unmemoizedView(pillar: source.pillar) }))
+        }
+        return memoized(element)
     }
-    return memoized(element)
 }
 
 // HUNT-DEPTH (2026-12-05): rows measured at the form's own place flipped the types there.
@@ -261,7 +265,7 @@ private enum _FormRowShapeKind {
         let marked = cache.lookupEntryRechecking(
             identity: walk, view: keeper.current, contextWidth: 0, contextHeight: 0, gradientFrame: nil,
             surfaceBackground: nil, effectScope: .none, animationMustBeCurrent: false, rebuild: {},
-            recheckingUnder: nil, depth: 0, slot: formWalkMarkSlot)
+            recheckingUnder: nil, depth: 0, slot: _FormWalkVersion.markSlot)
         let contentChanged: Bool =
             if let previous = keeper.lastContent as? Content {
                 if cache.valueHashPlans.comparison(for: Content.self) != nil {
@@ -297,7 +301,7 @@ private enum _FormRowShapeKind {
             cache.store(
                 identity: walk, view: keeper.current, buffer: FrameBuffer(), contextWidth: 0, contextHeight: 0,
                 gradientFrame: nil, surfaceBackground: nil, recorded: (effects: [], scope: .none, lease: nil),
-                slot: formWalkMarkSlot)
+                slot: _FormWalkVersion.markSlot)
         }
         return keeper.current
     }
