@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A gesture's location in a `Canvas` is exact.** Far down a tall canvas it could be off by a small fraction of a unit.
+
 **A `DisclosureGroup`'s label can say where its triangle goes.** On a label of several lines, write
 `.alignmentGuide(VerticalAlignment.center) { _ in 0 }` to have the triangle on the first line, as in SwiftUI. It was ignored.
 

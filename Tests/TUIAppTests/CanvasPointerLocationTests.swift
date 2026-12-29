@@ -156,4 +156,19 @@ struct CanvasPointerLocationTests {
         #expect(asks(blank.onContinuousHover { _ in }))
         #expect(!asks(blank.onTapGesture {}))
     }
+
+    /// Carried in 32 bits, a cell of an aspect no `Float` holds came back a
+    /// little off, and a long way down the canvas the error grew with the row.
+    @Test("A location far down a canvas is the row times the cell's height, exactly")
+    func exactFarDown() {
+        let log = Log()
+        let app = TestApp(width: 10, height: 40) {
+            Canvas { _, _ in }.frame(width: 10, height: 40).onTapGesture { log.locations.append($0) }
+                .environment(\.imageCellAspect, 2.1)
+        }
+        app.click(at: CellPoint(x: 0, y: 30))
+        // At the cell's top or its middle, whichever a click is taken for.
+        let y = log.locations.first.map { Double($0.y) }
+        #expect(y == 30 * 2.1 || y == 30.5 * 2.1, "\(log.locations)")
+    }
 }

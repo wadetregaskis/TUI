@@ -11,34 +11,43 @@
 import TUICore
 
 extension HitTestRegion.HandlerID {
+    /// The bits every canvas's corner marker has, half of its units in the 32
+    /// below them. Bit 62 is set in no other id: the mint counts up from the
+    /// geometry bit, and the fixed ids and the glass markers stop at bit 61.
+    private static let canvasFrameBits: UInt64 = geometryMarkerBit | 1 << 62
+
+    /// What tells a canvas's end marker from its start.
+    private static let canvasFrameEndBit: UInt64 = 1 << 32
+
     /// The marker a canvas puts at its top-left cell, paired with the one
     /// ``canvasFrameEnd(unitsPerRow:)`` makes one cell past its bottom-right.
     ///
-    /// Fixed rather than minted, as a picture's corners are
-    /// (``pictureTopLeft``), so a canvas served from a memo needs nothing filed
-    /// again. In the geometry bit's range, below the focus frame's, which the
-    /// marker mint — counting up from the bit — never reaches.
-    package static let canvasFrameStart = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF0)
-
-    /// The bits every canvas's end marker has, its units in the 32 below them.
-    /// Bit 62 is set in no other id: the mint counts up from the geometry bit,
-    /// and the fixed ids and the glass markers stop at bit 61.
-    private static let canvasFrameEndBits: UInt64 = geometryMarkerBit | 1 << 62
-
-    /// The marker one cell past a canvas's bottom-right, carrying how many of
-    /// the canvas's units a row is (``EnvironmentValues/imageCellAspect`` where
-    /// it drew), as a `Float`'s bits: what the canvas drew with, read where
-    /// a modifier around it would otherwise have to guess.
-    package static func canvasFrameEnd(unitsPerRow: Double) -> Self {
-        // A UInt32 widened: it cannot trap, but the ratchet reads any `UInt64(` over a `Float(` as one that could.
-        Self(canvasFrameEndBits | UInt64(truncatingIfNeeded: Float(unitsPerRow).bitPattern))
+    /// Made from what the canvas drew with rather than minted, as a picture's
+    /// corners are fixed (``pictureTopLeft``), so a canvas served from a memo
+    /// needs nothing filed again. Between them the two carry how many of the
+    /// canvas's units a row is (``EnvironmentValues/imageCellAspect`` where it
+    /// drew), which a modifier around it would otherwise have to guess: this
+    /// one the upper half of the `Double`'s bits, and the end one the lower.
+    /// Whole, so that a location in those units is the one an app works out
+    /// from the aspect it reads: rounded to a `Float`, a row times it fell
+    /// short of the row's edge.
+    package static func canvasFrameStart(unitsPerRow: Double) -> Self {
+        Self(canvasFrameBits | unitsPerRow.bitPattern >> 32)
     }
 
-    /// How many units a row is, where this is a canvas's end marker
-    /// (``canvasFrameEnd(unitsPerRow:)``).
-    package var canvasUnitsPerRow: Double? {
-        guard raw & ~0xFFFF_FFFF == Self.canvasFrameEndBits else { return nil }
-        return Double(Float(bitPattern: UInt32(truncatingIfNeeded: raw)))
+    /// The marker one cell past a canvas's bottom-right
+    /// (``canvasFrameStart(unitsPerRow:)``).
+    package static func canvasFrameEnd(unitsPerRow: Double) -> Self {
+        Self(canvasFrameBits | canvasFrameEndBit | unitsPerRow.bitPattern & 0xFFFF_FFFF)
+    }
+
+    /// How many units a row is, where this is a canvas's start marker and
+    /// `end` its end marker (``canvasFrameStart(unitsPerRow:)``).
+    package func canvasUnitsPerRow(endingAt end: Self) -> Double? {
+        guard raw & ~0xFFFF_FFFF == Self.canvasFrameBits,
+            end.raw & ~0xFFFF_FFFF == Self.canvasFrameBits | Self.canvasFrameEndBit
+        else { return nil }
+        return Double(bitPattern: raw << 32 | end.raw & 0xFFFF_FFFF)
     }
 }
 
@@ -50,7 +59,7 @@ extension HitTestRegion {
     /// carried.
     package static func canvasFrameCorners(width: Int, height: Int, unitsPerRow: Double) -> [Self] {
         [
-            Self(offsetX: 0, offsetY: 0, width: 0, height: 0, handlerID: .canvasFrameStart),
+            Self(offsetX: 0, offsetY: 0, width: 0, height: 0, handlerID: .canvasFrameStart(unitsPerRow: unitsPerRow)),
             Self(
                 offsetX: width, offsetY: height, width: 0, height: 0,
                 handlerID: .canvasFrameEnd(unitsPerRow: unitsPerRow)),
@@ -70,8 +79,8 @@ extension FrameBuffer {
         let regions = hitTestRegions
         for index in regions.indices.dropLast() {
             let (start, end) = (regions[index], regions[index + 1])
-            guard start.handlerID == .canvasFrameStart, start.offsetX == 0, start.offsetY == 0,
-                end.offsetX == width, end.offsetY == height, let units = end.handlerID.canvasUnitsPerRow
+            guard start.offsetX == 0, start.offsetY == 0, end.offsetX == width, end.offsetY == height,
+                let units = start.handlerID.canvasUnitsPerRow(endingAt: end.handlerID)
             else { continue }
             return units
         }
