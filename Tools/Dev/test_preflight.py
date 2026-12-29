@@ -27,20 +27,26 @@ quick = importlib.util.module_from_spec(_QSPEC)
 _QSPEC.loader.exec_module(quick)
 
 
+def options(**given):
+    """`parse_args`'s options, all off but the ones named."""
+    return {"fast": False, "full": False, "no_tests": False, "linux": False, "allow_skips": False, **given}
+
+
 class TestParseArgs(unittest.TestCase):
     def test_defaults_and_flags(self):
         self.assertEqual(
             preflight.parse_args([]),
-            ({"fast": False, "full": False, "no_tests": False, "linux": False}, None),
+            (options(), None),
         )
         self.assertEqual(
             preflight.parse_args(["--fast", "origin/main"]),
-            ({"fast": True, "full": False, "no_tests": False, "linux": False}, "origin/main"),
+            (options(fast=True), "origin/main"),
         )
         self.assertEqual(
             preflight.parse_args(["--full", "--no-tests", "--linux", "HEAD~2"]),
-            ({"fast": False, "full": True, "no_tests": True, "linux": True}, "HEAD~2"),
+            (options(full=True, no_tests=True, linux=True), "HEAD~2"),
         )
+        self.assertEqual(preflight.parse_args(["--allow-skips"]), (options(allow_skips=True), None))
 
     def test_rejects_invalid_combinations(self):
         self.assertIsInstance(preflight.parse_args(["--fast", "--full"]), str)
@@ -104,7 +110,10 @@ class TestClassifyChanges(unittest.TestCase):
 class TestToolchainAndTouch(unittest.TestCase):
     def test_find_toolchain_picks_newest_executable(self):
         with tempfile.TemporaryDirectory() as root:
-            for name in ("swift-6.4.0-RELEASE.xctoolchain", "swift-6.4.3-RELEASE.xctoolchain"):
+            # 6.4.10 sorts before 6.4.9 as text, and a snapshot's date after either.
+            for name in ("swift-6.4.0-RELEASE.xctoolchain", "swift-6.4.9-RELEASE.xctoolchain",
+                         "swift-6.4.10-RELEASE.xctoolchain",
+                         "swift-6.4.x-DEVELOPMENT-SNAPSHOT-2026-12-01-a.xctoolchain"):
                 bin_dir = os.path.join(root, name, "usr", "bin")
                 os.makedirs(bin_dir)
                 swift = os.path.join(bin_dir, "swift")
@@ -112,7 +121,7 @@ class TestToolchainAndTouch(unittest.TestCase):
                     handle.write("#!/bin/sh\n")
                 os.chmod(swift, os.stat(swift).st_mode | stat.S_IXUSR)
             found = preflight.find_toolchain_swift("swift-6.4", search_roots=[root])
-            self.assertTrue(found.endswith("swift-6.4.3-RELEASE.xctoolchain/usr/bin/swift"))
+            self.assertTrue(found.endswith("swift-6.4.10-RELEASE.xctoolchain/usr/bin/swift"))
             self.assertIsNone(preflight.find_toolchain_swift("swift-9.9", search_roots=[root]))
 
 
@@ -179,29 +188,30 @@ class TestRunGatesAndPlan(unittest.TestCase):
 
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            ok, counts = preflight.run_gates([
+            ok, counts, unchecked = preflight.run_gates([
                 ("first", make("first", "ok")),
-                ("second", make("second", "skip", "not installed")),
+                ("second", make("second", "skip", "nothing changed")),
                 ("third", make("third", "fail", "exit 1")),
                 ("fourth", make("fourth", "ok")),
             ])
         self.assertFalse(ok)
-        self.assertEqual(counts, {"ok": 1, "skip": 1, "fail": 1})
+        self.assertEqual(counts, {"ok": 1, "skip": 1, "absent": 0, "fail": 1})
+        self.assertEqual(unchecked, [])
         self.assertEqual(called, ["first", "second", "third"])
         text = out.getvalue()
-        self.assertIn("[skip] second", text)
-        self.assertIn("not installed", text)
-        self.assertIn("[fail] third", text)
+        self.assertIn("[skip  ] second", text)
+        self.assertIn("nothing changed", text)
+        self.assertIn("[fail  ] third", text)
 
     def test_fast_mode_omits_swift_build_and_tests(self):
-        opts = {"fast": True, "full": False, "no_tests": False, "linux": False}
+        opts = options(fast=True)
         changes = preflight.classify_changes(["Sources/TUICore/A.swift"])
         labels = [label for label, _ in preflight.build_plan(opts, "origin/main", changes)]
         self.assertNotIn("default build (0 warnings)", labels)
         self.assertNotIn("full parallel test suite", labels)
 
     def test_default_mode_includes_64_wasm_and_tests_for_swift_changes(self):
-        opts = {"fast": False, "full": False, "no_tests": False, "linux": False}
+        opts = options()
         changes = preflight.classify_changes(["Sources/TUICore/A.swift"])
         labels = [label for label, _ in preflight.build_plan(opts, "origin/main", changes)]
         self.assertIn("default build (0 warnings)", labels)
@@ -218,7 +228,7 @@ class TestRunGatesAndPlan(unittest.TestCase):
         self.assertNotIn("full suite on one task thread", labels)
 
     def test_full_mode_adds_release_selfcheck_and_linux(self):
-        opts = {"fast": False, "full": True, "no_tests": False, "linux": False}
+        opts = options(full=True)
         changes = preflight.classify_changes(["README.md"])
         labels = [label for label, _ in preflight.build_plan(opts, "origin/main", changes)]
         self.assertIn("Static Linux build (no tests)", labels)
@@ -228,7 +238,7 @@ class TestRunGatesAndPlan(unittest.TestCase):
         self.assertIn("release + Span + DedupCheck + PTY smoke", labels)
 
     def test_tui_view_changes_enable_kept_body_gate(self):
-        opts = {"fast": False, "full": False, "no_tests": False, "linux": False}
+        opts = options()
         core_changes = preflight.classify_changes(["Sources/TUICore/A.swift"])
         self.assertFalse(core_changes["tui_view"])
         self.assertNotIn(
@@ -262,11 +272,66 @@ class TestRunGatesAndPlan(unittest.TestCase):
         self.assertEqual(len(lines), 26)
         self.assertEqual(lines[-1], "    error: at the end")
 
-    def test_missing_swift64_reports_explicit_skip(self):
+    def test_a_missing_toolchain_is_absent_not_a_skip(self):
         with mock.patch.object(preflight, "find_toolchain_swift", return_value=None):
             status, detail = preflight.swift64_warnings_gate({"changed_swift": [], "swift_sources": True, "benchmarks": False})
-        self.assertEqual(status, "skip")
+            self.assertEqual(preflight.wasm_build_gate()[0], "absent")
+            self.assertEqual(preflight.linux_build_gate()[0], "absent")
+        self.assertEqual(status, "absent")
         self.assertIn("swift-6.4", detail)
+
+    def test_each_sdk_is_the_toolchains_own(self):
+        # The gate asked for 6.3.3's SDK by name, so with 6.3.4 installed it skipped itself: "not installed".
+        def sdk_built_with(gate, release, listed):
+            swift = f"/T/swift-{release}-RELEASE.xctoolchain/usr/bin/swift"
+            with mock.patch.object(preflight, "find_toolchain_swift", return_value=swift), \
+                    mock.patch.object(preflight, "installed_sdks", return_value=listed), \
+                    mock.patch.object(preflight.quick, "run", return_value=(0, "")) as ran:
+                status, detail = gate()
+            if not ran.called:
+                return status, detail
+            command = ran.call_args[0][0]
+            return status, command[command.index("--swift-sdk") + 1]
+
+        wasm = {"swift-6.3.4-RELEASE_wasm", "swift-6.3.4-RELEASE_wasm-embedded", "swift-6.4.4-RELEASE_wasm"}
+        self.assertEqual(sdk_built_with(preflight.wasm_build_gate, "6.3.4", wasm), ("ok", "swift-6.3.4-RELEASE_wasm"))
+        status, detail = sdk_built_with(preflight.wasm_build_gate, "6.3.5", wasm)
+        self.assertEqual(status, "absent")
+        self.assertIn("swift-6.3.5-RELEASE_wasm", detail)
+        linux = {"swift-6.4.4-RELEASE_static-linux-0.1.0", "swift-6.5.0-RELEASE_static-linux-0.1.0"}
+        self.assertEqual(sdk_built_with(preflight.linux_build_gate, "6.4.4", linux),
+                         ("ok", "swift-6.4.4-RELEASE_static-linux-0.1.0"))
+        self.assertEqual(sdk_built_with(preflight.linux_build_gate, "6.4.3", linux)[0], "absent")
+
+    def run_main(self, gates, *argv, environ=None):
+        """`main` over `gates` in place of the plan: (exit code, its last line)."""
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said), mock.patch.object(preflight, "build_plan", return_value=gates), \
+                mock.patch.object(preflight.quick, "wrong_checkout", return_value=None), \
+                mock.patch.dict(os.environ, {"TUI_PREFLIGHT_ALLOW_SKIPS": "", **(environ or {})}):
+            code = preflight.main([*argv, "HEAD"])
+        return code, said.getvalue().splitlines()[-1]
+
+    def test_what_could_not_be_checked_fails_and_is_named_on_the_last_line(self):
+        # "preflight ok (22 ok, 2 skipped, …)" was read as "Swift 6.4 and wasm32 checked".
+        ran = []
+        gates = [
+            ("Swift 6.4 warnings", lambda: ("absent", "no swift-6.4*.xctoolchain installed")),
+            ("the one after", lambda: (ran.append(1), ("ok", ""))[1]),
+        ]
+        code, last = self.run_main(gates)
+        self.assertEqual((code, ran), (1, [1]))
+        self.assertTrue(last.startswith("preflight FAILED, NOT CHECKED: Swift 6.4 warnings (install"), last)
+        self.assertIn("--allow-skips", last)
+        for argv, environ in ((["--allow-skips"], {}), ([], {"TUI_PREFLIGHT_ALLOW_SKIPS": "1"})):
+            code, last = self.run_main(gates, *argv, environ=environ)
+            self.assertEqual(code, 0)
+            self.assertTrue(last.startswith("preflight ok, NOT CHECKED: Swift 6.4 warnings (1 ok"), last)
+
+    def test_nothing_to_check_still_passes(self):
+        code, last = self.run_main([("Swift builds & tests", lambda: ("skip", "no Swift files changed"))])
+        self.assertEqual(code, 0)
+        self.assertTrue(last.startswith("preflight ok (0 ok, 1 skipped, 0 not installed"), last)
 
     def test_unlistable_sdks_fail_rather_than_skip(self):
         # A listing that failed or timed out is not "no SDK installed".

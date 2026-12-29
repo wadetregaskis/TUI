@@ -62,6 +62,7 @@ enum InternalVariables {
         "TUI_PARALLEL_TEST_BUSY_STALL_SECONDS": "A tool alone reads it.",
         "TUI_PARALLEL_TEST_LOCK": "A tool alone reads it.",
         "TUI_PARALLEL_TEST_STALL_SECONDS": "A tool alone reads it.",
+        "TUI_PREFLIGHT_ALLOW_SKIPS": "A tool alone reads it.",
         "TUI_PRODUCT_SMOKE_URL": "A tool alone reads it.",
         "TUI_RUN_WRAPPER": "A tool alone reads it.",
         "TUI_SEED_MECHANISM_PROBE": "A test makes it up and reads it.",

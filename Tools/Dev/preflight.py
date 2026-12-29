@@ -5,7 +5,8 @@
     Tools/Dev/preflight.py --fast [BASE]    # static validators, SwiftLint, and Tools/ Python tests (~15 s)
     Tools/Dev/preflight.py --full [BASE]    # default + release build, Span check, DedupCheck, PTY smoke, DocC, Linux
     Tools/Dev/preflight.py --no-tests       # everything in default except the full parallel test suite
-    Tools/Dev/preflight.py --linux          # also cross-build for Static Linux if the SDK is installed
+    Tools/Dev/preflight.py --linux          # also cross-build for Static Linux
+    Tools/Dev/preflight.py --allow-skips    # pass without a toolchain or SDK that isn't installed (see below)
 
 Invoked directly or through `Tools/Dev/quick.py preflight ...` on the development machine before
 handing off or pushing commits. Intentionally not wired to a git `pre-push` hook, since pushes may
@@ -17,11 +18,16 @@ reports warnings, the files they name are recorded in `.build-preflight-64/.warn
 not the build went on to fail, and touched before the next Swift 6.4 check so incremental builds never
 silently hide an unresolved warning without disturbing `.build/`'s mtimes on clean runs. The default
 build keeps the same record in `.build/.warned-files` (quick.py's `touch_warned`).
+
+A gate this machine can't run, as it has no Swift 6.4 toolchain or no WebAssembly SDK, fails the run, and the last line
+names it: "preflight ok" is read as "Swift 6.4 and wasm32 were checked". `--allow-skips`, or
+`TUI_PREFLIGHT_ALLOW_SKIPS=1` for a machine that never has them, passes without, and the last line still names them.
 """
 
 import glob
 import os
 import platform
+import re
 import subprocess
 import sys
 import tempfile
@@ -38,7 +44,7 @@ REPO = quick.REPO
 
 def parse_args(argv):
     """Parse CLI flags -> (options dict, base or None), or an error string."""
-    opts = {"fast": False, "full": False, "no_tests": False, "linux": False}
+    opts = {"fast": False, "full": False, "no_tests": False, "linux": False, "allow_skips": False}
     positional = []
     for arg in argv:
         if arg == "--fast":
@@ -49,8 +55,10 @@ def parse_args(argv):
             opts["no_tests"] = True
         elif arg == "--linux":
             opts["linux"] = True
+        elif arg == "--allow-skips":
+            opts["allow_skips"] = True
         elif arg.startswith("-"):
-            return f"unknown option {arg!r}; expected --fast, --full, --no-tests, or --linux"
+            return f"unknown option {arg!r}; expected --fast, --full, --no-tests, --linux, or --allow-skips"
         else:
             positional.append(arg)
     if opts["fast"] and opts["full"]:
@@ -94,6 +102,11 @@ def classify_changes(files):
     }
 
 
+def version_of(path):
+    """The numbers of a toolchain's or an SDK's name, in order: 6.4.10 is newer than 6.4.9, which text order denies."""
+    return [int(number) for number in re.findall(r"\d+", path)]
+
+
 def find_toolchain_swift(prefix, search_roots=None):
     """Return the newest installed `<prefix>*.xctoolchain/usr/bin/swift` path, or None."""
     roots = search_roots or [
@@ -106,7 +119,13 @@ def find_toolchain_swift(prefix, search_roots=None):
         for path in glob.glob(pattern):
             if os.path.isfile(path) and os.access(path, os.X_OK):
                 candidates.append(path)
-    return sorted(candidates)[-1] if candidates else None
+    # A release before a snapshot, whose date would read as a newer version.
+    return max(candidates, key=lambda path: ("-RELEASE" in path, version_of(toolchain_name(path))), default=None)
+
+
+def toolchain_name(swift_bin):
+    """`swift-6.3.4-RELEASE`, from `…/swift-6.3.4-RELEASE.xctoolchain/usr/bin/swift`."""
+    return os.path.basename(swift_bin.split(".xctoolchain")[0])
 
 
 def installed_sdks(swift_bin):
@@ -124,17 +143,31 @@ def installed_sdks(swift_bin):
     return {line.strip() for line in proc.stdout.splitlines() if line.strip() and not line.startswith(" ")}
 
 
+def matching_sdk(swift_bin, sdks, kind):
+    """The SDK of `kind` (`wasm`, `static-linux`) in `sdks` that is of the same release as `swift_bin`, or None.
+
+    An SDK works with its own release's compiler only. Named here by a version instead, the gate skipped itself, saying
+    "not installed", as soon as the machine had the next patch's toolchain and SDK."""
+    named = re.compile(re.escape(f"{toolchain_name(swift_bin)}_{kind}") + r"(-[\d.]+)?")
+    found = [sdk for sdk in sdks if named.fullmatch(sdk)]
+    return max(found, key=version_of) if found else None
+
+
 def jobs_count():
     return str(max(1, (os.cpu_count() or 4) // 3))
 
 
 def run_step(label, fn):
-    """Run a single gate callable `fn() -> (status, detail)` where status is 'ok', 'skip', or 'fail'."""
+    """Run a single gate callable `fn() -> (status, detail)`, and return the status:
+
+    - 'ok' and 'fail';
+    - 'skip': there was nothing for it to check, which is a decision, and passes;
+    - 'absent': this machine lacks what it needs, so what it checks was not checked (`verdict`)."""
     start = time.monotonic()
     status, detail = fn()
     elapsed = time.monotonic() - start
     suffix = f" — {detail}" if detail else ""
-    print(f"  [{status:4s}] {label} ({elapsed:.1f}s){suffix}", flush=True)
+    print(f"  [{status:6s}] {label} ({elapsed:.1f}s){suffix}", flush=True)
     return status
 
 
@@ -249,7 +282,7 @@ def swift64_warnings_gate(changes):
     """Build with Swift 6.4 into `.build-preflight-64` and verify zero TUI compiler warnings."""
     swift64 = find_toolchain_swift("swift-6.4")
     if not swift64:
-        return "skip", "no swift-6.4*.xctoolchain installed"
+        return "absent", "no swift-6.4*.xctoolchain installed"
 
     scratch = os.path.join(REPO, ".build-preflight-64")
     warned_marker = os.path.join(scratch, ".warned-files")
@@ -313,19 +346,20 @@ def swift64_warnings_gate(changes):
 
 
 def wasm_build_gate():
-    swift63 = find_toolchain_swift("swift-6.3.3") or find_toolchain_swift("swift-6.3")
+    swift63 = find_toolchain_swift("swift-6.3")
     if not swift63:
-        return "skip", "no swift-6.3*.xctoolchain installed"
+        return "absent", "no swift-6.3*.xctoolchain installed"
     sdks = installed_sdks(swift63)
     if sdks is None:
         return "fail", f"`{swift63} sdk list` failed or timed out"
-    if "swift-6.3.3-RELEASE_wasm" not in sdks:
-        return "skip", "swift-6.3.3-RELEASE_wasm SDK not installed"
+    sdk = matching_sdk(swift63, sdks, "wasm")
+    if not sdk:
+        return "absent", f"no {toolchain_name(swift63)}_wasm SDK installed for the toolchain {toolchain_name(swift63)}"
     scratch = os.path.join(REPO, ".build-preflight-wasm")
     return exec_cmd(
         [
             swift63, "build",
-            "--swift-sdk", "swift-6.3.3-RELEASE_wasm",
+            "--swift-sdk", sdk,
             "--static-swift-stdlib",
             "--build-tests",
             "-j", jobs_count(),
@@ -341,18 +375,18 @@ def linux_build_gate():
     with the same Foundation as Linux's."""
     swift64 = find_toolchain_swift("swift-6.4")
     if not swift64:
-        return "skip", "no swift-6.4*.xctoolchain installed"
+        return "absent", "no swift-6.4*.xctoolchain installed"
     listed = installed_sdks(swift64)
     if listed is None:
         return "fail", f"`{swift64} sdk list` failed or timed out"
-    sdks = sorted(s for s in listed if "static-linux" in s)
-    if not sdks:
-        return "skip", "no static-linux Swift SDK installed"
+    sdk = matching_sdk(swift64, listed, "static-linux")
+    if not sdk:
+        return "absent", f"no {toolchain_name(swift64)}_static-linux SDK installed for the toolchain {toolchain_name(swift64)}"
     scratch = os.path.join(REPO, ".build-preflight-linux")
     return exec_cmd(
         [
             swift64, "build",
-            "--swift-sdk", sdks[-1],
+            "--swift-sdk", sdk,
             "--triple", "aarch64-swift-linux-musl",  # an SDK for both architectures asks which
             "-j", jobs_count(),
             "--scratch-path", scratch,
@@ -482,14 +516,32 @@ def build_plan(opts, base, changes):
 
 
 def run_gates(gates):
-    """Execute `gates` in order, stopping on first failure. Returns (ok, summary dict)."""
-    counts = {"ok": 0, "skip": 0, "fail": 0}
+    """Execute `gates` in order, stopping on first failure. Returns (ok, summary dict, labels not checked).
+
+    An absent toolchain doesn't stop the run: the gates after it have as much to say."""
+    counts = {"ok": 0, "skip": 0, "absent": 0, "fail": 0}
+    unchecked = []
     for label, fn in gates:
         status = run_step(label, fn)
         counts[status] += 1
+        if status == "absent":
+            unchecked.append(label)
         if status == "fail":
-            return False, counts
-    return True, counts
+            return False, counts, unchecked
+    return True, counts, unchecked
+
+
+def verdict(ok, unchecked, allow_skips):
+    """-> (whether the run passed, how its last line starts).
+
+    The last line is the one that is read and quoted, so it names every gate this machine could not run."""
+    passed = ok and (allow_skips or not unchecked)
+    said = "preflight ok" if passed else "preflight FAILED"
+    if unchecked:
+        said += ", NOT CHECKED: " + ", ".join(unchecked)
+        if ok and not passed:
+            said += " (install what each needs, or pass --allow-skips)"
+    return passed, said
 
 
 def main(argv):
@@ -519,14 +571,16 @@ def main(argv):
     print(f"preflight ({mode}) against {described}: {len(files)} changed file(s){quick.where()}", flush=True)
 
     start = time.monotonic()
-    ok, counts = run_gates(build_plan(opts, base, changes))
+    ok, counts, unchecked = run_gates(build_plan(opts, base, changes))
     elapsed = time.monotonic() - start
-    verdict = "preflight ok" if ok else "preflight FAILED"
+    allow_skips = opts["allow_skips"] or os.environ.get("TUI_PREFLIGHT_ALLOW_SKIPS") == "1"
+    passed, said = verdict(ok, unchecked, allow_skips)
     print(
-        f"{verdict} ({counts['ok']} ok, {counts['skip']} skipped, {counts['fail']} failed, {elapsed:.1f}s){quick.where()}",
+        f"{said} ({counts['ok']} ok, {counts['skip']} skipped, {counts['absent']} not installed, "
+        f"{counts['fail']} failed, {elapsed:.1f}s){quick.where()}",
         flush=True,
     )
-    return 0 if ok else 1
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":
