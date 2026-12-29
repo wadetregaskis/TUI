@@ -134,7 +134,7 @@ struct _FormRow {
     /// The modifiers written on the row, put back around the row the form
     /// lays out — a `LabeledContent("Name") { … }.foregroundStyle(.red)` is a
     /// labelled row, red, as SwiftUI's form keeps it (see
-    /// `formElements(from:in:)`); `nil` for a row written bare.
+    /// `_FormElement.elements(from:in:)`); `nil` for a row written bare.
     var rewrap: (@MainActor (AnyView) -> AnyView)?
     /// The cells the modifiers written on the row put before it — a leading
     /// padding — which a field row's label needs ahead of it in the label
@@ -339,13 +339,13 @@ nonisolated struct _FormRowAlignmentModifier<Content: View>: View {
 protocol FormRowAligning {
     var formRowAlignmentValue: HorizontalAlignment { get }
     /// The elements of the view this override is on, read where the form's
-    /// walk is (`walk` — see ``formElements(from:in:)``).
+    /// walk is (`walk` — see ``_FormElement/elements(from:in:)``).
     func formRowInnerElements(in walk: RenderContext) -> [_FormElement]
 }
 
 @MainActor extension _FormRowAlignmentModifier: FormRowAligning {
     var formRowAlignmentValue: HorizontalAlignment { alignment }
-    func formRowInnerElements(in walk: RenderContext) -> [_FormElement] { formElements(from: content, in: walk) }
+    func formRowInnerElements(in walk: RenderContext) -> [_FormElement] { _FormElement.elements(from: content, in: walk) }
 }
 
 // MARK: - Row view builder
@@ -802,7 +802,7 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
     /// read read (``walkVersion(context:)``) that its rows are memoised under.
     private func readComposition(context: RenderContext) -> _FormComposition {
         let walk = walkVersion(context: context)
-        let elements = formElements(from: content, in: context.withChildIdentity(type: _FormContentWalk.self))
+        let elements = _FormElement.elements(from: content, in: context.withChildIdentity(type: _FormContentWalk.self))
         let widths = columnWidths(of: elements, walk: walk, context: context)
         return _FormComposition(
             elements: elements, pillar: widths.pillar, contentWidth: widths.contentWidth, walk: walk)
@@ -841,7 +841,7 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
         // the words in it: a pillar sized to labels nobody draws would indent
         // every control by the width of the longest invisible caption.
         guard !context.environment.controlLabelsAreHidden else { return 0 }
-        return formRows(of: elements).enumerated()
+        return _FormRow.rows(of: elements).enumerated()
             .compactMap { ordinal, row -> Int? in
                 guard case .field(let label, _) = row.kind, !row.hidesLabel else { return nil }
                 return row.leadingInset
@@ -874,7 +874,7 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
     private func narrowedPillar(
         _ pillar: Int, of elements: [_FormElement], within width: Int, context: RenderContext
     ) -> Int {
-        let controls = formRows(of: elements).enumerated()
+        let controls = _FormRow.rows(of: elements).enumerated()
             .compactMap { ordinal, row -> Int? in
                 let control: AnyView
                 switch row.kind {
@@ -908,7 +908,7 @@ struct _FormLayout<Content: View>: View, Renderable, Layoutable {
         if grouped { probeBase.environment.labeledContentPlacement = .groupedFormRow }
         var widest = 0
         var places: [_FormRowShape: Int] = [:]
-        for (ordinal, row) in formRows(of: elements).enumerated() {
+        for (ordinal, row) in _FormRow.rows(of: elements).enumerated() {
             if !grouped, case .button = row.kind { continue }
             let place: Int
             if walk?.memoisesRows == true, row.loopElement != nil {

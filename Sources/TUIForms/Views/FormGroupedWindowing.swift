@@ -57,10 +57,10 @@ struct _FormSectionLoop {
     let walk: RenderContext
     /// The elements of the loops around the section, innermost first, that
     /// its rows are keyed by as the section read whole keys them
-    /// (`keyedByLoopElement`).
+    /// (`_FormElement.keyed`).
     var outerKeys: [any Equatable] = []
     /// A `formRowAlignment` written around the section, stamped on its rows
-    /// as the walk stamps a section read whole (`stamped`).
+    /// as the walk stamps a section read whole (`_FormElement.stamped`).
     var alignment: HorizontalAlignment?
     /// The rows of the views written before the loop in the section's
     /// content, and after it, read as the section read whole reads them
@@ -81,9 +81,9 @@ struct _FormSectionLoop {
     @MainActor func row(at ordinal: Int) -> _FormElement {
         var row = _FormElement.group(
             loop.formRowElements(at: ordinal, in: walk), branch: nil, rowID: loop.formRowID(at: ordinal))
-        for key in outerKeys { row = keyedByLoopElement(row, key) }
-        if let alignment { row = stamped(row, alignment: alignment) }
-        return sectionRows(of: [row])[0]
+        for key in outerKeys { row = row.keyed(byLoopElement: key) }
+        if let alignment { row = row.stamped(alignment: alignment) }
+        return _FormElement.sectionRows(of: [row])[0]
     }
 
     /// Row `ordinal` as a row of the section's lazy stack draws it: its one
@@ -220,11 +220,11 @@ extension _FormElement {
         let walk = walkVersion(context: context)
         var walkContext = context.withChildIdentity(type: _FormContentWalk.self)
         guard context.scrollContentOriginDepth != 0, !context.environment.drawsContainerRowsWhole else {
-            return composition(of: formElements(from: content, in: walkContext), walk: walk, context: context)
+            return composition(of: _FormElement.elements(from: content, in: walkContext), walk: walk, context: context)
         }
         let reading = _FormSectionLoopReading()
         walkContext.environment.formSectionLoopReading = reading
-        let elements = formElements(from: content, in: walkContext)
+        let elements = _FormElement.elements(from: content, in: walkContext)
         reading.isReading = false
         let rowCount = elements.reduce(0) { $0 + $1.rowCountCountingLoops }
         guard !reading.hasUncomparableLoop, elements.contains(where: \.holdsSectionLoop),
@@ -258,7 +258,7 @@ extension _FormElement {
     /// fills, less its boxes' chrome (`groupedSectionChromeWidth`).
     func windowedGroupedLoop(context: RenderContext, fillsWidth: Bool) -> AnyView? {
         guard context.scrollContentOriginDepth != 0, !context.environment.drawsContainerRowsWhole,
-            let loop = formRowLoop(content), loop.formRowCount > _VStackCore<EmptyView>.anchoredWindowThreshold,
+            let loop = content.formRowLoop, loop.formRowCount > _VStackCore<EmptyView>.anchoredWindowThreshold,
             let signature = loop.formRowsSignature
         else { return nil }
         let walk = context.withChildIdentity(type: _FormContentWalk.self)
@@ -274,7 +274,7 @@ extension _FormElement {
         }
         guard !holdsSection else { return nil }
         let widths = keptGroupedWidths(signature: signature, context: context) {
-            columnWidths(of: formElements(from: content, in: walk), walk: nil, context: context)
+            columnWidths(of: _FormElement.elements(from: content, in: walk), walk: nil, context: context)
         }
         let pillar = widths.pillar
         let rowsWidth = widths.contentWidth

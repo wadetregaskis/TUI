@@ -108,12 +108,12 @@ final class FormColumnWidths {
     /// data in scroll content, and draws every row as before.
     func windowedColumns(context: RenderContext) -> AnyView? {
         guard context.scrollContentOriginDepth != 0, !context.environment.drawsContainerRowsWhole,
-            let loop = formRowLoop(content), loop.formRowCount > _VStackCore<EmptyView>.anchoredWindowThreshold,
+            let loop = content.formRowLoop, loop.formRowCount > _VStackCore<EmptyView>.anchoredWindowThreshold,
             let signature = loop.formRowsSignature
         else { return nil }
         let walk = context.withChildIdentity(type: _FormContentWalk.self)
         let widths = keptWidths(signature: signature, propertyIndex: FormStateIndex.columnWidths, context: context) {
-            let elements = formElements(from: content, in: context.withChildIdentity(type: _FormContentWalk.self))
+            let elements = _FormElement.elements(from: content, in: context.withChildIdentity(type: _FormContentWalk.self))
             let (pillar, contentWidth) = columnWidths(of: elements, walk: nil, context: context)
             return FormColumnWidths.Widths(
                 pillar: pillar, contentWidth: contentWidth,

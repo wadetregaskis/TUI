@@ -251,7 +251,7 @@ struct FormWrappedSectionTests {
         // whole test process down. The walk alone, as the form starts it:
         // the level it stops at is then the render's to draw, whole.
         let walk = makeRenderContext(width: 40, height: 10).withChildIdentity(type: _FormContentWalk.self)
-        let rows = formRows(of: formElements(from: NestedRows(level: 0, depth: 100_000), in: walk))
+        let rows = _FormRow.rows(of: _FormElement.elements(from: NestedRows(level: 0, depth: 100_000), in: walk))
         // A hundred levels of an 8 MiB stack, as many in proportion of a
         // smaller one: 72 were read on a Windows thread's 1 MiB.
         #expect(
@@ -281,7 +281,7 @@ struct FormWrappedSectionTests {
         let depth = StackGuard.levelsInProportion(10_000)
         let chain = erasedNestedRows(depth: depth)
         let walk = makeRenderContext(width: 40, height: 10).withChildIdentity(type: _FormContentWalk.self)
-        let rows = formRows(of: formElements(from: chain, in: walk))
+        let rows = _FormRow.rows(of: _FormElement.elements(from: chain, in: walk))
         // A hundred levels of an 8 MiB stack, the main thread's on macOS and
         // Linux; as many in proportion on a smaller one — a Windows thread has
         // 1 MiB, where 53 levels were read.
