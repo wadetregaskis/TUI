@@ -39,6 +39,9 @@ A gate that needs a toolchain or an SDK this machine lacks fails the run, which 
 not checked on its last line. On a machine that will never have it, `--allow-skips` (or `TUI_PREFLIGHT_ALLOW_SKIPS=1`)
 passes, and still names it: `preflight ok, NOT CHECKED: WebAssembly (wasm32) --build-tests (…)`.
 
+The last line also repeats what a gate that passed leaves to do, marked `note`: Stress counts lower than recorded, which
+want recording again while the reason is known.
+
 The builds for Swift 6.4, WebAssembly and Linux keep their folders (`.build-preflight-*`) from run to run. When one
 fails to link for an undefined symbol, which SwiftPM's incremental build can cause by itself after a signature changes,
 its folder is emptied and it is built once more, and says so: a failure after that is real.

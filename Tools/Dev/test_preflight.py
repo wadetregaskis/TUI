@@ -404,7 +404,7 @@ class TestRunGatesAndPlan(unittest.TestCase):
 
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            ok, counts, unchecked = preflight.run_gates([
+            ok, counts, unchecked, _ = preflight.run_gates([
                 ("first", make("first", "ok")),
                 ("second", make("second", "skip", "nothing changed")),
                 ("third", make("third", "fail", "exit 1")),
@@ -590,6 +590,20 @@ class TestRunGatesAndPlan(unittest.TestCase):
             code, last = self.run_main(gates, *argv, environ=environ)
             self.assertEqual(code, 0)
             self.assertTrue(last.startswith("preflight ok, NOT CHECKED: Swift 6.4 warnings (1 ok"), last)
+
+    def test_counts_that_improved_are_told_on_the_last_line(self):
+        # Stress printed them, and a passing gate's output is thrown away: four commits' gains went unrecorded.
+        def gate(summary, code=0):
+            with mock.patch.object(preflight, "built_product", return_value=("/b/Stress", None)), \
+                    mock.patch.object(preflight.quick, "run", return_value=(code, summary + "\n9 s for check-counts\n")):
+                return self.run_main([("Stress --check-counts", preflight.stress_counts_gate)])
+
+        matched = "check-counts: all 300 cases match X.txt in 4 shards"
+        code, last = gate(matched + "; 12 counts improved, re-record to keep them")
+        self.assertEqual(code, 0)
+        self.assertTrue(last.startswith("preflight ok; 12 Stress counts improved: re-record RecordedCounts.txt"), last)
+        self.assertTrue(gate(matched)[1].startswith("preflight ok (1 ok"))
+        self.assertEqual(gate("check-counts: FAILED", code=1)[0], 1)
 
     def test_nothing_to_check_still_passes(self):
         code, last = self.run_main([("Swift builds & tests", lambda: ("skip", "no Swift files changed"))])

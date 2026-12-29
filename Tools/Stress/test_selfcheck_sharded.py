@@ -19,12 +19,14 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# `Stress --<check> --shard I/N`: a shard that plays two cases of four, one that fails, or one that never ends
-# and writes down its process id (the `exec` keeps it the id the script started).
+# `Stress --<check> --shard I/N`: a shard that plays two cases of four, one that found counts lower than recorded, one
+# that fails, or one that never ends and writes down its process id (the `exec` keeps it the id the script started).
 STAND_IN = """#!/bin/sh
 case "$STAND_IN" in
     hangs) echo $$ >> "$SHARD_PIDS"; exec sleep 60 ;;
     fails) echo "${1#--} shard $3 of 4 cases: 2 cases, one wrong"; exit 3 ;;
+    improves)
+        echo "${1#--} shard $3 of 4 cases: 2 cases, all match X.txt (9 lines; ${3%/*}0 counts improved, re-record to keep them)" ;;
     *) echo "${1#--} shard $3 of 4 cases: 2 cases, all well" ;;
 esac
 """
@@ -73,8 +75,8 @@ class ShardedCheckTests(unittest.TestCase):
         os.chmod(self.binary, os.stat(self.binary).st_mode | stat.S_IXUSR)
         self.pids = os.path.join(self.root, "pids")
 
-    def command(self):
-        return ["bash", self.script, "--binary", self.binary, "2", "selfcheck"]
+    def command(self, check="selfcheck"):
+        return ["bash", self.script, "--binary", self.binary, "2", check]
 
     def environment(self, stand_in):
         return {**os.environ, "STAND_IN": stand_in, "SHARD_PIDS": self.pids}
@@ -90,6 +92,17 @@ class ShardedCheckTests(unittest.TestCase):
                               timeout=60)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("selfcheck: all 4 cases passed in 2 shards", done.stdout)
+
+    def test_the_counts_the_shards_improved_add_up_on_the_last_line(self):
+        def summary(stand_in):
+            done = subprocess.run(self.command("check-counts"), env=self.environment(stand_in), capture_output=True,
+                                  text=True, timeout=60)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            return [line for line in done.stdout.splitlines() if line.startswith("check-counts: ")]
+
+        matched = "check-counts: all 4 cases match Sources/Stress/Cases/RecordedCounts.txt in 2 shards"
+        self.assertEqual(summary("improves"), [matched + "; 30 counts improved, re-record to keep them"])
+        self.assertEqual(summary("passes"), [matched])
 
     def test_a_shards_own_status_is_what_is_reported(self):
         done = subprocess.run(self.command(), env=self.environment("fails"), capture_output=True, text=True,

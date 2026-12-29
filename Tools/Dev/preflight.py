@@ -172,9 +172,10 @@ def jobs_count():
 
 
 def run_step(label, fn):
-    """Run a single gate callable `fn() -> (status, detail)`, and return the status:
+    """Run a single gate callable `fn() -> (status, detail)`, and return the two. A status is one of:
 
     - 'ok' and 'fail';
+    - 'note': it passed, and leaves the author something to do, which the last line repeats;
     - 'skip': there was nothing for it to check, which is a decision, and passes;
     - 'absent': this machine lacks what it needs, so what it checks was not checked (`verdict`)."""
     start = time.monotonic()
@@ -182,7 +183,7 @@ def run_step(label, fn):
     elapsed = time.monotonic() - start
     suffix = f" — {detail}" if detail else ""
     print(f"  [{status:6s}] {label} ({elapsed:.1f}s){suffix}", flush=True)
-    return status
+    return status, detail
 
 
 def built_product(name):
@@ -227,6 +228,11 @@ def exec_cmd(command, environment=None, tail_lines=25, scratch=None):
     """Run `command`, and print the end of what it said if it fails. `scratch` is the kept folder it builds into, if
     it does (`build_kept`)."""
     code, out = build_kept(command, environment, scratch) if scratch else quick.run(command, environment)
+    return judged(code, out, tail_lines)
+
+
+def judged(code, out, tail_lines=25):
+    """A gate's (status, detail) for a command that said `out`, the end of which is printed if it failed."""
     if code == 0:
         return "ok", ""
     lines = [quick.relative(l) for l in out.splitlines() if l.strip()]
@@ -530,7 +536,13 @@ def stress_counts_gate():
     binary, problem = built_product("Stress")
     if not binary:
         return "fail", problem
-    return exec_cmd(["Tools/Stress/selfcheck-sharded.sh", "--binary", binary, "4", "check-counts"], tail_lines=30)
+    code, out = quick.run(["Tools/Stress/selfcheck-sharded.sh", "--binary", binary, "4", "check-counts"])
+    status, detail = judged(code, out, tail_lines=30)
+    better = re.search(r"(?m)^check-counts: .*; (\d+) counts improved", out)
+    if status == "ok" and better:
+        # A fall passes, and a later rise can spend it unless RecordedCounts.txt is re-recorded.
+        return "note", f"{better[1]} Stress counts improved: re-record RecordedCounts.txt, with the reasons"
+    return status, detail
 
 
 def stress_selfcheck_gate():
@@ -624,22 +636,24 @@ def build_plan(opts, base, changes):
 
 
 def run_gates(gates):
-    """Execute `gates` in order, stopping on first failure. Returns (ok, summary dict, labels not checked).
+    """Execute `gates` in order, stopping on first failure. Returns (ok, summary dict, labels not checked, notes).
 
     An absent toolchain doesn't stop the run: the gates after it have as much to say."""
     counts = {"ok": 0, "skip": 0, "absent": 0, "fail": 0}
-    unchecked = []
+    unchecked, notes = [], []
     for label, fn in gates:
-        status = run_step(label, fn)
-        counts[status] += 1
+        status, detail = run_step(label, fn)
+        counts["ok" if status == "note" else status] += 1
+        if status == "note":
+            notes.append(detail)
         if status == "absent":
             unchecked.append(label)
         if status == "fail":
-            return False, counts, unchecked
-    return True, counts, unchecked
+            return False, counts, unchecked, notes
+    return True, counts, unchecked, notes
 
 
-def verdict(ok, unchecked, allow_skips):
+def verdict(ok, unchecked, notes, allow_skips):
     """-> (whether the run passed, how its last line starts).
 
     The last line is the one that is read and quoted, so it names every gate this machine could not run."""
@@ -649,6 +663,8 @@ def verdict(ok, unchecked, allow_skips):
         said += ", NOT CHECKED: " + ", ".join(unchecked)
         if ok and not passed:
             said += " (install what each needs, or pass --allow-skips)"
+    if notes:
+        said += "; " + "; ".join(notes)
     return passed, said
 
 
@@ -679,10 +695,10 @@ def main(argv):
     print(f"preflight ({mode}) against {described}: {len(files)} changed file(s){quick.where()}", flush=True)
 
     start = time.monotonic()
-    ok, counts, unchecked = run_gates(build_plan(opts, base, changes))
+    ok, counts, unchecked, notes = run_gates(build_plan(opts, base, changes))
     elapsed = time.monotonic() - start
     allow_skips = opts["allow_skips"] or os.environ.get("TUI_PREFLIGHT_ALLOW_SKIPS") == "1"
-    passed, said = verdict(ok, unchecked, allow_skips)
+    passed, said = verdict(ok, unchecked, notes, allow_skips)
     print(
         f"{said} ({counts['ok']} ok, {counts['skip']} skipped, {counts['absent']} not installed, "
         f"{counts['fail']} failed, {elapsed:.1f}s){quick.where()}",

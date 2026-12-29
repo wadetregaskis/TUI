@@ -20,7 +20,8 @@
 #
 # On success the last lines are the unsharded runs' own forms, which the gate
 # reads: `selfcheck: all T cases passed in N shards` and
-# `check-counts: all T cases match … in N shards`.
+# `check-counts: all T cases match … in N shards`, the second followed by
+# `; K counts improved, re-record to keep them` when the shards found any.
 #
 # One process plays one case at a time, on one core: the selfcheck alone took
 # 10–12 minutes in a gate. Its shards share its cases by what each costs, and
@@ -107,6 +108,7 @@ wait
 status=0
 for check in "${checks[@]}"; do
     played=0
+    improved=0
     whole=""
     for ((index = 1; index <= shards; index++)); do
         log="$logs/$check-$index.log"
@@ -127,6 +129,9 @@ for check in "${checks[@]}"; do
         fi
         whole=$total
         played=$((played + count))
+        # Printed until it is re-recorded: a fall nobody records can be spent by the next rise.
+        fell=$(sed -nE 's/.*; ([0-9]+) counts improved.*/\1/p' <<<"$line")
+        improved=$((improved + ${fell:-0}))
     done
     if [[ -z $whole || $played != "$whole" ]]; then
         echo "$check: FAILED — the shards played $played cases of ${whole:-an unknown number}"
@@ -134,7 +139,11 @@ for check in "${checks[@]}"; do
     elif ((status == 0)); then
         case "$check" in
             selfcheck) echo "selfcheck: all $whole cases passed in $shards shards" ;;
-            check-counts) echo "check-counts: all $whole cases match Sources/Stress/Cases/RecordedCounts.txt in $shards shards" ;;
+            check-counts)
+                better=""
+                ((improved > 0)) && better="; $improved counts improved, re-record to keep them"
+                echo "check-counts: all $whole cases match Sources/Stress/Cases/RecordedCounts.txt in $shards shards$better"
+                ;;
         esac
     fi
 done
