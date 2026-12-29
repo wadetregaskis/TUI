@@ -89,7 +89,7 @@ struct GreedyIdealWidthTests {
         let tuiContext = TUIContext()
         var environment = EnvironmentValues()
         environment.applyRuntimeServices(from: tuiContext)
-        let answer = naturalExtent(
+        let answer = NaturalExtent.answer(
             Text("hi").position(x: 2, y: 0), along: .horizontal,
             proposal: ProposedViewSize(width: nil, height: nil),
             context: RenderContext(

@@ -460,7 +460,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
                 // — the eager stack's own min(total, proposal) convention —
                 // not the row boundary a few lines under it. A row-boundary
                 // report is indistinguishable from a chosen natural size, and
-                // it ended measureNaturalExtent's ladder on its first rung:
+                // it ended NaturalExtent.measure's ladder on its first rung:
                 // whenever the row pitch did not divide the budget, scrollable
                 // content was silently truncated at ~the starting budget
                 // (thousands of lines that existed, rendered nowhere, and

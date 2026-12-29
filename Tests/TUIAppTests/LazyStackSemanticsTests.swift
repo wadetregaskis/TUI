@@ -23,7 +23,7 @@ struct LazyStackSemanticsTests {
     func overflowPolicies() {
         // The lazy stack used to stop at the last WHOLE child instead, and its
         // measure reported that row boundary — which read as a chosen natural
-        // size and ended measureNaturalExtent's ladder on its first rung,
+        // size and ended NaturalExtent.measure's ladder on its first rung,
         // silently truncating scrollable content at ~the starting budget.
         // Saturated content now reports and fills the limit in both kinds;
         // laziness is about deferring off-limit children, not a different

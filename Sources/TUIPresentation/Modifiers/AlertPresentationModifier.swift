@@ -87,14 +87,14 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
     /// `.lineLimit(1)` it came out as one line, cut at the terminal's width, and
     /// wrapped at this context's width it would break early in the panel, which
     /// wraps it again at its own. Drawn at its natural size
-    /// (``renderAtNaturalSize(_:context:)``), so no canvas cuts it either: a
+    /// (``NaturalExtent/render(_:context:)``), so no canvas cuts it either: a
     /// fixed 4,096-cell one broke a wider paragraph early and lost every line
     /// past its 4,096th, which the panel would have scrolled to.
     func renderedMessage(context: RenderContext) -> String {
         guard let message else { return "" }
         var messageContext = context.withChildIdentity(type: Message.self, index: 2)
         messageContext.environment.lineLimit = nil
-        let messageBuffer = renderAtNaturalSize(message, context: messageContext)
+        let messageBuffer = NaturalExtent.render(message, context: messageContext)
         return messageBuffer.lines.joined(separator: "\n").stripped
     }
 

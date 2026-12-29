@@ -37,7 +37,7 @@
         for window: ScrollContentWindow, from childContext: RenderContext
     ) -> RenderContext {
         guard !window.isPulled, window.contentIdentity != nil else { return childContext }
-        let startBudget = naturalExtentStartingBudget(forVisible: window.viewportHeight)
+        let startBudget = NaturalExtent.startingBudget(forVisible: window.viewportHeight)
         guard childContext.availableHeight < startBudget else { return childContext }
         var slotContext = childContext
         let insetV = max(0, window.linesAbove) + max(0, window.linesBelow)

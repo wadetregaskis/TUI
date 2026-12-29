@@ -46,7 +46,7 @@ extension _TextEditorCore {
     /// `.fixedSize` on a 24-line screen.
     func answersNaturalHeight(proposal: ProposedViewSize, context: RenderContext) -> Bool {
         proposal.height == nil && !context.hasExplicitHeight
-            && isNaturalExtentBudget(context.availableHeight)
+            && NaturalExtent.isBudget(context.availableHeight)
     }
 
     /// Whether a column pulls the editor (in scroll content,

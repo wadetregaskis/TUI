@@ -137,8 +137,8 @@ extension _ImageCore {
         let contentMode = environment.imageContentMode
         let aspectRatio = environment.imageAspectRatio
         let cellAspect = environment.imageCellAspect
-        let unboundedWidth = isNaturalExtentBudget(space.width)
-        let unboundedHeight = isNaturalExtentBudget(space.height)
+        let unboundedWidth = NaturalExtent.isBudget(space.width)
+        let unboundedHeight = NaturalExtent.isBudget(space.height)
         return { size in
             let cells: (width: Int, height: Int)
             if let cell = naturalCellPoints, size.width > 0, size.height > 0 {

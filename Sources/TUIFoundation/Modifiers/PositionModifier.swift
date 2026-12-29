@@ -93,7 +93,7 @@ extension PositionView: Animatable {
     /// about where it sits, and its parent must reserve the whole space for
     /// the coordinates to mean anything.
     package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        let fillsNothing = proposal.height == nil && isNaturalExtentBudget(context.availableHeight)
+        let fillsNothing = proposal.height == nil && NaturalExtent.isBudget(context.availableHeight)
         return ViewSize(
             width: proposal.width ?? context.availableWidth,
             height: fillsNothing ? 0 : proposal.height ?? context.availableHeight,

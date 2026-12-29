@@ -88,7 +88,7 @@ package enum MenuPopover {
         // is a ceiling wearing a generous canvas's clothes: a menu of 9,000 rows
         // rendered exactly **4,096** of them (measured), so the highlight could
         // walk to ordinal 8,999 while the drop-down had no line to slice for it.
-        // `measureNaturalExtent`'s ladder starts at the same generous budget — one
+        // `NaturalExtent.measure`'s ladder starts at the same generous budget — one
         // measure for every menu anybody will ever build by hand — and, unlike the
         // constant, keeps going when the content is taller.
         var sized = rowContext.withAvailableWidth(rowWidth)
@@ -105,10 +105,10 @@ package enum MenuPopover {
         // not a guard. See ``RenderContext/measureGeneration``.
         sized = sized.invalidatingMeasureMemo()
         sized = sized.withAvailableHeight(
-            max(1, measureNaturalExtent(
+            max(1, NaturalExtent.measure(
                 rowsOnly, along: .vertical,
                 proposal: ProposedViewSize(width: rowWidth, height: nil), context: sized,
-                startingBudget: naturalExtentStartingBudget(forVisible: context.availableHeight)
+                startingBudget: NaturalExtent.startingBudget(forVisible: context.availableHeight)
             ).height))
         let column = MenuColumn.draw(rowsOnly, context: sized, controller: controller)
         controller.adoptRenderedRows()

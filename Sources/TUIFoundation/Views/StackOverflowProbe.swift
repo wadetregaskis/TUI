@@ -60,7 +60,7 @@ func measuresAsEagerColumn<V: View>(_ type: V.Type, depth: Int = 0) -> Bool {
     ///
     /// The rows are asked exactly what the unmarked probe asks them: the mark
     /// cleared, and the budget the ladder's first rung offers for that height
-    /// (`naturalExtentStartingBudget`), which is what the unmarked probe
+    /// (`NaturalExtent.startingBudget`), which is what the unmarked probe
     /// offers the whole content. So each row's answer, and its entry in the
     /// pass's memo, is what it was; a `TabView` among them files the extent it
     /// always did; a `ViewThatFits` picks what it always picked. Only the
@@ -85,7 +85,7 @@ func measuresAsEagerColumn<V: View>(_ type: V.Type, depth: Int = 0) -> Bool {
         let budget = context.availableHeight
         var rowContext = context.askingOverflow(false)
         if budget > 0, budget < Int.max {
-            rowContext.availableHeight = naturalExtentStartingBudget(forVisible: budget - 1)
+            rowContext.availableHeight = NaturalExtent.startingBudget(forVisible: budget - 1)
         }
         let stops = proposal.width != nil && proposal.height == nil && !context.asksIdealWidth && spacing >= 0 && budget > 0
         return clampedToBudget(

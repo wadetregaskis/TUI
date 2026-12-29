@@ -433,7 +433,7 @@ extension _ScrollViewCore {
     /// Also returns the extents it settled on, when they were measured against
     /// the dimensions the reservation finally chose. That is the same question
     /// `renderedContent` asks next, at the same numbers, and answering it is a
-    /// walk of ``measureNaturalExtent``'s budget ladder over the whole content
+    /// walk of ``NaturalExtent/measure``'s budget ladder over the whole content
     /// — the single most expensive thing a scrolling page does. `nil` when the
     /// loop ran out of rounds with the flags still moving (its extents then
     /// describe dimensions that are no longer the answer), and on the

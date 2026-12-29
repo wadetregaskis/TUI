@@ -67,8 +67,8 @@ nonisolated struct _AspectRatioView<Content: View>: View {
         func columns(_ rows: Int) -> Int {
             max(0, Int(clamping: (Double(rows) * ratio).rounded()).heldToStatedLength)
         }
-        let width = width.flatMap { isNaturalExtentBudget($0) ? nil : $0 }
-        let height = height.flatMap { isNaturalExtentBudget($0) ? nil : $0 }
+        let width = width.flatMap { NaturalExtent.isBudget($0) ? nil : $0 }
+        let height = height.flatMap { NaturalExtent.isBudget($0) ? nil : $0 }
         switch (width, height) {
         case (nil, nil):
             return nil
@@ -112,8 +112,8 @@ nonisolated struct _AspectRatioView<Content: View>: View {
         var width = child.isWidthFlexible ? max(child.width, target.width) : child.width
         var height = child.isHeightFlexible ? max(child.height, target.height) : child.height
         // A fill past what was offered is cut to it, so it takes no more.
-        let boundWidth = !isNaturalExtentBudget(offered.width)
-        let boundHeight = !isNaturalExtentBudget(offered.height)
+        let boundWidth = !NaturalExtent.isBudget(offered.width)
+        let boundHeight = !NaturalExtent.isBudget(offered.height)
         if boundWidth { width = min(width, offered.width) }
         if boundHeight { height = min(height, offered.height) }
         return ViewSize(

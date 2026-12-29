@@ -158,7 +158,7 @@ struct ContentWidthNaturalAskTests {
         func ask() -> Int? {
             var environment = EnvironmentValues()
             environment.applyRuntimeServices(from: tuiContext)
-            // Under the probe's mark, as `measureNaturalExtent` asks.
+            // Under the probe's mark, as `NaturalExtent.measure` asks.
             let context = RenderContext(
                 availableWidth: 4_096, availableHeight: 4_096,
                 environment: environment, tuiContext: tuiContext
@@ -191,7 +191,7 @@ struct ContentWidthNaturalAskTests {
         func extent() -> Int {
             var environment = EnvironmentValues()
             environment.applyRuntimeServices(from: tuiContext)
-            return measureNaturalExtent(
+            return NaturalExtent.measure(
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(0..<Self.rows, id: \.self) { FillerOrTextRow(index: $0) }
                 },
@@ -294,7 +294,7 @@ struct ContentWidthNaturalAskTests {
         var environment = EnvironmentValues()
         environment.applyRuntimeServices(from: tuiContext)
         environment.installVolatileReadTracker(VolatileReadTracker())
-        // Under the probe's mark, as `measureNaturalExtent` asks.
+        // Under the probe's mark, as `NaturalExtent.measure` asks.
         let context = RenderContext(
             availableWidth: 4_096, availableHeight: 4_096,
             environment: environment, tuiContext: tuiContext
@@ -326,7 +326,7 @@ struct ContentWidthNaturalAskTests {
         var environment = EnvironmentValues()
         environment.applyRuntimeServices(from: tuiContext)
         environment.installVolatileReadTracker(VolatileReadTracker())
-        // Under the probe's mark, as `measureNaturalExtent` asks.
+        // Under the probe's mark, as `NaturalExtent.measure` asks.
         let context = RenderContext(
             availableWidth: 4_096, availableHeight: 4_096,
             environment: environment, tuiContext: tuiContext
@@ -365,7 +365,7 @@ struct ContentWidthNaturalAskTests {
         var environment = EnvironmentValues()
         environment.applyRuntimeServices(from: tuiContext)
         environment.installVolatileReadTracker(VolatileReadTracker())
-        let size = measureNaturalExtent(
+        let size = NaturalExtent.measure(
             LazyVStack(alignment: .leading, spacing: 0) {
                 // Inline, not wrapped in a row type: the guide has to be the
                 // `ForEach` content's own type for the stack to see it (a row

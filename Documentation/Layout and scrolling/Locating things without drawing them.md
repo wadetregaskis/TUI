@@ -647,7 +647,7 @@ the walk that answers the first frame measures it (`StackFillerWidth.swift`).
 out", and for that it is right. It is the wrong answer to a different question,
 which a **two-axis `ScrollView`** asks and nothing else does: *how far right can
 this content be scrolled?* That arrives as an UNBOUNDED width ask
-(`measureNaturalExtent(along: .horizontal)`), and filling the proposal means
+(`NaturalExtent.measure(along: .horizontal)`), and filling the proposal means
 reporting the viewport — so a 120-cell row sixteen or two hundred or three
 hundred and ninety-nine rows down drew no horizontal bar and its tail was
 unreachable at every offset, including with that row on screen and visibly
@@ -655,7 +655,7 @@ truncated, while the eager `VStack` of the same content scrolled to it. §5j doe
 not license the twins disagreeing.
 
 That one ask — recognised by an unbounded width AND an unbounded height budget
-(`isNaturalExtentBudget`), never by whether the budget reaches every row — is
+(`NaturalExtent.isBudget`), never by whether the budget reaches every row — is
 answered over every row by `_VStackCore.contentWidthOverAllRows`
 (`StackContentWidth.swift`). Every bounded ask keeps the prefix answer this
 section describes, which is what keeps `WindowedStackWidthTests` green. It is
@@ -1136,7 +1136,7 @@ becoming §5 with ceremony. Its inner-first cascade is adopted (§5b).
 plain `VStack` "work", and it's ruled out. It isn't even cheap:
 `contentExtents` measures 100% of content against a budget that starts at
 `max(viewportHeight*64, 4096)` rows and grows from there while the content
-keeps filling it (`measureNaturalExtent` — the budget is a starting rung,
+keeps filling it (`NaturalExtent.measure` — the budget is a starting rung,
 not a ceiling, so content taller than it costs additional whole-content
 measures), up to three times per frame, plus a fourth call in
 `renderedContent`. **Every frame.** The status quo is an expensive

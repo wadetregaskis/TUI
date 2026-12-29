@@ -1307,7 +1307,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// (which tells the memos above not to keep what read it) is made only
     /// there.
     private func horizontalCanvasHeight(proposal: ProposedViewSize, context: RenderContext) -> Int? {
-        guard proposal.height == nil, context.hasExplicitHeight, isNaturalExtentBudget(context.availableHeight),
+        guard proposal.height == nil, context.hasExplicitHeight, NaturalExtent.isBudget(context.availableHeight),
             context.environment.asksWholeContentWidth, let viewport = context.environment.scrollViewportSize
         else { return nil }
         return max(1, viewport.height)
@@ -1434,7 +1434,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// mistake that keeps `List` and `Table` drifting apart, so it renders.
     ///
     /// This matters because the *sizing* passes ask far more often than the
-    /// render does: `measureNaturalExtent` walks a ladder of ever-larger height
+    /// render does: `NaturalExtent.measure` walks a ladder of ever-larger height
     /// budgets looking for the content's natural extent (see the ScrollView
     /// extent ladder), and every rung was building the whole table to read
     /// `buffer.height` back off it.

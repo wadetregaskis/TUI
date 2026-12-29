@@ -90,7 +90,7 @@ extension _ScrollViewCore {
     /// `nil` anywhere else.
     func naturalHeight(proposal: ProposedViewSize, ideal: (width: Int, height: Int)?, context: RenderContext) -> Int? {
         guard !isChrome, proposal.height == nil, !context.hasExplicitHeight,
-            isNaturalExtentBudget(context.availableHeight), let ideal
+            NaturalExtent.isBudget(context.availableHeight), let ideal
         else { return nil }
         return ideal.height
     }

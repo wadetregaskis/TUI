@@ -5,7 +5,7 @@
 //  were one knot, and they are both untied.
 //
 //  1. A WIDE ROW OUT OF SIGHT WAS UNREACHABLE. The horizontal extent comes from
-//     `measureNaturalExtent(along: .horizontal)`, an unbounded width ask, and
+//     `NaturalExtent.measure(along: .horizontal)`, an unbounded width ask, and
 //     the windowed stack answered it from a sample: the first SIXTEEN rows, for
 //     any collection over 256, wherever the viewport was. So the cut-off was an
 //     ordinal and it did not move — measured, on 400 rows in a 40-column
@@ -262,7 +262,7 @@ struct ScrollTwoAxisWindowTests {
     /// terms of the rows a budget reaches.
     ///
     /// The horizontal probe's HEIGHT budget is pinned at 4,096 lines
-    /// (`naturalExtentStartingBudget(forVisible:)` — the horizontal ladder grows
+    /// (`NaturalExtent.startingBudget(forVisible:)` — the horizontal ladder grows
     /// the WIDTH, not the height), so a first version of this fix asked "does
     /// the budget reach every row" and silently stopped firing above four
     /// thousand of them: identical output at 8,000 rows, differing at 2,000 and

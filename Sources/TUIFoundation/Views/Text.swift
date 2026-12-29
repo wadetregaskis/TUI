@@ -1020,7 +1020,7 @@ package struct TextStyle: Sendable, Equatable {
         // reports more than the budget, and the ladder climbs past it. Only
         // the ladder's budgets: a `ViewThatFits` or a toolbar asking the same
         // question within the screen's width keeps the wrapped answer.
-        let unwraps = proposal.width == nil && context.asksIdealWidth && isNaturalExtentBudget(context.availableWidth)
+        let unwraps = proposal.width == nil && context.asksIdealWidth && NaturalExtent.isBudget(context.availableWidth)
         let maxWidth = proposal.width ?? (unwraps ? Int.max : context.availableWidth)
         // Measure the string the render will DRAW, not the one that was
         // written: `.textCase(.uppercase)` can change the width (ß → SS, ﬁ →

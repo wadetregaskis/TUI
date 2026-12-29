@@ -529,7 +529,7 @@ struct _TextEditorCore: View, Renderable, Layoutable {
         // Its rows' height instead, under the ladder's first rung, drew an
         // editor of 60 lines whole and had the view scroll it.
         if proposal.height == nil, context.hasExplicitHeight, context.environment.asksWholeContentWidth,
-            isNaturalExtentBudget(context.availableHeight)
+            NaturalExtent.isBudget(context.availableHeight)
         {
             return ViewSize(width: width, height: context.availableHeight, isWidthFlexible: true, isHeightFlexible: true)
         }

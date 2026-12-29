@@ -123,7 +123,7 @@ nonisolated struct _FixedSizeView<Content: View>: View {
     // SCROLL-FIT, design 2f, B-SCROLLFIT-8: the ladder down; B-SCROLLFIT-7: a filler's ideal.
     /// The content's ideal size along `axis`: measured once under `proposal`,
     /// offered the natural-extent ladder's first rung there
-    /// (`naturalExtentStartingBudget`, at least 4,096 cells), or `nil` where it
+    /// (`NaturalExtent.startingBudget`, at least 4,096 cells), or `nil` where it
     /// took all of that, or answered a flexible nothing — a view that fills what
     /// it is offered has no ideal size.
     ///
@@ -147,7 +147,7 @@ nonisolated struct _FixedSizeView<Content: View>: View {
     @MainActor private func idealExtent(
         along axis: Axis, proposal: ProposedViewSize, offered: Int, context: RenderContext
     ) -> ViewSize? {
-        let budget = naturalExtentStartingBudget(forVisible: offered)
+        let budget = NaturalExtent.startingBudget(forVisible: offered)
         var probe = context.askingIdealWidth(axis == .horizontal)
         probe.environment.fixedSizeWidth = false
         probe.environment.offeredNoWidth = false
@@ -161,7 +161,7 @@ nonisolated struct _FixedSizeView<Content: View>: View {
             // nothing is a `Color`'s 0, not the ideal-width ask's "none". Given
             // no height, as the content is laid out (``flagged(_:)``).
             probe.hasExplicitHeight = false
-            let answer = naturalExtent(
+            let answer = NaturalExtent.answer(
                 content, along: .vertical, proposal: proposal, context: probe, startingBudget: budget)
             return answer.fillsBudget ? nil : answer.size
         }

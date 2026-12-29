@@ -320,7 +320,7 @@ extension _ScrollViewCore {
             contentWidth: cap, viewportHeight: height, horizontal: false, context: published)
         let ideal = idealSize(
             proposal: .unspecified, context: published, measuringIn: canvas,
-            overflowBudget: naturalExtentStartingBudget(forVisible: height))
+            overflowBudget: NaturalExtent.startingBudget(forVisible: height))
         return min(cap, ideal.width)
     }
 

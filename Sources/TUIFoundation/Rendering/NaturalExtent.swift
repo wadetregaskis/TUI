@@ -33,56 +33,59 @@ import TUIView
 // bigger one and ask again. The ladder ends when the content reports a size it
 // chose rather than one it was given, so no fixed number bounds the answer.
 
-/// Measures `view`'s natural extent along `axis` against a budget that GROWS
-/// until the content stops filling it, so no constant caps the result.
-///
-/// Two answers end the ladder:
-///
-/// - **The content came back smaller than the budget.** It reported a size it
-///   chose, so the budget never bound it. Done.
-/// - **The content came back flexible along `axis`.** A view that fills whatever
-///   it is offered (`.frame(maxHeight: .infinity)`, a `List`, a nested
-///   `ScrollView`) will report every budget it is ever given, so growing the
-///   budget only inflates the answer — it never converges. Its natural extent
-///   *is* what it was offered, and the caller's own viewport is the honest
-///   value; `ViewSize.isHeightFlexible` / `isWidthFlexible` is how such a view
-///   says so. (A `Spacer` needs no special case: it already collapses to its
-///   minimum under an unspecified proposal, so it comes back under budget.)
-///
-/// Otherwise the content is *saturated* — it wanted at least the budget and may
-/// want more — and the budget grows by ``growthFactor``.
-///
-/// - Note: There is no ceiling and no round limit beyond the guard that keeps
-///   the budget from overflowing `Int`. What bounds tall content now is memory:
-///   an eager `VStack` of a million rows measures honestly and then renders a
-///   million-line buffer every frame. `LazyVStack` is the answer to that — it
-///   reports its extent analytically and renders only the visible band — but
-///   that is a cost the app author can now see and choose, rather than a silent
-///   truncation the framework imposed.
-///
-/// - Parameters:
-///   - view: The view to measure.
-///   - axis: The axis whose extent is wanted; the other axis is left as the
-///     context has it.
-///   - proposal: The proposal to measure under. Its `axis` component should be
-///     `nil` — a specified extent is the caller declaring a bound, which is
-///     exactly what this function exists to avoid.
-///   - context: The measuring context. Its `availableWidth`/`availableHeight`
-///     along `axis` is replaced by each rung of the ladder.
-///   - startingBudget: The first rung. Sized so ordinary content resolves in a
-///     single measure; content taller than it costs one extra measure per
-///     ``growthFactor``.
-@MainActor
-package func measureNaturalExtent<V: View>(
-    _ view: V,
-    along axis: Axis,
-    proposal: ProposedViewSize,
-    context: RenderContext,
-    startingBudget: Int
-) -> ViewSize {
-    naturalExtent(
-        view, along: axis, proposal: proposal, context: context, startingBudget: startingBudget
-    ).size
+/// Measures content with room to spare, so that no constant caps how long it can be.
+@usableFromInline package enum NaturalExtent {
+    /// Measures `view`'s natural extent along `axis` against a budget that GROWS
+    /// until the content stops filling it, so no constant caps the result.
+    ///
+    /// Two answers end the ladder:
+    ///
+    /// - **The content came back smaller than the budget.** It reported a size it
+    ///   chose, so the budget never bound it. Done.
+    /// - **The content came back flexible along `axis`.** A view that fills whatever
+    ///   it is offered (`.frame(maxHeight: .infinity)`, a `List`, a nested
+    ///   `ScrollView`) will report every budget it is ever given, so growing the
+    ///   budget only inflates the answer — it never converges. Its natural extent
+    ///   *is* what it was offered, and the caller's own viewport is the honest
+    ///   value; `ViewSize.isHeightFlexible` / `isWidthFlexible` is how such a view
+    ///   says so. (A `Spacer` needs no special case: it already collapses to its
+    ///   minimum under an unspecified proposal, so it comes back under budget.)
+    ///
+    /// Otherwise the content is *saturated* — it wanted at least the budget and may
+    /// want more — and the budget grows by ``growthFactor``.
+    ///
+    /// - Note: There is no ceiling and no round limit beyond the guard that keeps
+    ///   the budget from overflowing `Int`. What bounds tall content now is memory:
+    ///   an eager `VStack` of a million rows measures honestly and then renders a
+    ///   million-line buffer every frame. `LazyVStack` is the answer to that — it
+    ///   reports its extent analytically and renders only the visible band — but
+    ///   that is a cost the app author can now see and choose, rather than a silent
+    ///   truncation the framework imposed.
+    ///
+    /// - Parameters:
+    ///   - view: The view to measure.
+    ///   - axis: The axis whose extent is wanted; the other axis is left as the
+    ///     context has it.
+    ///   - proposal: The proposal to measure under. Its `axis` component should be
+    ///     `nil` — a specified extent is the caller declaring a bound, which is
+    ///     exactly what this function exists to avoid.
+    ///   - context: The measuring context. Its `availableWidth`/`availableHeight`
+    ///     along `axis` is replaced by each rung of the ladder.
+    ///   - startingBudget: The first rung. Sized so ordinary content resolves in a
+    ///     single measure; content taller than it costs one extra measure per
+    ///     ``growthFactor``.
+    @MainActor
+    package static func measure<V: View>(
+        _ view: V,
+        along axis: Axis,
+        proposal: ProposedViewSize,
+        context: RenderContext,
+        startingBudget: Int
+    ) -> ViewSize {
+        answer(
+            view, along: axis, proposal: proposal, context: context, startingBudget: startingBudget
+        ).size
+    }
 }
 
 /// What the natural-extent ladder settled on.
@@ -92,154 +95,156 @@ struct NaturalExtentAnswer {
     /// Whether the content FILLED that rung: flexible along the axis, and
     /// reporting at least the budget. Such content has no extent of its own —
     /// it would have reported any budget it was given — and the caller's own
-    /// viewport is the honest value (``measureNaturalExtent``'s second way the
+    /// viewport is the honest value (``NaturalExtent/measure``'s second way the
     /// ladder ends). Read as an extent, the rung became one.
     let fillsBudget: Bool
 }
 
-/// ``measureNaturalExtent(_:along:proposal:context:startingBudget:)``, saying
-/// also whether the answer filled the budget it was given.
-@MainActor
-func naturalExtent<V: View>(
-    _ view: V,
-    along axis: Axis,
-    proposal: ProposedViewSize,
-    context: RenderContext,
-    startingBudget: Int
-) -> NaturalExtentAnswer {
-    naturalExtent(along: axis, context: context, startingBudget: startingBudget) {
-        measureChild(view, proposal: proposal, context: $0)
-    }
-}
-
-/// The ladder of ``naturalExtent(_:along:proposal:context:startingBudget:)``
-/// for content measured by `measure`, which is handed the context of each
-/// rung and measures under a proposal with no extent along `axis`: what is
-/// measured need not be a view its caller holds.
-@MainActor
-func naturalExtent(
-    along axis: Axis, context: RenderContext, startingBudget: Int, measure: (RenderContext) -> ViewSize
-) -> NaturalExtentAnswer {
-    /// How much bigger each rung of the ladder is than the last. Every doubling
-    /// costs one more full measure of the content, and the resolved budget can
-    /// overshoot the true extent by up to this factor — a budget nothing fills
-    /// is harmless to measure against but not free, so this trades rounds
-    /// against overshoot rather than maximising either.
-    let growthFactor = 8
-
-    // The horizontal ladder is the ideal-width ask, and says so; the vertical
-    // one is not, and clears the mark an enclosing horizontal probe may have
-    // set, since its content's height is its own question. See
-    // ``RenderContext/asksIdealWidth``.
-    let context = context.askingIdealWidth(axis == .horizontal)
-
-    var budget = max(1, startingBudget)
-    while true {
-        var probe = context
-        switch axis {
-        case .vertical: probe.availableHeight = budget
-        case .horizontal: probe.availableWidth = budget
+extension NaturalExtent {
+    /// ``NaturalExtent/measure(_:along:proposal:context:startingBudget:)``, saying
+    /// also whether the answer filled the budget it was given.
+    @MainActor
+    static func answer<V: View>(
+        _ view: V,
+        along axis: Axis,
+        proposal: ProposedViewSize,
+        context: RenderContext,
+        startingBudget: Int
+    ) -> NaturalExtentAnswer {
+        answer(along: axis, context: context, startingBudget: startingBudget) {
+            measureChild(view, proposal: proposal, context: $0)
         }
-        let size = measure(probe)
-        let extent = axis == .vertical ? size.height : size.width
-        let fills = axis == .vertical ? size.isHeightFlexible : size.isWidthFlexible
-
-        // `>=`, not `==`: a report that lands exactly on the budget is what a
-        // clamp looks like, and a report above it can still be a clamped subtree
-        // plus a border's two rows, so neither is proof the content is done.
-        guard extent >= budget, !fills else {
-            return NaturalExtentAnswer(size: size, fillsBudget: fills && extent >= budget)
-        }
-
-        // How far to step. A report ABOVE the budget came from something that
-        // declined to clamp — a wrapping `Text`, a stack reporting its true total
-        // — and is therefore a real lower bound on the answer, so clearing it
-        // settles the question next rung. A report EQUAL to the budget carries no
-        // information whatsoever (that is precisely what being cut off looks
-        // like), and there the step has nothing to go on but geometry.
-        let informed = extent > budget && extent < Int.max ? extent + 1 : 0
-        let geometric = budget <= Int.max / growthFactor ? budget * growthFactor : 0
-        let next = max(informed, geometric)
-        // No headroom left in `Int`.
-        guard next > budget else { return NaturalExtentAnswer(size: size, fillsBudget: false) }
-        budget = next
     }
-}
 
-/// The first rung of the ladder for content being offered `extent` cells of
-/// visible space.
-///
-/// Generous on purpose: everything that fits resolves in one measure, which is
-/// what the old fixed budget bought and what the ladder must not give up. It is
-/// no longer a ceiling — content taller than this now grows past it instead of
-/// being cut off at it.
-@MainActor
-@inlinable
-package func naturalExtentStartingBudget(forVisible extent: Int) -> Int {
-    max(extent * 64, 4096)
-}
+    /// The ladder of ``NaturalExtent/answer(_:along:proposal:context:startingBudget:)``
+    /// for content measured by `measure`, which is handed the context of each
+    /// rung and measures under a proposal with no extent along `axis`: what is
+    /// measured need not be a view its caller holds.
+    @MainActor
+    static func answer(
+        along axis: Axis, context: RenderContext, startingBudget: Int, measure: (RenderContext) -> ViewSize
+    ) -> NaturalExtentAnswer {
+        /// How much bigger each rung of the ladder is than the last. Every doubling
+        /// costs one more full measure of the content, and the resolved budget can
+        /// overshoot the true extent by up to this factor — a budget nothing fills
+        /// is harmless to measure against but not free, so this trades rounds
+        /// against overshoot rather than maximising either.
+        let growthFactor = 8
 
-// `_ImageCore` moved to TUIBitmaps in module split step B5c.
-/// Whether `budget` cells along an axis came from the ladder above rather than
-/// from anything real.
-///
-/// The floor is the ladder's own: `naturalExtentStartingBudget` never offers
-/// less than 4,096, and nothing that is actually bounding a view offers that
-/// much — a terminal is tens of lines tall, and a container that means to
-/// constrain a child says so in the PROPOSAL. So a subtree handed at least this
-/// much, with no proposal along the axis, is being asked "how big would you be
-/// if nothing stopped you" and may answer for all of itself rather than for the
-/// prefix a budget reaches.
-///
-/// A predicate rather than a comparison at each call site because the constant
-/// is the ladder's, and the two must not drift: a windowed stack that decided
-/// "unbounded" at a different number than the ladder offers would answer the
-/// prefix question to the natural-size ask, which is the bug
-/// `ScrollTwoAxisWindowTests` pins.
-///
-/// HALF the floor, not the floor itself, because what arrives is the floor
-/// minus whatever sits between the probe and the view: a `.padding(.horizontal)`
-/// or a border takes its cells off the budget before the stack sees it. At the
-/// floor exactly, a two-cell inset turned 4,096 into 4,094 — a real terminal's
-/// width, by this test — and a padded stack in a pane up to 64 columns wide
-/// stopped answering for its rows out of sight. Half the floor is still two
-/// thousand cells, which no terminal is.
-///
-/// `@inlinable`, with ``naturalExtentStartingBudget(forVisible:)``: an image
-/// (TUIBitmaps' `_ImageCore`) asks it of each
-/// axis it measures and draws, every frame, and the two fold to one compare
-/// with a constant, cheaper than the call.
-@MainActor
-@inlinable
-package func isNaturalExtentBudget(_ budget: Int) -> Bool {
-    budget >= naturalExtentStartingBudget(forVisible: 0) / 2
-}
+        // The horizontal ladder is the ideal-width ask, and says so; the vertical
+        // one is not, and clears the mark an enclosing horizontal probe may have
+        // set, since its content's height is its own question. See
+        // ``RenderContext/asksIdealWidth``.
+        let context = context.askingIdealWidth(axis == .horizontal)
 
-/// `view` drawn at its natural size: as wide as it is with nothing to wrap it,
-/// and as tall as it then is, each measured up the ladder, so no canvas bounds
-/// either.
-///
-/// For a caller that reads the words a view DRAWS rather than placing it — a
-/// text field's prompt, an alert's message — and lays them out again at a
-/// width of its own. Those read them off a fixed 4,096-cell canvas, which broke
-/// a wider paragraph where the canvas ended, so the reader wrapped it early,
-/// and lost every line past its 4,096th.
-///
-/// A view that fills what it is offered along an axis has no natural extent
-/// there (``NaturalExtentAnswer/fillsBudget``), and is drawn at `context`'s
-/// own.
-@MainActor
-package func renderAtNaturalSize<V: View>(_ view: V, context: RenderContext) -> FrameBuffer {
-    var canvas = context
-    let across = naturalExtent(
-        view, along: .horizontal, proposal: ProposedViewSize(width: nil, height: nil), context: canvas,
-        startingBudget: naturalExtentStartingBudget(forVisible: context.availableWidth))
-    if !across.fillsBudget { canvas.availableWidth = across.size.width }
-    let down = naturalExtent(
-        view, along: .vertical, proposal: ProposedViewSize(width: canvas.availableWidth, height: nil),
-        context: canvas, startingBudget: naturalExtentStartingBudget(forVisible: context.availableHeight))
-    if !down.fillsBudget { canvas.availableHeight = down.size.height }
-    return TUIView.renderToBuffer(view, context: canvas)
+        var budget = max(1, startingBudget)
+        while true {
+            var probe = context
+            switch axis {
+            case .vertical: probe.availableHeight = budget
+            case .horizontal: probe.availableWidth = budget
+            }
+            let size = measure(probe)
+            let extent = axis == .vertical ? size.height : size.width
+            let fills = axis == .vertical ? size.isHeightFlexible : size.isWidthFlexible
+
+            // `>=`, not `==`: a report that lands exactly on the budget is what a
+            // clamp looks like, and a report above it can still be a clamped subtree
+            // plus a border's two rows, so neither is proof the content is done.
+            guard extent >= budget, !fills else {
+                return NaturalExtentAnswer(size: size, fillsBudget: fills && extent >= budget)
+            }
+
+            // How far to step. A report ABOVE the budget came from something that
+            // declined to clamp — a wrapping `Text`, a stack reporting its true total
+            // — and is therefore a real lower bound on the answer, so clearing it
+            // settles the question next rung. A report EQUAL to the budget carries no
+            // information whatsoever (that is precisely what being cut off looks
+            // like), and there the step has nothing to go on but geometry.
+            let informed = extent > budget && extent < Int.max ? extent + 1 : 0
+            let geometric = budget <= Int.max / growthFactor ? budget * growthFactor : 0
+            let next = max(informed, geometric)
+            // No headroom left in `Int`.
+            guard next > budget else { return NaturalExtentAnswer(size: size, fillsBudget: false) }
+            budget = next
+        }
+    }
+
+    /// The first rung of the ladder for content being offered `extent` cells of
+    /// visible space.
+    ///
+    /// Generous on purpose: everything that fits resolves in one measure, which is
+    /// what the old fixed budget bought and what the ladder must not give up. It is
+    /// no longer a ceiling — content taller than this now grows past it instead of
+    /// being cut off at it.
+    @MainActor
+    @inlinable
+    package static func startingBudget(forVisible extent: Int) -> Int {
+        max(extent * 64, 4096)
+    }
+
+    // `_ImageCore` moved to TUIBitmaps in module split step B5c.
+    /// Whether `budget` cells along an axis came from the ladder above rather than
+    /// from anything real.
+    ///
+    /// The floor is the ladder's own: `NaturalExtent.startingBudget` never offers
+    /// less than 4,096, and nothing that is actually bounding a view offers that
+    /// much — a terminal is tens of lines tall, and a container that means to
+    /// constrain a child says so in the PROPOSAL. So a subtree handed at least this
+    /// much, with no proposal along the axis, is being asked "how big would you be
+    /// if nothing stopped you" and may answer for all of itself rather than for the
+    /// prefix a budget reaches.
+    ///
+    /// A predicate rather than a comparison at each call site because the constant
+    /// is the ladder's, and the two must not drift: a windowed stack that decided
+    /// "unbounded" at a different number than the ladder offers would answer the
+    /// prefix question to the natural-size ask, which is the bug
+    /// `ScrollTwoAxisWindowTests` pins.
+    ///
+    /// HALF the floor, not the floor itself, because what arrives is the floor
+    /// minus whatever sits between the probe and the view: a `.padding(.horizontal)`
+    /// or a border takes its cells off the budget before the stack sees it. At the
+    /// floor exactly, a two-cell inset turned 4,096 into 4,094 — a real terminal's
+    /// width, by this test — and a padded stack in a pane up to 64 columns wide
+    /// stopped answering for its rows out of sight. Half the floor is still two
+    /// thousand cells, which no terminal is.
+    ///
+    /// `@inlinable`, with ``NaturalExtent/startingBudget(forVisible:)``: an image
+    /// (TUIBitmaps' `_ImageCore`) asks it of each
+    /// axis it measures and draws, every frame, and the two fold to one compare
+    /// with a constant, cheaper than the call.
+    @MainActor
+    @inlinable
+    package static func isBudget(_ budget: Int) -> Bool {
+        budget >= startingBudget(forVisible: 0) / 2
+    }
+
+    /// `view` drawn at its natural size: as wide as it is with nothing to wrap it,
+    /// and as tall as it then is, each measured up the ladder, so no canvas bounds
+    /// either.
+    ///
+    /// For a caller that reads the words a view DRAWS rather than placing it — a
+    /// text field's prompt, an alert's message — and lays them out again at a
+    /// width of its own. Those read them off a fixed 4,096-cell canvas, which broke
+    /// a wider paragraph where the canvas ended, so the reader wrapped it early,
+    /// and lost every line past its 4,096th.
+    ///
+    /// A view that fills what it is offered along an axis has no natural extent
+    /// there (``NaturalExtentAnswer/fillsBudget``), and is drawn at `context`'s
+    /// own.
+    @MainActor
+    package static func render<V: View>(_ view: V, context: RenderContext) -> FrameBuffer {
+        var canvas = context
+        let across = answer(
+            view, along: .horizontal, proposal: ProposedViewSize(width: nil, height: nil), context: canvas,
+            startingBudget: startingBudget(forVisible: context.availableWidth))
+        if !across.fillsBudget { canvas.availableWidth = across.size.width }
+        let down = answer(
+            view, along: .vertical, proposal: ProposedViewSize(width: canvas.availableWidth, height: nil),
+            context: canvas, startingBudget: startingBudget(forVisible: context.availableHeight))
+        if !down.fillsBudget { canvas.availableHeight = down.size.height }
+        return TUIView.renderToBuffer(view, context: canvas)
+    }
 }
 
 // MARK: - Which question a width ask is
@@ -299,8 +304,8 @@ extension RenderContext {
     {
         guard proposal.height == nil else { return .prefix }
         if asksIdealWidth {
-            return proposal.width == nil && isNaturalExtentBudget(widthLimit)
-                && isNaturalExtentBudget(heightLimit) ? .probe : .serve
+            return proposal.width == nil && NaturalExtent.isBudget(widthLimit)
+                && NaturalExtent.isBudget(heightLimit) ? .probe : .serve
         }
         return environment.asksWholeContentWidth ? .serve : .prefix
     }

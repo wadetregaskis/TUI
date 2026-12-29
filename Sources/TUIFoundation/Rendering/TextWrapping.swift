@@ -172,7 +172,7 @@ package enum TextWrapping {
     /// above it. That is not a refinement of ``cache``; it is the fix for a way
     /// ``cache`` was being defeated. The keyed table holds one entry per (text,
     /// width), and the questions asked of a stack arrive at several widths:
-    /// `measureNaturalExtent` re-measures the whole content once per rung of its
+    /// `NaturalExtent.measure` re-measures the whole content once per rung of its
     /// budget ladder, and `resolveScrollbars` asks again at a viewport one cell
     /// narrower after reserving a bar. A two-thousand-line editor therefore
     /// filed four thousand entries for two thousand texts, blew the flat cap,

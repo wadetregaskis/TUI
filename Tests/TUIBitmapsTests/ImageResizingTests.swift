@@ -121,7 +121,7 @@ struct ImageResizingTests {
 
     @Test("On an axis with no frame to fill, a resizable image takes the extent its aspect gives it")
     func openAxisFollowsTheAspect() {
-        let budget = naturalExtentStartingBudget(forVisible: 0)
+        let budget = NaturalExtent.startingBudget(forVisible: 0)
         #expect(box(square().resizable(), width: 20, height: budget) == (20, 10))
         #expect(box(square().resizable(), width: budget, height: 5) == (10, 5))
     }

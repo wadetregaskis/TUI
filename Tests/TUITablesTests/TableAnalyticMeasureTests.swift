@@ -311,7 +311,7 @@ struct TableAnalyticMeasureTests {
 
     @Test("A tall budget — the extent ladder's case — still measures exactly")
     func laddersTallBudgetsMatchTheRender() {
-        // `measureNaturalExtent` probes with budgets far past the content, and
+        // `NaturalExtent.measure` probes with budgets far past the content, and
         // that is precisely where the analytic path answers. Every rung must
         // agree with what rendering at that budget would produce.
         let data = rows(40, wide: true)

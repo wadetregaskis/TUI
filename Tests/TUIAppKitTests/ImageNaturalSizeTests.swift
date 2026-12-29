@@ -166,9 +166,9 @@ struct ImageNaturalSizeTests {
         tui.stateStorage.beginRenderPass()
         defer { tui.stateStorage.endRenderPass() }
         let view = Image(.url("tui-test://never-loaded.png")).imageZoom(2)
-        let answer = naturalExtent(
+        let answer = NaturalExtent.answer(
             view, along: .horizontal, proposal: ProposedViewSize(width: nil, height: nil), context: context,
-            startingBudget: naturalExtentStartingBudget(forVisible: 80))
+            startingBudget: NaturalExtent.startingBudget(forVisible: 80))
         #expect(!answer.fillsBudget)
         #expect(answer.size.width <= _ImageCore.maximumNaturalCells * 2)
         #expect(answer.size.height <= _ImageCore.maximumNaturalCells * 2)

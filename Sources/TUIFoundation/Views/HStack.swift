@@ -605,7 +605,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
                 // Saturated: content extends past the limit. Report the LIMIT
                 // — see the identical break in _VStackCore.windowSizeThatFits:
                 // a column-boundary report a few cells under the budget ended
-                // measureNaturalExtent's ladder on its first rung, truncating
+                // NaturalExtent.measure's ladder on its first rung, truncating
                 // horizontally-scrollable content at ~the starting budget.
                 // The partially-shown column's height still counts.
                 width = widthLimit

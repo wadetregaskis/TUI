@@ -160,7 +160,7 @@ extension _ScrollViewCore {
     /// scrollbar-reservation decision matches what will actually be drawn.
     ///
     /// `height` is the rendered buffer's height (``canvasHeight(natural:viewportHeight:)``):
-    /// the natural height comes from ``measureNaturalExtent`` — a
+    /// the natural height comes from ``NaturalExtent/measure`` — a
     /// stack's measure clamps its report to `availableHeight`, so any FIXED budget
     /// is a ceiling on how tall content can be, and the ladder grows the budget
     /// until the content stops filling it instead of guessing one — under an
@@ -182,7 +182,7 @@ extension _ScrollViewCore {
         var measureContext = contentCanvasContext(
             contentWidth: contentWidth, viewportHeight: viewportHeight,
             horizontal: horizontal, context: context)
-        measureContext.availableHeight = naturalExtentStartingBudget(forVisible: viewportHeight)
+        measureContext.availableHeight = NaturalExtent.startingBudget(forVisible: viewportHeight)
 
         let renderWidth: Int
         if horizontal {
@@ -198,11 +198,11 @@ extension _ScrollViewCore {
         }
 
         measureContext.availableWidth = renderWidth
-        let natural = naturalExtent(
+        let natural = NaturalExtent.answer(
             content, along: .vertical,
             proposal: ProposedViewSize(width: renderWidth, height: nil),
             context: measureContext,
-            startingBudget: naturalExtentStartingBudget(forVisible: viewportHeight))
+            startingBudget: NaturalExtent.startingBudget(forVisible: viewportHeight))
         return (width: renderWidth, height: canvasHeight(natural: natural, viewportHeight: viewportHeight))
     }
 
@@ -232,11 +232,11 @@ extension _ScrollViewCore {
     /// The content's own width on a horizontal view's measure `canvas`, or
     /// `nil` for content that fills whatever it is offered, which has none.
     func naturalContentWidth(contentWidth: Int, canvas: RenderContext) -> Int? {
-        let natural = naturalExtent(
+        let natural = NaturalExtent.answer(
             content, along: .horizontal,
             proposal: ProposedViewSize(width: nil, height: nil),
             context: canvas,
-            startingBudget: naturalExtentStartingBudget(forVisible: contentWidth))
+            startingBudget: NaturalExtent.startingBudget(forVisible: contentWidth))
         return natural.fillsBudget ? nil : natural.size.width
     }
 
@@ -299,7 +299,7 @@ extension _ScrollViewCore {
         contentWidth: Int, viewportHeight: Int, context: RenderContext
     ) -> Bool {
         // The ladder's first rung, as `contentExtents` and then
-        // `measureNaturalExtent` ask it of a vertical view's content: the same
+        // `NaturalExtent.measure` ask it of a vertical view's content: the same
         // canvas, no ideal-width mark, the width stated, the starting budget —
         // or, marked, one line past the viewport for an eager column that asks
         // its rows the rung (above). The stated width
@@ -314,7 +314,7 @@ extension _ScrollViewCore {
             probe = probe.askingOverflow()
             probe.availableHeight = viewportHeight + 1
         } else {
-            probe.availableHeight = naturalExtentStartingBudget(forVisible: viewportHeight)
+            probe.availableHeight = NaturalExtent.startingBudget(forVisible: viewportHeight)
         }
         return measureChild(
             content, proposal: ProposedViewSize(width: contentWidth, height: nil), context: probe

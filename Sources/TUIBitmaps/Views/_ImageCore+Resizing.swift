@@ -138,7 +138,7 @@ extension _ImageCore {
         cellBox(
             imageSize: (imageWidth, imageHeight), maxSize: (maxWidth, maxHeight),
             stretches: stretches, contentMode: contentMode, aspectRatio: aspectRatio, cellAspect: cellAspect,
-            unbounded: (isNaturalExtentBudget(maxWidth), isNaturalExtentBudget(maxHeight)))
+            unbounded: (NaturalExtent.isBudget(maxWidth), NaturalExtent.isBudget(maxHeight)))
     }
 
     /// ``cellBox(imageWidth:imageHeight:maxWidth:maxHeight:stretches:contentMode:aspectRatio:cellAspect:)``

@@ -293,7 +293,7 @@ struct ScrollOverflowProbeTests {
                 contentWidth: Self.width, viewportHeight: viewportHeight, horizontal: false, context: context
             ).askingIdealWidth(false)
             canvas.availableWidth = Self.width
-            canvas.availableHeight = naturalExtentStartingBudget(forVisible: viewportHeight)
+            canvas.availableHeight = NaturalExtent.startingBudget(forVisible: viewportHeight)
             _ = measureChild(column, proposal: ProposedViewSize(width: Self.width, height: nil), context: canvas)
         }
         #expect(marked == unmarked, "\(marked) lookups under the mark, \(unmarked) without it")

@@ -112,7 +112,7 @@ realistic scrolling list.
 ``ScrollView``, by contrast, renders its content to a canvas as
 tall as the content measures — and that measure is deliberately
 unbounded, growing its budget while the content keeps filling it
-(``measureNaturalExtent``) rather than capping at any constant:
+(``NaturalExtent/measure``) rather than capping at any constant:
 
 ```swift
 var measureContext = context.withChildIdentity(type: Content.self)

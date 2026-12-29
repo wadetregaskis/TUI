@@ -124,7 +124,7 @@ struct NavigationSplitViewNaturalHeightTests {
         }
         .inRegularSizeClasses()
         func content(width: Int) -> RenderContext {
-            makeRenderContext(width: width, height: naturalExtentStartingBudget(forVisible: 0))
+            makeRenderContext(width: width, height: NaturalExtent.startingBudget(forVisible: 0))
         }
         let proposal = ProposedViewSize(width: 69, height: nil)
         let narrow = measureChild(split, proposal: proposal, context: content(width: 69)).height

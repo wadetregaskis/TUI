@@ -205,8 +205,8 @@ struct _ImageCore: View, Renderable, Layoutable {
         // offered height, so an unbounded offer can't balloon to thousands of
         // lines.
         guard fitWidth > 0, fitHeight > 0 else { return .fixed(0, 0) }
-        let cappedWidth = isNaturalExtentBudget(fitWidth) ? min(fitWidth, Self.maximumNaturalCells) : fitWidth
-        let cappedHeight = isNaturalExtentBudget(fitHeight) ? min(fitHeight, Self.maximumNaturalCells) : fitHeight
+        let cappedWidth = NaturalExtent.isBudget(fitWidth) ? min(fitWidth, Self.maximumNaturalCells) : fitWidth
+        let cappedHeight = NaturalExtent.isBudget(fitHeight) ? min(fitHeight, Self.maximumNaturalCells) : fitHeight
         let cellAspect = environment.imageCellAspect > 0 ? environment.imageCellAspect : 2.0
         let placeholderHeight = min(cappedHeight, max(1, Int(cells: Double(cappedWidth) / cellAspect)))
         return .fixed(Self.zoomed(cappedWidth, zoom), Self.zoomed(placeholderHeight, zoom))
@@ -237,8 +237,8 @@ struct _ImageCore: View, Renderable, Layoutable {
         -> (width: Int?, height: Int?)
     {
         guard environment.asksWholeContentWidth else { return (nil, nil) }
-        let unboundedWidth = isNaturalExtentBudget(offer.width)
-        let unboundedHeight = isNaturalExtentBudget(offer.height)
+        let unboundedWidth = NaturalExtent.isBudget(offer.width)
+        let unboundedHeight = NaturalExtent.isBudget(offer.height)
         guard unboundedWidth || unboundedHeight, let viewport = environment.scrollViewportSize else {
             return (nil, nil)
         }

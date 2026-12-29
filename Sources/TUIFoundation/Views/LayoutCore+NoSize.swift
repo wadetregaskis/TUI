@@ -55,7 +55,7 @@ import TUIView
             place(subviews, in: bounds, proposal: proposal, cache: &cache)
             return subviews
         }
-        let plenty = naturalExtentStartingBudget(forVisible: 0)
+        let plenty = NaturalExtent.startingBudget(forVisible: 0)
         let roomy = subviews.withRoom(plenty, on: tight)
         var roomyCache = freshCache(roomy)
         let size = layout.sizeThatFits(
@@ -124,7 +124,7 @@ extension ViewSize {
         let sides = storage.sidesWithoutRoom
         guard !sides.isEmpty else { return proposal }
         var offer = proposal
-        let budget = naturalExtentStartingBudget(forVisible: 0)
+        let budget = NaturalExtent.startingBudget(forVisible: 0)
         if sides.contains(.horizontal), proposal.width == nil {
             let ideal = child.measure(proposal: proposal, context: context.askingIdealWidth())
             offer.width = ideal.width < budget ? ideal.width : 0
@@ -132,7 +132,7 @@ extension ViewSize {
         if sides.contains(.vertical), proposal.height == nil {
             var probe = context
             probe.availableWidth = offer.width ?? context.availableWidth
-            let ideal = naturalExtent(along: .vertical, context: probe, startingBudget: budget) {
+            let ideal = NaturalExtent.answer(along: .vertical, context: probe, startingBudget: budget) {
                 child.measure(proposal: offer, context: $0)
             }
             offer.height = ideal.fillsBudget ? 0 : ideal.size.height

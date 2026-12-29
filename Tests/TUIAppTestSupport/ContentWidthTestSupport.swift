@@ -104,7 +104,7 @@ func contentWidthAsks<Row: View>(
         var environment = EnvironmentValues()
         environment.applyRuntimeServices(from: tuiContext)
         environment.installVolatileReadTracker(pass)
-        // Under the horizontal probe's own mark, as `measureNaturalExtent`
+        // Under the horizontal probe's own mark, as `NaturalExtent.measure`
         // asks; the production classifier then decides what the ask may do.
         var context = RenderContext(
             availableWidth: limit, availableHeight: 4_096,

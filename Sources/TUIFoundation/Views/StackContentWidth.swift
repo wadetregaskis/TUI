@@ -13,7 +13,7 @@
 //  globally made one stack report 24 wide and then 2.
 //
 //  A two-axis `ScrollView` asks a different one. Its horizontal extent comes
-//  from `measureNaturalExtent(along: .horizontal)` — an UNBOUNDED width ask
+//  from `NaturalExtent.measure(along: .horizontal)` — an UNBOUNDED width ask
 //  under a height budget that reaches every row — and it means "how far right
 //  can this content be scrolled". A sample cannot answer it. The sample is the
 //  first sixteen rows for a collection over 256, always, wherever the viewport
@@ -45,7 +45,7 @@
 //     the budget it is clamped to. Under `.frame(maxWidth: k)` — and under any
 //     content whose rows are mostly longer than the space offered — that is an
 //     exit after one or two rows rather than a walk. It is also what keeps the
-//     natural-extent LADDER affordable: `measureNaturalExtent` re-measures the
+//     natural-extent LADDER affordable: `NaturalExtent.measure` re-measures the
 //     whole content once per rung, so saturating content used to cost N rows
 //     per rung, and now costs the handful of rows it takes to saturate.
 //
@@ -657,7 +657,7 @@ struct ContentWidthRecord {
     ///
     /// A CAPPED answer is never flexible. An inflexible row wider than the
     /// limit decided it, and a filler elsewhere cannot make it any wider — but
-    /// `measureNaturalExtent` reads "flexible, and at the budget" as "fills
+    /// `NaturalExtent.measure` reads "flexible, and at the budget" as "fills
     /// whatever it is given" and stops climbing, at a rung that cannot hold the
     /// row. Worse, whether it said so depended on the path: a walk stops at the
     /// first row that reaches the ceiling and has seen only the fillers before
@@ -760,7 +760,7 @@ struct ContentWidthRecord {
 /// anchored sample, the uniform band and sample, the small-collection slot
 /// walk — has to apply it too. An arm that said "flexible" for a capped
 /// answer where the walk said not would decide, by being the one that
-/// answered, whether `measureNaturalExtent` climbs past its first rung.
+/// answered, whether `NaturalExtent.measure` climbs past its first rung.
 @MainActor extension _VStackCore {
     /// The width a row that filled the stack's width has of its own: asked as
     /// the whole-content walk asks every row (``rowWidthContext(_:width:)``) —

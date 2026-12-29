@@ -108,15 +108,15 @@ package enum ListRowOwnHeight {
     /// height it is offered, so a measure in the list's height said a column of
     /// thirty texts was twelve lines. Such a row is asked as a scroll view asks
     /// its content, against a budget that grows until the row stops filling it
-    /// (``naturalExtent(along:context:startingBudget:measure:)``).
+    /// (``NaturalExtent/answer(along:context:startingBudget:measure:)``).
     @MainActor
     private static func ownHeight(in context: RenderContext, asking ask: (RenderContext) -> ViewSize?) -> Int? {
         guard var size = ask(context) else { return nil }
         if !size.isNaturalSize {
             var unanswered = false
-            let measured = naturalExtent(
+            let measured = NaturalExtent.answer(
                 along: .vertical, context: context,
-                startingBudget: naturalExtentStartingBudget(forVisible: context.availableHeight)
+                startingBudget: NaturalExtent.startingBudget(forVisible: context.availableHeight)
             ) { probe in
                 if let answer = ask(probe) { return answer }
                 // No lines, which is under any budget, so the ladder ends here.

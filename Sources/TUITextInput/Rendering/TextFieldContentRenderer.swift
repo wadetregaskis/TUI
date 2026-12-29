@@ -449,9 +449,9 @@ struct TextFieldContentRenderer: FieldTextLayout {
             return promptRedaction.redacting(plain)
         }
         var context = Self.promptContext(from: promptEnvironment, spelling: promptSpelling, availableHeight: 1)
-        context.availableWidth = measureNaturalExtent(
+        context.availableWidth = NaturalExtent.measure(
             prompt, along: .horizontal, proposal: ProposedViewSize(width: nil, height: 1), context: context,
-            startingBudget: naturalExtentStartingBudget(forVisible: 0)
+            startingBudget: NaturalExtent.startingBudget(forVisible: 0)
         ).width
         let buffer = TUIView.renderToBuffer(prompt, context: context)
         return promptRedaction.redacting(buffer.lines.first?.stripped ?? "")

@@ -82,13 +82,13 @@ struct NaturalExtentAskTests {
         let base = RenderContext(availableWidth: 40, availableHeight: 12, tuiContext: TUIContext())
             .isolatingRenderCache()
         let horizontal = MarkLog()
-        _ = measureNaturalExtent(
+        _ = NaturalExtent.measure(
             MarkSpy(log: horizontal), along: .horizontal,
             proposal: ProposedViewSize(width: nil, height: nil), context: base, startingBudget: 4_096)
         #expect(horizontal.measuredUnderMark > 0)
 
         let vertical = MarkLog()
-        _ = measureNaturalExtent(
+        _ = NaturalExtent.measure(
             MarkSpy(log: vertical), along: .vertical,
             proposal: ProposedViewSize(width: 40, height: nil), context: base.askingIdealWidth(),
             startingBudget: 4_096)

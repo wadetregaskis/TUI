@@ -583,7 +583,7 @@ private struct _AsyncImageCore<Content: View>: View, Renderable, Layoutable {
         let width = context.availableWidth
         let height = context.availableHeight
         let env = context.environment
-        guard width > 0, height > 0, !isNaturalExtentBudget(width), !isNaturalExtentBudget(height),
+        guard width > 0, height > 0, !NaturalExtent.isBudget(width), !NaturalExtent.isBudget(height),
             env.imageCellPoints == nil
         else { return nil }
         // Not a template: an `AsyncImage`'s picture is drawn as `Image` draws a plain one, until the app's

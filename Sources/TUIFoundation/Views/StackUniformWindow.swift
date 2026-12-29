@@ -1127,7 +1127,7 @@ final class StackWindowState {
         // Append-while-fits: k rows fit whole when k*pitch - spacing <= limit.
         // When more rows follow (`fitCount < count`), saturate to `heightLimit`
         // as `windowSizeThatFits` and `anchoredSizeThatFits` do so overflow
-        // probes and `measureNaturalExtent` do not mistake a row boundary below
+        // probes and `NaturalExtent.measure` do not mistake a row boundary below
         // `heightLimit` (or zero whole rows when `extent > heightLimit`) for the
         // end of the stack.
         let fitCount = max(0, min(count, heightLimit.saturatingAdding(spacing) / pitch))

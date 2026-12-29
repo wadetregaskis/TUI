@@ -36,7 +36,7 @@ struct LayoutOverflowAndParityTests {
     @Test("PositionView returns 0 natural height under natural-extent budget like GeometryReader")
     func positionViewNaturalExtentHeight() {
         let view = PositionView(content: Text("hi"), x: 2, y: 1)
-        let context = RenderContext(availableWidth: 40, availableHeight: naturalExtentStartingBudget(forVisible: 0))
+        let context = RenderContext(availableWidth: 40, availableHeight: NaturalExtent.startingBudget(forVisible: 0))
         let size = view.sizeThatFits(proposal: ProposedViewSize(width: 40, height: nil), context: context)
         #expect(size.height == 0, "PositionView under natural-extent budget must match GeometryReader (0), got \(size.height)")
         #expect(size.isHeightFlexible)

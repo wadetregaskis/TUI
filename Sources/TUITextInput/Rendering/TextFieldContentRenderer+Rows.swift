@@ -48,7 +48,7 @@ extension TextFieldContentRenderer {
     /// The prompt's text, paragraph by paragraph, for a field that draws it over
     /// several rows — or `""` for none — spelled as `spelling` says, as the
     /// field's own context would spell it: the prompt is drawn in a context of
-    /// its own, at its natural size (``renderAtNaturalSize(_:context:)``), so
+    /// its own, at its natural size (``NaturalExtent/render(_:context:)``), so
     /// no paragraph is broken before the field wraps it at its own width, and
     /// none is lost however many there are.
     static func promptParagraphs(
@@ -57,7 +57,7 @@ extension TextFieldContentRenderer {
         guard let prompt else { return "" }
         // No extent of its own: the prompt is measured for one.
         let context = promptContext(from: environment, spelling: spelling, availableHeight: 0)
-        let buffer = renderAtNaturalSize(prompt, context: context)
+        let buffer = NaturalExtent.render(prompt, context: context)
         return buffer.lines.map(\.stripped).joined(separator: "\n")
     }
 

@@ -118,7 +118,7 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
     /// given none.
     private func fitsContentHeight(proposal: ProposedViewSize, context: RenderContext) -> Bool {
         proposal.height == nil && !context.hasExplicitHeight
-            && isNaturalExtentBudget(context.availableHeight)
+            && NaturalExtent.isBudget(context.availableHeight)
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {

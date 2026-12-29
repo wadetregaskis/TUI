@@ -133,7 +133,7 @@ private func horizontalExtent(of view: some View) -> ViewSize {
     let tuiContext = TUIContext()
     var environment = EnvironmentValues()
     environment.applyRuntimeServices(from: tuiContext)
-    return measureNaturalExtent(
+    return NaturalExtent.measure(
         view, along: .horizontal, proposal: ProposedViewSize(width: nil, height: nil),
         context: RenderContext(
             availableWidth: 40, availableHeight: 4_096,

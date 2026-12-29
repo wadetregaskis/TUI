@@ -219,7 +219,7 @@ struct AnchoredSampleRecord {
         } else {
             let answersWhole =
                 proposal.height == nil && pullsItsRows(context: context)
-                && isNaturalExtentBudget(heightLimit)
+                && NaturalExtent.isBudget(heightLimit)
             if let cached = cachedAnchoredSample(
                 children, state: state, sampleSize: sampleSize, widthLimit: widthLimit,
                 heightLimit: heightLimit, proposal: sampleProposal, answersWhole: answersWhole,
@@ -386,10 +386,10 @@ struct AnchoredSampleRecord {
     ///
     /// `answersWhole` is a scroll view's natural-extent ladder asking how tall
     /// a stack that places its rows as a pulled column is with nothing to
-    /// stop it (``isNaturalExtentBudget(_:)``, ``pullsItsRows(context:)``):
+    /// stop it (``NaturalExtent/isBudget(_:)``, ``pullsItsRows(context:)``):
     /// the estimate is an answer for the whole stack, not for the prefix a
     /// budget reaches, so it is answered whole, and the ladder steps past a
-    /// rung it overflows in one informed step (`naturalExtent`). Capped, a
+    /// rung it overflows in one informed step (`NaturalExtent.answer`). Capped, a
     /// clamp said nothing of what lay past it, so the ladder climbed by eight
     /// until a rung cleared the estimate, measuring the sample again on every
     /// rung: in a trace of a write over 320 sections, each a lazy stack, 986

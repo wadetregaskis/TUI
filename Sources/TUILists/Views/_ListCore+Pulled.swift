@@ -322,7 +322,7 @@ extension _ListCore {
     /// band: with no viewport to pull against it is drawn whole (design 2f).
     func naturalHeight(proposal: ProposedViewSize, context: RenderContext) -> Int? {
         guard proposal.height == nil, !context.hasExplicitHeight,
-            isNaturalExtentBudget(context.availableHeight)
+            NaturalExtent.isBudget(context.availableHeight)
         else { return nil }
         let lines = contentLines(context: context)
         guard !lines.isEmpty else {

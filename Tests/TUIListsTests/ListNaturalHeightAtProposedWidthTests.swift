@@ -26,7 +26,7 @@ struct ListNaturalHeightAtProposedWidthTests {
 
     /// A context a scroll view's content is measured in: no height to stop it.
     private func scrollContent(width: Int) -> RenderContext {
-        makeRenderContext(width: width, height: naturalExtentStartingBudget(forVisible: 0))
+        makeRenderContext(width: width, height: NaturalExtent.startingBudget(forVisible: 0))
     }
 
     @Test("Proposed 69 cells in a 100-cell context, it is as tall as in a 69-cell one")

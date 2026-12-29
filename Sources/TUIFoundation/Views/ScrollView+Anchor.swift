@@ -401,13 +401,13 @@ extension _ScrollViewCore {
         else { return 0 }
         var canvas = contentCanvasContext(
             contentWidth: contentWidth, viewportHeight: viewportHeight, horizontal: true, context: context)
-        canvas.availableHeight = naturalExtentStartingBudget(forVisible: viewportHeight)
+        canvas.availableHeight = NaturalExtent.startingBudget(forVisible: viewportHeight)
         guard let natural = naturalContentWidth(contentWidth: contentWidth, canvas: canvas), natural < contentWidth
         else { return 0 }
         canvas.availableWidth = contentWidth
-        let drawn = measureNaturalExtent(
+        let drawn = NaturalExtent.measure(
             content, along: .vertical, proposal: ProposedViewSize(width: contentWidth, height: nil), context: canvas,
-            startingBudget: naturalExtentStartingBudget(forVisible: viewportHeight)
+            startingBudget: NaturalExtent.startingBudget(forVisible: viewportHeight)
         ).width
         let room = contentWidth - drawn
         guard room > 0 else { return 0 }

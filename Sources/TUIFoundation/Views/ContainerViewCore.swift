@@ -560,7 +560,7 @@ struct _ContainerViewCore<Content: View, Footer: View>: View, Renderable, Layout
         // moment later, so a body of 9,000 lines and one of 4,096 size the
         // dialog identically. NOT the scrolling: the dialog renders a real
         // `ScrollView`, which measures its own content through
-        // ``measureNaturalExtent``'s ladder and has no ceiling. What it bounds
+        // ``NaturalExtent/measure``'s ladder and has no ceiling. What it bounds
         // is the WIDTH CHOICE below — two candidate widths whose bodies both
         // overflow the budget report the same height, tie, and the narrower
         // wins. For a body past the budget that is a cosmetic difference in a
@@ -568,7 +568,7 @@ struct _ContainerViewCore<Content: View, Footer: View>: View, Renderable, Layout
         // this same first rung here, because a `ScrollView` reports
         // `isHeightFlexible` and that is where the ladder stops.
         var probe = context
-        probe.availableHeight = naturalExtentStartingBudget(forVisible: availableHeight)
+        probe.availableHeight = NaturalExtent.startingBudget(forVisible: availableHeight)
         let probeView = ScrollView(.vertical) { content.padding(padding) }.asChrome()
         func measure(at width: Int) -> ViewSize {
             var sized = probe

@@ -9,7 +9,7 @@
 //  the budget, so a ScrollView stopped 4,096 lines in: the rows past it existed,
 //  rendered nowhere, and no amount of scrolling reached them. The budget is now
 //  the first rung of a ladder that grows while the content keeps filling it
-//  (``measureNaturalExtent``), so what bounds the answer is the content.
+//  (``NaturalExtent/measure``), so what bounds the answer is the content.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
@@ -114,7 +114,7 @@ struct ScrollContentExtentTests {
         let tall = VStack(alignment: .leading, spacing: 0) {
             ForEach(0..<Self.tallRowCount, id: \.self) { Text(verbatim: "row \($0)") }
         }
-        let height = measureNaturalExtent(
+        let height = NaturalExtent.measure(
             tall, along: .vertical,
             proposal: ProposedViewSize(width: 40, height: nil),
             context: context(), startingBudget: 4_096
@@ -126,7 +126,7 @@ struct ScrollContentExtentTests {
         let wide = HStack(spacing: 0) {
             ForEach(0..<Self.tallRowCount, id: \.self) { _ in Text("x") }
         }
-        let width = measureNaturalExtent(
+        let width = NaturalExtent.measure(
             wide, along: .horizontal,
             proposal: ProposedViewSize(width: nil, height: nil),
             context: context(), startingBudget: 4_096
@@ -143,7 +143,7 @@ struct ScrollContentExtentTests {
         let view = LazyVStack(spacing: 0) {
             ForEach(0..<10, id: \.self) { _ in Text("a\nb\nc") }
         }
-        let size = measureNaturalExtent(
+        let size = NaturalExtent.measure(
             view, along: .vertical,
             proposal: ProposedViewSize(width: 20, height: nil),
             context: context(), startingBudget: 4)
@@ -166,7 +166,7 @@ struct ScrollContentExtentTests {
         // `infiniteFrameDoesNotInventScrollableEmptiness`).
         var given = context()
         given.hasExplicitHeight = true
-        let size = measureNaturalExtent(
+        let size = NaturalExtent.measure(
             List { ForEach(0..<3, id: \.self) { Text(verbatim: "row \($0)") } }, along: .vertical,
             proposal: ProposedViewSize(width: 40, height: nil),
             context: given, startingBudget: 4_096)
