@@ -165,6 +165,28 @@ struct TableColumnCustomizationTests {
         #expect(columns.map(\.disabledCustomizationBehavior) == [.resize, .resize] as [TableColumnCustomizationBehavior?])
     }
 
+    /// The width `saved` cells come to in a column declared `width`.
+    private func shownWidth(
+        saved: Int, _ column: some TableColumnContent<Row, Never>
+    ) throws -> (applied: Int?, record: Int?) {
+        let customization = try JSONDecoder().decode(
+            TableColumnCustomization<Row>.self, from: Data(#"{"width":{"kind":\#(saved)}}"#.utf8))
+        let shown = customization.shownColumns(tableColumns(of: column))
+        return (shown.first?.resizedWidth, customization[width: "kind"])
+    }
+
+    @Test("A saved width is held to what the column allows now, and kept as it was saved")
+    func savedWidthIsHeld() throws {
+        func column() -> TableColumn<Row, Never, Text, Text> { TableColumn("Kind", value: \Row.name) }
+        #expect(try shownWidth(saved: 30, column().customizationID("kind")) == (30, 30))
+        #expect(try shownWidth(saved: 30, column().width(6).customizationID("kind")) == (nil, 30))
+        #expect(try shownWidth(saved: 30, column().width(min: 8, max: 12).customizationID("kind")) == (12, 30))
+        #expect(try shownWidth(saved: 3, column().width(min: 8, max: 12).customizationID("kind")) == (8, 3))
+        // One a user may no longer resize keeps the width it was given, as in SwiftUI.
+        #expect(
+            try shownWidth(saved: 30, column().customizationID("kind").disabledCustomizationBehavior(.resize)) == (30, 30))
+    }
+
     @Test("The customization behaviors are a set")
     func behaviorSet() {
         var behaviors = TableColumnCustomizationBehavior()

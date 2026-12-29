@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A table column's saved width stays within what the column allows.** After an app gave a column a fixed width, or new bounds, a width
+saved before that still won. The saved width is kept, for a column that allows it again.
+
 **Table columns that share a `customizationID` move, drag and hide together.** A group of them couldn't be moved to the right, the
 keyboard stopped at it once for each column, and hiding it could leave the table with no columns.
 

@@ -70,6 +70,24 @@ struct _TableColumnSpec<Value> {
     /// ``TableColumnCustomization`` — `nil` while it keeps its declared width.
     var resizedWidth: Int?
 
+    // As SwiftUI holds a saved width (measured: `Tools/SwiftUIProbes/Small parity items (1228)/smallbits.out`,
+    // "columns"): a fixed column is its declared width, one with bounds is held to them, and one that a user may no
+    // longer resize keeps the width it was given.
+    /// Lays the column out at `width`, which a user gave it, within what it is
+    /// declared to be now: a column of fixed width keeps that, and one with
+    /// bounds stays inside them.
+    mutating func resize(to width: Int) {
+        switch self.width {
+        case .fixed:
+            resizedWidth = nil
+        case .flexible(let minimum, _, let maximum):
+            let low = max(1, minimum ?? 1)
+            resizedWidth = max(low, min(width, maximum ?? width))
+        case .ratio, .fit:
+            resizedWidth = width
+        }
+    }
+
     /// How the column is laid out: at the width it was resized to, or as
     /// declared.
     var effectiveWidth: _TableColumnWidth { resizedWidth.map(_TableColumnWidth.fixed) ?? width }

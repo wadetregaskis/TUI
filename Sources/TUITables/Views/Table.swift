@@ -962,7 +962,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         guard !widths.isEmpty else { return }
         for index in columns.indices where columns[index].resizedWidth == nil {
             if let width = widths[columns[index].columnKey] {
-                columns[index].resizedWidth = width
+                columns[index].resize(to: width)
             }
         }
     }
@@ -5256,7 +5256,9 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                     binding.wrappedValue[width: id]
                     ?? handler.headerColumns.first(where: { $0.id == id })?.x.count
                     ?? bounds.lowerBound
-                binding.wrappedValue[width: id] = min(bounds.upperBound, max(bounds.lowerBound, current + delta))
+                // The width drawn is one within the bounds, whatever was saved.
+                let held = min(bounds.upperBound, max(bounds.lowerBound, current))
+                binding.wrappedValue[width: id] = min(bounds.upperBound, max(bounds.lowerBound, held + delta))
             },
             openMenu: { id in
                 guard let box else { return }

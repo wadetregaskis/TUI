@@ -157,6 +157,12 @@ public struct TableColumnCustomization<RowValue: Identifiable>: Equatable, Senda
     /// A column is shown when its stated visibility is `.visible`, or when
     /// nothing was stated and its default visibility is not `.hidden` — and
     /// a column with no identifier has nothing to be stated about it.
+    ///
+    /// A width a user gave a column is held to what its declaration allows
+    /// now (``_TableColumnSpec/resize(to:)``), and kept as it is, so that a
+    /// declaration that allows it again has it back. A user's choice to hide
+    /// a column stands, whatever its `disabledCustomizationBehavior` has come
+    /// to say, as in SwiftUI.
     func shownColumns(_ columns: [_TableColumnSpec<RowValue>]) -> [_TableColumnSpec<RowValue>] {
         if visibilities.isEmpty, widths.isEmpty, order == nil,
             !columns.contains(where: { $0.defaultVisibility == .hidden })
@@ -170,7 +176,7 @@ public struct TableColumnCustomization<RowValue: Identifiable>: Equatable, Senda
         if !widths.isEmpty {
             for index in shown.indices {
                 if let id = shown[index].customizationID, let width = widths[id] {
-                    shown[index].resizedWidth = width
+                    shown[index].resize(to: width)
                 }
             }
         }
