@@ -165,47 +165,63 @@ def public_above(M, R, asg):
     return out
 
 
+# A declaration at file scope, and what it names: a module's own spelling of a C function Windows has under another
+# name, `package func isatty(_ descriptor: Int32) -> Int32`.
+_FILE_SCOPE_NAME = re.compile(r'(?:@\w+(?:\([^)]*\))?\s+)*((?:\w+\s+)*)(?:func|let|var|typealias)\s+(\w+)')
+
+
+def _windows_spellings(M, names):
+    """The `names` that TUI declares for Windows itself: name -> the modules that see the declaration. The index is of a
+    build on another platform, where the same call is the C library's, so these come from the sources."""
+    seen_by = collections.defaultdict(lambda: (set(), set()))
+    for f in M.files:
+        lx = M.lexed[f]
+        for i in range(1, len(lx.lines) + 1):
+            m = lx.dstart[i] == 0 and _FILE_SCOPE_NAME.match(lx.stripped[i].strip())
+            if m and m[2] in names and SS.windows_compiles(lx.conds[i]):
+                own, shared = seen_by[m[2]]
+                (shared if {'package', 'public'} & set(m[1].split()) else own).add(f.split('/')[0])
+    return seen_by
+
+
 def posix(M, R, asg):
-    """A POSIX-only API used outside the app module, outside an `#if` arm only POSIX platforms compile; and an
-    unguarded `import Darwin`/`Glibc`/`Musl` in a file with code outside the app module."""
+    """A POSIX-only API used on a line that Windows compiles, and an `import Darwin`/`Glibc`/`Musl` on one. In any
+    module, the console layer's included: CI's Windows steps for that are advisory, so nothing else stops one."""
     cfg = R.posix
     cnames = set(cfg.get('c_symbols', ())); snames = set(cfg.get('swift_symbols', ()))
+    spelt = _windows_spellings(M, cnames)
     out = []
     for src, usr, f, ln in M.foreign_refs:
-        if asg.get(src) == R.app: continue
         nm = M.symbols.get(usr, ('',))[0]
         base = nm.split('(')[0]
-        if usr.startswith(('c:', 's:6Darwin', 's:5Glibc', 's:4Musl')) and base in cnames: what = base
+        # Not an Objective-C method: `FileHandle.close()` is Foundation's, whatever C calls `close`.
+        if (usr.startswith(('c:', 's:6Darwin', 's:5Glibc', 's:4Musl')) and not usr.startswith('c:objc(')
+                and base in cnames): what = base
         elif nm in snames and 'Dispatch' in usr: what = nm
         else: continue
         lx = M.lexed.get(f)
-        if lx and SS.posix_guarded(lx.conds[ln]): continue
+        if lx and not SS.windows_compiles(lx.conds[ln]): continue
+        if what in spelt:
+            own, shared = spelt[what]
+            here = f.split('/')[0]
+            if here in own | shared or any(R.sees(here, m) for m in shared): continue
         x = Finding('posix', f'{M.label(src)} uses {what}',
-                    f'{asg[src]}: {M.label(src)} uses {what}, which only POSIX platforms have', f, ln)
+                    f'{asg.get(src)}: {M.label(src)} uses {what}, a POSIX API, on a line Windows compiles', f, ln)
         s = next(filter(None, (R.scheduled_for('posix', l, what) for l in M.rule_labels(src))), None)
         if s: x.scheduled = s['id']; x.rules.add(s['index'])
         out.append(x)
     imports = set(cfg.get('imports', ()))
-    if imports:
-        outside = {M.file[n] for n in M.nodes if asg[n] != R.app}
-        for f in M.files:
-            if f not in outside: continue
-            lx = M.lexed[f]
-            for i in range(1, len(lx.lines) + 1):
-                m = SS.import_of(lx.stripped[i])
-                if m and m[0] in imports and not SS.posix_guarded(lx.conds[i]):
-                    out.append(Finding('posix', f'{f} imports {m[0]}',
-                                       f'{f} imports {m[0]} outside a POSIX-only #if arm', f, i))
+    for f in M.files if imports else ():
+        lx = M.lexed[f]
+        for i in range(1, len(lx.lines) + 1):
+            m = SS.import_of(lx.stripped[i])
+            if m and m[0] in imports and SS.windows_compiles(lx.conds[i]):
+                out.append(Finding('posix', f'{f} imports {m[0]}',
+                                   f'{f} imports {m[0]} on a line Windows compiles', f, i))
     # one finding per (declaration, API): the first site
     seen = set(); uniq = []
     for x in out:
         if x.key not in seen: seen.add(x.key); uniq.append(x)
-    # The owner relaxed the Windows rule (CLAUDE.md, 2026-10-07): POSIX-only code may live in any module, isolated, and
-    # only the four lower modules (outside this map) must keep building on Windows. So with `informational` set, a
-    # POSIX use outside the app module is reported but is not a new finding; a scheduled refactor stays scheduled.
-    if cfg.get('informational'):
-        for x in uniq:
-            if not x.scheduled: x.accepted = cfg['informational']
     return uniq
 
 

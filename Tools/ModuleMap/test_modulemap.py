@@ -91,20 +91,20 @@ class LexerTests(unittest.TestCase):
 
     def test_posix_guard_is_the_if_arm_not_the_else(self):
         L = SS.lex(self.SRC)
-        self.assertTrue(SS.posix_guarded(L.conds[14]))
-        self.assertFalse(SS.posix_guarded(L.conds[16]))
-        self.assertFalse(SS.posix_guarded(SS.lex('#if !canImport(Darwin)\nx\n#endif').conds[2]))
-        self.assertFalse(SS.posix_guarded(SS.lex('#if !os(WASI)\nx\n#endif').conds[2]))
+        self.assertFalse(SS.windows_compiles(L.conds[14]))
+        self.assertTrue(SS.windows_compiles(L.conds[16]))
+        self.assertTrue(SS.windows_compiles(SS.lex('#if !canImport(Darwin)\nx\n#endif').conds[2]))
+        self.assertTrue(SS.windows_compiles(SS.lex('#if !os(WASI)\nx\n#endif').conds[2]))
 
     def guarded(self, text):
         L = SS.lex(text)
-        return SS.posix_guarded(L.conds[text.split('\n').index('x') + 1])
+        return not SS.windows_compiles(L.conds[text.split('\n').index('x') + 1])
 
-    def test_an_else_arm_is_guarded_when_its_chain_rules_out_windows_and_wasi(self):
-        # Plan section 4's K6: the WASI arm gains Windows, and the getpid left in the #else is POSIX-only.
+    def test_an_else_arm_is_guarded_when_its_chain_rules_out_windows(self):
         self.assertTrue(self.guarded('#if canImport(WASILibc) || os(Windows)\nw\n#else\nx\n#endif'))
         self.assertTrue(self.guarded('#if os(Windows)\nw\n#elseif canImport(WASILibc)\nv\n#else\nx\n#endif'))
         self.assertTrue(self.guarded('#if os(Windows)\nw\n#elseif canImport(Glibc)\nx\n#endif'))
+        self.assertTrue(self.guarded('#if os(Windows)\nw\n#else\nx\n#endif'))                 # WebAssembly's build says
         self.assertFalse(self.guarded('#if canImport(WASILibc)\nw\n#else\nx\n#endif'))         # Windows compiles it
         self.assertFalse(self.guarded('#if os(Windows) && arch(x86_64)\nw\n#elseif os(WASI)\nv\n#else\nx\n#endif'))
 
@@ -112,7 +112,7 @@ class LexerTests(unittest.TestCase):
         self.assertTrue(self.guarded('#if !os(Windows) && !os(WASI)\nx\n#endif'))
         self.assertTrue(self.guarded('#if !os(Windows)\n#if !canImport(WASILibc)\nx\n#endif\n#endif'))
         self.assertTrue(self.guarded('#if canImport(AppKit)\nx\n#endif'))
-        self.assertFalse(self.guarded('#if canImport(Darwin) || canImport(WASILibc)\nx\n#endif'))
+        self.assertTrue(self.guarded('#if canImport(Darwin) || canImport(WASILibc)\nx\n#endif'))
         self.assertFalse(self.guarded('#if canImport(Darwin) || compiler(>=6.3)\nx\n#endif'))
         self.assertFalse(self.guarded('#if canImport(Darwin) ||\nx\n#endif'))                # does not parse
 
@@ -324,7 +324,7 @@ class AssignerTests(unittest.TestCase):
         self.assertEqual(checks.stale_rules(R, ups), [])
 
     def test_each_scheduled_entry_goes_stale_on_its_own(self):
-        # Entries that share an id (K4 has an upward and a posix one; K6 a posix one per file) are separate items.
+        # Entries that share an id (a refactor may have an upward and a posix one) are separate items.
         M, files = two_module_model(pin_lists=True)
         R = rules(files=files, declarations=PIN_A,
                   scheduled=[{'id': 'K9', 'check': 'upward', 'from': '^Base/A', 'to': '::L$', 'why': ''},
@@ -575,32 +575,59 @@ class PublicAboveTests(unittest.TestCase):
 
 
 class PosixAndUmbrellaTests(unittest.TestCase):
-    def test_unguarded_posix_outside_the_app_module(self):
-        srcs = {'Base/T.swift': 'func f() { isatty(0) }\n#if canImport(Darwin)\nfunc g() { isatty(1) }\n#endif\n',
-                'App/A.swift': 'func h() { isatty(2) }\n'}
-        occ = {'Base/T.swift': [('s:f', DEF, 1, ''), ('c:@F@isatty', REF, 1, 's:f'), ('s:g', DEF, 3, ''),
-                                ('c:@F@isatty', REF, 3, 's:g')],
-               'App/A.swift': [('s:h', DEF, 1, ''), ('c:@F@isatty', REF, 1, 's:h')]}
-        sym = {'s:f': ('f()', 12), 's:g': ('g()', 12), 's:h': ('h()', 12), 'c:@F@isatty': ('isatty(_:)', 12)}
-        M = model(srcs, occ, sym)
-        R = rules()
-        xs = checks.posix(M, R, {'s:f': 'Base', 's:g': 'Base', 's:h': 'App'})
-        self.assertEqual([x.key for x in xs], ['Base/T.swift::f() uses isatty'])
+    def posix_findings(self, srcs, uses, **given):
+        """The posix check's keys over `srcs`, one function a file, each calling what `uses` says (path -> [(C name or
+        whole USR, line)])."""
+        occ, sym, asg = {}, {}, {}
+        for path, calls in uses.items():
+            usr, name = f's:{path}', path.split('/')[1][0].lower()
+            sym[usr] = (f'{name}()', 12); asg[usr] = path.split('/')[0]
+            occ[path] = [(usr, DEF, 1, '')]
+            for what, line in calls:
+                api = what if ':' in what else f'c:@F@{what}'
+                sym[api] = ('write(_:)' if ':' in what else f'{what}(_:)', 12)
+                occ[path].append((api, REF, line, usr))
+        R = rules(posix={'c_symbols': ['isatty', 'tcgetattr', 'write', 'pid_t'], 'swift_symbols': [], 'imports': []}, **given)
+        return {x.key: x for x in checks.posix(model(srcs, occ, sym), R, asg)}
 
-    def test_informational_posix_is_reported_but_not_new(self):
-        # The owner relaxed the Windows rule (2026-10-07): with `informational`, a POSIX use outside the app module is
-        # still listed, accepted with that reason; a scheduled refactor stays scheduled.
-        srcs = {'Base/T.swift': 'func f() { isatty(0) }\nfunc g() { getpid() }\n'}
-        occ = {'Base/T.swift': [('s:f', DEF, 1, ''), ('c:@F@isatty', REF, 1, 's:f'), ('s:g', DEF, 2, ''),
-                                ('c:@F@getpid', REF, 2, 's:g')]}
-        sym = {'s:f': ('f()', 12), 's:g': ('g()', 12), 'c:@F@isatty': ('isatty(_:)', 12), 'c:@F@getpid': ('getpid()', 12)}
-        M = model(srcs, occ, sym)
-        R = rules(posix={'c_symbols': ['isatty', 'getpid'], 'swift_symbols': [], 'imports': [], 'informational': 'relaxed'},
-                  scheduled=[{'id': 'K6', 'check': 'posix', 'from': r'^Base/T\.swift::g', 'to': '^getpid$', 'why': ''}])
-        xs = {x.key: x for x in checks.posix(M, R, {'s:f': 'Base', 's:g': 'Base'})}
-        self.assertEqual(sorted(xs), ['Base/T.swift::f() uses isatty', 'Base/T.swift::g() uses getpid'])
-        self.assertEqual((xs['Base/T.swift::f() uses isatty'].new, xs['Base/T.swift::f() uses isatty'].accepted), (False, 'relaxed'))
-        self.assertEqual((xs['Base/T.swift::g() uses getpid'].scheduled, xs['Base/T.swift::g() uses getpid'].accepted), ('K6', None))
+    def test_posix_that_windows_compiles_is_new_in_the_app_module_too(self):
+        # TUIApp was never looked at, and everywhere else a finding was accepted unread: the check could find nothing.
+        body = 'func f() {{\n{}\ntcgetattr(0)\n{}\n}}\n'
+        for guard, end, found in (('', '', True), ('#if !os(Windows)', '#endif', False),
+                                  ('#if os(Windows)\n#else', '#endif', False), ('#if !os(WASI)', '#endif', True)):
+            src = body.format(guard, end)
+            line = src.split('\n').index('tcgetattr(0)') + 1
+            for module in ('App', 'Base'):
+                xs = self.posix_findings({f'{module}/F.swift': src}, {f'{module}/F.swift': [('tcgetattr', line)]})
+                self.assertEqual([(k, x.new) for k, x in xs.items()],
+                                 [(f'{module}/F.swift::f() uses tcgetattr', True)] if found else [], (module, guard))
+
+    def test_a_name_tui_declares_for_windows_is_one_windows_has(self):
+        # The index is macOS's, where the call is the C library's all the same.
+        def findings(shim, caller):
+            return list(self.posix_findings({'Base/W.swift': shim, f'{caller}/F.swift': 'func f() { isatty(0) }\n'},
+                                            {f'{caller}/F.swift': [('isatty', 1)]}))
+        spelt = '#if os(Windows)\n{}func isatty(_ descriptor: Int32) -> Int32 {{ 0 }}\n#endif\n'
+        self.assertEqual(findings(spelt.format(''), 'Base'), [])
+        self.assertEqual(findings(spelt.format('package '), 'Lists'), [])
+        self.assertEqual(findings(spelt.format(''), 'Lists'), ['Lists/F.swift::f() uses isatty'])    # internal to Base
+        self.assertEqual(findings(spelt.format('').replace('os(Windows)', 'os(Linux)'), 'Base'),
+                         ['Base/F.swift::f() uses isatty'])
+        self.assertEqual(findings('struct S {\n    func isatty(_ d: Int32) -> Int32 { 0 }\n}\n', 'Base'),
+                         ['Base/F.swift::f() uses isatty'])
+
+    def test_an_objective_c_method_is_not_the_c_function_of_its_name(self):
+        method = 'c:objc(cs)NSFileHandle(im)writeData:'
+        self.assertEqual(list(self.posix_findings({'Base/F.swift': 'func f() { handle.write(d); write(1) }\n'},
+                                                  {'Base/F.swift': [(method, 1)]})), [])
+        self.assertEqual(list(self.posix_findings({'Base/F.swift': 'func f() { write(1) }\n'},
+                                                  {'Base/F.swift': [('write', 1)]})), ['Base/F.swift::f() uses write'])
+
+    def test_a_scheduled_refactor_covers_its_posix_use(self):
+        xs = self.posix_findings({'Base/F.swift': 'func f() { isatty(0) }\n'}, {'Base/F.swift': [('isatty', 1)]},
+                                 scheduled=[{'id': 'K6', 'check': 'posix', 'from': r'^Base/F\.swift::f', 'to': '^isatty$',
+                                             'why': ''}])
+        self.assertEqual([(x.scheduled, x.new) for x in xs.values()], [('K6', False)])
 
     def test_the_shipped_list_has_pid_t(self):
         # Plan section 4's K6: Windows signatures must not use pid_t. TerminalHost.swift had 13 unguarded uses until
@@ -611,16 +638,6 @@ class PosixAndUmbrellaTests(unittest.TestCase):
                   {'s:H': ('H', IX.K_STRUCT), 's:H.pid': ('pid', IX.K_VARIABLE), 'c:@T@pid_t': ('pid_t', IX.K_TYPEALIAS)})
         R = Rules.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rules.json'))
         self.assertEqual([x.key for x in checks.posix(M, R, {'s:H': R.default})], ['Base/H.swift::H uses pid_t'])
-
-    def test_k6_landed_as_the_plan_says_clears_its_findings(self):
-        def findings(cond):
-            src = f'func f() {{\n#if {cond}\nreturn\n#else\ngetpid()\n#endif\n}}\n'
-            M = model({'Base/T.swift': src}, {'Base/T.swift': [('s:f', DEF, 1, ''), ('c:@F@getpid', REF, 5, 's:f')]},
-                      {'s:f': ('f()', 12), 'c:@F@getpid': ('getpid()', 12)})
-            R = rules(posix={'c_symbols': ['getpid'], 'swift_symbols': [], 'imports': []})
-            return [x.key for x in checks.posix(M, R, {'s:f': 'Base'})]
-        self.assertEqual(findings('canImport(WASILibc)'), ['Base/T.swift::f() uses getpid'])
-        self.assertEqual(findings('canImport(WASILibc) || os(Windows)'), [])
 
     def test_the_umbrella_holds_only_imports(self):
         srcs = {'Exports.swift': '@_exported import Base\nlet x = 1\n'}

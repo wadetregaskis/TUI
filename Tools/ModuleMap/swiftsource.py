@@ -185,29 +185,28 @@ def chunks(L):
     return [tuple(c) for c in merged]
 
 
-# What a `#if` condition's atoms are on the two non-POSIX targets: True, False, or None when it cannot be told
-# from the platform alone (`arch(arm64)` on Windows, `compiler(>=6.3)`, a build flag).
+# What a `#if` condition's atoms are on Windows: True, False, or None when it cannot be told from the platform alone
+# (`arch(arm64)`, `compiler(>=6.3)`, a build flag).
 _LIBC = {'Darwin', 'Glibc', 'Musl', 'Android', 'Bionic', 'WASILibc', 'WinSDK', 'ucrt'}
 _APPLE_ONLY = {'AppKit', 'UIKit', 'CoreText', 'CoreGraphics', 'ObjectiveC', 'Combine', 'SwiftUI', 'Symbols',
                'UniformTypeIdentifiers', 'Security', 'IOKit', 'CoreServices'}
-_PLATFORMS = {'Windows': ({'WinSDK', 'ucrt'}, None), 'WASI': ({'WASILibc'}, 'wasm32')}
+_WINDOWS_LIBC = {'WinSDK', 'ucrt'}
 
 
-def _atom(platform, name, arg):
-    libc, arch = _PLATFORMS[platform]
-    if name == 'os': return arg == platform
+def _atom(name, arg):
+    if name == 'os': return arg == 'Windows'
     if name == 'canImport':
-        if arg in libc: return True
+        if arg in _WINDOWS_LIBC: return True
         if arg in _LIBC or arg in _APPLE_ONLY: return False
         return None
-    if name == 'arch' and arch: return arg == arch
+    if name == 'arch' and arg == 'wasm32': return False
     if name is None and arg in ('true', 'false'): return arg == 'true'
     return None
 
 
-def evaluate(cond, platform):
-    """A `#if` condition on `platform` ('Windows' or 'WASI'): True, False, or None when the platform alone does
-    not decide it (or the condition does not parse)."""
+def evaluate(cond):
+    """A `#if` condition on Windows: True, False, or None when the platform alone does not decide it (or the condition
+    does not parse)."""
     toks = re.findall(r'\|\||&&|!|\(|\)|[\w.]+\s*\([^()]*\)|[\w.]+', cond)
     if re.sub(r'\s+', '', ''.join(toks)) != re.sub(r'\s+', '', cond): return None
     pos = [0]
@@ -240,7 +239,7 @@ def evaluate(cond, platform):
             return v
         if t is None or t in ('||', '&&', ')'): raise ValueError
         m = re.match(r'([\w.]+)\s*\(\s*([^()]*?)\s*\)$', t)
-        return _atom(platform, m.group(1), m.group(2)) if m else _atom(platform, None, t)
+        return _atom(m.group(1), m.group(2)) if m else _atom(None, t)
     try:
         v = orexp()
         return v if pos[0] == len(toks) else None
@@ -248,18 +247,17 @@ def evaluate(cond, platform):
         return None
 
 
-def _reachable(level, platform):
-    """Whether a branch can be compiled on `platform`: no earlier branch of its chain is surely taken there, and
-    its own condition is not surely false."""
+def _reachable(level):
+    """Whether a branch can be compiled on Windows: no earlier branch of its chain is surely taken there, and its own
+    condition is not surely false."""
     kind, cond, priors = level
-    if any(evaluate(c, platform) is True for c in priors): return False
-    return kind == 'else' or evaluate(cond, platform) is not False
+    if any(evaluate(c) is True for c in priors): return False
+    return kind == 'else' or evaluate(cond) is not False
 
 
-def posix_guarded(conds):
-    """Whether only POSIX platforms compile a line: the `#if` branches enclosing it rule out both Windows and WASI.
-    `#if canImport(Darwin)` and its `#elseif canImport(Glibc)` do; so does the `#else` of `#if canImport(WASILibc) ||
-    os(Windows)`, and `#if !os(Windows) && !os(WASI)`. The `#else` of `#if canImport(WASILibc)` does not (Windows
-    compiles it), and nor does a branch the platform alone cannot decide (`#if os(Windows) && arch(x86_64)`'s
-    `#else`)."""
-    return all(any(not _reachable(level, p) for level in conds) for p in _PLATFORMS)
+def windows_compiles(conds):
+    """Whether Windows compiles a line, as far as the `#if` branches enclosing it say: not in `#if canImport(Darwin)`
+    or its `#elseif canImport(Glibc)`, in the `#else` of `#if canImport(WASILibc) || os(Windows)`, or in `#if
+    !os(Windows)`. It does in the `#else` of `#if canImport(WASILibc)`, and is taken to in a branch the platform alone
+    cannot decide (the `#else` of `#if os(Windows) && arch(x86_64)`)."""
+    return all(_reachable(level) for level in conds)

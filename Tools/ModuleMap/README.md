@@ -184,24 +184,30 @@ split scheduled for one member cannot hide the rest. The refined plan's S1 (the 
 out of the image-option blocks) and S2 (`.focusSection`, out of the `.statusBarItems` block) were recorded this way
 until step A4 landed them.
 
-### `posix`: a POSIX-only API outside TUIApp
+### `posix`: a POSIX-only API that Windows would compile
 
-`TUIFoundation: TUIFoundation/Rendering/Foo.swift::Bar uses isatty, which only POSIX platforms have`
+`TUIApp: TUIApp/App/Foo.swift::Bar uses tcgetattr, a POSIX API, on a line Windows compiles`
 
-CLAUDE.md keeps termios, ioctl, signals and stdin dispatch sources behind `#if` arms with a Windows counterpart, as
-every module builds on Windows (since 2026-11-16), and this tool predates that. The plan puts the console layer in TUIApp, so a use elsewhere is reported. Since the owner relaxed the Windows rule
-(CLAUDE.md, 2026-10-07: POSIX-only code may live in any module, isolated, never in a module that builds on Windows
-today), `rules.json`'s `posix.informational` marks such a finding accepted — information, not a new finding — unless
-a `scheduled` refactor covers it. A use counts as isolated when it sits in an `#if` branch that neither Windows nor
-WASI compiles. The check evaluates each enclosing branch's condition on those two platforms (`os(…)`, `canImport(…)` of
-a libc or an Apple-only framework, `arch(wasm32)`, `!`, `&&`, `||`); a branch is ruled out where its condition is
-surely false or an earlier branch of its chain surely true. So `#if canImport(Darwin)` and its `#elseif
-canImport(Glibc)` guard, and so does the `#else` of `#if canImport(WASILibc) || os(Windows)`. The `#else` of `#if
-canImport(WASILibc)` does not, because Windows compiles it, and nor does a branch that depends on anything else
-(`arch(x86_64)`, `compiler(…)`, a build flag). The
-`posix` section of `rules.json` lists the APIs: C functions, types (`pid_t`), structs and macros, plus the two
-Dispatch sources. The
-check also reports an unguarded `import Darwin` (or Glibc, Musl …) in a file with code outside TUIApp.
+Every module builds on Windows, so CLAUDE.md wants a POSIX-only API (`termios`, `ioctl`, signals, a dispatch source on
+stdin) behind an `#if`, with a Windows arm beside it or the reason there is none. This finds one that has neither, in
+any module of the map, the console layer's (TUIApp) included: CI's Windows steps for that layer are advisory, and no
+local check builds for Windows.
+
+The check evaluates the condition of each `#if` branch around the use as Windows would (`os(…)`, `canImport(…)` of a libc
+or an Apple-only framework, `arch(wasm32)`, `!`, `&&`, `||`). The use is fine where a branch is ruled out there: its
+condition surely false, or an earlier branch of its chain surely true. So `#if canImport(Darwin)` and its `#elseif
+canImport(Glibc)` are fine, and so is the `#else` of `#if canImport(WASILibc) || os(Windows)`. The `#else` of `#if
+canImport(WASILibc)` is not, because Windows compiles it, and nor is a branch that depends on anything else
+(`arch(x86_64)`, `compiler(…)`, a build flag).
+
+A use is fine too where TUI declares the name for Windows itself, at file scope in the same module or, `package` or
+`public`, in one the module sees: TUIApp's `isatty`, in `WindowsConsole.swift`, keeps its call sites the same on every
+platform. The index is of a macOS build, where such a call is the C library's, so these are read from the sources.
+
+The `posix` section of `rules.json` lists the APIs: C functions, types (`pid_t`), structs and constants, some of which
+Windows only deprecates (`getenv`, `write`), plus the two Dispatch sources. The check also reports an `import Darwin`
+(or Glibc, Musl …) that Windows would compile. Fix a finding with an arm for Windows; `accepted` is for one that must
+stay, with its reason.
 
 ### `umbrella`: code in the umbrella, or a module it does not re-export
 
