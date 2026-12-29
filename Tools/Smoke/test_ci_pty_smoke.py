@@ -112,8 +112,10 @@ def python_with_pyte():
 
 @unittest.skipUnless(python_with_pyte(), "no python with pyte (the smoke installs it in a virtual environment)")
 class TestAWalkOfAMenuThatGoesWrong(unittest.TestCase):
-    """`tui_walk.py` itself, on a small menu, with floors as the smoke gives them. The dead arrows take five seconds:
-    the walk waits out its paint deadline at a Down that moved nothing."""
+    """`tui_walk.py` itself, on a small menu, with floors as the smoke gives them. The walk waits out its paint
+    deadline only at a Down that moved nothing, so the dead arrows have a short one. The others end as soon as the
+    menu has drawn, and theirs is long: the menu is a Python program of its own, which a busy machine is slow to
+    start."""
 
     def walked(self, rows, dead_arrows=False, loses_place=False):
         folder = tempfile.TemporaryDirectory()
@@ -121,7 +123,7 @@ class TestAWalkOfAMenuThatGoesWrong(unittest.TestCase):
         app = executable(os.path.join(folder.name, "Menu"), MENU_APP % (rows, dead_arrows, loses_place))
         return subprocess.run(
             [python_with_pyte(), WALK, app, str(rows), "--min-items", str(rows), "--min-pages", str(rows),
-             "--per-item", "", "--settle", "0.1", "--paint-timeout", "0.6"],
+             "--per-item", "", "--settle", "0.1", "--paint-timeout", "3" if dead_arrows else "20"],
             env={**os.environ, "TMPDIR": folder.name}, capture_output=True, text=True, timeout=120)
 
     def test_a_down_that_moves_nothing_fails_the_walk(self):
