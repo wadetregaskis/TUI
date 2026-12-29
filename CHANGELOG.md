@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`TestApp.wait` finds a toast on a busy machine.** In a big suite a wait can look at the screen only every few seconds, and its clock moved on
+a frame each time, so a wait for a toast's words could time out with the toast still fading in. It now moves on by up to a tenth of a second.
+
 **Two rows of a `List` or `Table` given the same id behave the same each time.** Where both refused selection, which of them the cursor
 skipped could change from one run of the app to the next. It is now the first of them. Rows should still have an id each.
 

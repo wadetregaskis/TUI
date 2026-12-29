@@ -115,9 +115,9 @@ struct TestAppNotificationTests {
     /// instant of its fade-in until the wait timed out (am's feedback, item 7).
     ///
     /// One word, and the default timeout: on a main actor the whole suite
-    /// shares, a turn can take minutes, and the clock moves a frame a turn,
-    /// so the wait may end part way through the fade-in, while the rows under
-    /// the toast still show through the spaces between its words.
+    /// shares, a turn can take minutes, and the clock moves a tenth of a second
+    /// a turn at most, so the wait may end part way through the fade-in, while
+    /// the rows under the toast still show through the spaces between its words.
     @Test("wait(for:) finds a toast posted through the environment")
     func waitFindsAToast() async throws {
         let app = TestApp(PageApp("Saved"), width: 80, height: 12)

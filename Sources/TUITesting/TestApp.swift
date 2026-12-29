@@ -419,8 +419,9 @@ public final class TestApp {
     /// variable `@State` or a property of an `@Observable`.
     ///
     /// The clock moves on while it waits, as a running app's does: a frame
-    /// (1/60 s) each time it looks again, never ahead of the machine's clock,
-    /// and no further than `timeout`. So what comes in time shows here too —
+    /// (1/60 s) each time it looks again, or up to a tenth of a second where
+    /// the machine is too busy to look that often, never ahead of the machine's
+    /// clock, and no further than `timeout`. So what comes in time shows here too —
     /// a toast fading in, an animation playing, a `TimelineView` ticking —
     /// each drawn at the instant its views asked for, as ``advance(by:)``
     /// draws it. How far the clock has
@@ -462,23 +463,8 @@ public final class TestApp {
     ) async throws {
         start()
         var wait = HangBreaker(timeout: timeout)
-        // The clock a running app's frames would read while the test waits:
-        // on by a frame a turn, never ahead of the machine's clock, and no
-        // further than the timeout. It was the last frame's instant
-        // throughout, so a toast never faded in and an animation never moved,
-        // however long the wait.
-        //
-        // Both bounds. A turn is mostly a yield, microseconds long, and a
-        // toast's own task sleeps on the machine's clock until its next fade
-        // step is due on this one: a frame a turn alone ran to the timeout
-        // before the task first woke, past the toast's whole life. And a turn
-        // on a busy main actor can take seconds: the machine's clock alone
-        // jumped past a toast between two looks.
         let began = ContinuousClock.now
-        let startNanos = headless.lastFrameNanos
-        var clock = startNanos
-        let added = startNanos.addingReportingOverflow(Self.nanoseconds(in: timeout))
-        let lastInstant = added.overflow ? Int64.max : added.partialValue
+        var clock = WaitClock(start: headless.lastFrameNanos, timeout: Self.nanoseconds(in: timeout))
         while !condition() {
             // A cancelled task's naps return at once, so without this the loop
             // spun on yields until its own timeout, and then threw that.
@@ -495,11 +481,9 @@ public final class TestApp {
             } else {
                 await Task.yield()
             }
-            let passed = startNanos.addingReportingOverflow(Self.nanoseconds(in: began.duration(to: .now)))
-            let machine = AnimationClock.tick(atNanoseconds: passed.overflow ? Int64.max : passed.partialValue)
-            let nextFrame = AnimationClock.nanoseconds(ofNextTickMultiple: 1, after: max(clock, headless.lastFrameNanos))
-            clock = min(lastInstant, max(clock, min(nextFrame, AnimationClock.nanoseconds(atTick: machine))))
-            drawFrames(through: clock)
+            clock.turn(
+                passed: Self.nanoseconds(in: began.duration(to: .now)), lastFrame: headless.lastFrameNanos)
+            drawFrames(through: clock.now)
         }
     }
 
