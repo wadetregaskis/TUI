@@ -84,10 +84,9 @@
 
             #if canImport(Darwin)
                 var actions: posix_spawn_file_actions_t?
-            #elseif canImport(Musl)
-                var actions = unsafe posix_spawn_file_actions_t()
             #else
-                var actions = posix_spawn_file_actions_t()
+                // Glibc's holds a pointer too, unlike its `posix_spawnattr_t`.
+                var actions = unsafe posix_spawn_file_actions_t()
             #endif
             unsafe posix_spawn_file_actions_init(&actions)
             defer { unsafe posix_spawn_file_actions_destroy(&actions) }
