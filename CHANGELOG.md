@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `DisclosureGroup`'s label can say where its triangle goes.** On a label of several lines, write
+`.alignmentGuide(VerticalAlignment.center) { _ in 0 }` to have the triangle on the first line, as in SwiftUI. It was ignored.
+
 **A Braille `Canvas` draws dots and nothing behind them.** With `.canvasGrain(.braille)`, a thick line or a filled shape could have
 patches of solid background along it, where every dot of a cell was touched. An opaque canvas still has its ground.
 

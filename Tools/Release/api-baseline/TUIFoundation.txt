@@ -836,6 +836,7 @@ DisclosureGroupStyleConfiguration.Content | nonisolated struct Content
 DisclosureGroupStyleConfiguration.Content.body | @MainActor var body: some View { get }
 DisclosureGroupStyleConfiguration.Label | conforms to View
 DisclosureGroupStyleConfiguration.Label | nonisolated struct Label
+DisclosureGroupStyleConfiguration.Label._providesAlignmentGuide | @MainActor static var _providesAlignmentGuide: Bool { get }
 DisclosureGroupStyleConfiguration.Label.body | @MainActor var body: some View { get }
 DisclosureGroupStyleConfiguration.content | let content: DisclosureGroupStyleConfiguration.Content
 DisclosureGroupStyleConfiguration.isExpanded | @Binding var isExpanded: Bool { get nonmutating set }

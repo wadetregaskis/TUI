@@ -527,6 +527,10 @@ child; one further in (an `AnyView` inside a `VStack` inside the stack)
 still needs the static "may", with the costs above. About half a day for the
 first part, plus an A/B on `anyview` and `kitchensink`.
 
+**Since (2026-12-28):** a `DisclosureGroup`'s label is one `AnyView` whose place is known, so the default style's
+label opens it and asks (`DisclosureGroupStyleConfiguration.Label`): a guide on the label places the triangle, as in
+SwiftUI (`Tools/SwiftUIProbes/Small parity items (1228)/`). No other `AnyView` pays or answers.
+
 ### B-LAYOUT-3. A border moves a guide by its ring, and a few wrappers stop one
 
 *`.border(_:style:width:)`, `.toolbar`, `listRowInsets`,

@@ -7,6 +7,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import TUIView
+
 // MARK: - Configuration
 
 /// What a ``DisclosureGroupStyle`` is given to draw one disclosure group with.
@@ -36,6 +38,30 @@ public struct DisclosureGroupStyleConfiguration {
     /// Whether the group is open, showing its content. A style sets it to open
     /// or close the group.
     @Binding public var isExpanded: Bool
+}
+
+// MARK: - The label's guides
+
+// An `AnyView` passes no guide out of itself (B-LAYOUT-2, `Documentation/Historical/Layout and geometry/Alignment
+// guides that travel out of their view.md`). A disclosure group's label is always held in one, by the framework and
+// not by the app that wrote the label, and there is one to a header, so it is opened here. Measured:
+// `Tools/SwiftUIProbes/Small parity items (1228)/smallbits.out`, "disclosure".
+/// The label answers with the guides the app's own view sets, through its
+/// erasure, as SwiftUI's does: `.alignmentGuide(VerticalAlignment.center) { _ in 0 }`
+/// on a label of several lines puts the triangle at its first.
+@MainActor extension DisclosureGroupStyleConfiguration.Label: AlignmentGuideQuerying {
+    public static var _providesAlignmentGuide: Bool { true }
+
+    package func explicitGuide(
+        _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext
+    ) -> Double? {
+        // Where the body's `AnyView` draws, and its content with it.
+        let contentContext = context.withChildIdentity(type: AnyView.self)
+        func ask<V: View>(_ view: V) -> Double? {
+            TUIFoundation.explicitGuide(of: view, query, in: dimensions, context: contentContext)
+        }
+        return ask(content.erasedView)
+    }
 }
 
 // MARK: - Protocol
