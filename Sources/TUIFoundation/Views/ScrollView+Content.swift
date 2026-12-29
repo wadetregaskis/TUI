@@ -135,6 +135,8 @@ extension _ScrollViewCore {
         }
         // An aspect ratio on this view is its own, not an image's in it.
         contentContext.endImageAspect()
+        // And a context menu on it is no focusable view's in it.
+        contentContext.endFocusableStopCapture()
         return contentContext.markingScrollContentOrigin()
     }
 

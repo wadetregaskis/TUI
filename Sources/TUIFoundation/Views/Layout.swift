@@ -422,10 +422,13 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
     /// layouts do (`HStackLayout` passes an unspecified width on,
     /// `VStackLayout` and `ZStackLayout` of several do not).
     ///
-    /// An aspect ratio on the layout is its own, and not an image's in it.
+    /// An aspect ratio on the layout is its own, and not an image's in it; and
+    /// so is a context menu, whose stop is no subview's
+    /// (``FocusableStopCapture``).
     @MainActor private func publishingChildAxis(_ context: RenderContext) -> RenderContext {
         var context = context
         context.endImageAspect()
+        context.endFocusableStopCapture()
         guard
             let axis = L.layoutProperties.stackOrientation
                 ?? (layout as? any AxisPublishingLayout)?.containerAxis

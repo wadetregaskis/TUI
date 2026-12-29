@@ -241,6 +241,35 @@ extension ViewIdentity {
         return true
     }
 
+    /// Whether the view here is all there is of the view at `ancestor`, but
+    /// for modifiers round it and views whose body it is: no step between
+    /// them is to a second child or a keyed one, or into a view of a type
+    /// `isContainer` picks out.
+    ///
+    /// Not ``isDirectDescent(from:withoutEntering:)``, which stops at every
+    /// indexed step: a border, a sheet and most modifiers with state of their
+    /// own draw their one view as a first child, so it is the types that tell
+    /// one of those from a stack. And this identity's own last step is asked
+    /// about: a modifier on the one view in a stack takes no step of its own,
+    /// so its identity ends in the stack's.
+    package func isWholeContent(of ancestor: ViewIdentity, withoutEntering isContainer: (Any.Type) -> Bool) -> Bool {
+        guard node.depth >= ancestor.node.depth else { return false }
+        var cursor = node
+        while cursor.depth > ancestor.node.depth {
+            switch cursor.step {
+            case .typed(let type, let index):
+                guard (index ?? 0) == 0, !isContainer(type) else { return false }
+            case .branch:
+                break
+            case .keyed, .raw:
+                return false
+            }
+            guard let parent = cursor.parent else { return false }
+            cursor = parent
+        }
+        return IdentityNode.structurallyEqual(cursor, ancestor.node)
+    }
+
     /// ``isDirectDescent(from:)`` for an ancestor known only by its DEPTH:
     /// whether every step from that depth down to this identity is a
     /// single-child descent.

@@ -197,7 +197,7 @@ private enum StateIndex {
             // hijacking a `Table`/`List`'s own Shift+F10 row menus).
             let focusableCapture: FocusableStopCapture? =
                 (!context.isMeasuring && keyboardRoute == .ownStop && resolvedOuterStopID == nil)
-                ? FocusableStopCapture() : nil
+                ? FocusableStopCapture(content: contentContext.identity) : nil
             contentContext.environment.enclosingContextMenuFocusCapture = focusableCapture
             // Noted only where the content is told it holds the focus: the one
             // drawing that may be drawn again, below.

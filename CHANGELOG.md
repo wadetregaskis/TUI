@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `.contextMenu` on a container keeps its own Tab stop when a view inside is `.focusable()`.** The menu used to open from the first
+such view, and not from the container.
+
 **A gesture's location in a `Canvas` is exact.** Far down a tall canvas it could be off by a small fraction of a unit.
 
 **A `DisclosureGroup`'s label can say where its triangle goes.** On a label of several lines, write

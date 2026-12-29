@@ -187,9 +187,7 @@ nonisolated struct FocusableModifier<Content: View>: View {
             }
         }
         contentContext.environment.outerFocusStop = focusID.map { OuterFocusStop(id: $0, identity: context.identity) }
-        if let focusID, let capture = context.environment.enclosingContextMenuFocusCapture, capture.focusID == nil {
-            capture.focusID = focusID
-        }
+        if let focusID { context.environment.enclosingContextMenuFocusCapture?.share(focusID, at: context.identity) }
         contentContext.environment.enclosingContextMenuFocusCapture = nil
 
         var buffer = TUIView.renderToBuffer(content, context: contentContext)
@@ -421,9 +419,42 @@ private struct OuterFocusStopKey: EnvironmentKey {
 /// Box passed down by an enclosing `ContextMenuModifier` so an inner
 /// `.focusable()` can share its focus stop with the context menu instead of
 /// creating a second Tab stop.
+///
+/// Only one that is the menu's whole content: a menu on a container opens for
+/// all of it, so it keeps a stop of its own, whatever views in it can be
+/// focused.
 @MainActor
 final class FocusableStopCapture {
-    var focusID: String?
+    /// The identity of the view the menu is on.
+    private let content: ViewIdentity
+
+    /// The stop that is shared, once one has drawn.
+    private(set) var focusID: String?
+
+    init(content: ViewIdentity) {
+        self.content = content
+    }
+
+    /// Shares the stop `focusID`, of a view at `identity`, if that is the
+    /// menu's whole content and none is shared yet.
+    func share(_ focusID: String, at identity: ViewIdentity) {
+        guard self.focusID == nil,
+            identity.isWholeContent(of: content, withoutEntering: { $0 is any ImageAspectEnding.Type })
+        else { return }
+        self.focusID = focusID
+    }
+}
+
+extension RenderContext {
+    /// Ends the sharing of a context menu's stop with a focusable view below
+    /// (``FocusableStopCapture``), in the context a container gives its
+    /// content, for one whose core is no ``ImageAspectEnding``.
+    ///
+    /// Writes only what is set, which is seldom.
+    mutating func endFocusableStopCapture() {
+        guard environment.enclosingContextMenuFocusCapture != nil else { return }
+        environment.enclosingContextMenuFocusCapture = nil
+    }
 }
 
 private struct EnclosingContextMenuFocusCaptureKey: EnvironmentKey {
