@@ -342,6 +342,52 @@ class TestRunGatesAndPlan(unittest.TestCase):
         self.assertNotIn("release + Span + DedupCheck + PTY smoke", labels)
         self.assertNotIn("full suite on one task thread", labels)
 
+    def labels(self, *files, **opts):
+        """The labels of the plan for a change of `files` alone, on a Mac."""
+        with mock.patch.object(preflight.platform, "system", return_value="Darwin"):
+            plan = preflight.build_plan(options(**opts), "origin/main", preflight.classify_changes(list(files)))
+        return [label for label, _ in plan], dict(plan)
+
+    def test_a_change_to_what_a_gate_reads_runs_that_gate(self):
+        # Each of these alone once ran the fast gates and "no Swift files changed".
+        for path, called_for in {
+            "Tools/APIParity/parity-map.json": ["SwiftUI API parity", "SwiftUI compile corpora"],
+            "Tools/APIParity/baseline.json": ["SwiftUI API parity"],
+            "Tools/APIParity/CompileCorpus.swift": ["SwiftUI compile corpora"],
+            "Tools/Release/api-baseline/TUICore.txt": ["Public API baseline"],
+            "Tools/ModuleMap/rules.json": ["Module map (modulemap.py check)"],
+            "Tools/ParallelTest/parallel_test.py": ["full parallel test suite"],
+            "Tools/Stress/selfcheck-sharded.sh": ["Stress --check-counts"],
+            "Tools/Smoke/pty_harness.py": ["PTY smoke (quick)"],
+            "Sources/Example/ContentView.swift": ["PTY smoke (quick)", "full parallel test suite"],
+        }.items():
+            labels, plan = self.labels(path)
+            for label in called_for:
+                self.assertIn(label, labels, path)
+                self.assertLess(labels.index("default build (0 warnings)"), labels.index(label), path)
+                self.assertNotIn(label, plan.get("gates not called for", lambda: ("", ""))()[1], path)
+
+    def test_a_tools_notes_and_tests_call_for_no_build(self):
+        for path in ("Tools/ModuleMap/README.md", "Tools/ParallelTest/test_parallel_test.py", "README.md"):
+            self.assertNotIn("default build (0 warnings)", self.labels(path)[0], path)
+
+    def test_a_changed_lint_rule_lints_the_whole_tree(self):
+        # The files a new rule flags are the ones that did not change.
+        for opts in ({}, {"fast": True}):
+            self.assertIn("swiftlint --strict (full)", self.labels(".swiftlint.yml", **opts)[0])
+            self.assertNotIn("swiftlint --strict (full)", self.labels("README.md", **opts)[0])
+
+    def test_the_skip_line_names_the_gates_left_out(self):
+        labels, plan = self.labels("README.md")
+        status, detail = plan["gates not called for"]()
+        self.assertEqual(status, "skip")
+        for label in ("default build (0 warnings)", "WebAssembly (wasm32) --build-tests", "full parallel test suite"):
+            self.assertIn(label, detail)
+            self.assertNotIn(label, labels)
+        # What only --full runs is the mode's to leave out, and --full leaves nothing out.
+        self.assertNotIn("full suite on one task thread", detail)
+        self.assertNotIn("gates not called for", self.labels("README.md", full=True)[0])
+
     def test_full_mode_adds_release_selfcheck_and_linux(self):
         opts = options(full=True)
         changes = preflight.classify_changes(["README.md"])

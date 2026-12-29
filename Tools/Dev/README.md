@@ -26,6 +26,10 @@ machine with few cores. Preflight is
 intentionally **not** wired to a git `pre-push` hook, because pushes are performed from a different machine that does
 not have the local build/toolchain setup.
 
+The default run builds and tests what the change calls for: Swift files, and also the files a gate compares them with or
+runs through (`Tools/APIParity/parity-map.json`, `Tools/Release/api-baseline/`, `.swiftlint.yml`,
+`Tools/ParallelTest/`). The gates it leaves out are named on a `gates not called for` line. `--full` leaves out none.
+
 A gate that needs a toolchain or an SDK this machine lacks fails the run, which says what it lacks and names what was
 not checked on its last line. On a machine that will never have it, `--allow-skips` (or `TUI_PREFLIGHT_ALLOW_SKIPS=1`)
 passes, and still names it: `preflight ok, NOT CHECKED: WebAssembly (wasm32) --build-tests (…)`.

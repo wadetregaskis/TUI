@@ -84,21 +84,34 @@ def changed_files(base, repo=REPO):
 
 
 def classify_changes(files):
-    """Summarise which areas of the repository changed so gates run only when relevant."""
-    swift_sources = any(f.startswith("Sources/") or f == "Package.swift" for f in files)
-    swift_tests = any(f.startswith("Tests/") for f in files)
-    tui_view = any(f.startswith("Sources/TUIView/") for f in files)
-    benchmarks = any(f.startswith("Benchmarks/") for f in files)
-    docc = any(".docc/" in f or f.endswith(".docc") for f in files)
-    parity = swift_sources or any(f.startswith("Tools/APIParity/") for f in files)
+    """Which gates the changed files call for: the sources a gate checks, and the files it checks them against.
+
+    A gate's own files belong here as much as Swift's: a commit that only explained a parity gap in `parity-map.json`,
+    or only tightened `.swiftlint.yml`, once ran none of the gates that read them, and passed."""
+    def changed(*prefixes):
+        return any(f.startswith(prefixes) for f in files)
+
+    def tool(folder):
+        """A change to the tool in `folder` itself, not to its notes or its own tests, which the fast gates run."""
+        return any(f.startswith(folder) and not f.endswith(".md") and not os.path.basename(f).startswith("test_")
+                   for f in files)
+
+    swift_sources = changed("Sources/") or "Package.swift" in files
     changed_swift = [f for f in files if f.endswith(".swift") and (f.startswith("Sources/") or f.startswith("Tests/"))]
     return {
         "swift_sources": swift_sources,
-        "swift_tests": swift_tests,
-        "tui_view": tui_view,
-        "benchmarks": benchmarks,
-        "docc": docc,
-        "parity": parity,
+        "swift_tests": changed("Tests/"),
+        "tui_view": changed("Sources/TUIView/"),
+        "benchmarks": changed("Benchmarks/"),
+        "docc": any(".docc/" in f or f.endswith(".docc") for f in files),
+        "lint_config": ".swiftlint.yml" in files,
+        "module_map": swift_sources or tool("Tools/ModuleMap/"),
+        "api_baseline": swift_sources or tool("Tools/Release/api"),
+        "parity": swift_sources or tool("Tools/APIParity/"),
+        "test_harness": tool("Tools/ParallelTest/"),
+        "stress_harness": tool("Tools/Stress/"),
+        # The smoke walks both apps.
+        "smoke": tool("Tools/Smoke/") or changed("Sources/Example/", "Sources/Stress/"),
         "changed_swift": changed_swift,
     }
 
@@ -479,6 +492,14 @@ def stress_selfcheck_gate():
     return exec_cmd(["Tools/Stress/selfcheck-sharded.sh", "--binary", binary, "4", "selfcheck"], env, tail_lines=30)
 
 
+def pty_smoke_gate():
+    """A shallow walk of Example and Stress in a PTY, as CI's lanes make it."""
+    binary, problem = built_product("Example")
+    if not binary:
+        return "fail", problem
+    return exec_cmd(["./Tools/Smoke/ci-pty-smoke.sh", "quick", os.path.dirname(binary)], tail_lines=40)
+
+
 def release_and_dedup_gate():
     # The scripts after it look for this build with `$SWIFT` too, and would build it again with another swift's.
     swift = quick.parallel_test().swift_command()
@@ -494,45 +515,56 @@ def release_and_dedup_gate():
 
 
 def build_plan(opts, base, changes):
-    """Return ordered list of (label, callable) gates for this preflight run."""
-    gates = list(fast_gates(base, full=opts["full"]))
+    """Return ordered list of (label, callable) gates for this preflight run.
+
+    The gates the change doesn't call for (`classify_changes`) are named on a skip line, so that "ok" isn't read as
+    their verdict. Those that only `--full` or `--linux` runs aren't: that is the mode's choice, not the change's."""
+    full, tests = opts["full"], not opts["no_tests"]
+    fast = list(fast_gates(base, full=full or changes["lint_config"]))
     if opts["fast"]:
-        return gates
+        return fast
 
-    needs_swift = opts["full"] or changes["swift_sources"] or changes["swift_tests"] or changes["benchmarks"]
-    if needs_swift:
-        gates.append(("default build (0 warnings)", lambda: ("ok", "") if quick.build() else ("fail", "build failed")))
-        if platform.system() == "Darwin" and (opts["full"] or changes["swift_sources"]):
-            gates.append(("Module map (modulemap.py check)", lambda: exec_cmd([sys.executable, "Tools/ModuleMap/modulemap.py", "check"])))
-            gates.append(("Public API baseline", lambda: exec_cmd([sys.executable, "Tools/Release/api_baseline.py", "--check", "--skip-build"])))
-            gates.append(("SwiftUI compile corpora", lambda: exec_cmd(["Tools/APIParity/compile_corpus.sh"])))
-        gates.append(("Swift 6.4 strict-safety & benchmarks warnings", lambda: swift64_warnings_gate(changes)))
-        gates.append(("WebAssembly (wasm32) --build-tests", wasm_build_gate))
-        if opts["full"] or opts["linux"]:
-            gates.append(("Static Linux build (no tests)", linux_build_gate))
-        if opts["full"] or changes["swift_sources"]:
-            gates.append(("solver-scope budget (6.2 @ 2000)", solver_scope_gate))
-        if platform.system() == "Darwin" and (opts["full"] or changes["parity"]):
-            gates.append(("SwiftUI API parity", lambda: exec_cmd([sys.executable, "Tools/APIParity/api_parity.py", "--check"])))
-        if not opts["no_tests"]:
-            gates.append(("full parallel test suite", parallel_tests_gate))
-            if opts["full"] or changes["tui_view"]:
-                gates.append(("BodyKeep suites (TUI_KEEP_BODIES=all)", kept_body_tests_gate))
-            if opts["full"] and platform.system() == "Darwin":
-                gates.append(("full suite on one task thread", one_thread_tests_gate))
-            gates.append(("Stress --check-counts", stress_counts_gate))
-    else:
-        gates.append(("Swift builds & tests", lambda: ("skip", f"no Swift files changed since {base}")))
+    mac, windows = platform.system() == "Darwin", platform.system() == "Windows"
+    py = sys.executable
+    swift = changes["swift_sources"] or changes["swift_tests"] or changes["benchmarks"]
+    sources = changes["swift_sources"]
+    # (label, gate, whether this mode on this machine runs it, whether the change calls for it), in order.
+    after_build = [
+        ("Module map (modulemap.py check)", lambda: exec_cmd([py, "Tools/ModuleMap/modulemap.py", "check"]),
+         mac, changes["module_map"]),
+        ("Public API baseline", lambda: exec_cmd([py, "Tools/Release/api_baseline.py", "--check", "--skip-build"]),
+         mac, changes["api_baseline"]),
+        ("SwiftUI compile corpora", lambda: exec_cmd(["Tools/APIParity/compile_corpus.sh"]), mac, changes["parity"]),
+        ("Swift 6.4 strict-safety & benchmarks warnings", lambda: swift64_warnings_gate(changes), True, swift),
+        ("WebAssembly (wasm32) --build-tests", wasm_build_gate, True, swift),
+        ("Static Linux build (no tests)", linux_build_gate, full or opts["linux"], swift),
+        ("solver-scope budget (6.2 @ 2000)", solver_scope_gate, True, sources),
+        ("SwiftUI API parity", lambda: exec_cmd([py, "Tools/APIParity/api_parity.py", "--check"]),
+         mac, changes["parity"]),
+        ("full parallel test suite", parallel_tests_gate, tests, swift or changes["test_harness"]),
+        ("BodyKeep suites (TUI_KEEP_BODIES=all)", kept_body_tests_gate, tests, changes["tui_view"]),
+        ("full suite on one task thread", one_thread_tests_gate, tests and full and mac, swift),
+        ("Stress --check-counts", stress_counts_gate, tests, swift or changes["stress_harness"]),
+        # With --full, the last gate walks the apps, all their pages.
+        ("PTY smoke (quick)", pty_smoke_gate, tests and not full and not windows, changes["smoke"]),
+    ]
+    wanted = [(label, gate) for label, gate, runs, called_for in after_build if runs and (called_for or full)]
+    build = ("default build (0 warnings)", lambda: ("ok", "") if quick.build() else ("fail", "build failed"))
+    gates = fast + ([build, *wanted] if wanted else [])
+    left_out = [label for label, _, runs, called_for in after_build if runs and not (called_for or full)]
+    if left_out:
+        detail = f"nothing they check changed since {base}: " + ", ".join(left_out if wanted else [build[0], *left_out])
+        gates.append(("gates not called for", lambda: ("skip", detail)))
 
-    if platform.system() == "Darwin" and (opts["full"] or changes["docc"]):
+    if mac and (full or changes["docc"]):
         gates.append((
             "DocC strict build",
             lambda: exec_cmd(["./Tools/BuildDocs/build-docs.sh", "--output", ".build-preflight-docc", "--static-hosting", "--strict"]),
         ))
 
-    if opts["full"]:
+    if full:
         gates.append(("Stress --selfcheck (render memo verified)", stress_selfcheck_gate))
-        if platform.system() == "Darwin":
+        if mac:
             gates.append(("library product smoke", lambda: exec_cmd(["Tools/ProductSmoke/verify-products.sh"], tail_lines=30)))
         gates.append(("release + Span + DedupCheck + PTY smoke", release_and_dedup_gate))
 
