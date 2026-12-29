@@ -9,6 +9,8 @@
 // Windows has the console's control events instead: WindowsConsoleTests.swift.
 #if !canImport(WASILibc) && !os(Windows)
 
+import Dispatch
+import Synchronization
 import Testing
 
 @testable import TUIApp
@@ -88,6 +90,61 @@ struct SignalManagerTests {
         #expect(signals.shouldShutdown == true, "SIGTERM requests a graceful shutdown")
         #expect(signals.shouldShutdown == true, "and the shutdown flag is sticky, not consume-on-read")
         #expect(signals.consumeResizeFlag() == false, "a shutdown is not a resize")
+    }
+
+    @Test("SIGHUP, the terminal closing, requests a graceful shutdown, and stays ignored after for the second one")
+    func hangUpRequestsShutdown() async {
+        var before = sigaction()
+        _ = unsafe sigaction(SIGHUP, nil, &before)
+        defer { _ = unsafe sigaction(SIGHUP, &before, nil) }
+        signal(SIGHUP, nil)
+        // A full run's main queue can take longer to answer than an app's may.
+        let signals = SignalManager(hangUpPatience: .never)
+
+        await afterDelivering(SIGHUP, to: signals)
+
+        #expect(signals.shouldShutdown)
+        signals.stop()
+        #expect(disposition(SIGHUP) == 1, "the shell's own SIGHUP can't cut the app's saving short")
+    }
+
+    @Test("SIGHUP is left alone where the app, or nohup, has it, and put back after a run that didn't hang up")
+    func hangUpLeftAlone() async {
+        var before = sigaction()
+        _ = unsafe sigaction(SIGHUP, nil, &before)
+        defer { _ = unsafe sigaction(SIGHUP, &before, nil) }
+        signal(SIGHUP, SIG_IGN)
+        let watch = HangUpWatch(armed: {}, hungUp: {})
+        #expect(watch == nil)
+
+        signal(SIGHUP, nil)
+        let signals = SignalManager()
+        await signals.install(wake: {})
+        signals.stop()
+        #expect(disposition(SIGHUP) == 0)
+    }
+
+    @Test("An app whose main actor doesn't answer once its terminal has closed is ended")
+    func hungAppIsEnded() async {
+        var before = sigaction()
+        _ = unsafe sigaction(SIGHUP, nil, &before)
+        defer { _ = unsafe sigaction(SIGHUP, &before, nil) }
+        signal(SIGHUP, nil)
+        final class Ended: Sendable { let flag = Atomic(false) }
+        let ended = Ended()
+        let (armed, continuation) = AsyncStream.makeStream(of: Void.self)
+        let watch = HangUpWatch(
+            armed: { continuation.yield() }, patience: .milliseconds(20),
+            end: { ended.flag.store(true, ordering: .releasing) }, hungUp: {})
+        var iterator = armed.makeAsyncIterator()
+        _ = await iterator.next()
+        kill(getpid(), SIGHUP)
+        // The main actor held, as a hung app's is.
+        let deadline = ContinuousClock.now + .seconds(60)
+        while !ended.flag.load(ordering: .acquiring), ContinuousClock.now < deadline { usleep(1_000) }
+        let wasEnded = ended.flag.load(ordering: .acquiring)
+        #expect(wasEnded)
+        watch?.stop()
     }
 
     @Test("stop() is idempotent")

@@ -37,6 +37,10 @@ under `lineLimit(1)` takes half the time it did, and 100 KB a fifth.
 
 **A long `Text` with a dash, an accent or an escape sequence in it wraps nearly as quickly as plain ASCII.** One such character had the
 whole text wrapped a character at a time: a new 100 KB `Text` took 13 ms or more, and now takes 3.
+**Closing the terminal quits your app in order.** Closing the window, or losing an ssh connection, used to end the app at once: `App.run()` never
+returned, and a setting stored a moment before could be lost. It now quits as `kill` has it quit, on every platform. An app that takes `SIGHUP` itself
+keeps it.
+
 **`?` shows a cut-off row in full.** In a list or a table, `?` went to type select, so only the pointer could show the rest of a row that was cut to
 fit. It now shows it for the row the keyboard is on, follows you from row to row, and hides it on a second press. Type select still gets `?` on a row
 with nothing to show, and part-way through typing a row's name.

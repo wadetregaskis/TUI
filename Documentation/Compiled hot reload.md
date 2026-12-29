@@ -503,7 +503,8 @@ nothing happens.
 
 - `SIGHUP` is what a terminal closing sends. Closing the window or losing the SSH connection delivers it to
   the session's foreground process group.
-- TUI has no handler of its own for it. `FatalSignalTerminalRestore.terminatingSignals` lists it among "the
+- TUI had no handler of its own for it when this was written; since 2026-12-29 the run loop takes it as a quit
+  (`HangUpWatch`), which makes it no freer for reloads. Until then: `FatalSignalTerminalRestore.terminatingSignals` lists it among "the
   quiet terminations": taken only where the disposition is still the default, the debt to the terminal paid,
   and the signal raised again so that the process ends [read: `FatalSignalTerminalRestore.swift`,
   `installIfNeeded`]. The docs say the same ([App lifecycle](<How TUI works/App lifecycle.md>)).

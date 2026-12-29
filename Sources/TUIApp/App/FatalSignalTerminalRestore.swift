@@ -108,7 +108,8 @@ import Musl
 ///   process by default, and TUI handles none of them. Taken only where
 ///   nothing else has: a handler or an ignore the app installed first is the
 ///   app's, and paying the debt on a signal the app goes on running after
-///   would hand it a terminal in the wrong modes.
+///   would hand it a terminal in the wrong modes. While the run loop runs,
+///   `SIGHUP` is ``HangUpWatch``'s, which turns it into an orderly shutdown.
 ///
 /// `SIGINT` and `SIGTERM` are not here: the run loop's dispatch sources turn
 /// them into an orderly shutdown, which tears down on its way out (the PTY
@@ -629,6 +630,30 @@ enum FatalSignalTerminalRestore {
         var current = sigaction()
         guard unsafe sigaction(SIGQUIT, nil, &current) == 0 else { return false }
         return endsTheProcess(handlerAddress: handlerAddress(of: current))
+    }
+
+    /// Whether a signal with this action ends the process: ``quitEndsTheProcess()``'s rule.
+    static func endsTheProcess(_ action: sigaction) -> Bool {
+        endsTheProcess(handlerAddress: handlerAddress(of: action))
+    }
+
+    /// Ends the process as a `SIGHUP` with nothing watching for it does, the
+    /// debt paid first: for an app that hangs once its terminal has closed
+    /// (``HangUpWatch``), or that a `kill -HUP` found hung with its terminal
+    /// still there.
+    ///
+    /// Raised at this thread, with the signal unblocked on it: on Linux
+    /// libdispatch blocks a signal it watches on the threads it lands on, and
+    /// one sent to the process could wait for ever.
+    static func hangUpNow() {
+        pay(asQuit: false)
+        giveBackCapturedStreams()
+        restoreDefault(SIGHUP)
+        var hangUp = sigset_t()
+        unsafe sigemptyset(&hangUp)
+        unsafe sigaddset(&hangUp, SIGHUP)
+        _ = unsafe pthread_sigmask(SIG_UNBLOCK, &hangUp, nil)
+        raise(SIGHUP)
     }
 
     /// ``quitEndsTheProcess()``'s rule, for a disposition's handler

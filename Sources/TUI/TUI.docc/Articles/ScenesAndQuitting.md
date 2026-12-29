@@ -222,6 +222,23 @@ await Viewer(path: path).run()
 Parse the command line before starting the app, and not in the app's `init()`. `App.main()` checks for a terminal before
 it makes the app, so `myapp --help | less` would never reach a parser there.
 
+### Finishing up
+
+What follows `run()` happens as your app ends, so it's the place to save what people were working on. `run()` returns
+whichever way the app was asked to quit: a key or a menu item, your own code, `kill`, or the terminal closing, as when
+somebody shuts its window or an ssh connection drops.
+
+```swift
+await Viewer(path: path).run()
+await library.save()
+```
+
+Once the terminal has closed there's nobody to ask and nothing to print to, so save without questions. And don't rely on
+this alone for work that matters: a crash, a power cut or `kill -KILL` skips it.
+
+After the terminal closes, an app too busy to answer for ten seconds is ended where it stands, since nobody could stop
+it any other way. If your app handles `SIGHUP` itself, TUI leaves the signal to you.
+
 ### With swift-argument-parser
 
 TUI doesn't parse arguments and doesn't need swift-argument-parser. If you want it, depend on it in your own package and

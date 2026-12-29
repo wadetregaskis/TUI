@@ -77,7 +77,8 @@ private final class SignalRegistrationBarrier: Sendable {
 /// signal sources, and on Windows the console's control events instead
 /// (`SignalManager+Windows.swift`).
 ///
-/// SIGWINCH (terminal resize), SIGINT / SIGTERM (graceful shutdown) and
+/// SIGWINCH (terminal resize), SIGINT / SIGTERM (graceful shutdown, as SIGHUP
+/// is, which ``HangUpWatch`` takes: the terminal has closed) and
 /// SIGTSTP / SIGCONT (job control: Ctrl-Z has to hand the terminal back BEFORE
 /// the process stops, or it strands the user's shell in raw mode on the
 /// alternate screen) are monitored with
@@ -138,6 +139,17 @@ final class SignalManager {
 
     private var registrations: [Registration] = []
 
+    /// The terminal closing (`SIGHUP`), or `nil` where the app or `nohup` has
+    /// the signal. Not one of ``registrations``: see the type.
+    private var hangUp: HangUpWatch?
+
+    /// How long the main actor has to answer a hang-up (``HangUpWatch``).
+    private let hangUpPatience: DispatchTimeInterval
+
+    init(hangUpPatience: DispatchTimeInterval = HangUpWatch.patience) {
+        self.hangUpPatience = hangUpPatience
+    }
+
     /// The signals whose sources are made, in the order they were: for a
     /// test's record of a stop (``StopSender/note``).
     var watchedSignalsForTesting: [Int32] { registrations.map(\.number) }
@@ -146,7 +158,7 @@ final class SignalManager {
     /// and repaint at the new size.
     private var terminalResized = false
 
-    /// Set (sticky) by SIGINT / SIGTERM to request a graceful shutdown. The loop
+    /// Set (sticky) by SIGINT / SIGTERM / SIGHUP to request a graceful shutdown. The loop
     /// reads it and breaks so the terminal-restore teardown runs.
     private var needsShutdown = false
 
@@ -171,7 +183,7 @@ final class SignalManager {
     /// idle-blocked with nothing to render.
     private var wake: (@MainActor @Sendable () -> Void)?
 
-    /// Whether a graceful shutdown was requested (SIGINT / SIGTERM).
+    /// Whether a graceful shutdown was requested (SIGINT / SIGTERM / SIGHUP).
     var shouldShutdown: Bool { needsShutdown }
 
     /// Returns `true` if the terminal was resized since the last call, then
@@ -205,7 +217,8 @@ final class SignalManager {
 
     /// Installs signal sources for SIGINT, SIGTERM, SIGWINCH, SIGTSTP and
     /// SIGCONT — registration order, which is the order they are armed in —
-    /// and, before any of them, ignores SIGPIPE process-wide.
+    /// and for SIGHUP where nothing else has it (``HangUpWatch``), and, before
+    /// any of them, ignores SIGPIPE process-wide.
     ///
     /// `wake` is invoked from each source's main-actor handler so a signal that
     /// arrives while the loop is idle-blocked wakes it. This awaits each source's
@@ -243,11 +256,15 @@ final class SignalManager {
         // The other side of an *external* SIGSTOP (uncatchable): repaint,
         // because the screen may have been disturbed while the process slept.
         register(SIGCONT, kind: .resumed, barrier: barrier)
+        hangUp = HangUpWatch(armed: barrier.callback(), patience: hangUpPatience) { [weak self] in
+            self?.needsShutdown = true
+            self?.wake?()
+        }
 
         // Block until every source's registration handler has fired — i.e. all
         // sources are armed — so no early signal slips through the startup gap.
         var iterator = barrier.events.makeAsyncIterator()
-        for _ in registrations { _ = await iterator.next() }
+        for _ in 0..<(registrations.count + (hangUp == nil ? 0 : 1)) { _ = await iterator.next() }
         barrier.finish()
     }
 
@@ -604,6 +621,8 @@ final class SignalManager {
             #endif
         }
         registrations.removeAll()
+        hangUp?.stop()
+        hangUp = nil
         wake = nil
     }
 }

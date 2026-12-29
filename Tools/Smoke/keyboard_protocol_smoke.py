@@ -24,11 +24,13 @@ stack as the specification says. Cases:
      still quits.
   4. SIGABRT after the push: the flags are popped on the way down, and the
      shell's line discipline (echo, canonical input) is put back.
-  5. SIGHUP and SIGUSR1, which terminate by default and nothing in TUI
-     handles, and SIGTERM, which the run loop turns into an orderly
+  5. SIGUSR1, which ends the process by default and nothing in TUI handles,
+     and SIGHUP and SIGTERM, which the run loop turns into an orderly
      shutdown: each pops the flags and puts the line discipline back. A
      terminal that does not speak the protocol gets its line discipline back
      from SIGHUP too.
+  6. The terminal's window closed, and the shell passing on a SIGHUP of its
+     own: the app still ends in order.
 
 Usage:  python3 Tools/Smoke/keyboard_protocol_smoke.py [path-to-binary]
 Exits 0 when every case holds. Uses an isolated TUI_CONFIG_DIR.
@@ -278,7 +280,7 @@ if not line_discipline_restored(term):
     print("     " + line_discipline_state(term))
 term.finish()
 
-# 5. The terminations: two nothing in TUI handles, and the orderly one.
+# 5. The terminations: one nothing in TUI handles, and the orderly ones.
 for sig in (signal.SIGHUP, signal.SIGUSR1, signal.SIGTERM):
     name = signal.Signals(sig).name
     term = FakeTerminal(speaks_protocol=True)
@@ -289,7 +291,22 @@ for sig in (signal.SIGHUP, signal.SIGUSR1, signal.SIGTERM):
     term.closed()
     check(POP in term.out[mark:] and term.stack == [], name + ": popped on the way down")
     check(line_discipline_restored(term), name + ": the shell's line discipline is back")
-    term.finish()
+    status = pty_harness.end(term.pid, term.fd, grace=pty_harness.BOUND)
+    ended = os.WIFSIGNALED(status) and os.WTERMSIG(status) == sig if sig == signal.SIGUSR1 else status == 0
+    check(ended, f"{name}: {'killed by it' if sig == signal.SIGUSR1 else 'an orderly exit'} (wait status {status:#x})")
+
+# 6. The terminal closing: its window shut, which hangs the app up, and the
+# shell passing the hang-up on as well.
+for passed_on in (False, True):
+    name = "window closed" + (", SIGHUP twice" if passed_on else "")
+    term = FakeTerminal(speaks_protocol=True)
+    waited = term.up()
+    check(waited, f"{name}: frame one drawn ({waited})")
+    os.close(term.fd)
+    if passed_on:
+        os.kill(term.pid, signal.SIGHUP)
+    status = pty_harness.end(term.pid, None, grace=pty_harness.BOUND)
+    check(status == 0, f"{name}: an orderly exit (wait status {status:#x})")
 
 term = FakeTerminal(speaks_protocol=False)
 waited = term.up()
