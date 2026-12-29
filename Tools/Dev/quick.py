@@ -91,10 +91,31 @@ def compiler_warnings():
     return tool("check-compiler-warnings.py")
 
 
+def workflow():
+    """CI's workflow, for what the local checks take from it so as not to drift: SwiftLint's version, the type-check
+    caps, and the list of checks."""
+    with open(os.path.join(REPO, ".github", "workflows", "ci.yml"), encoding="utf-8") as handle:
+        return handle.read()
+
+
 def swiftlint():
     """The SwiftLint to run: Homebrew's, which a shell with a short PATH misses, or the one on PATH."""
     homebrew = "/opt/homebrew/bin/swiftlint"
     return homebrew if os.path.exists(homebrew) else "swiftlint"
+
+
+def swiftlint_problem():
+    """Why `swiftlint()` can't stand in for CI's, or None: a release's new or changed rules pass here and fail there, or
+    the other way."""
+    wanted = re.search(r'SWIFTLINT_VERSION: "([^"]+)"', workflow())[1]
+    try:
+        shown = subprocess.run([swiftlint(), "version"], env=env(), capture_output=True, text=True)
+    except OSError:
+        return f"no swiftlint installed: CI lints with {wanted}"
+    found = shown.stdout.strip()
+    return None if found == wanted else (
+        f"{swiftlint()} is {found or 'of no known version'}, and CI lints with {wanted} (SWIFTLINT_VERSION in "
+        ".github/workflows/ci.yml): install that one, or move CI to yours")
 
 
 def build_env(environment=None, wrapper=None, swift=("swift",)):
@@ -335,6 +356,10 @@ def lint(base=None):
     if not files:
         print(f"lint ok (no Swift files changed since {described}, so nothing checked)" + where())
         return True
+    problem = swiftlint_problem()
+    if problem:
+        print("lint FAILED: " + problem + where())
+        return False
     code, out = run([swiftlint(), "lint", "--strict", "--quiet", "--config", ".swiftlint.yml", *files])
     problems = [relative(l)[:240] for l in out.splitlines() if l.strip()]
     for line in problems:

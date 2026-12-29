@@ -242,6 +242,23 @@ class TestSaysWhatItSkipped(unittest.TestCase):
         subprocess.run(["git", "-C", repo, "checkout", "-q", "--detach"], check=True)
         self.assertEqual(quick.default_base(repo), (pushed, "origin/main (%s)" % pushed[:9]))
 
+    def test_lint_refuses_a_swiftlint_that_is_not_cis(self):
+        pinned = 'env:\n  SWIFTLINT_VERSION: "0.65.1"\n'
+        for shown, problem in (("0.65.1\n", None), ("0.66.0\n", "is 0.66.0, and CI lints with 0.65.1")):
+            with mock.patch.object(quick, "workflow", return_value=pinned), \
+                    mock.patch.object(quick.subprocess, "run", return_value=mock.Mock(stdout=shown)):
+                self.assertIn(problem or "None", str(quick.swiftlint_problem()))
+        with mock.patch.object(quick, "workflow", return_value=pinned), \
+                mock.patch.object(quick.subprocess, "run", side_effect=FileNotFoundError):
+            self.assertIn("no swiftlint installed", quick.swiftlint_problem())
+        changed = mock.Mock(returncode=0, stdout="Sources/TUI/Exports.swift\n")
+        with mock.patch.object(quick, "swiftlint_problem", return_value="it is another"), \
+                mock.patch.object(quick, "not_a_commit", return_value=None), \
+                mock.patch.object(quick.subprocess, "run", return_value=changed), \
+                mock.patch.object(quick.os.path, "exists", return_value=True), mock.patch.object(quick, "run") as run:
+            ok, lines = self.quietly(lambda: quick.lint("HEAD"))
+        self.assertEqual((ok, run.call_count, lines[-1]), (False, 0, "lint FAILED: it is another"))
+
     def test_lint_refuses_a_base_that_is_not_a_commit(self):
         with mock.patch.object(quick, "run") as run:
             ok, lines = self.quietly(lambda: quick.lint("no-such-commit"))

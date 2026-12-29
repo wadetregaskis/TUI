@@ -12,7 +12,10 @@ import contextlib
 import importlib.util
 import io
 import os
+import re
+import shlex
 import stat
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -272,12 +275,110 @@ class TestSwiftNamed(unittest.TestCase):
         self.assertIn("no such toolchain", detail)
 
     def test_the_builds_of_later_gates_are_by_that_swift(self):
-        for gate in (preflight.release_and_dedup_gate, preflight.solver_scope_gate):
+        self.shown.stdout = "Apple Swift version 6.2.4 (swift-6.2.4-RELEASE)\n"
+        for gate in (preflight.release_and_dedup_gate, lambda: preflight.solver_scope_gate(2000)):
             _, ran = self.commands(gate)
             builds = [command for command in ran if "build" in command]
             self.assertTrue(builds)
             for command in builds:
                 self.assertEqual(command[:5], self.NAMED + ["build"])
+
+
+class TestSolverScopes(unittest.TestCase):
+    def test_the_caps_are_cis(self):
+        lanes = """
+          - name: "macOS 15"
+            swift: ""
+            solver_scopes: 1900
+          - name: "macOS 26"
+            swift: ""
+          - name: "macOS 27"
+            swift: "6.4"
+            # A note.
+            solver_scopes: 1600
+"""
+        with mock.patch.object(preflight.quick, "workflow", return_value=lanes):
+            self.assertEqual(preflight.solver_scope_caps(), {"6.2": 1900, "6.4": 1600})
+        self.assertEqual(set(preflight.solver_scope_caps()), {"6.2", "6.4"})
+
+    def test_six_fours_cap_is_checked_with_six_four(self):
+        swift = "/T/swift-6.4.4-RELEASE.xctoolchain/usr/bin/swift"
+        with mock.patch.object(preflight, "find_toolchain_swift", return_value=swift), \
+                mock.patch.object(preflight.quick, "run", return_value=(0, "")) as ran:
+            self.assertEqual(preflight.solver_scope_gate_64(1500)[0], "ok")
+        command = ran.call_args[0][0]
+        self.assertEqual((command[0], command[-1]), (swift, "-solver-scope-threshold=1500"))
+
+    def test_six_twos_cap_is_not_checked_with_six_four(self):
+        # It bounds almost nothing there, under a label that said 6.2.
+        def gate(version):
+            shown = mock.Mock(stdout=f"Apple Swift version {version} (swift-{version}-RELEASE)\n")
+            with mock.patch.object(preflight.subprocess, "run", return_value=shown), \
+                    mock.patch.object(preflight.quick, "run", return_value=(0, "")) as ran:
+                return preflight.solver_scope_gate(2000)[0], ran.called
+
+        self.assertEqual(gate("6.4.4"), ("skip", False))
+        self.assertEqual(gate("6.2.4"), ("ok", True))
+
+
+class TestSameChecksAsCI(unittest.TestCase):
+    """What CI's `lint` job checks, preflight's fast gates check, and the other way: a commit that passed here once
+    failed there, or the other way, for a check only one of them had."""
+
+    # Preflight's alone, each until CI has a step for it.
+    LOCAL_ONLY = {
+        ("tests", "Tools/SwiftTUIComparison"),
+        ("Tools/validate-test-boundaries.sh", "--self-test"),  # Tools/Dev's tests run it in CI
+    }
+
+    @staticmethod
+    def check(words):
+        """A command as what it checks: ("tests", folder), or the script and its arguments."""
+        words = [word for word in words if word not in ("python3", sys.executable, "-q", "-I")]
+        if words[:3] == ["-m", "unittest", "discover"]:
+            return "tests", words[words.index("-s") + 1]
+        if os.path.basename(words[0]) == "swiftlint":
+            return ("swiftlint",)
+        return (words[0].removeprefix("./"), *words[1:])
+
+    def cis(self, text):
+        """The checks in `text`, some of ci.yml: its commands that run a tool of TUI's, or SwiftLint."""
+        commands = re.findall(r"(?m)^ +(?:(?:- )?run: )?((?:python3 (?:-I )?(?:-m unittest|Tools/)|(?:\./)?Tools/|swiftlint ).*)$",
+                              text)
+        return {self.check(shlex.split(command)) for command in commands
+                if not command.startswith("Tools/ci-apt-install.sh")}
+
+    def preflights(self):
+        ran = []
+
+        def run(command, environment=None):
+            ran.append(command)
+            return 0, ""
+
+        with mock.patch.object(preflight.quick, "run", run), \
+                mock.patch.object(preflight.quick, "swiftlint_problem", return_value=None), \
+                mock.patch.object(preflight.platform, "system", return_value="Darwin"):
+            for _, gate in preflight.fast_gates("HEAD", full=True):
+                gate()
+        return {self.check(command) for command in ran}
+
+    def test_each_has_the_others_checks(self):
+        workflow, mine = preflight.quick.workflow(), self.preflights()
+        lint = self.cis(re.search(r"(?ms)^  lint:\n(.*?)^  \w+:\n", workflow)[1])
+        self.assertGreater(len(lint), 20)
+        self.assertEqual(lint - mine, set(), "in CI's lint job, and not in preflight's fast_gates")
+        self.assertEqual(mine - self.cis(workflow) - self.LOCAL_ONLY, set(),
+                         "in preflight's fast_gates, and in no step of ci.yml")
+
+    def test_every_suite_under_tools_is_run(self):
+        run = self.preflights()
+        for folder in ("Tools", "Tools/Dev", "Tools/ParallelTest", "Tools/Profiling", "Tools/SwiftTUIComparison"):
+            self.assertIn(("tests", folder), run)
+
+    def test_no_xcode_to_compare_the_prose_with_is_an_absence(self):
+        said = "apple_prose_check: no Xcode macOS SDK with SwiftUI's .swiftdoc found; nothing to compare with, skipping."
+        with mock.patch.object(preflight.quick, "run", return_value=(0, said)):
+            self.assertEqual(preflight.apple_prose_gate(), ("absent", said))
 
 
 class TestCheckedGate(unittest.TestCase):
@@ -336,7 +437,8 @@ class TestRunGatesAndPlan(unittest.TestCase):
             self.assertIn("SwiftUI compile corpora", labels)
         self.assertIn("Swift 6.4 strict-safety & benchmarks warnings", labels)
         self.assertIn("WebAssembly (wasm32) --build-tests", labels)
-        self.assertIn("solver-scope budget (6.2 @ 2000)", labels)
+        self.assertEqual([label for label in labels if label.startswith("solver-scope")],
+                         ["solver-scope budget (6.4 @ 1500)", "solver-scope budget (6.2 @ 2000)"])
         self.assertIn("full parallel test suite", labels)
         self.assertIn("Stress --check-counts", labels)
         self.assertNotIn("release + Span + DedupCheck + PTY smoke", labels)

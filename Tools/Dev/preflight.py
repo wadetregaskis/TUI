@@ -249,16 +249,55 @@ def checked(script):
     return gate
 
 
-def fast_gates(base, full=False):
-    """The 14 fast static, lint, and Python tool unit-test gates matching CI's lint/parity jobs."""
-    py = sys.executable
-    gates = []
-    if full:
-        gates.append(("swiftlint --strict (full)", lambda: exec_cmd([quick.swiftlint(), "lint", "--strict", "--quiet", "--config", ".swiftlint.yml"])))
-    else:
-        gates.append((f"quick.py lint {base}", lambda: ("ok", "") if quick.lint(base) else ("fail", "lint violations")))
+def python_suites():
+    """The folders under Tools/ with Python tests of their own. Found, not listed: from a list, the test runner's own
+    suite and two more had been left out."""
+    return sorted({os.path.relpath(os.path.dirname(path), REPO).replace(os.sep, "/")
+                   for path in glob.glob(os.path.join(REPO, "Tools", "**", "test_*.py"), recursive=True)})
 
-    gates.extend([
+
+# A folder whose tests run without the current directory on Python's path (`-I`), as the tool itself does.
+ISOLATED_SUITES = {"Tools/TerminalProfiles"}
+
+
+def python_tests_gate():
+    suites = python_suites()
+    for folder in suites:
+        isolated = ["-I"] if folder in ISOLATED_SUITES else []
+        status, detail = exec_cmd(
+            [sys.executable, *isolated, "-m", "unittest", "discover", "-q", "-s", folder, "-p", "test_*.py"])
+        if status != "ok":
+            return "fail", f"{folder} tests ({detail})"
+    return "ok", f"{len(suites)} suites"
+
+
+def whole_tree_lint_gate():
+    problem = quick.swiftlint_problem()
+    if problem:
+        return "fail", problem
+    return exec_cmd([quick.swiftlint(), "lint", "--strict", "--quiet", "--config", ".swiftlint.yml"])
+
+
+def apple_prose_gate():
+    """No doc comment copies Apple's. The check passes where there is no Xcode to read Apple's from, having checked
+    nothing: that is an absence here."""
+    code, out = quick.run([sys.executable, "Tools/Docs/apple_prose_check.py"])
+    if code == 0 and "skipping" in out:
+        return "absent", out.strip().splitlines()[-1][:240]
+    for line in out.splitlines() if code != 0 else []:
+        print("    " + line[:240], flush=True)
+    return ("ok", "") if code == 0 else ("fail", f"exit {code}")
+
+
+def fast_gates(base, full=False):
+    """The static checks, the lint and the tools' own tests: CI's `lint` job, and what its macOS jobs run without a
+    build. test_preflight.py holds the two lists together (`TestSameChecksAsCI`): add a check to both."""
+    py = sys.executable
+    lint = (("swiftlint --strict (full)", whole_tree_lint_gate) if full else
+            (f"quick.py lint {base}", lambda: ("ok", "") if quick.lint(base) else ("fail", "lint violations")))
+    prose = [("no doc comment copies Apple's", apple_prose_gate)] if platform.system() == "Darwin" else []
+    return [
+        lint,
         ("dedup lint rules", lambda: exec_cmd(["Tools/DedupCheck/test-lint-rules.sh"])),
         ("test module boundaries (self-test + check)", checked("Tools/validate-test-boundaries.sh")),
         ("target imports (self-test + check)", checked("Tools/validate-target-imports.py")),
@@ -271,33 +310,9 @@ def fast_gates(base, full=False):
         ("markdown links (self-test + check)", checked("Tools/validate-markdown-links.py")),
         ("doc links (self-test + check)", checked("Tools/validate-doc-links.py")),
         ("doc ids (self-test + check)", checked("Tools/validate-doc-ids.py")),
-    ])
-
-    tool_suites = [
-        ([py, "-m", "unittest", "discover", "-q", "-s", "Tools/APIParity"], "Tools/APIParity tests"),
-        ([py, "-m", "unittest", "discover", "-q", "-s", "Tools/ModuleMap"], "Tools/ModuleMap tests"),
-        ([py, "-m", "unittest", "discover", "-q", "-s", "Tools/BuildDocs", "-p", "test_*.py"], "Tools/BuildDocs tests"),
-        ([py, "-m", "unittest", "discover", "-q", "-s", "Tools/TerminalProbes", "-p", "test_*.py"], "Tools/TerminalProbes tests"),
-        ([py, "-I", "-m", "unittest", "discover", "-q", "-s", "Tools/TerminalProfiles", "-p", "test_*.py"], "Tools/TerminalProfiles tests"),
-        ([py, "-m", "unittest", "discover", "-q", "-s", "Tools/DedupCheck", "-p", "test_*.py"], "Tools/DedupCheck tests"),
-        ([py, "-m", "unittest", "discover", "-q", "-s", "Tools/ProductSmoke", "-p", "test_*.py"], "Tools/ProductSmoke tests"),
-        ([py, "-m", "unittest", "discover", "-q", "-s", "Tools/Web", "-p", "test_*.py"], "Tools/Web tests"),
-        ([py, "-m", "unittest", "discover", "-q", "-s", "Tools", "-p", "test_check_compiler_warnings.py"], "Tools/check-compiler-warnings tests"),
-        ([py, "-m", "unittest", "discover", "-q", "-s", "Tools/Release", "-p", "test_*.py"], "Tools/Release tests"),
-        ([py, "-m", "unittest", "discover", "-q", "-s", "Tools/Dev", "-p", "test_*.py"], "Tools/Dev tests"),
-        ([py, "-m", "unittest", "discover", "-q", "-s", "Tools/Smoke", "-p", "test_*.py"], "Tools/Smoke tests"),
-        ([py, "-m", "unittest", "discover", "-q", "-s", "Tools/Stress", "-p", "test_*.py"], "Tools/Stress tests"),
+        *prose,
+        ("Tools/ Python unit tests", python_tests_gate),
     ]
-
-    def run_tool_tests():
-        for cmd, name in tool_suites:
-            status, detail = exec_cmd(cmd)
-            if status != "ok":
-                return "fail", f"{name} ({detail})"
-        return "ok", f"{len(tool_suites)} suites"
-
-    gates.append(("Tools/ Python unit tests", run_tool_tests))
-    return gates
 
 
 # A warning, so a failure here, for an expression that takes over five seconds to type-check. The solver-scope
@@ -429,18 +444,53 @@ def linux_build_gate():
     )
 
 
-def solver_scope_gate():
-    swift = quick.parallel_test().swift_command()
-    scratch = os.path.join(REPO, ".build-preflight-scopes")
+def solver_scope_caps():
+    """CI's cap on the type checker's work for one expression, by Swift: from ci.yml's matrix, whose macOS lanes each
+    give their own. The lane on Xcode's Swift, not a swift.org one, is "6.2"."""
+    caps = {}
+    for lane in re.split(r"(?m)^ +- name: ", quick.workflow())[1:]:
+        cap = re.search(r"(?m)^ +solver_scopes: (\d+)", lane)
+        if cap:
+            caps[re.search(r'(?m)^ +swift: "([^"]*)"', lane)[1] or "6.2"] = int(cap[1])
+    return caps
+
+
+def solver_scope_build(swift, cap, scratch):
     return exec_cmd(
         [
             *swift, "build", "--target", "TUI",
             "-j", jobs_count(),
-            "--scratch-path", scratch,
-            "-Xswiftc", "-Xfrontend", "-Xswiftc", "-solver-scope-threshold=2000",
+            "--scratch-path", os.path.join(REPO, scratch),
+            "-Xswiftc", "-Xfrontend", "-Xswiftc", f"-solver-scope-threshold={cap}",
         ],
         quick.build_env(swift=swift),
     )
+
+
+def solver_scope_gate_64(cap):
+    """The cap that binds: 6.4 counts most code lower than 6.2 does, but the generated tables the same, so a table that
+    grew past 6.4's cap passed 6.2's here and failed in CI."""
+    swift64 = find_toolchain_swift("swift-6.4")
+    if not swift64:
+        return "absent", "no swift-6.4*.xctoolchain installed"
+    # A folder of its own: these flags in the 6.4 build's would compile everything again, there and back, each run.
+    return solver_scope_build([swift64], cap, ".build-preflight-scopes-64")
+
+
+def solver_scope_gate(cap):
+    """6.2's cap, with the swift that builds, where that counts as 6.2 does. On 6.4 it would hold almost nothing."""
+    swift = quick.parallel_test().swift_command()
+    try:
+        shown = subprocess.run([*swift, "--version"], capture_output=True, text=True, cwd=REPO,
+                               env=quick.parallel_test().build_environment(swift, quick.env()))
+    except OSError as error:
+        return "fail", f"`{' '.join(swift)} --version` failed: {error}"
+    version = re.search(r"Swift version (\d+)\.(\d+)", shown.stdout)
+    if not version:
+        return "fail", f"`{' '.join(swift)} --version` gave no version"
+    if (int(version[1]), int(version[2])) >= (6, 4):
+        return "skip", f"`{' '.join(swift)}` is {version[1]}.{version[2]}, which 6.4's cap holds"
+    return solver_scope_build(swift, cap, ".build-preflight-scopes")
 
 
 def parallel_tests_gate():
@@ -528,6 +578,7 @@ def build_plan(opts, base, changes):
     py = sys.executable
     swift = changes["swift_sources"] or changes["swift_tests"] or changes["benchmarks"]
     sources = changes["swift_sources"]
+    caps = solver_scope_caps()
     # (label, gate, whether this mode on this machine runs it, whether the change calls for it), in order.
     after_build = [
         ("Module map (modulemap.py check)", lambda: exec_cmd([py, "Tools/ModuleMap/modulemap.py", "check"]),
@@ -538,7 +589,8 @@ def build_plan(opts, base, changes):
         ("Swift 6.4 strict-safety & benchmarks warnings", lambda: swift64_warnings_gate(changes), True, swift),
         ("WebAssembly (wasm32) --build-tests", wasm_build_gate, True, swift),
         ("Static Linux build (no tests)", linux_build_gate, full or opts["linux"], swift),
-        ("solver-scope budget (6.2 @ 2000)", solver_scope_gate, True, sources),
+        (f"solver-scope budget (6.4 @ {caps['6.4']})", lambda: solver_scope_gate_64(caps["6.4"]), True, sources),
+        (f"solver-scope budget (6.2 @ {caps['6.2']})", lambda: solver_scope_gate(caps["6.2"]), True, sources),
         ("SwiftUI API parity", lambda: exec_cmd([py, "Tools/APIParity/api_parity.py", "--check"]),
          mac, changes["parity"]),
         ("full parallel test suite", parallel_tests_gate, tests, swift or changes["test_harness"]),
