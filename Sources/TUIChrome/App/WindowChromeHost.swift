@@ -517,7 +517,7 @@ nonisolated package struct _WindowChromeHost<Content: View>: View, Renderable {
         widths.reserveCapacity(targetHeight)
 
         // The full-width blank rows are identical, so build one and reuse it.
-        let blankRow = String(asciiSpaces(targetWidth))
+        let blankRow = String(Substring.spaces(targetWidth))
 
         // Add top padding (empty lines)
         for _ in 0..<verticalOffset {
@@ -535,9 +535,9 @@ nonisolated package struct _WindowChromeHost<Content: View>: View, Renderable {
             let rightPadding = max(0, targetWidth - horizontalOffset - lineWidth)
             var centered = ""
             centered.reserveCapacity(line.utf8.count + horizontalOffset + rightPadding)
-            if horizontalOffset > 0 { centered += asciiSpaces(horizontalOffset) }
+            if horizontalOffset > 0 { centered += Substring.spaces(horizontalOffset) }
             centered += line
-            if rightPadding > 0 { centered += asciiSpaces(rightPadding) }
+            if rightPadding > 0 { centered += Substring.spaces(rightPadding) }
             result.append(centered)
             widths.append(horizontalOffset + lineWidth + rightPadding)
         }
@@ -586,7 +586,7 @@ extension FrameBuffer {
         guard !background.isEmpty else { return self }
         let padded = lines.map { line -> String in
             let missing = width - line.strippedLength
-            return missing > 0 ? line + String(asciiSpaces(missing)) : line
+            return missing > 0 ? line + String(Substring.spaces(missing)) : line
         }
         return replacingLines(padded).paintedOver(background: background)
     }
@@ -599,7 +599,7 @@ extension FrameBuffer {
         if height > rows { return clamped(toWidth: width, height: rows) }
         guard height < rows else { return self }
         var padded = self
-        let blank = FrameBuffer(lines: Array(repeating: String(asciiSpaces(width)), count: rows - height))
+        let blank = FrameBuffer(lines: Array(repeating: String(Substring.spaces(width)), count: rows - height))
         padded.appendVertically(blank.groundedAsChrome(width: width, background: background))
         return padded
     }

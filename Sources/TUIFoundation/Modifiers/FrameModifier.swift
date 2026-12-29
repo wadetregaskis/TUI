@@ -514,7 +514,7 @@ extension FlexibleFrameView: Equatable where Content: Equatable {
                 if let cached = blankRow {
                     blank = cached
                 } else {
-                    let created = String(asciiSpaces(blankWidth))
+                    let created = String(Substring.spaces(blankWidth))
                     blankRow = created
                     blank = created
                 }
@@ -560,9 +560,9 @@ extension FlexibleFrameView: Equatable where Content: Equatable {
         let rightPad = padding - leftPad
         var aligned = ""
         aligned.reserveCapacity(line.utf8.count + padding)
-        if leftPad > 0 { aligned += asciiSpaces(leftPad) }
+        if leftPad > 0 { aligned += Substring.spaces(leftPad) }
         aligned += line
-        if rightPad > 0 { aligned += asciiSpaces(rightPad) }
+        if rightPad > 0 { aligned += Substring.spaces(rightPad) }
         return (aligned, targetWidth)
     }
 }

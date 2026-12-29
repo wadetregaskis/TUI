@@ -1102,7 +1102,7 @@ extension _NavigationSplitViewCore {
             let lineWidth =
                 buffer.linesAreUniformWidth ? buffer.width : buffer.lineWidths?[row] ?? line.strippedLength
             if lineWidth < width {
-                lines.append(line + asciiSpaces(width - lineWidth))
+                lines.append(line + Substring.spaces(width - lineWidth))
                 widths.append(width)
             } else {
                 lines.append(line)

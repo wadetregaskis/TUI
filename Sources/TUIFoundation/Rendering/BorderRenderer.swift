@@ -651,7 +651,7 @@ extension BorderRenderer {
                         + ANSIRenderer.reset.utf8.count)
                 line += walls.left
                 line += content
-                if pad > 0 { line += asciiSpaces(pad) }
+                if pad > 0 { line += Substring.spaces(pad) }
             }
             line += ANSIRenderer.reset
             line += walls.right

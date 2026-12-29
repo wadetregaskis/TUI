@@ -31,7 +31,7 @@ extension _ContainerViewCore {
         func padded(_ line: String) -> String {
             let used = line.strippedLength
             guard used < innerWidth else { return line }
-            return line + asciiSpaces(innerWidth - used)
+            return line + Substring.spaces(innerWidth - used)
         }
 
         // Optional title line, rendered plainly (no border decoration) since

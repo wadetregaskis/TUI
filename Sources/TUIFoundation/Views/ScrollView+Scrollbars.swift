@@ -358,9 +358,9 @@ extension _ScrollViewCore {
             var line = ""
             line.reserveCapacity(content.utf8.count + pad + cell.utf8.count + margins.trailing)
             line += content
-            line += asciiSpaces(pad)
+            line += Substring.spaces(pad)
             line += cell
-            line += asciiSpaces(margins.trailing)
+            line += Substring.spaces(margins.trailing)
             lines[index] = line
         }
         var result = buffer.replacingLines(

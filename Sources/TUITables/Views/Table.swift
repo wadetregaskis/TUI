@@ -3115,7 +3115,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         context.renderCache?.rowWork.rendered &+= 1  // see `renderRow`
         let (row, ramp, rowWidth) = (paint.row, paint.ramp, paint.width)
         let gutter = selectionGutter(context.environment)
-        let spacing = asciiSpaces(columnSpacing)
+        let spacing = Substring.spaces(columnSpacing)
         let visual = rowVisualState(
             isFocused: isFocused, isSelected: isSelected,
             rowBackground: layout.rowBackground,
@@ -3170,7 +3170,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 ink.appendMark(visual.indicator, in: visual.indicatorColor.opaqueSpelling, into: &content)
                 content += " "
             } else if gutter > 0 {
-                content.append(contentsOf: asciiSpaces(gutter))
+                content.append(contentsOf: Substring.spaces(gutter))
             }
 
             var cellColumn = gutter
@@ -3231,7 +3231,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                 assert(cellColumn == content.strippedLength, "a multi-line row's cells drew \(content.strippedLength) cells, not \(cellColumn)")
                 let padding = rowWidth - cellColumn
                 guard framePaints == nil else {
-                    content.append(contentsOf: asciiSpaces(padding))
+                    content.append(contentsOf: Substring.spaces(padding))
                     bareLines.append(content)
                     lines.append(visual.background.painting(content))
                     continue
@@ -3241,7 +3241,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             }
             // To the row's width, which is past its cells before a scrollbar by
             // the spacing kept clear of it (`View.scrollbarSpacing(_:)`).
-            if rowWidth > cellColumn { content.append(contentsOf: asciiSpaces(rowWidth - cellColumn)) }
+            if rowWidth > cellColumn { content.append(contentsOf: Substring.spaces(rowWidth - cellColumn)) }
             lines.append(content)
         }
         // Same recolour-the-finished-line trick the single-line path uses: one
@@ -8232,8 +8232,8 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // away immediately. Table rendering was spending **26% of the frame
         // inside the allocator** (`tiny_free_*` / `tiny_malloc_*`), and rows
         // are the bulk of it. Spacing and padding come from the shared
-        // `asciiSpaces` run, so neither allocates either.
-        let spacing = asciiSpaces(columnSpacing)
+        // `Substring.spaces` run, so neither allocates either.
+        let spacing = Substring.spaces(columnSpacing)
         var content = ""
         content.reserveCapacity(rowWidth * 2)
         // The mark is only drawn into a gutter, so only spelled where there is
@@ -8324,7 +8324,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                     visualState.background.painting(content, padding: rowWidth - cellColumn), paddedWidth,
                     nil, nil, claims(fill: fill))
             }
-            content.append(contentsOf: asciiSpaces(rowWidth - cellColumn))
+            content.append(contentsOf: Substring.spaces(rowWidth - cellColumn))
             let frames = paints.map { $0.painting(content) }
             // The pulse's own frames need no spelling and earn no fill claim: both
             // ends of `accentFillPulse` spend a translucent tint's alpha against the
@@ -8741,7 +8741,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// built two pad strings and a third for the `+`-chain result, only for the
     /// caller to copy that result into `content` and drop it. Appending instead
     /// reuses the two pieces every other pad site in the framework uses: the
-    /// borrowed `asciiSpaces` run, and a buffer that was already reserved. Same
+    /// borrowed `Substring.spaces` run, and a buffer that was already reserved. Same
     /// reason the row itself stopped building a `[String]` of cells (see the
     /// one-buffer note in `renderRow`): a table's time goes to the allocator.
     private func appendAligned(
@@ -8767,9 +8767,9 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // its answer to `0...max(0, width - visibleLength)`, so both pads are
         // non-negative and both runs are plain ASCII U+0020 — byte-for-byte what
         // the `+` chain produced, minus the three temporaries.
-        content += asciiSpaces(leftPad)
+        content += Substring.spaces(leftPad)
         content += clipped
-        content += asciiSpaces(rightPad)
+        content += Substring.spaces(rightPad)
     }
 
     /// `appendAligned` as a value, for the two callers that cannot append.

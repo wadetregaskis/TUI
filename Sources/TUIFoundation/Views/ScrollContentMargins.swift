@@ -593,7 +593,7 @@ struct _ScrollContentMargins<Content: View>: View, Renderable, Layoutable {
         if sides.leading > 0 { context.environment.scrollContentWindow?.reply?.shiftColumns(by: sides.leading) }
 
         let width = buffer.width + sides.leading + sides.trailing
-        let blank = String(asciiSpaces(width))
+        let blank = String(Substring.spaces(width))
         var lines: [String] = []
         lines.reserveCapacity(top + buffer.lines.count + bottom)
         lines.append(contentsOf: repeatElement(blank, count: top))
@@ -603,9 +603,9 @@ struct _ScrollContentMargins<Content: View>: View, Renderable, Layoutable {
             for line in buffer.lines {
                 var padded = ""
                 padded.reserveCapacity(line.utf8.count + sides.leading + sides.trailing)
-                if sides.leading > 0 { padded += asciiSpaces(sides.leading) }
+                if sides.leading > 0 { padded += Substring.spaces(sides.leading) }
                 padded += line
-                if sides.trailing > 0 { padded += asciiSpaces(sides.trailing) }
+                if sides.trailing > 0 { padded += Substring.spaces(sides.trailing) }
                 lines.append(padded)
             }
         }

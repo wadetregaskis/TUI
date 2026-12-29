@@ -359,7 +359,7 @@ O(runs ≈ 2) map. `linesAreUniformWidth` / `lineWidths` propagate by the same
 cheap width comparisons as today (FrameBuffer.swift:456, 425).
 
 **Replaces:** nothing structurally in the string build — the plain-row build is
-byte-identical to today's optimised `asciiSpaces`-based path — but the left
+byte-identical to today's optimised `Substring.spaces`-based path — but the left
 pad no longer needs a per-row `strippedLength` re-measure on the ragged
 fallback (it reads `lineWidths`), and the right half's style rides in runs, not
 bytes.

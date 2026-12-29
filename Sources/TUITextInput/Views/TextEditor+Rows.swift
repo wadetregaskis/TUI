@@ -196,9 +196,9 @@ extension _TextEditorCore {
     /// with no caret, which is that type's shape, and the accumulator would have to
     /// state an ink — and emit a foreground code — just to open.
     func emptyRow(width: Int, background: Color?) -> RenderedRow {
-        guard let background else { return RenderedRow(line: String(asciiSpaces(width))) }
+        guard let background else { return RenderedRow(line: String(Substring.spaces(width))) }
         var row = ClaimingRow()
-        row.append(String(asciiSpaces(width)), cells: width, ink: nil, field: background)
+        row.append(String(Substring.spaces(width)), cells: width, ink: nil, field: background)
         return RenderedRow(line: row.text, claims: row.claims)
     }
 

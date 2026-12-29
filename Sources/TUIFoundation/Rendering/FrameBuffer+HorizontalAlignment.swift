@@ -60,10 +60,10 @@ extension FrameBuffer {
             let innerPad = inputIsUniform ? 0 : max(0, buffer.width - (carriedWidths?[index] ?? line.strippedLength))
             var aligned = ""
             aligned.reserveCapacity(line.utf8.count + leftCount + innerPad + rightCount)
-            aligned += asciiSpaces(leftCount)
+            aligned += Substring.spaces(leftCount)
             aligned += line
-            if innerPad > 0 { aligned += asciiSpaces(innerPad) }
-            aligned += asciiSpaces(rightCount)
+            if innerPad > 0 { aligned += Substring.spaces(innerPad) }
+            aligned += Substring.spaces(rightCount)
             alignedLines.append(aligned)
         }
 

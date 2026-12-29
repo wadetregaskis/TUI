@@ -13,7 +13,7 @@
 /// string — `String(repeating:count:)` was ~5.6% inclusive in the `fanout`
 /// Time-Profiler trace, with the `_StringGuts` growth helpers it feeds another
 /// ~11% combined. The padding count is always a small terminal column count, so
-/// one fixed run covers it: ``asciiSpaces(_:)`` returns a borrowed `Substring`
+/// one fixed run covers it: ``Substring/spaces(_:)`` returns a borrowed `Substring`
 /// prefix of this run with **zero** per-call allocation. The run is an immutable
 /// `Sendable` `String` initialised once, so a plain `static let` is already
 /// data-race-free (every access is a pure read of immutable storage).
@@ -48,32 +48,34 @@ private enum ASCIISpaces {
     }()
 }
 
-/// Returns `count` ASCII spaces (`U+0020`) as a borrowed `Substring`, allocating
-/// nothing for the common case.
-///
-/// This is the in-place-friendly replacement for `String(repeating: " ", count:)`
-/// on the render path: append the result onto a result string that has already
-/// reserved its capacity, rather than building a temporary spaces `String` and
-/// concatenating it. For `count` within the shared run's length the result is a
-/// slice of a single process-wide buffer (no allocation); only an unusually wide
-/// `count` (beyond a full 1024-cell row) allocates, via the `String(repeating:)`
-/// fallback. A non-positive `count` yields an empty `Substring`.
-///
-/// - Parameter count: The number of spaces required.
-/// - Returns: Exactly `max(0, count)` space characters.
-package func asciiSpaces(_ count: Int) -> Substring {
-    guard count > 0 else { return "" }
-    if count <= ASCIISpaces.count {
-        return ASCIISpaces.run[..<ASCIISpaces.indices[count]]
+extension Substring {
+    /// Returns `count` ASCII spaces (`U+0020`) as a borrowed `Substring`, allocating
+    /// nothing for the common case.
+    ///
+    /// This is the in-place-friendly replacement for `String(repeating: " ", count:)`
+    /// on the render path: append the result onto a result string that has already
+    /// reserved its capacity, rather than building a temporary spaces `String` and
+    /// concatenating it. For `count` within the shared run's length the result is a
+    /// slice of a single process-wide buffer (no allocation); only an unusually wide
+    /// `count` (beyond a full 1024-cell row) allocates, via the `String(repeating:)`
+    /// fallback. A non-positive `count` yields an empty `Substring`.
+    ///
+    /// - Parameter count: The number of spaces required.
+    /// - Returns: Exactly `max(0, count)` space characters.
+    package static func spaces(_ count: Int) -> Substring {
+        guard count > 0 else { return "" }
+        if count <= ASCIISpaces.count {
+            return ASCIISpaces.run[..<ASCIISpaces.indices[count]]
+        }
+        // Wider than a full terminal row — vanishingly rare. Build it once here; the
+        // caller still appends a Substring, keeping the call site uniform.
+        return Substring(String.spaces(count))
     }
-    // Wider than a full terminal row — vanishingly rare. Build it once here; the
-    // caller still appends a Substring, keeping the call site uniform.
-    return Substring(String.spaces(count))
 }
 
 extension String {
     /// `count` ASCII spaces as a `String` of their own — the form a line of
-    /// padding is stored or concatenated in, where ``asciiSpaces(_:)`` is for
+    /// padding is stored or concatenated in, where ``Substring/spaces(_:)`` is for
     /// appending onto a string being built.
     ///
     /// Not `String(repeating: " ", count:)`, which appends its argument once

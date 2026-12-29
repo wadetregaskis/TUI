@@ -718,8 +718,8 @@ extension FrameBuffer {
                 leftWidth = storage[row].strippedLength
             }
             let leftPad = max(0, leftColumns - leftWidth)
-            if leftPad > 0 { storage[row] += asciiSpaces(leftPad) }
-            if spacingApplied > 0 { storage[row] += asciiSpaces(spacingApplied) }
+            if leftPad > 0 { storage[row] += Substring.spaces(leftPad) }
+            if spacingApplied > 0 { storage[row] += Substring.spaces(spacingApplied) }
             storage[row] += right
             if !resultUniform {
                 widths.append(

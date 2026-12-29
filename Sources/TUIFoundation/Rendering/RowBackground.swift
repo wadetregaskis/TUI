@@ -268,11 +268,11 @@ package enum RowBackground: Sendable {
     @MainActor
     package func painting(_ line: String, padding: Int = 0) -> String {
         if case .pulsingReversal = self, let paint = paintNow {
-            return paint.painting(padding > 0 ? line + asciiSpaces(padding) : line)
+            return paint.painting(padding > 0 ? line + Substring.spaces(padding) : line)
         }
         guard case .reversed(let ink, let field) = self else {
             guard let fill = claimableFill?.opaqueSpelling ?? colorNow else {
-                return padding > 0 ? line + asciiSpaces(padding) : line
+                return padding > 0 ? line + Substring.spaces(padding) : line
             }
             return ANSIRenderer.applyPersistentBackground(line, color: fill, padding: padding)
         }

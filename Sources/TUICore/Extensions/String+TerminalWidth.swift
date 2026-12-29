@@ -1363,7 +1363,7 @@ extension String {
         var result = ""
         result.reserveCapacity(utf8.count + padCount)
         result += self
-        result += asciiSpaces(padCount)
+        result += Substring.spaces(padCount)
         return result
     }
 }

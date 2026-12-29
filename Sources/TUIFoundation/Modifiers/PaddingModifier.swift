@@ -390,7 +390,7 @@ nonisolated package struct PaddingModifier: BufferModifier {
         let lineWidth = buffer.width + leadingCount + trailingCount
         // The full-width blank pad rows are all identical, so build one and reuse
         // its value for every top/bottom row (cheaper than re-slicing per row).
-        let emptyLine = String(asciiSpaces(lineWidth))
+        let emptyLine = String(Substring.spaces(lineWidth))
 
         // Top padding (full lines)
         for _ in 0..<vertical.before {
@@ -405,9 +405,9 @@ nonisolated package struct PaddingModifier: BufferModifier {
             for line in buffer.lines {
                 var padded = ""
                 padded.reserveCapacity(line.utf8.count + leadingCount + trailingCount)
-                if leadingCount > 0 { padded += asciiSpaces(leadingCount) }
+                if leadingCount > 0 { padded += Substring.spaces(leadingCount) }
                 padded += line
-                if trailingCount > 0 { padded += asciiSpaces(trailingCount) }
+                if trailingCount > 0 { padded += Substring.spaces(trailingCount) }
                 result.append(padded)
             }
         }

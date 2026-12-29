@@ -58,9 +58,9 @@ struct _ContainerViewCore<Content: View, Footer: View>: View, Renderable, Layout
             // or `+`-chain): byte-identical to the leading/trailing concatenation.
             var aligned = ""
             aligned.reserveCapacity(line.utf8.count + offset + rightPad)
-            aligned += asciiSpaces(offset)
+            aligned += Substring.spaces(offset)
             aligned += line
-            if rightPad > 0 { aligned += asciiSpaces(rightPad) }
+            if rightPad > 0 { aligned += Substring.spaces(rightPad) }
             return aligned
         }
         return buffer.replacingLines(lines, overlayShiftX: offset)

@@ -55,6 +55,6 @@ enum CaptionValueLine {
         let room = valueWidth > 0 ? width - valueWidth - 1 : width
         let caption = room > 0 ? caption.truncatedToWidth(room) : ""
         let gap = width - caption.strippedLength - valueWidth
-        return caption + String(asciiSpaces(max(0, gap))) + value
+        return caption + String(Substring.spaces(max(0, gap))) + value
     }
 }
