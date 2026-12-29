@@ -78,7 +78,7 @@ A row can be taller than the list or table: a message that wraps to thirty lines
 
 The focused row stays focused when the rows change: a row inserted or removed above it, or a sort, moves the cursor with its row, so the next key acts on the row you were on, in a list or table with a selection or without one. When the focused row itself goes, the row after it takes the focus, or the new last row when there is none after it.
 
-Type select takes every printable character except Space while the list or table has the focus, whether or not a row matches, so a bare-key status-bar item or shortcut does not hear one there; the row shortcuts are all Control chords.
+Type select takes every printable character except Space while the list or table has the focus, whether or not a row matches, so a bare-key status-bar item or shortcut does not hear one there; the row shortcuts are all Control chords. The help key, `?`, comes first where the row the keyboard is on has something to show, such as text that was cut to fit (<doc:KeyboardShortcuts>).
 
 A list row is found by its text, with case and accents set aside, so `o` finds "Ölberg": a plain `Text`'s words, else the row's first line as it draws. A row that draws something ahead of its words — a `Label`'s icon, a `Toggle`'s box, a `Button`'s face, an `Image` at the start of a stack — answers to its words as well. A table row is found by any of its cells, as on macOS: the rows are taken in turn from the cursor, each row's cells in column order, so from the last row of alpha/Bonn, bravo/Rome, `b` finds the first row by "Bonn". A list row, or a table's view cell, states its own text with `.typeSelectEquivalent(_:)`, and an empty one takes the row, or that cell alone, out.
 

@@ -285,7 +285,10 @@ package final class TooltipState {
     /// and this key is not reached. That is the right precedence (a help key
     /// must not stop the reader typing a question mark), though it means
     /// tooltips on text controls are reached by hovering instead, or by moving
-    /// the key to one that text input does not consume.
+    /// the key to one that text input does not consume. A list or a table takes
+    /// typed characters too, for type select, but there the key comes first
+    /// where it has something to show
+    /// (``showsHelpAheadOfTypeSelect(for:focusManager:screen:)``).
     package var helpKey: Key? = .character("?")
 
     // MARK: The Help menu's choices

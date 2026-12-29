@@ -17,11 +17,17 @@ import TUICore
 /// The status bar leaves out
 /// the items it would advertise for them meanwhile
 /// (`StatusBarState.currentItems`).
+///
+/// The help key is the one exception: it comes first where the control has
+/// something to show for it (`TooltipState.showsHelpAheadOfTypeSelect(for:focusManager:screen:)`).
 package protocol TypeSelectingFocusHandler: AnyObject {
     /// Whether it takes typed characters now: a list's or table's always, a
     /// `Picker`'s only while its drop-down is open — and neither where
     /// `.typeSelectDisabled()` turned type select off (``TypeSelectBuffer/isEnabled``).
     var takesTypedCharacters: Bool { get }
+
+    /// Whether a prefix is part-way typed: the next character carries it on.
+    var isTypingPrefix: Bool { get }
 }
 
 /// The type select of something that holds the keyboard WITHOUT holding the

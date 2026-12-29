@@ -239,4 +239,6 @@ extension _PickerMenuHandler: TypeSelectingFocusHandler {
     /// binding still has them then. Nor an open one where
     /// `.typeSelectDisabled()` turned type select off.
     var takesTypedCharacters: Bool { isOpen && typeSelected.isEnabled }
+
+    var isTypingPrefix: Bool { !typeSelected.burstHasEnded }
 }

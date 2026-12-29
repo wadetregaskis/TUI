@@ -14,6 +14,8 @@ extension ItemListHandler: TypeSelectingFocusHandler {
     /// Always, while it holds the focus, as a focused macOS table does —
     /// unless `.typeSelectDisabled()` turned type select off.
     package var takesTypedCharacters: Bool { typeSelected.isEnabled }
+
+    package var isTypingPrefix: Bool { !typeSelected.burstHasEnded }
 }
 
 extension ItemListHandler {
@@ -24,7 +26,8 @@ extension ItemListHandler {
     /// Every printable character but Space, with no Control, Option or ⌘
     /// held, is taken while the control has the focus — as a focused macOS
     /// table takes them, whether or not a row matches. No bare-key binding
-    /// hears one meanwhile, TUI's own `q`, `t`, `a` and help key included
+    /// hears one meanwhile, TUI's own `q`, `t` and `a` included; the help key
+    /// comes first where there is something to show
     /// (``TypeSelectingFocusHandler``). The row shortcuts are never bare keys,
     /// so none of them is lost to it. Where `.typeSelectDisabled()` turned it
     /// off, nothing is taken, and the key goes on to the next handler.

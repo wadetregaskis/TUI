@@ -274,9 +274,9 @@ One more key quits, after asking, where nothing takes it first: ⌃\\ (see "Quit
 `?` toggles the tooltip for whatever holds the focus: its help or, if it has none, the
 whole of any text that was cut to fit in it. If you've scrolled that control out of
 sight, `?` brings it back first. In a list or a table that's the row the
-keyboard is on, and the tooltip follows you from row to row. There, though, `?` is a
-typed character like any other and goes to type select, so move the help key, or turn
-type select off with ``View/typeSelectDisabled(_:)``. Move the key with
+keyboard is on, and the tooltip follows you from row to row until you press `?` again. On
+a row with nothing to show, or part-way through typing a row's name, `?` is a typed
+character there like any other and goes to type select. Move the key with
 ``Scene/helpKey(_:)`` — `.helpKey(.f1)`, or `nil` to claim no key at all. Like the quit key, an
 app beats it at any earlier layer: a status-bar item with shortcut `"?"`, an
 `.onKeyEvent`, or a `.keyboardShortcut(KeyboardShortcut("?", modifiers: []))`.

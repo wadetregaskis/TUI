@@ -194,6 +194,10 @@ The `KeyEventDispatcher` iterates handlers registered via `onKeyEvent()` modifie
 
 An open pop-up menu holds the keyboard without holding the focus, so its type select is asked here, after its own keys (Layer 2) declined a typed character: the character moves the highlight to the row whose title it starts, in whichever menu or submenu the keys are in. It follows a focused list's rule (Layer 3): it takes every character type select takes, whether or not a row answers to it, so no bare-key binding below hears one — not a row's key equivalent, the quit key or the help key.
 
+### Layer 2.75: The Help Key in a List or a Table
+
+A focused list or table takes every bare character for type select, so the help key is asked about here, before it: `TooltipState.showsHelpAheadOfTypeSelect(for:focusManager:screen:)` takes it where the row the keyboard is on has something to show, or its tooltip is showing. Part-way through a typed prefix, and on a row with nothing to show, it declines, and type select has the key.
+
 ### Layer 3: Focus System (conditional)
 
 Skipped when text input has focus (Layer 0 already ran). Otherwise, `focusManager.dispatchKeyEvent()` first delegates to the focused element's `handleKeyEvent()`, then offers what it declined to SwiftUI's move, exit and delete commands on the views containing it (innermost first — Layer 0 does the same for a text input), then handles ⇥/⇧⇥ for focus cycling, then arrow keys as section navigation fallback — unless an app `.keyboardShortcut` is on the arrow, which Layer 3.5 then fires.

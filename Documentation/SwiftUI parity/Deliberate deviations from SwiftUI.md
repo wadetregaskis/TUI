@@ -3412,8 +3412,8 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
 - **TUI:** the pointer resting on a text that was cut, for want of width, of
   lines or of height, shows all of it, sanitised as the text is, after the
   same delay and in the same style as help; and the help key shows what the
-  focused control cut, or the row of a list or a table the keyboard is on (where
-  type select does not take the key, B77-KEYTIME). Help
+  focused control cut, or the row of a list or a table the keyboard is on (ahead
+  of type select there, but not part-way through typing a row's name). Help
   on the text or round it that has words is shown instead. `.tooltips(.never)`
   turns it off, and redacted text has none. A table's string and `Text` cells and
   its column titles do it too, and a button's plain title. Under

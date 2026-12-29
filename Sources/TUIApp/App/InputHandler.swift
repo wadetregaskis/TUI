@@ -531,6 +531,17 @@ extension InputHandler {
             return true
         }
 
+        // Layer 2.75: the help key in a list or a table, which would take it
+        // for type select, where the row the keyboard is on has something to
+        // show. After the app's own handlers and the open menu's type select,
+        // which both come before the focused control.
+        if !appHasHeard, !focusManager.hasTextInputFocus, let tooltipState,
+            tooltipState.showsHelpAheadOfTypeSelect(
+                for: event, focusManager: focusManager, screen: mouseEventDispatcher)
+        {
+            return true
+        }
+
         // Layer 3: Focus system (Tab navigation, Enter/Space on focused buttons)
         // Skipped when text-input has focus since it was already dispatched
         // above — and when the modal-claimed ESC pre-route already offered

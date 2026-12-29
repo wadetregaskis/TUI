@@ -111,20 +111,43 @@ struct TableCutTextTests {
         #expect(helped.screen.contains("HELP") && !helped.screen.contains("The whole command line"), "\(helped.screen)")
     }
 
-    @Test("With type select on, the help key is a typed character, as every other is")
-    func typeSelectKeepsTheHelpKey() {
-        let app = app()
+    @Test("Part-way through typing a row's name, the help key is a typed character, as every other is")
+    func typeSelectKeepsTheHelpKeyWhileTyping() {
+        let rows = processes + [Process(id: 30, command: "z?"), Process(id: 31, command: "z! /usr/libexec/daemon --config")]
+        let app = app(rows: rows)
+        app.press(.down)
+        app.type("z")
+        app.type("?")
+        app.advance(by: .milliseconds(50))
+        #expect(!app.screen.contains("/usr/libexec/daemon --config") && app.screen.contains("z?"), "\(app.screen)")
+        // A pause ends the name: on the next cut row the key is help's again.
+        app.advance(by: .seconds(2))
         app.press(.down)
         app.press(.character("?"))
         app.advance(by: .milliseconds(50))
-        #expect(!app.screen.contains("/usr/libexec/daemon --config"), "\(app.screen)")
+        #expect(app.screen.contains("z! /usr/libexec/daemon --config"), "\(app.screen)")
     }
 
-    @Test("The help key shows the row of a list the keyboard is on")
-    func listRow() {
+    @Test("On a row that is shown whole, the help key finds a row by its name")
+    func typeSelectHasTheHelpKeyOnAWholeRow() {
+        let rows = [Process(id: 0, command: "whole"), Process(id: 1, command: "? this one has a long name")]
+        let app = app(rows: rows)
+        app.press(.home)
+        app.press(.character("?"))
+        app.advance(by: .milliseconds(50))
+        #expect(!app.screen.contains("? this one has a long name"), "\(app.screen)")
+        // It moved to the second row, which is cut.
+        app.advance(by: .seconds(2))
+        app.press(.character("?"))
+        app.advance(by: .milliseconds(50))
+        #expect(app.screen.contains("? this one has a long name"), "\(app.screen)")
+    }
+
+    @Test("The help key shows the row of a list the keyboard is on", arguments: [true, false])
+    func listRow(typeSelect: Bool) {
         let app = TestApp(width: 24, height: 12) {
             List(processes) { Text($0.command).lineLimit(1) }
-                .typeSelectDisabled()
+                .typeSelectDisabled(!typeSelect)
         }
         app.press(.down)
         #expect(app.press(.character("?")), "\(app.screen)")
@@ -132,9 +155,9 @@ struct TableCutTextTests {
         #expect(app.screen.contains("p1 /usr/libexec") && app.screen.contains("--config"), "\(app.screen)")
     }
 
-    @Test("The help key shows the row the keyboard is on, and follows it")
-    func helpKey() {
-        let app = app(typeSelect: false)
+    @Test("The help key shows the row the keyboard is on, and follows it", arguments: [true, false])
+    func helpKey(typeSelect: Bool) {
+        let app = app(typeSelect: typeSelect)
         app.press(.down)
         #expect(app.press(.character("?")), "\(app.screen)")
         app.advance(by: .milliseconds(50))

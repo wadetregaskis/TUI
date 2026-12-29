@@ -119,9 +119,8 @@ TableColumn("Path", value: \.path)
 ```
 
 The rest of a cut cell is a tooltip away: rest the pointer on it. From the
-keyboard, the help key shows every cut cell of the row you are on, once it's a key the table
-doesn't take for type select: `.helpKey(.f4)` on the scene, say, or `.typeSelectDisabled()` on
-the table. A cut column title shows the whole of
+keyboard, the help key, `?`, shows every cut cell of the row you are on, and of each row you
+move to until you press it again. A cut column title shows the whole of
 itself too, unless the column has help. To turn this off, put `.tooltips(.never)` on the
 table.
 

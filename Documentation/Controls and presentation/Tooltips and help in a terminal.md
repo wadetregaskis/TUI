@@ -358,10 +358,15 @@ deviations W6a). `CutText.swift` has it, and `RenderLoop+CutText.swift` draws it
   where it draws, a floating surface everywhere it is.
 - **Motion reporting** is asked for while a cut text, or a table, is on screen and
   clicks are reported. An app that leaves the mouse off keeps it off.
-- **`?` in a list or a table** is type select's (the owner's ruling B77-KEYTIME,
-  2026-10-23), so a row's cut texts show from the keyboard only where type select
-  is off or the help key moved. Whether `?` should come first there when the row
-  has something to show is the owner's to say.
+- **`?` in a list or a table** comes ahead of type select where the row the
+  keyboard is on has something to show, or its tooltip is showing
+  (`TooltipState.showsHelpAheadOfTypeSelect(for:focusManager:screen:)`): the
+  owner, 2026-12-29, "We do need a keyboard route, not just a mouse". That narrows
+  B77-KEYTIME (2026-10-23), which gave type select every bare key. Type select
+  keeps `?` part-way through a prefix, and on a row with nothing to show, so what
+  the key does depends on that row alone and never on a search of the others. The
+  cost: a row whose name starts with `?` can't be found by typing it from a row
+  that is cut.
 - **A focused control scrolled out of sight** is brought back by the help key,
   with its tooltip (`TooltipState.runHelpKey(focusManager:screen:)`). "Out of
   sight" is asked of the frame's regions, not of whether help was published: an

@@ -42,6 +42,32 @@ extension TooltipState {
         return toggleKeyboardReveal(focusID: focusID)
     }
 
+    // The owner, 2026-12-29: a cut-off row has a keyboard route, not just the pointer's. Narrows B77-KEYTIME.
+    /// Answers a press of the help key in a list or a table, whose type select
+    /// would take the character: the row the keyboard is on shows what it cut,
+    /// or the control its help, and a second press hides it.
+    ///
+    /// Type select keeps the character part-way through a prefix, and where
+    /// there is nothing to show, so a row whose name starts with it can still
+    /// be found from any row that fits.
+    ///
+    /// - Parameters:
+    ///   - event: The key pressed.
+    ///   - focusManager: What holds the focus.
+    ///   - screen: The regions of the frame on screen.
+    /// - Returns: `false` where the key is type select's, or no list or table
+    ///   that takes typed characters has the focus.
+    @MainActor
+    package func showsHelpAheadOfTypeSelect(
+        for event: KeyEvent, focusManager: FocusManager, screen: MouseEventDispatcher?
+    ) -> Bool {
+        guard event.key == helpKey, TypeSelectBuffer.takes(event),
+            let focused = focusManager.currentFocused as? any TypeSelectingFocusHandler,
+            focused.takesTypedCharacters, !focused.isTypingPrefix
+        else { return false }
+        return runHelpKey(focusManager: focusManager, screen: screen)
+    }
+
     /// Forgets the control the help key brought back once a frame has shown it:
     /// scrolled away again, the next press brings it back again.
     ///
