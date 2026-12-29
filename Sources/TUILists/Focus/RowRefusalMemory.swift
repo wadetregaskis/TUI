@@ -104,7 +104,9 @@ struct RowRefusalMemory {
         for (key, entry) in entries where reports[entry.row] == nil && hasRendered(entry.row) {
             entries[key] = nil
         }
-        for (row, refusals) in reports {
+        // From the last row up, so that of two rows given one id it is the
+        // first that is kept, not whichever the dictionary has last.
+        for (row, refusals) in reports.sorted(by: { $0.key > $1.key }) {
             let key = keyAt(row)
             entries[key] = (row, refusals)
             probedClean[key] = nil

@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Two rows of a `List` or `Table` given the same id behave the same each time.** Where both refused selection, which of them the cursor
+skipped could change from one run of the app to the next. It is now the first of them. Rows should still have an id each.
+
 **A picture's empty parts match the page in a Sixel terminal of few colours.** In xterm's sixteen colours the page's background is drawn as the nearest of them,
 and a picture's was the exact shade, so a faint box showed around it.
 
