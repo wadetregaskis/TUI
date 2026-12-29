@@ -609,7 +609,7 @@ package final class LazyListRowContent {
     /// The row's badge and the prominence written around it, rendering the row
     /// only if there is no other way to ask — as ``widthWithoutRendering``
     /// answers the width. The render's own badge is read off the same view
-    /// (`extractListRowBadge`, `extractRowBadge`), so the answer is the one
+    /// (`ListRowBadge.extract(from:)`, `ListRowBadge.extract(fromRow:)`), so the answer is the one
     /// ``badge`` and ``badgeProminence`` would give.
     ///
     /// For a list hugging its rows, which asks every row it holds on every

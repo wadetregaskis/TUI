@@ -25,7 +25,7 @@
 //
 //  Both call the actual production method whose BODY is what `95798a0b`
 //  changed (a plain `extractBadgeValue` to the row-unwrapping
-//  `extractRowBadgeValue`, since renamed `extractRowBadge` when the badge
+//  `extractRowBadgeValue`, since renamed `ListRowBadge.extract` when the badge
 //  gained the prominence written around it), so which one runs depends on
 //  whichever `Sources` are checked out — the same way a full render would,
 //  but without one.

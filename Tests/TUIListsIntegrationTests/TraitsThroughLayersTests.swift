@@ -85,7 +85,7 @@ struct TraitsThroughLayersTests {
 
     @Test("A tag inside the wrapper is the view's", arguments: TraitLayer.allCases)
     func tag(_ layer: TraitLayer) {
-        func tag<V: View>(_ view: V) -> Int? { extractTagValue(from: view, as: Int.self) }
+        func tag<V: View>(_ view: V) -> Int? { view.selectionTag(as: Int.self) }
         let found = tag(wrapped(Text("a").tag(1), in: layer))
         #expect(found == 1)
     }
@@ -128,7 +128,7 @@ struct TraitsThroughLayersTests {
 
     @Test("A List row's badge inside the wrapper is drawn", arguments: TraitLayer.allCases)
     func listRowBadge(_ layer: TraitLayer) {
-        func badge<V: View>(_ view: V) -> ListRowBadge? { extractListRowBadge(from: view) }
+        func badge<V: View>(_ view: V) -> ListRowBadge? { ListRowBadge.extract(from: view) }
         let found = badge(wrapped(Text("Inbox").badge(7), in: layer))
         #expect(found != nil)
         let row = lines(List { Text("Inbox").badge(12).under(layer) }).first { $0.contains("Inbox") } ?? ""

@@ -108,7 +108,7 @@ public struct ContainerValues {
     /// - Returns: The tag that answers for `type`, or `nil` when there is none.
     public func tag<V: Hashable>(for type: V.Type) -> V? {
         for tag in tags.reversed() {
-            if let value = resolveTag(tag.value, includeOptional: tag.includeOptional, as: V.self) {
+            if let value = Self.resolveTag(tag.value, includeOptional: tag.includeOptional, as: V.self) {
                 return value
             }
         }

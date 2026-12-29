@@ -900,7 +900,7 @@ package struct SectionHeaderActions {
                 // Drawn when the list reads it, as a looped row of a lone
                 // `ForEach` is (decisions B73, B-LISTS-2): out of the window,
                 // not at all, and under the cursor after the list knows it is
-                // there. Its badge through `extractRowBadge(from:)`, which sees
+                // there. Its badge through `ListRowBadge.extract(fromRow:)`, which sees
                 // past `ForEach`'s value memo; what it reports — a separator,
                 // a refusal — stamped as THIS list row's.
                 let listRow = (context.environment.listRowEditRestrictions?.rowIndexBase ?? 0) + rows.count
@@ -918,6 +918,6 @@ package struct SectionHeaderActions {
         // when the list reads it.
         let listRow = context.environment.listRowEditRestrictions?.rowIndexBase ?? 0
         guard let lone = loneListRow(of: content, listRow: listRow, context: context) else { return ([], nil, []) }
-        return ([ListRow(id: staticListRowID(of: content, ordinal: 0, as: RowID.self), content: lone)], nil, [])
+        return ([ListRow(id: content.staticListRowID(ordinal: 0, as: RowID.self), content: lone)], nil, [])
     }
 }

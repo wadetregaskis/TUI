@@ -127,124 +127,130 @@ package struct ListRowBadge: Sendable {
     }
 }
 
-// Measured: `Tools/SwiftUIProbes/Badge prominence/badgeprom.swift`. Decisions B-LISTS-1; until
-// 2026-11-08 only environment writes kept the row badged.
-/// The badge a row carries and the prominence written around it, for a list,
-/// which draws both.
-///
-/// Read through every single-content wrapper written after the `.badge(_:)`,
-/// as a `.tag(_:)` is (`extractTagValue(from:as:)`): measured on macOS 15.8,
-/// `.badge(5).padding(.leading, 0)` still draws its badge, and so a padding,
-/// a frame, a foreground style or a gesture after it leaves the row badged. The
-/// outermost `.badge(_:)` wins where there are several, as on a single view;
-/// the `.badgeProminence(_:)` written nearest it outside it is its prominence.
-///
-/// Gated by ``viewTypeCarriesBadge(_:)``, which answers from the row's type
-/// alone, so a row with no badge inside its wrappers walks none of them.
-@MainActor
-package func extractListRowBadge<V: View>(from view: V) -> ListRowBadge? {
-    guard viewTypeCarriesBadge(V.self) else { return nil }
-    var current: any View = view
-    var prominence: BadgeProminence?
-    while true {
-        if let carrier = current as? any BadgeCarrying {
-            return ListRowBadge(value: carrier.carriedBadgeValue, prominence: prominence)
+extension ListRowBadge {
+    // Measured: `Tools/SwiftUIProbes/Badge prominence/badgeprom.swift`. Decisions B-LISTS-1; until
+    // 2026-11-08 only environment writes kept the row badged.
+    /// The badge a row carries and the prominence written around it, for a list,
+    /// which draws both.
+    ///
+    /// Read through every single-content wrapper written after the `.badge(_:)`,
+    /// as a `.tag(_:)` is (`View.selectionTag(as:)`): measured on macOS 15.8,
+    /// `.badge(5).padding(.leading, 0)` still draws its badge, and so a padding,
+    /// a frame, a foreground style or a gesture after it leaves the row badged. The
+    /// outermost `.badge(_:)` wins where there are several, as on a single view;
+    /// the `.badgeProminence(_:)` written nearest it outside it is its prominence.
+    ///
+    /// Gated by ``View/carriesBadge``, which answers from the row's type
+    /// alone, so a row with no badge inside its wrappers walks none of them.
+    @MainActor
+    package static func extract<V: View>(from view: V) -> ListRowBadge? {
+        guard V.carriesBadge else { return nil }
+        var current: any View = view
+        var prominence: BadgeProminence?
+        while true {
+            if let carrier = current as? any BadgeCarrying {
+                return ListRowBadge(value: carrier.carriedBadgeValue, prominence: prominence)
+            }
+            if let written = (current as? any BadgeProminenceWriting)?.writtenBadgeProminence {
+                prominence = written
+            }
+            guard let wrapper = current as? any SingleContentWrapper else { return nil }
+            current = wrapper.wrappedContent
         }
-        if let written = (current as? any BadgeProminenceWriting)?.writtenBadgeProminence {
-            prominence = written
-        }
-        guard let wrapper = current as? any SingleContentWrapper else { return nil }
-        current = wrapper.wrappedContent
     }
 }
 
-// Decisions B-LISTS-1: wrappers after a badge keep it.
-/// Whether ``extractListRowBadge(from:)`` could ever answer for a view of
-/// `type` — a static property of the row TYPE, no instance needed.
-///
-/// For a caller that defers building its rows (`List`'s windowed extraction,
-/// where an unchanged row is served from the render cache without being
-/// built), this is what makes the badge peek free for the overwhelmingly
-/// common badge-less row: `extractListRowBadge` needs the BUILT view, and
-/// building one every frame just to hear "no badge" was the last per-row
-/// construction left on the hit path.
-///
-/// A `.badge(_:)` under single-content wrappers counts, so the
-/// answer walks the type's wrappers, through their content types — once per
-/// type: kept, and read after from ``BodyWitnessMemo``'s direct-mapped table,
-/// a shift, a mask and a comparison, which is what lets every row of every
-/// list ask it every frame.
-@MainActor
-package func viewTypeCarriesBadge<V: View>(_ type: V.Type) -> Bool {
-    unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.listRowBadge, for: type) {
-        if type is any BadgeCarrying.Type { return true }
-        guard let wrapper = type as? any SingleContentWrapper.Type else { return false }
-        return wrappedTypeCarriesBadge(wrapper)
+extension View {
+    // Decisions B-LISTS-1: wrappers after a badge keep it.
+    /// Whether ``ListRowBadge/extract(from:)`` could ever answer for a view of
+    /// this type — a static property of the row TYPE, no instance needed.
+    ///
+    /// For a caller that defers building its rows (`List`'s windowed extraction,
+    /// where an unchanged row is served from the render cache without being
+    /// built), this is what makes the badge peek free for the overwhelmingly
+    /// common badge-less row: `ListRowBadge.extract` needs the BUILT view, and
+    /// building one every frame just to hear "no badge" was the last per-row
+    /// construction left on the hit path.
+    ///
+    /// A `.badge(_:)` under single-content wrappers counts, so the
+    /// answer walks the type's wrappers, through their content types — once per
+    /// type: kept, and read after from ``BodyWitnessMemo``'s direct-mapped table,
+    /// a shift, a mask and a comparison, which is what lets every row of every
+    /// list ask it every frame.
+    package static var carriesBadge: Bool {
+        unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.listRowBadge, for: self) {
+            if self is any BadgeCarrying.Type { return true }
+            guard let wrapper = self as? any SingleContentWrapper.Type else { return false }
+            return wrapper.wrappedContentCarriesBadge
+        }
     }
 }
 
-/// ``viewTypeCarriesBadge(_:)`` of what wrappers of type `W` wrap, the
-/// existential opened to reach it.
-@MainActor
-private func wrappedTypeCarriesBadge<W: SingleContentWrapper>(_: W.Type) -> Bool {
-    viewTypeCarriesBadge(W.WrappedContent.self)
+extension SingleContentWrapper {
+    /// ``View/carriesBadge`` of what wrappers of this type wrap, the
+    /// existential opened to reach it.
+    fileprivate static var wrappedContentCarriesBadge: Bool {
+        WrappedContent.carriesBadge
+    }
 }
 
-/// The badge a `List` ROW carries — ``extractListRowBadge(from:)``, but seeing
-/// past `ForEach`'s value memo.
-///
-/// The two walks that read a row's badge off its view value — `_ListCore`'s
-/// child walk (a `ForEach` with a static row beside it) and `Section`'s — are
-/// handed the child as it comes out of `ForEach.makeChild`, which wraps an
-/// `Equatable`-element row in `_MemoizedRow`. That wrapper is `Renderable` and
-/// therefore *opaque* to the cast above, so the badge on every such row was
-/// simply not there: `List { Text("Inbox").badge(7); ForEach(names) {
-/// Text($0).badge(9) } }` drew the 7 and none of the 9s. This is the same
-/// wrapper-eats-metadata shape `_ListCore.sectionRow(of:)` goes through
-/// ``_ValueMemoWrapping`` for, and it goes through it the same way.
-///
-/// The memo's TYPE is asked before its content, which is what keeps this free:
-/// ``_ValueMemoWrapping/memoizedContent`` BUILDS the row, and the whole point
-/// of the memo is that in steady state most rows are never built. A row whose
-/// static type cannot carry a badge — all but a `.badge(_:)`-outermost row —
-/// is answered by the type check alone, exactly as the windowed path's
-/// ``viewTypeCarriesBadge(_:)`` gate answers it there.
-///
-/// Only a row that really IS badged is built here. Where the memo then misses,
-/// it builds that row a second time for its buffer — which is precisely what
-/// the windowed path already pays for a badged row
-/// (`extractListRowBadge(from: content(element))` beside the memoized render);
-/// where the memo hits, it builds nothing and this is the only build. So the
-/// two arrangements are priced alike, instead of the badge being cheap in one
-/// and absent in the other.
-@MainActor
-package func extractRowBadge(from view: any View) -> ListRowBadge? {
-    if let badge = extractListRowBadge(from: view) { return badge }
-    guard let memo = view as? any _ValueMemoWrapping,
-        viewTypeCarriesBadge(memo.memoizedContentType)
-    else { return nil }
-    return extractListRowBadge(from: memo.memoizedContent)
+extension ListRowBadge {
+    /// The badge a `List` ROW carries — ``ListRowBadge/extract(from:)``, but seeing
+    /// past `ForEach`'s value memo.
+    ///
+    /// The two walks that read a row's badge off its view value — `_ListCore`'s
+    /// child walk (a `ForEach` with a static row beside it) and `Section`'s — are
+    /// handed the child as it comes out of `ForEach.makeChild`, which wraps an
+    /// `Equatable`-element row in `_MemoizedRow`. That wrapper is `Renderable` and
+    /// therefore *opaque* to the cast above, so the badge on every such row was
+    /// simply not there: `List { Text("Inbox").badge(7); ForEach(names) {
+    /// Text($0).badge(9) } }` drew the 7 and none of the 9s. This is the same
+    /// wrapper-eats-metadata shape `_ListCore.sectionRow(of:)` goes through
+    /// ``_ValueMemoWrapping`` for, and it goes through it the same way.
+    ///
+    /// The memo's TYPE is asked before its content, which is what keeps this free:
+    /// ``_ValueMemoWrapping/memoizedContent`` BUILDS the row, and the whole point
+    /// of the memo is that in steady state most rows are never built. A row whose
+    /// static type cannot carry a badge — all but a `.badge(_:)`-outermost row —
+    /// is answered by the type check alone, exactly as the windowed path's
+    /// ``View/carriesBadge`` gate answers it there.
+    ///
+    /// Only a row that really IS badged is built here. Where the memo then misses,
+    /// it builds that row a second time for its buffer — which is precisely what
+    /// the windowed path already pays for a badged row
+    /// (`ListRowBadge.extract(from: content(element))` beside the memoized render);
+    /// where the memo hits, it builds nothing and this is the only build. So the
+    /// two arrangements are priced alike, instead of the badge being cheap in one
+    /// and absent in the other.
+    @MainActor
+    package static func extract(fromRow view: any View) -> ListRowBadge? {
+        if let badge = extract(from: view) { return badge }
+        guard let memo = view as? any _ValueMemoWrapping,
+            memo.memoizedContentType.carriesBadge
+        else { return nil }
+        return extract(from: memo.memoizedContent)
+    }
 }
 
-/// Whether ``extractRowBadge(from:)`` could answer for `view`, asked without
-/// building anything: the row's own type, or behind `ForEach`'s value memo the
-/// row type the memo would build. `false` means the row has no badge.
-///
-/// What a row the list draws only when it must (`deferredListRow(of:listRow:context:placedByRamp:)`)
-/// says up front, so a hug measure asking every row's width asks no
-/// badge-less row for its badge, which would draw it.
-@MainActor
-package func rowCarriesBadge(_ view: any View) -> Bool {
-    if viewCarriesBadge(view) { return true }
-    guard let memo = view as? any _ValueMemoWrapping else { return false }
-    return viewTypeCarriesBadge(memo.memoizedContentType)
-}
+extension View {
+    /// Whether ``ListRowBadge/extract(fromRow:)`` could answer for this view, asked without
+    /// building anything: the row's own type, or behind `ForEach`'s value memo the
+    /// row type the memo would build. `false` means the row has no badge.
+    ///
+    /// What a row the list draws only when it must (`deferredListRow(of:listRow:context:placedByRamp:)`)
+    /// says up front, so a hug measure asking every row's width asks no
+    /// badge-less row for its badge, which would draw it.
+    package var rowCarriesBadge: Bool {
+        if typeCarriesBadge { return true }
+        guard let memo = self as? any _ValueMemoWrapping else { return false }
+        return memo.memoizedContentType.carriesBadge
+    }
 
-/// ``viewTypeCarriesBadge(_:)`` of `view`'s dynamic type, the existential
-/// opened to reach it.
-@MainActor
-private func viewCarriesBadge<V: View>(_ view: V) -> Bool {
-    viewTypeCarriesBadge(V.self)
+    /// ``View/carriesBadge`` of this view's dynamic type, the existential
+    /// opened to reach it.
+    private var typeCarriesBadge: Bool {
+        Self.carriesBadge
+    }
 }
 
 // MARK: - Renderable

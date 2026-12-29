@@ -283,7 +283,7 @@ private func mayStateMinimumLength<V: View>(_ view: V) -> Bool {
 /// `WrappedContent` type, so the casts it makes are this one's. Asked once per
 /// type and kept (``BodyWitnessMemo/minimumLength``), and read after from the
 /// memo's direct-mapped table, a shift, a mask and a comparison, as
-/// `viewTypeCarriesBadge(_:)` reads a row's badge.
+/// `View.carriesBadge` reads a row's badge.
 @MainActor
 package func viewTypeStatesMinimumLength<V: View>(_ type: V.Type) -> Bool {
     unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.minimumLength, for: type) {

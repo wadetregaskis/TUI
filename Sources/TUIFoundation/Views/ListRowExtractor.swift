@@ -26,7 +26,7 @@ package struct ListRow<ID: Hashable> {
     /// either. A row with neither draws and simply does not participate in
     /// selection, which is SwiftUI's treatment of a row carrying no `tag(_:)`.
     /// It used to be DROPPED, which made a whole list of static rows render as
-    /// the empty placeholder. See ``staticListRowID(of:ordinal:as:)``.
+    /// the empty placeholder. See ``View/staticListRowID(ordinal:as:)``.
     ///
     /// A row a `Section` flattened out of mixed content is asked for it here,
     /// through ``askedID``: a looped row's answer is its loop's rule, which
@@ -89,28 +89,29 @@ package struct ListRow<ID: Hashable> {
 
 // MARK: - Identifying a statically-built row
 
-/// The selection value a statically-built row takes: its own `.tag(_:)` where
-/// it has one, else its ordinal among the rows.
-///
-/// The tag comes first because it is the only way SwiftUI gives a static row a
-/// selection value at all — View/tag(_:): "Sets the unique tag value of this
-/// view. Use this modifier to differentiate among certain selectable views" —
-/// while the ordinal is a fallback this framework invented, and a row that can
-/// say what it is should not be answered with where it sits.
-///
-/// `nil` means the row draws but cannot be selected: no tag, and an ordinal
-/// that will not cast into a `String`, a `UUID` or a `Set` of either.
-///
-/// One function because both the flat `List` (`_ListCore.extractFromChildren`
-/// and its single-row fallback) and `Section.extractListRows` key static rows,
-/// and a row inside a Section is a row of the enclosing List — the two must not
-/// drift into different rules. The two child walks ask through
-/// ``FlattenedRowIDs``, which answers a LOOPED row among the static ones by its
-/// `ForEach`'s rule instead, applies this rule to every other row, and withholds
-/// an ordinal that a looped row beside it already answers to.
-@MainActor
-package func staticListRowID<ID: Hashable>(of view: some View, ordinal: Int, as idType: ID.Type) -> ID? {
-    extractTagValue(from: view, as: idType) ?? (ordinal as? ID)
+extension View {
+    /// The selection value a statically-built row takes: its own `.tag(_:)` where
+    /// it has one, else its ordinal among the rows.
+    ///
+    /// The tag comes first because it is the only way SwiftUI gives a static row a
+    /// selection value at all — View/tag(_:): "Sets the unique tag value of this
+    /// view. Use this modifier to differentiate among certain selectable views" —
+    /// while the ordinal is a fallback this framework invented, and a row that can
+    /// say what it is should not be answered with where it sits.
+    ///
+    /// `nil` means the row draws but cannot be selected: no tag, and an ordinal
+    /// that will not cast into a `String`, a `UUID` or a `Set` of either.
+    ///
+    /// One function because both the flat `List` (`_ListCore.extractFromChildren`
+    /// and its single-row fallback) and `Section.extractListRows` key static rows,
+    /// and a row inside a Section is a row of the enclosing List — the two must not
+    /// drift into different rules. The two child walks ask through
+    /// ``FlattenedRowIDs``, which answers a LOOPED row among the static ones by its
+    /// `ForEach`'s rule instead, applies this rule to every other row, and withholds
+    /// an ordinal that a looped row beside it already answers to.
+    package func staticListRowID<ID: Hashable>(ordinal: Int, as idType: ID.Type) -> ID? {
+        selectionTag(as: idType) ?? (ordinal as? ID)
+    }
 }
 
 // MARK: - List Row Extractor Protocol
@@ -209,7 +210,7 @@ package protocol WindowedListRowExtractor {
     ///
     /// Answered from the row TYPE, never by building a row, so a 50,000-row
     /// flat `List` pays one `is` check and keeps its windowed path — the same
-    /// trick `viewTypeCarriesBadge(_:)` plays for `.badge(_:)`. A view of the
+    /// trick `View.carriesBadge` plays for `.badge(_:)`. A view of the
     /// app's own whose body is a `Section` is seen, from its types
     /// (`isSectionRowType(_:)`); a `Section` reached only through a `Group`
     /// or an `if`/`else` is not, exactly as a badge under one is not.
@@ -522,7 +523,7 @@ extension ListRowsPassThrough {
             key: identityKey(elementID(of: element)))
         // Defer view construction, badge extraction, and rendering until the row
         // enters the visible window (see ``LazyListRowContent``).
-        let carriesBadge = viewTypeCarriesBadge(Content.self)
+        let carriesBadge = Content.carriesBadge
         let box = LazyListRowContent(
             identity: rowContext.identity,
             ownID: AnyHashable(elementID(of: element)),
@@ -544,7 +545,7 @@ extension ListRowsPassThrough {
             // hugging `List` asks of every row, which need not draw the row.
             // Made only for a row type that can carry one, so no other box
             // holds a closure for it.
-            badge: carriesBadge ? { [content] in extractListRowBadge(from: content(element)) } : nil,
+            badge: carriesBadge ? { [content] in ListRowBadge.extract(from: content(element)) } : nil,
             render: { [content] placement, prominence, heightAlone in
                 // Where this row sits in a ramp spanning the whole list (`nil`
                 // unless one is in force). Applied HERE because the render is
@@ -588,7 +589,7 @@ extension ListRowsPassThrough {
                         // view every frame, so rows whose static type cannot carry one
                         // — all but a row with a `.badge(_:)` somewhere inside its
                         // single-content wrappers — skip that build too.
-                        let badge: ListRowBadge? = carriesBadge ? extractListRowBadge(from: content(element)) : nil
+                        let badge: ListRowBadge? = carriesBadge ? ListRowBadge.extract(from: content(element)) : nil
                         let buffer = Self.renderMemoizedRow(
                             keyedBy: equatableElement, element: element, build: content, context: rowContext)
                         Self.reportSeparatorGuides(
@@ -601,7 +602,7 @@ extension ListRowsPassThrough {
                     let buffer = TUIView.renderToBuffer(view, context: rowContext)
                     Self.reportSeparatorGuides(
                         build: { _ in view }, element: element, buffer: buffer, row: listRowIndex, context: rowContext)
-                    return (buffer, extractListRowBadge(from: view))
+                    return (buffer, ListRowBadge.extract(from: view))
                 }
                 // A row of two links or more draws them as buttons, each its
                 // own stop (``drawingRowLinksAsButtons(_:row:identity:in:)``).
@@ -718,7 +719,7 @@ extension ListRowsPassThrough {
     /// the reason you may "omit the explicit tag modifier". Apple works the
     /// example end to end for a `Picker` — a row of `ForEach(Flavor.allCases)`
     /// carrying `.tag(flavor.suggestedTopping)` binds the TOPPING — and that
-    /// is the same precedence ``staticListRowID(of:ordinal:as:)`` already
+    /// is the same precedence ``View/staticListRowID(ordinal:as:)`` already
     /// applies against a static row's ordinal, and the same one a `Picker`
     /// applies, reading a member's ``ContainerValues/tag(for:)``, where an
     /// explicit tag outranks the element's id. One rule for both containers,
@@ -730,7 +731,7 @@ extension ListRowsPassThrough {
     /// `ScrollViewProxy.scrollTo(_:)` seeks by — so a tag moves what the
     /// binding receives and moves nothing else.
     ///
-    /// ``viewTypeCarriesTag(_:)`` gates the build: the tag can only be read
+    /// ``View/carriesTag`` gates the build: the tag can only be read
     /// off a BUILT row, and this is asked for every row of the visible window
     /// on every frame, so a row type that cannot carry one pays a cached `is`
     /// check and keeps its bare key-path read.
@@ -761,8 +762,8 @@ extension ListRowsPassThrough {
     /// fallback, which is a position in THIS collection rather than anything
     /// the row says about itself.
     private func selectionID<RowID: Hashable>(of element: Data.Element) -> RowID? {
-        if viewTypeCarriesTag(Content.self),
-            let tagged: RowID = extractTagValue(from: content(element), as: RowID.self) {
+        if Content.carriesTag,
+            let tagged: RowID = content(element).selectionTag(as: RowID.self) {
             return tagged
         }
         return elementID(of: element) as? RowID

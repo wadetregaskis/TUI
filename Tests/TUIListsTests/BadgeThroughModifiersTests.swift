@@ -93,7 +93,7 @@ struct BadgeThroughModifiersTests {
 
     @Test("The type gate sees a badge through wrappers, and nothing where there is none")
     func typeGate() {
-        func carries<V: View>(_: V) -> Bool { viewTypeCarriesBadge(V.self) }
+        func carries<V: View>(_: V) -> Bool { V.carriesBadge }
         #expect(carries(Text("a").badge(1).padding().foregroundStyle(.red)))
         #expect(!carries(Text("a").padding().foregroundStyle(.red)))
         #expect(!carries(Text("a")))

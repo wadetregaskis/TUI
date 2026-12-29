@@ -4931,7 +4931,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // placeholder.
         return .eager([
             SelectableListRow(
-                type: staticListRowID(of: content, ordinal: 0, as: SelectionValue.self)
+                type: content.staticListRowID(ordinal: 0, as: SelectionValue.self)
                     .map { .content(id: $0) } ?? .unselectable,
                 content: lone)
         ])

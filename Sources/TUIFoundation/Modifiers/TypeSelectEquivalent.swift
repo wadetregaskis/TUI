@@ -66,7 +66,7 @@ package func statedTypeSelectEquivalent(of row: any View) -> String?? {
 }
 
 /// What a row a child walk holds states for type select, seeing past
-/// `ForEach`'s value memo — `extractRowBadge(from:)`'s shape, for the same
+/// `ForEach`'s value memo — `ListRowBadge.extract(fromRow:)`'s shape, for the same
 /// wrapper — without building the row.
 ///
 /// A looped row of an `Equatable` element reaches a walk that splices it among

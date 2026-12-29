@@ -13,7 +13,7 @@
 /// walked through `resolveChildViews`.
 ///
 /// A hand-written row answers by the hand-written rule: its own `.tag(_:)`,
-/// else its ordinal (see ``staticListRowID(of:ordinal:as:)``). A LOOPED row —
+/// else its ordinal (see ``View/staticListRowID(ordinal:as:)``). A LOOPED row —
 /// one the splice took from a `ForEach` — answers by its loop's rule instead,
 /// the one the loop applies when it is the container's whole content: the
 /// row's own tag, else its element's id.
@@ -239,11 +239,11 @@ package final class FlattenedRowIDs<ID: Hashable> {
             // drawn with no name a String selection could hold, the list's
             // keys could not reach it at all.
             if child.identityChildKey == nil {
-                answer = extractTagValue(from: child.wrappedView, as: ID.self)
+                answer = child.wrappedView.selectionTag(as: ID.self)
             } else if let outlineRow = listedOutlineRow(child) {
                 answer = outlineRow.outlineNodeID(as: ID.self)
             } else {
-                answer = extractRowTagValue(from: child.wrappedView, as: ID.self)
+                answer = child.wrappedView.rowSelectionTag(as: ID.self)
             }
         }
         ownAnswers[index] = .answered(answer)

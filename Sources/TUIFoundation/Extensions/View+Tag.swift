@@ -11,7 +11,7 @@
 /// `_TaggedView` is produced by the ``View/tag(_:includeOptional:)`` modifier.
 /// It renders transparently as its wrapped content; the tag is metadata
 /// consumed by container views — ``Picker``, through its content's members' container values,
-/// and a ``List``'s rows, through `staticListRowID(of:ordinal:as:)` for a
+/// and a ``List``'s rows, through `View.staticListRowID(ordinal:as:)` for a
 /// statically-built one and `ForEach`'s own `rowID(at:)` for a looped one (by
 /// way of `FlattenedRowIDs` when the loop shares its container with other
 /// rows) — to associate a view with a selection value.
@@ -52,7 +52,7 @@ nonisolated struct _TaggedView<Content: View>: View {
 ///
 /// Not the synthesized `==`: an `AnyHashable`'s calls `1`, `Int8(1)` and `1.0`
 /// equal, which a selection of one of those types matches differently
-/// (``resolveTag(_:includeOptional:as:)`` casts the tag). Every stored field is
+/// (``ContainerValues/resolveTag(_:includeOptional:as:)`` casts the tag). Every stored field is
 /// compared; one added must be added here. Not a public conformance: the type
 /// is internal, so no app's own extension can meet it.
 extension _TaggedView: Equatable where Content: Equatable {
@@ -173,7 +173,7 @@ extension View {
 /// can ask it. `Picker` has no need of it — it reads each member's
 /// ``ContainerValues/tag(for:)`` — but a `List` row arrives already resolved
 /// to one child, and asks it here, through the same wrappers
-/// (``extractTagValue(from:as:)``).
+/// (``View/selectionTag(as:)``).
 ///
 /// `.tag(_:)` is one conformer. A `NavigationLink(value:)` is the other: in a
 /// list with a selection its value names its row, unless a `.tag(_:)` outside it
@@ -192,95 +192,96 @@ package protocol TagCarrying {
     }
 }
 
-// Until 2026-10-18 only an outermost `.tag(_:)` was read, and such a row fell
-// back on its ordinal or its element's id.
-/// The selection value `view`'s `.tag(_:)` names — `nil` when it carries no
-/// tag, or one that cannot be expressed as `Value`.
-///
-/// Read through every single-content wrapper written after the tag, as
-/// ``ContainerValues/tag(for:)`` reads it for a `Picker`: a tag is a container
-/// value, and SwiftUI documents a value as "unaffected by views that aren't
-/// containers", so `Text("a").tag("a").padding()` names "a". The outermost
-/// `.tag(_:)` wins where there are several, as the outermost write of a
-/// container value does.
-///
-/// Gated by the static witness ``View/_providesContainerValues``, a
-/// compile-time constant chain: a row type with no tag inside it answers
-/// without a cast, and the walk is a cast per wrapper only for a row that
-/// carries a container value.
-///
-/// Used by `List` to key a row: a statically-built one, where the fallback is
-/// the row's ordinal, and a `ForEach` row, where it is the element's own `id`.
-@MainActor
-func extractTagValue<V: View, Value: Hashable>(from view: V, as valueType: Value.Type) -> Value? {
-    guard V._providesContainerValues else { return nil }
-    var current: any View = view
-    while type(of: current)._providesContainerValues {
-        if let tag = (current as? any TagCarrying)?.carriedTag {
-            return resolveTag(tag.value, includeOptional: tag.includeOptional, as: valueType)
+extension View {
+    // Until 2026-10-18 only an outermost `.tag(_:)` was read, and such a row fell
+    // back on its ordinal or its element's id.
+    /// The selection value this view's `.tag(_:)` names — `nil` when it carries no
+    /// tag, or one that cannot be expressed as `Value`.
+    ///
+    /// Read through every single-content wrapper written after the tag, as
+    /// ``ContainerValues/tag(for:)`` reads it for a `Picker`: a tag is a container
+    /// value, and SwiftUI documents a value as "unaffected by views that aren't
+    /// containers", so `Text("a").tag("a").padding()` names "a". The outermost
+    /// `.tag(_:)` wins where there are several, as the outermost write of a
+    /// container value does.
+    ///
+    /// Gated by the static witness ``View/_providesContainerValues``, a
+    /// compile-time constant chain: a row type with no tag inside it answers
+    /// without a cast, and the walk is a cast per wrapper only for a row that
+    /// carries a container value.
+    ///
+    /// Used by `List` to key a row: a statically-built one, where the fallback is
+    /// the row's ordinal, and a `ForEach` row, where it is the element's own `id`.
+    func selectionTag<Value: Hashable>(as valueType: Value.Type) -> Value? {
+        guard Self._providesContainerValues else { return nil }
+        var current: any View = self
+        while type(of: current)._providesContainerValues {
+            if let tag = (current as? any TagCarrying)?.carriedTag {
+                return ContainerValues.resolveTag(tag.value, includeOptional: tag.includeOptional, as: valueType)
+            }
+            guard let wrapper = current as? any SingleContentWrapper else { return nil }
+            current = wrapper.wrappedContent
         }
-        guard let wrapper = current as? any SingleContentWrapper else { return nil }
-        current = wrapper.wrappedContent
+        return nil
     }
-    return nil
+
+    /// ``View/selectionTag(as:)`` for a row a child walk holds, seeing past
+    /// `ForEach`'s value memo — `ListRowBadge.extract(fromRow:)`'s shape, for the same
+    /// wrapper.
+    ///
+    /// A looped row of an `Equatable` element reaches a flattening walk wrapped in
+    /// `_MemoizedRow`, which is `Renderable` and so opaque to the plain cast: its
+    /// tag was simply not there. `FlattenedRowIDs` asks the row's loop instead
+    /// wherever it can place the row, and asks this for a looped row it could not.
+    ///
+    /// The memo's TYPE is asked before its content, and only a row type carrying
+    /// a `.tag(_:)` is built — ``_ValueMemoWrapping/memoizedContent`` BUILDS the
+    /// row, and the memo exists so that most rows are not.
+    func rowSelectionTag<Value: Hashable>(as valueType: Value.Type) -> Value? {
+        if let tag = selectionTag(as: valueType) { return tag }
+        guard let memo = self as? any _ValueMemoWrapping,
+            memo.memoizedContentType.carriesTag
+        else { return nil }
+        return memo.memoizedContent.selectionTag(as: valueType)
+    }
+
+    /// Whether ``View/selectionTag(as:)`` could ever answer for a view of
+    /// this type — a static property of the row TYPE, no instance needed.
+    ///
+    /// ``View/carriesBadge``'s gate, for the same reason it exists: a
+    /// `ForEach` row's tag can only be read off the BUILT row, and a `List` asks
+    /// for a row's id on every frame, for the whole visible window. A row type
+    /// that cannot be carrying a tag — one with no container value anywhere
+    /// inside its wrappers (``View/_providesContainerValues``, a compile-time
+    /// constant) — skips that build and keeps the key-path read it had.
+    static var carriesTag: Bool {
+        _providesContainerValues
+    }
 }
 
-/// ``extractTagValue(from:as:)`` for a row a child walk holds, seeing past
-/// `ForEach`'s value memo — `extractRowBadge(from:)`'s shape, for the same
-/// wrapper.
-///
-/// A looped row of an `Equatable` element reaches a flattening walk wrapped in
-/// `_MemoizedRow`, which is `Renderable` and so opaque to the plain cast: its
-/// tag was simply not there. `FlattenedRowIDs` asks the row's loop instead
-/// wherever it can place the row, and asks this for a looped row it could not.
-///
-/// The memo's TYPE is asked before its content, and only a row type carrying
-/// a `.tag(_:)` is built — ``_ValueMemoWrapping/memoizedContent`` BUILDS the
-/// row, and the memo exists so that most rows are not.
-@MainActor
-func extractRowTagValue<Value: Hashable>(from view: any View, as valueType: Value.Type) -> Value? {
-    if let tag = extractTagValue(from: view, as: valueType) { return tag }
-    guard let memo = view as? any _ValueMemoWrapping,
-        viewTypeCarriesTag(memo.memoizedContentType)
-    else { return nil }
-    return extractTagValue(from: memo.memoizedContent, as: valueType)
-}
-
-/// Whether ``extractTagValue(from:as:)`` could ever answer for a view of
-/// `type` — a static property of the row TYPE, no instance needed.
-///
-/// ``viewTypeCarriesBadge(_:)``'s gate, for the same reason it exists: a
-/// `ForEach` row's tag can only be read off the BUILT row, and a `List` asks
-/// for a row's id on every frame, for the whole visible window. A row type
-/// that cannot be carrying a tag — one with no container value anywhere
-/// inside its wrappers (``View/_providesContainerValues``, a compile-time
-/// constant) — skips that build and keeps the key-path read it had.
-@MainActor
-func viewTypeCarriesTag<V: View>(_ type: V.Type) -> Bool {
-    type._providesContainerValues
-}
-
-/// Resolves a type-erased tag against a container's selection-value type.
-///
-/// Cast the TAG into the selection's type; never compare two `AnyHashable`s.
-/// `as?` promotes a value to its Optional as a language rule, so
-/// `.tag(Speed.slow)` matches a `Speed?` selection on every platform.
-/// (`AnyHashable` equality does the same thing only for types carrying an ObjC
-/// bridge, which is how `TabView` came to draw the wrong tab on Linux-shaped
-/// input — see its `index(matching:)`.)
-///
-/// `includeOptional: false` withholds exactly that promotion, by requiring the
-/// tag's DYNAMIC type to be the selection type rather than something
-/// assignable to it.
-///
-/// One function rather than one rule per container: `Picker` and `List` both
-/// match tags, and the comment above is the whole of why the obvious
-/// alternative is wrong.
-package func resolveTag<Value: Hashable>(
-    _ tag: AnyHashable, includeOptional: Bool, as valueType: Value.Type
-) -> Value? {
-    guard includeOptional || type(of: tag.base) == Value.self else { return nil }
-    return tag.base as? Value
+extension ContainerValues {
+    /// Resolves a type-erased tag against a container's selection-value type.
+    ///
+    /// Cast the TAG into the selection's type; never compare two `AnyHashable`s.
+    /// `as?` promotes a value to its Optional as a language rule, so
+    /// `.tag(Speed.slow)` matches a `Speed?` selection on every platform.
+    /// (`AnyHashable` equality does the same thing only for types carrying an ObjC
+    /// bridge, which is how `TabView` came to draw the wrong tab on Linux-shaped
+    /// input — see its `index(matching:)`.)
+    ///
+    /// `includeOptional: false` withholds exactly that promotion, by requiring the
+    /// tag's DYNAMIC type to be the selection type rather than something
+    /// assignable to it.
+    ///
+    /// One function rather than one rule per container: `Picker` and `List` both
+    /// match tags, and the comment above is the whole of why the obvious
+    /// alternative is wrong.
+    package static func resolveTag<Value: Hashable>(
+        _ tag: AnyHashable, includeOptional: Bool, as valueType: Value.Type
+    ) -> Value? {
+        guard includeOptional || type(of: tag.base) == Value.self else { return nil }
+        return tag.base as? Value
+    }
 }
 
 // MARK: - Seeing Through the Wrapper (the READ direction)

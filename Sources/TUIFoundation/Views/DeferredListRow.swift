@@ -29,7 +29,7 @@ package func deferredListRow(
     of child: ChildView, listRow: Int, context: RenderContext, placedByRamp: Bool = true, ownID: AnyHashable? = nil
 ) -> LazyListRowContent {
     context.renderCache?.rowWork.listed &+= 1  // see `RowWork.listed`
-    let carriesBadge = rowCarriesBadge(child.wrappedView)
+    let carriesBadge = child.wrappedView.rowCarriesBadge
     let rowIdentity = child.identity(under: context)
     let box = LazyListRowContent(
         identity: rowIdentity,
@@ -42,7 +42,7 @@ package func deferredListRow(
         },
         // The badge off the child's view, as the render reads it below, for a
         // hugging list's walk, which need not draw the row to ask.
-        badge: carriesBadge ? { extractRowBadge(from: child.wrappedView) } : nil,
+        badge: carriesBadge ? { ListRowBadge.extract(fromRow: child.wrappedView) } : nil,
         render: { placement, prominence, heightAlone in
             var rowContext = context
             if placedByRamp { rowContext.gradientFrame = placement ?? rowContext.gradientFrame }
@@ -66,7 +66,7 @@ package func deferredListRow(
             // The separator guides this view states (decisions A47, B-D6L-3).
             reportSeparatorGuides(
                 of: child, size: (buffer.width, buffer.height), row: listRow, context: rowContext)
-            return (buffer, extractRowBadge(from: child.wrappedView))
+            return (buffer, ListRowBadge.extract(fromRow: child.wrappedView))
         })
     box.typeSelectProbe = typeSelectProbe(statedBy: child.wrappedView) { readsValue in
         if let plain = LazyListRowContent.typeSelectText(ofPlainText: child.wrappedView, context: context) {
@@ -157,7 +157,7 @@ package func loneListRow<V: View>(of content: V, listRow: Int, context: RenderCo
             gradient: context.gradientContentFrame(width: context.availableWidth, height: max(1, measured.height)),
             x: 0, y: 0)
     }
-    let badge = extractListRowBadge(from: content)
+    let badge = ListRowBadge.extract(from: content)
     context.renderCache?.rowWork.listed &+= 1  // see `RowWork.listed`
     return LazyListRowContent(
         identity: context.identity, carriesBadge: badge != nil,
