@@ -135,15 +135,15 @@ struct LazyGridSectionTests {
 
     @Test("Whether a section can be among a view's children is read from its type, or looked for when it cannot be")
     func sectionMembershipFromTheType() {
-        #expect(!mayHandOver(.section, ForEach<Range<Int>, Int, Text>.self))
-        #expect(!mayHandOver(.section, TupleView<Text, Text>.self))
-        #expect(mayHandOver(.section, TupleView<Text, Section<Text, Text, EmptyView>>.self))
-        #expect(mayHandOver(.section, ForEach<Range<Int>, Int, Section<Text, Text, EmptyView>>.self))
-        #expect(mayHandOver(.section, Optional<Group<Section<EmptyView, Text, EmptyView>>>.self))
+        #expect(!ChildKind.section.mayBeHandedOver(by: ForEach<Range<Int>, Int, Text>.self))
+        #expect(!ChildKind.section.mayBeHandedOver(by: TupleView<Text, Text>.self))
+        #expect(ChildKind.section.mayBeHandedOver(by: TupleView<Text, Section<Text, Text, EmptyView>>.self))
+        #expect(ChildKind.section.mayBeHandedOver(by: ForEach<Range<Int>, Int, Section<Text, Text, EmptyView>>.self))
+        #expect(ChildKind.section.mayBeHandedOver(by: Optional<Group<Section<EmptyView, Text, EmptyView>>>.self))
         // A view of the app's own is one child, which no grid takes apart.
-        #expect(!mayHandOver(.section, Cells.self))
+        #expect(!ChildKind.section.mayBeHandedOver(by: Cells.self))
         // A provider whose members its type does not spell is walked.
-        #expect(mayHandOver(.section, SubviewsCollection.self))
+        #expect(ChildKind.section.mayBeHandedOver(by: SubviewsCollection.self))
     }
 
     /// A modified section is still a section to the grid, the modifier on its

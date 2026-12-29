@@ -120,7 +120,7 @@ func appendKeyedRowRuns<V: View>(of view: V, to runs: inout KeyedRowRuns, sectio
         // keeps whole (a body that is a `Section` of a loop, in a `List`): it
         // hands over none, and is no run at all. Counted as one, two of them
         // around a loop in one slot left the loop unplaced.
-        if isTakenApartAsComposite(V.self), mayHandOver(.keyedRow(sectionsWhole: sectionsWhole), V.self) {
+        if isTakenApartAsComposite(V.self), ChildKind.keyedRow(sectionsWhole: sectionsWhole).mayBeHandedOver(by: V.self) {
             runs.append(.opaque)
         }
         return

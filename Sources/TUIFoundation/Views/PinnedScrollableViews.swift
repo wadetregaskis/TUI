@@ -225,7 +225,7 @@ protocol PinningStackCore {
     var pinnedSectionLayout: PinnedSectionLayout { get }
 
     /// Whether the stack's content can hand it a `Section`, from its type
-    /// (``mayHandOver(_:in:)``) — so a lazy stack of anything else, which
+    /// (``ChildKind/mayBeHandedOver(byView:)``) — so a lazy stack of anything else, which
     /// is nearly every lazy stack, keeps no section scope and pays nothing
     /// for it.
     var contentMayHoldSections: Bool { get }
@@ -327,7 +327,7 @@ extension PinningStackCore {
 }
 
 @MainActor extension _VStackCore: PinningStackCore {
-    var contentMayHoldSections: Bool { mayHandOver(.section, in: content) }
+    var contentMayHoldSections: Bool { ChildKind.section.mayBeHandedOver(byView: content) }
 
     /// A lazy stack's, in scroll content, of no more children than its
     /// threshold, which a stack of more windows anyway: each section's loop
@@ -353,7 +353,7 @@ extension PinningStackCore {
 }
 
 @MainActor extension _HStackCore: PinningStackCore {
-    var contentMayHoldSections: Bool { mayHandOver(.section, in: content) }
+    var contentMayHoldSections: Bool { ChildKind.section.mayBeHandedOver(byView: content) }
 
     /// A row's sections lay out along it, and are not windowed.
     func sectionLoopsPassThreshold(_ context: RenderContext) -> Bool { false }

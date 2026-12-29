@@ -197,7 +197,7 @@ width blank, wherever some row of the same menu has one (`MenuMarkColumn`):
 - **Each menu decides for itself**, a submenu apart from the menu it is in, and
   one with no marks is drawn as before, to the byte: the goldens did not move.
 - **The question is asked before the rows are drawn**, since every row must know
-  the answer: by type first (`mayHandOver(.menuMark, …)`), so that a menu of
+  the answer: by type first (`ChildKind.menuMark.mayBeHandedOver(by:)`), so that a menu of
   buttons builds nothing to be asked, then by walking the rows a type leaves in
   doubt (`AnyView`, a loop's row, a view of the app's own). A mark that walk
   can't see, one in a custom style's body say, costs the alignment and nothing

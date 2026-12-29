@@ -68,7 +68,7 @@ struct _MenuSectionedItems<Items: View>: View, Renderable, Layoutable, ChildView
     /// their items at the same pinned identities, with no synthetic dividers,
     /// headers, or mark-column label alignment.
     private func registrationRows(context: RenderContext) -> [ChildView] {
-        let mayHoldSections = mayHandOver(.section, in: items)
+        let mayHoldSections = ChildKind.section.mayBeHandedOver(byView: items)
         guard mayHoldSections else {
             return resolveChildViews(from: items, context: context)
         }
@@ -96,8 +96,8 @@ struct _MenuSectionedItems<Items: View>: View, Renderable, Layoutable, ChildView
         // The type says whether a section — or a view a menu sets off as one —
         // can be among the items at all, so a menu of buttons resolves them
         // exactly as it always did.
-        let mayHoldSections = mayHandOver(.section, in: items)
-        guard mayHoldSections || mayHandOver(.menuSection, in: items) else {
+        let mayHoldSections = ChildKind.section.mayBeHandedOver(byView: items)
+        guard mayHoldSections || ChildKind.menuSection.mayBeHandedOver(byView: items) else {
             return resolveChildViews(from: items, context: context)
         }
         let children = resolveChildViews(from: items, context: mayHoldSections ? context.keepingSectionsWhole() : context)
@@ -245,7 +245,7 @@ extension ChildView {
     /// that does not say stops the look.
     ///
     /// The view's type is asked first, and that answer is kept per type
-    /// (``mayHandOver(_:_:)``): a menu whose content the type gate cannot see
+    /// (``ChildKind/mayBeHandedOver(by:)``): a menu whose content the type gate cannot see
     /// into — a menu style's `configuration.content` — resolves its rows and asks
     /// this of every one of them on every render it is not served, and a walk of
     /// the wrappers with a cast at each was 4.2% of a cold `menus` frame. Only an
@@ -295,7 +295,7 @@ extension View {
     /// Whether this view may be one a menu sets off as a section: the type gate's
     /// answer, the existential opened (an `AnyView` by what it erases).
     fileprivate var typeMayDrawAsMenuSection: Bool {
-        mayHandOver(.menuSection, in: self)
+        ChildKind.menuSection.mayBeHandedOver(byView: self)
     }
 }
 

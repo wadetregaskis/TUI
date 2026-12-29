@@ -303,9 +303,9 @@ struct AnyViewMembersTests {
         #expect(!AnyView.erasesOneView(Text("a")))
         // A loop of erased rows hands over no section: a loop never takes an
         // erased row apart. One erased view is answered by what it erases.
-        #expect(!mayHandOver(.section, ForEach<Range<Int>, Int, AnyView>.self))
-        #expect(!mayHandOver(.section, in: AnyView(Text("a"))))
-        #expect(mayHandOver(.section, in: AnyView(Section { Text("a") })))
+        #expect(!ChildKind.section.mayBeHandedOver(by: ForEach<Range<Int>, Int, AnyView>.self))
+        #expect(!ChildKind.section.mayBeHandedOver(byView: AnyView(Text("a"))))
+        #expect(ChildKind.section.mayBeHandedOver(byView: AnyView(Section { Text("a") })))
         // So the rows of such a stack are drawn in a walk that keeps no section
         // whole, as they were before an `AnyView` was a provider.
         let wholeness = Wholeness()

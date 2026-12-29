@@ -62,7 +62,7 @@ extension _MenuSectionedItems {
     /// (`isHeaded`), the lines before its first separator.
     func aligningLabels(_ rows: [ChildView], context: RenderContext) -> [ChildView] {
         // The types say whether there can be a mark at all.
-        guard mayHandOver(.menuMark, in: items) else { return rows }
+        guard ChildKind.menuMark.mayBeHandedOver(byView: items) else { return rows }
         var column = 0
         for row in rows { column = max(column, row.menuMark(in: context) ?? 0) }
         guard column > 0 else { return rows }
@@ -101,8 +101,8 @@ extension View {
     /// existential opened (an `AnyView` by what it erases, a loop's row by its row's
     /// type, so that no row of buttons is built to be asked).
     fileprivate var typeMayDrawMark: Bool {
-        if let memo = self as? any _ValueMemoWrapping { return mayHandOver(.menuMark, memo.memoizedContentType) }
-        return mayHandOver(.menuMark, in: self)
+        if let memo = self as? any _ValueMemoWrapping { return ChildKind.menuMark.mayBeHandedOver(by: memo.memoizedContentType) }
+        return ChildKind.menuMark.mayBeHandedOver(byView: self)
     }
 }
 

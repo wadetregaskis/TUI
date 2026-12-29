@@ -317,7 +317,7 @@ protocol SectionLoopRowsCounting {
         for child in repeat each children {
             if loop == nil, let counted = child as? any CountedLoop, type(of: counted).mayBeLoop {
                 loop = counted
-            } else if TUIFoundation.mayHandOver(.section, type(of: child)) {
+            } else if ChildKind.section.mayBeHandedOver(by: type(of: child)) {
                 sectionBeside = true
             }
         }
@@ -457,7 +457,7 @@ extension _VStackCore {
     /// hands its pins to the loop's lazy stack, so the sections a loop makes
     /// pin there as they pinned in it: a section is pinned within its own
     /// lines, which are the same lines in either. Not where a view beside the
-    /// loop may be a section (``mayHandOver(_:_:)``): the column, an eager
+    /// loop may be a section (``ChildKind/mayBeHandedOver(by:)``): the column, an eager
     /// stack, would not pin it, and the stack draws as before (63,300 rows on
     /// the first frame for a title and 300 sections of 30, where a pinning
     /// stack of a title and a loop now builds a screenful).
