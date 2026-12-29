@@ -318,10 +318,7 @@ extension TextEditorHandler {
             let line = lines[start.line]
             return line.string(in: min(start.column, end.column)..<max(start.column, end.column))
         }
-        var parts = [lines[start.line].string(in: start.column..<lines[start.line].count)]
-        parts += lines[(start.line + 1)..<end.line].map(\.string)
-        parts.append(lines[end.line].string(in: 0..<end.column))
-        return parts.joined(separator: "\n")
+        return layout().text(from: start, to: end)
     }
 }
 

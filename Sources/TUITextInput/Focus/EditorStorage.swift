@@ -129,6 +129,19 @@ enum EditorStorage {
         }
     }
 
+    /// Appends the text of the bytes `range`, which start and end on a
+    /// character's edge, to `string`: copied as a block, or a chunk at a time.
+    func append(_ range: Range<Int>, to string: inout String) {
+        switch self {
+        case .string(let text):
+            let lower = text.utf8.index(text.utf8.startIndex, offsetBy: range.lowerBound)
+            string += text[lower..<text.utf8.index(lower, offsetBy: range.count)]
+        case .buffer(let buffer):
+            guard !range.isEmpty else { return }
+            for chunk in buffer.chunks(in: Self.indices(range)) { string += chunk }
+        }
+    }
+
     /// The bytes `range`, copied out.
     func bytes(in range: Range<Int>) -> [UInt8] {
         var bytes: [UInt8] = []

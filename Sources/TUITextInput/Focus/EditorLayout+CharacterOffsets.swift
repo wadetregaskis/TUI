@@ -74,6 +74,28 @@ extension EditorLayout: TextCharacterOffsets {
         return lineStart(line) + lines[line].utf8Offset(of: min(max(0, position.column), lines[line].count))
     }
 
+    /// The text from `start` to `end`, on a later line, its lines joined by LFs
+    /// whatever they break by: what a copy takes.
+    ///
+    /// Copied from the text's bytes, in one run where it breaks by LFs alone
+    /// and a line at a time elsewhere. No line is made: a copy of a whole
+    /// document made each of its lines a string, to join them.
+    func text(from start: TextEditorPosition, to end: TextEditorPosition) -> String {
+        let bytes = utf8Offset(of: start)..<utf8Offset(of: end)
+        var text = ""
+        text.reserveCapacity(bytes.count)
+        if hasOneLineEnding, lineEnding == "\n" {
+            storage.append(bytes, to: &text)
+            return text
+        }
+        for line in start.line...end.line {
+            let own = lines.bytes(ofLine: line)
+            storage.append(max(own.lowerBound, bytes.lowerBound)..<min(own.upperBound, bytes.upperBound), to: &text)
+            if line < end.line { text += "\n" }
+        }
+        return text
+    }
+
     /// The line the byte at `offset` is in, a line's break counted as its
     /// own: the last line for an offset past the text.
     func line(containingUTF8Offset offset: Int) -> Int {
