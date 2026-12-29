@@ -34,6 +34,7 @@ struct LinkContextMenuTests {
         let opened: Opened?
         let activation: LinkActivation
         let display: LinkDisplay
+        var opensURLs = false
 
         init() {
             board = nil
@@ -42,11 +43,14 @@ struct LinkContextMenuTests {
             display = .popover
         }
 
-        init(board: FakeClipboard, opened: Opened, activation: LinkActivation, display: LinkDisplay) {
+        init(
+            board: FakeClipboard, opened: Opened, activation: LinkActivation, display: LinkDisplay, opensURLs: Bool
+        ) {
             self.board = board
             self.opened = opened
             self.activation = activation
             self.display = display
+            self.opensURLs = opensURLs
         }
 
         var body: some Scene {
@@ -66,6 +70,7 @@ struct LinkContextMenuTests {
                     .linkDisplay(display)
                 }
             }
+            .opensURLs(opensURLs)
         }
     }
 
@@ -76,10 +81,11 @@ struct LinkContextMenuTests {
         let app: TestApp
         private var now: Int64 = 0
 
-        init(activation: LinkActivation = .open, display: LinkDisplay = .popover) {
+        init(activation: LinkActivation = .open, display: LinkDisplay = .popover, opensURLs: Bool = false) {
             app = TestApp(
-                LinksApp(board: board, opened: opened, activation: activation, display: display), width: 60,
-                height: 16)
+                LinksApp(
+                    board: board, opened: opened, activation: activation, display: display, opensURLs: opensURLs),
+                width: 60, height: 16)
             frame()
             frame()
         }
@@ -232,14 +238,16 @@ struct LinkContextMenuTests {
         #expect(record.text == "apple/swift")
     }
 
-    @Test("When client-side URL opening is enabled, link context menus offer Open Link and invoke openURL")
-    func openLinkOfferedWhenURLOpeningEnabled() throws {
-        try TerminalURLOpening.withSupport(true) {
-            let harness = Harness()
-            try harness.rightClick("Swift docs")
-            #expect(harness.shows("Open Link"), "Open Link must be offered when TerminalURLOpening.isEnabled")
-            try harness.choose("Open Link")
-            #expect(harness.opened.urls == [Self.docs] as [URL])
-        }
+    @Test("Where the app opens links, a link's menu offers Open Link, which invokes openURL; elsewhere it doesn't")
+    func openLinkOfferedWhereLinksOpen() throws {
+        let harness = Harness(opensURLs: true)
+        try harness.rightClick("Swift docs")
+        #expect(harness.shows("Open Link"), "offered where `\\.opensURLs` is true")
+        try harness.choose("Open Link")
+        #expect(harness.opened.urls == [Self.docs] as [URL])
+
+        let shut = Harness()
+        try shut.rightClick("Swift docs")
+        #expect(shut.shows("Copy Link") && !shut.shows("Open Link"))
     }
 }

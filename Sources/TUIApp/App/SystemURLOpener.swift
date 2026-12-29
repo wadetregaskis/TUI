@@ -17,9 +17,8 @@ import TUITerminalHost
 /// the ``TUIContext`` it creates. Nothing else does, so no other context
 /// launches a browser.
 ///
-/// Reached only where ``TerminalURLOpening/isEnabled`` lets
-/// ``OpenURLAction`` defer to the system at all; see
-/// ``TerminalClient/urlOpeningSupport`` for why that is off by default.
+/// Reached only where ``GatedURLOpener/isOn`` lets ``OpenURLAction`` defer to
+/// the system at all; see ``URLOpeningChoice`` for why that is off by default.
 struct SystemURLOpener: URLOpenerBackend {
     /// Hands `url` to the system opener. Tries `open` (macOS) then `xdg-open`
     /// on `PATH` (Linux) — whichever exists — passing the URL as a single argument (no

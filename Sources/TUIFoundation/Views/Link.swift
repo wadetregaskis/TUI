@@ -507,7 +507,7 @@ private struct _Link<Label: View>: View {
                 content: control,
                 // Show Link raises the popover and opens nothing; Open Link,
                 // offered where the system opener is on
-                // (`TerminalURLOpening.isEnabled`), opens the destination.
+                // (`\.opensURLs`), opens the destination.
                 menuItems: LinkContextMenu(
                     destination: destination, label: labelText, clipboard: clipboard,
                     show: { showing.wrappedValue = true }),

@@ -93,5 +93,3 @@ TerminalClient.name | let name: String?
 TerminalClient.pointerShapeSupport | @MainActor static var pointerShapeSupport: Bool?
 TerminalClient.profile | var profile: TerminalClient.Profile { get }
 TerminalClient.program | var program: TerminalClient.Program { get }
-TerminalClient.urlOpeningEnabled | @MainActor static var urlOpeningEnabled: Bool { get }
-TerminalClient.urlOpeningSupport | @MainActor static var urlOpeningSupport: Bool? { get set }

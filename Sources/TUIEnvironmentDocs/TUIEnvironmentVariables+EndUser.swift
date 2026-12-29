@@ -191,8 +191,7 @@ extension TUIEnvironmentVariables {
             "TUI_OPEN_URLS", .endUser, .linksAndNotifications,
             values: "`0` or `1`",
             effect: "Whether the program may open a link in your web browser. Off by default, because the program can't tell whether it's running on the computer in front of you or on one you've reached over ssh. `1` allows it, unless the program says no. `0` never allows it, whatever the program says.",
-            code: .cannotOverride("`TerminalClient.urlOpeningSupport` wins over `1` and over no setting, but not over `0`: the person is saying \"not on this machine\", which the program can't know better than they do. An `OpenURLAction` that opens URLs its own way isn't affected."),
-            reading: .eachUse),
+            code: .cannotOverride("`Scene.opensURLs(_:)` wins over `1` and over no setting, but not over `0`: the person is saying \"not on this machine\", which the program can't know better than they do. An `OpenURLAction` that opens URLs its own way isn't affected.")),
         TUIEnvironmentVariable(
             "TUI_HYPERLINKS", .endUser, .linksAndNotifications,
             values: "`0` or `1`",

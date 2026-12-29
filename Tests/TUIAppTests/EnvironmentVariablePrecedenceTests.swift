@@ -105,7 +105,8 @@ struct EnvironmentVariablePrecedenceTests {
     @Test("TUI_OPEN_URLS=0 is what code can't undo, and `1` is what code can")
     func openingURLs() {
         func opens(_ code: Bool?, _ variable: String?) -> Bool {
-            TerminalClient.urlOpeningEnabled(override: code, environment: Self.environment("TUI_OPEN_URLS", variable))
+            let person = URLOpeningChoice.person(environment: Self.environment("TUI_OPEN_URLS", variable))
+            return URLOpeningChoice(app: code, person: person).opens
         }
         #expect(!opens(nil, nil))
         #expect(opens(nil, "1"))

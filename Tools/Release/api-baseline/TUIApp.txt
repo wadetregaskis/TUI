@@ -139,6 +139,7 @@ Scene.keyboardShortcutOverlayDisabled(_:) | @MainActor func keyboardShortcutOver
 Scene.mouseSupport(_:) | @MainActor func mouseSupport(_ support: MouseSupport) -> some Scene
 Scene.onChange(of:initial:_:) | @MainActor func onChange<V>(of value: V, initial: Bool = false, _ action: @escaping () -> Void) -> some Scene where V : Equatable
 Scene.onChange(of:initial:_:) | @MainActor func onChange<V>(of value: V, initial: Bool = false, _ action: @escaping (V, V) -> Void) -> some Scene where V : Equatable
+Scene.opensURLs(_:) | @MainActor func opensURLs(_ opens: Bool = true) -> some Scene
 Scene.palette(_:) | @MainActor func palette(_ palette: any Palette) -> some Scene
 Scene.quitConfirmation(_:) | @MainActor func quitConfirmation(_ confirmation: QuitConfirmation) -> some Scene
 Scene.quitShortcut(_:) | @MainActor func quitShortcut(_ shortcut: QuitShortcut) -> some Scene

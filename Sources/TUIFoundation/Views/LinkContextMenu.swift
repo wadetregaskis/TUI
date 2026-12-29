@@ -65,7 +65,7 @@ struct RecordsLinkLabelText: BufferModifier {
 /// A link's context menu.
 ///
 /// Open Link hands the destination to `\.openURL` when client-side URL opening
-/// is available (`TerminalURLOpening.isEnabled`). Show Link raises the popover
+/// is available (`\.opensURLs`). Show Link raises the popover
 /// that shows the destination, where the link is a control; a link that writes
 /// its URL on the row has none. Copy Link copies the
 /// destination; Copy Label the words the link shows, offered only where they
@@ -89,13 +89,14 @@ struct LinkContextMenu: View {
     let show: (() -> Void)?
 
     @Environment(\.openURL) private var openURL
+    @Environment(\.opensURLs) private var opensURLs
 
     var body: some View {
         let open = openURL
         let destination = self.destination
         let url = destination.absoluteString
         let words = label?.text ?? ""
-        let canOpen = TerminalURLOpening.isEnabled
+        let canOpen = opensURLs
         if canOpen {
             Button(localized: LocalizationKey.Menu.openLink) { open(destination) }
         }
@@ -158,5 +159,6 @@ struct LinkContextMenu: View {
 extension LinkContextMenu: ResolvesOwnEnvironment {
     func resolveOwnEnvironment(_ environment: EnvironmentValues) {
         _openURL.resolveEnvironment(environment)
+        _opensURLs.resolveEnvironment(environment)
     }
 }

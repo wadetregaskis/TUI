@@ -29,9 +29,10 @@ import TUICore
 /// The default action hands the URL to the operating system's opener — `open`
 /// on macOS, `xdg-open` on Linux, the shell's `ShellExecuteW` on Windows — but that opener is OFF unless the session
 /// has been declared local: over ssh it would run on the wrong machine, and
-/// the framework cannot tell which machine it is on. A tool that
-/// knows it is local turns it on through ``TerminalClient/urlOpeningSupport``,
-/// and `TUI_OPEN_URLS=1` lets a user answer for their own session. Only a
+/// the framework cannot tell which machine it is on. An app that knows it is
+/// local turns it on with `.opensURLs()` on its scene, and `TUI_OPEN_URLS`
+/// lets a person answer for their own session; a view reads what the two come
+/// to from ``EnvironmentValues/opensURLs``. Only a
 /// running app reaches the opener at all — an action read from its
 /// environment, or one the app makes itself and calls directly: a headless
 /// run, a snapshot or a test launches nothing, whatever the setting. A
@@ -115,12 +116,13 @@ public struct OpenURLAction: Sendable {
 
     /// This machine's opener, for a handler that defers to the system: the one
     /// the environment this action was read from carries
-    /// (``EnvironmentValues/urlOpener``), set by that read. `nil` for an
+    /// (``EnvironmentValues/urlOpener``), set by that read, which also knows
+    /// whether links may open at all (``GatedURLOpener/isOn``). `nil` for an
     /// action read from an environment no context reached, or never read from
     /// one — an action the app made itself — which defers instead to the
     /// running app's opener (``TerminalURLOpening/runLoopOpener``), and
     /// outside a running app launches nothing.
-    var systemOpener: (any URLOpenerBackend)?
+    var systemOpener: GatedURLOpener?
 
     /// Creates an open-URL action with a custom handler — SwiftUI's spelling.
     ///
@@ -203,7 +205,7 @@ public struct OpenURLAction: Sendable {
     /// Hands `url` to this machine's opener, where opening URLs is on at all:
     /// the one that came with the action (``systemOpener``), else the running
     /// app's (``TerminalURLOpening/runLoopOpener``). Returns whether the
-    /// opener took it: `false` with the gate closed, and where there is no
+    /// opener took it: `false` where links may not open, and where there is no
     /// opener — no context's came with the action and no app is running — so
     /// nothing was launched.
     @discardableResult
@@ -215,10 +217,9 @@ public struct OpenURLAction: Sendable {
         // cannot tell which — `SSH_*` is reliable when present and proves
         // nothing when absent, and a multiplexer session outlives the hop that
         // started it — so it declines and the destination is shown instead.
-        // See ``TerminalClient/urlOpeningSupport`` and ``LinkDisplay``.
-        guard TerminalURLOpening.isEnabled,
-            let opener = systemOpener ?? TerminalURLOpening.runLoopOpener
-        else { return false }
+        // The opener asks (``GatedURLOpener/open(_:)``); see ``URLOpeningChoice``
+        // and ``LinkDisplay``.
+        guard let opener = systemOpener ?? TerminalURLOpening.runLoopOpener else { return false }
         return opener.open(url)
     }
 }
@@ -281,7 +282,12 @@ private struct OpenURLActionKey: EnvironmentKey {
 /// environment of every real app: nothing below a parent's write was ever re-checked
 /// there, and no plain composite ever served, while every test said they were.
 private struct URLOpenerKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static let defaultValue: (any URLOpenerBackend)? = nil
+    static let defaultValue: GatedURLOpener? = nil
+}
+
+/// Environment key for whether links may open on this computer.
+private struct URLOpeningChoiceKey: EnvironmentKey {
+    static let defaultValue = URLOpeningChoice()
 }
 
 extension EnvironmentValues {
@@ -290,7 +296,7 @@ extension EnvironmentValues {
     /// Read it with `@Environment(\.openURL)` and call it like a function.
     /// The default hands the URL to the system opener (`open` / `xdg-open`),
     /// which is off unless the session is declared local — see
-    /// ``OpenURLAction`` — and is reached only in a running app: a headless
+    /// ``opensURLs`` — and is reached only in a running app: a headless
     /// run, a snapshot or a test launches nothing.
     public var openURL: OpenURLAction {
         get {
@@ -304,10 +310,42 @@ extension EnvironmentValues {
         set { self[OpenURLActionKey.self] = newValue }
     }
 
+    /// Whether links open on the computer the app runs on: what the app says
+    /// with `.opensURLs()` on its scene, and what the person running it says with
+    /// `TUI_OPEN_URLS`, together.
+    ///
+    /// To read, so as not to offer what would do nothing:
+    ///
+    /// ```swift
+    /// @Environment(\.opensURLs) private var opensURLs
+    /// @Environment(\.openURL) private var openURL
+    ///
+    /// if opensURLs {
+    ///     Button("Open in Browser") { openURL(page) }
+    /// }
+    /// ```
+    ///
+    /// Where it's `false`, ``openURL`` hands nothing to the system, but an
+    /// ``OpenURLAction`` of yours that opens links itself still runs, and a
+    /// ``Link`` still shows where it goes. It's `false` unless somebody says
+    /// otherwise, since over ssh the computer the app runs on isn't the one the
+    /// person is at.
+    ///
+    /// In a test it's what the app says, and nothing opens whatever it is.
+    public var opensURLs: Bool { urlOpening.opens }
+
+    /// What the app and the person each say about opening links, which
+    /// ``opensURLs`` puts together. The render loop writes the person's half at
+    /// the root of every frame, and the app's scenes theirs over it.
+    package var urlOpening: URLOpeningChoice {
+        get { self[URLOpeningChoiceKey.self] }
+        set { self[URLOpeningChoiceKey.self] = newValue }
+    }
+
     /// This machine's URL opener (``URLOpenerBackend``), published from the
     /// context each frame (``applyRuntimeServices(from:)``): this machine's
     /// `open` or `xdg-open` in a running app, memory everywhere else.
-    package var urlOpener: (any URLOpenerBackend)? {
+    package var urlOpener: GatedURLOpener? {
         get { self[URLOpenerKey.self] }
         set { self[URLOpenerKey.self] = newValue }
     }

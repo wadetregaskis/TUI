@@ -1160,7 +1160,7 @@ OSC, so emitting is safe (a wrong guess costs a dead link). "Honours" is not que
 
 - Shift-click is not a bypass: Ghostty and Warp select text, iTerm2 opens.
 - A link the terminal opens reaches the user's browser even over ssh; one the app opens runs on the server, so TUI opens
-  none itself by default (`TUI_OPEN_URLS`, `TerminalClient.urlOpeningSupport`): a `Link` shows its destination.
+  none itself by default (`TUI_OPEN_URLS`, `Scene.opensURLs(_:)`): a `Link` shows its destination.
 - **Encoding:** ST; non-printable bytes percent-encoded; `file://<hostname>/path` (`TerminalClient.localHostName`; no host
   on Windows Terminal); URIs over 2083 encoded bytes not linked (VTE and iTerm2 drop them).
 - **Open:** whether iTerm2, Ghostty, kitty open `file://<hostname>/path`; a link split around an unlinked blank.

@@ -617,6 +617,13 @@ package final class HeadlessApp {
         set { renderer.statedByVariables = newValue }
     }
 
+    /// What the person says about opening links on this computer, which the app
+    /// runner reads from `TUI_OPEN_URLS` and a test sets here; `nil` unless set.
+    package var urlOpeningRequested: Bool? {
+        get { renderer.urlOpeningRequested }
+        set { renderer.urlOpeningRequested = newValue }
+    }
+
     /// The host's own accessibility settings, which the app runner reads where
     /// the user is at the machine and a test sets here; none unless set.
     package var hostAccessibility: AccessibilityPreferences {
@@ -808,6 +815,7 @@ private protocol HeadlessRendering: AnyObject {
     var textCursorFollowsFocusRequested: TextCursorFollowsFocus? { get set }
     var arrowFocusRequested: ArrowFocus? { get set }
     var statedByVariables: [ViewPreference: Bool] { get set }
+    var urlOpeningRequested: Bool? { get set }
     var hostAccessibility: AccessibilityPreferences { get set }
     var viewPreferenceOverrides: ViewPreferenceOverrides { get }
     var configureEnvironment: ((inout EnvironmentValues) -> Void)? { get set }

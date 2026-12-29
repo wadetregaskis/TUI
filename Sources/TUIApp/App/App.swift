@@ -336,9 +336,7 @@ extension AppRunner {
     /// Publishes what the host does that a view decides on as it renders,
     /// which the render path cannot ask, not being main-actor isolated:
     /// whether it honours OSC 8 hyperlinks (a `Link` decides whether to emit
-    /// one while rendering), and whether this process may launch a browser at
-    /// all, which defaults to NO (activation is not main-actor isolated
-    /// either; see ``TerminalClient/urlOpeningSupport``).
+    /// one while rendering).
     ///
     /// And whether it takes the pointer's shape by name (OSC 22), which the
     /// terminal decided as it was made, to `\.terminalFeatures`, which
@@ -346,7 +344,6 @@ extension AppRunner {
     /// controls set theirs.
     private func publishHostAnswers() {
         TerminalClient.applyHyperlinkSupport()
-        TerminalClient.applyURLOpeningSupport()
         let pointerHost = terminal.pointerShapeHost
         tuiContext.terminalFeatures = tuiContext.terminalFeatures.withPointerShapes(
             pointerHost != nil,
@@ -377,7 +374,7 @@ extension AppRunner {
         // as it renders (``publishHostAnswers()``).
         TerminalClient.applyWidthTraits()
         publishHostAnswers()
-        // And the opener that gate guards, for the one caller no environment
+        // And this machine's URL opener, for the one caller no environment
         // reaches: an `OpenURLAction` the app made itself and calls directly.
         // Withdrawn when the run ends, so nothing outside a running app reaches
         // this machine's opener. See ``TerminalURLOpening/runLoopOpener``.
@@ -477,7 +474,10 @@ extension AppRunner {
     }
 
     /// The loop that renders this app's frames to its terminal.
-    private func makeRenderLoop(initialTmuxReading: TerminalHost.TmuxProbeReading? = nil) -> RenderLoop<A> {
+    ///
+    /// Not private only so that a test can check what it hands the loop of the
+    /// person's variables.
+    func makeRenderLoop(initialTmuxReading: TerminalHost.TmuxProbeReading? = nil) -> RenderLoop<A> {
         let loop = RenderLoop(
             app: app,
             terminal: terminal,
@@ -509,6 +509,8 @@ extension AppRunner {
         // programs in their file (each moved by `TUI_CONFIG_DIR`).
         loop.viewPreferenceOverrides.adopt(
             programStore: StorageDefaults.backend, allProgramsFile: .current())
+        // What the person says about opening links on this computer.
+        loop.urlOpeningRequested = URLOpeningChoice.person(environment: ProcessInfo.processInfo.environment)
         loop.sceneStorageSession = TerminalSession.identity(environment: TerminalHost.environment)
         loop.textCursorFollowsFocusRequested = TextCursorFollowsFocus.requested(environment: ProcessInfo.processInfo.environment)
         loop.arrowFocusRequested = ArrowFocus.requested(environment: ProcessInfo.processInfo.environment)

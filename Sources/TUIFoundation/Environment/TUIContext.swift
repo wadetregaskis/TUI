@@ -514,8 +514,9 @@ package final class TUIContext {
     /// This machine's URL opener, for an ``OpenURLAction`` that defers to the
     /// system: the one the context was made with (``init(clipboard:urlOpener:systemNotifier:appState:)``).
     /// The app's run loop passes the system's; every other context's keeps
-    /// what it is handed in memory and launches nothing.
-    package let urlOpener: any URLOpenerBackend
+    /// what it is handed in memory and launches nothing. With it, whether links
+    /// may open at all, as of the last frame.
+    package let urlOpener: GatedURLOpener
 
     /// The operating system's own notifications, for a toast posted to the
     /// desktop that the terminal cannot carry: the one the context was made
@@ -695,7 +696,7 @@ package final class TUIContext {
         self.keysAfterFrame = KeysAfterFrame(requestFrame: { [appState] in appState.setNeedsRender() })
         self._clipboardWriter = ClipboardWriter(
             system: clipboard, requestFrame: { [appState] in appState.setNeedsRender() })
-        self.urlOpener = urlOpener
+        self.urlOpener = GatedURLOpener(urlOpener)
         self.systemNotifier = systemNotifier
         self.lifecycle = LifecycleManager()
         self.keyEventDispatcher = KeyEventDispatcher()
@@ -762,7 +763,7 @@ package final class TUIContext {
         // init(clipboard:urlOpener:systemNotifier:appState:)).
         self._clipboardWriter = ClipboardWriter(
             system: InMemoryClipboard(), requestFrame: { [appState] in appState.setNeedsRender() })
-        self.urlOpener = InMemoryURLOpener()
+        self.urlOpener = GatedURLOpener(InMemoryURLOpener())
         self.systemNotifier = InMemorySystemNotifier()
         self.lifecycle = lifecycle
         self.keyEventDispatcher = keyEventDispatcher

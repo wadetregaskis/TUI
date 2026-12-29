@@ -131,6 +131,11 @@ internal struct EnvironmentSnapshot: Equatable {
     let quitShortcut: ComparableQuitShortcut
     let helpKey: Key?
 
+    /// Whether links open on this computer (`\.opensURLs`): an app may change
+    /// its answer as it runs, and a memoised view that offered to open one, or
+    /// did not, went on doing so.
+    let opensURLs: Bool
+
     /// Creates a snapshot from fully-built environment values.
     @MainActor
     init(from environment: EnvironmentValues) {
@@ -151,6 +156,7 @@ internal struct EnvironmentSnapshot: Equatable {
         self.tooltipTrigger = environment.tooltipTrigger
         self.quitShortcut = ComparableQuitShortcut(environment.quitShortcut)
         self.helpKey = environment.helpKey
+        self.opensURLs = environment.opensURLs
         self.settingsGeneration = environment.viewPreferenceOverrides?.generation ?? 0
     }
 }

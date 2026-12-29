@@ -8,36 +8,10 @@ import Foundation
 import Synchronization
 import TUICore
 
-// MARK: - Whether this process may launch a browser
+// MARK: - The running app's opener
 
-/// Whether ``OpenURLAction`` may hand a URL to the system opener.
-///
-/// The render path and the activation path are not main-actor isolated and
-/// cannot go asking a terminal anything, so the answer is published here and
-/// read from there — the same shape as ``TerminalHyperlink/isSupported``.
+/// Where a running app's URL opener is found by an action no context reached.
 package enum TerminalURLOpening {
-    /// `false` unless something turned it on. See ``TerminalClient/urlOpeningSupport``.
-    ///
-    /// Its storage is atomic for the reason `TerminalHyperlink.isSupported`'s is:
-    /// written once at startup, before anything renders, and read from paths
-    /// that have no actor. A test pins it for its own task with ``withSupport(_:_:)``.
-    package static var isEnabled: Bool {
-        get { pinnedEnabled ?? _isEnabled.load(ordering: .relaxed) }
-        set { _isEnabled.store(newValue, ordering: .relaxed) }
-    }
-
-    @TaskLocal private static var pinnedEnabled: Bool?
-
-    /// Runs `body` with ``isEnabled`` pinned to `enabled` on this task alone, so
-    /// parallel tests do not see it.
-    package static func withSupport<R>(_ enabled: Bool, _ body: () throws -> R) rethrows -> R {
-        try $pinnedEnabled.withValue(enabled, operation: body)
-    }
-
-    /// ``isEnabled``'s storage: private, under the `package` accessor
-    /// (CONTRIBUTING.md, "Crossing a module boundary").
-    private static let _isEnabled = Atomic(false)
-
     /// The opener of the app this process is running, for an action no
     /// environment handed one: an ``OpenURLAction`` the app made itself
     /// (`OpenURLAction { … }`) and calls directly.
@@ -52,30 +26,31 @@ package enum TerminalURLOpening {
     /// is the process. Without this it would answer `false` and launch nothing
     /// in a running app with opening on: a silent no-op.
     ///
-    /// The app's run loop publishes its context's opener as it starts, beside
-    /// ``isEnabled``, and withdraws it when the run ends (`AppRunner.run()`).
+    /// The app's run loop publishes its context's opener as it starts, and
+    /// withdraws it when the run ends (`AppRunner.run()`). It carries the app's
+    /// answer to whether links may open (``GatedURLOpener/isOn``), so a
+    /// hand-made action is let through exactly where the app's others are.
     /// Nothing else writes it, so outside a running app it is `nil`, and a
     /// headless run, a snapshot or a test still launches nothing. Not a
     /// singleton: the framework creates nothing here; the value is the
     /// running context's own opener, published for the callers no context
     /// reaches. An action that carries an opener uses that one first.
     ///
-    /// Behind a lock rather than an atomic like ``isEnabled``: it holds a
-    /// reference and is written twice. Read only when a deferral reaches the
-    /// opener, never per frame.
-    package static var runLoopOpener: (any URLOpenerBackend)? {
+    /// Behind a lock: it holds a reference and is written twice. Read only when
+    /// a deferral reaches the opener, never per frame.
+    package static var runLoopOpener: GatedURLOpener? {
         get { runLoopOpenerStore.withLock { $0 } }
         set { runLoopOpenerStore.withLock { $0 = newValue } }
     }
 
-    private static let runLoopOpenerStore = Lock<(any URLOpenerBackend)?>(initialState: nil)
+    private static let runLoopOpenerStore = Lock<GatedURLOpener?>(initialState: nil)
 }
 
 // MARK: - This machine's opener
 
 /// This machine's URL opener, as ``OpenURLAction`` reaches it when a handler
 /// defers to the system (``OpenURLAction/Result/systemAction``) and
-/// ``TerminalURLOpening/isEnabled`` lets it.
+/// ``GatedURLOpener/isOn`` lets it.
 ///
 /// Declared here and implemented above: the app's run loop installs the one
 /// that launches `open` or `xdg-open` (`SystemURLOpener`, a subprocess, which
@@ -115,88 +90,95 @@ package final class InMemoryURLOpener: URLOpenerBackend {
     }
 }
 
-extension TerminalClient {
+// MARK: - Whether links may be handed to it
 
-    /// Whether TUI may open a URL by launching a browser on **this**
-    /// machine. `nil` (the default) means no.
+/// A context's URL opener, and whether links may be handed to it at all.
+///
+/// One object for the life of the context. Every ``OpenURLAction`` read from
+/// the context's environment holds it, and so does the running app's
+/// (``TerminalURLOpening/runLoopOpener``), so whether a link may open is asked
+/// as it is opened, whenever and wherever the action was read: in a view's
+/// body, or in the app's, which is evaluated before its scenes have said.
+package final class GatedURLOpener: Sendable {
+    /// What opens a URL, where ``isOn`` lets one through.
+    package let backend: any URLOpenerBackend
+
+    /// Whether links may open: the frame's `\.opensURLs`, which the render loop
+    /// keeps here (`RenderLoop.adoptScenes`). `false` until it has.
     ///
-    /// ## Why the default is no
-    ///
-    /// `OpenURLAction`'s system opener runs `/usr/bin/open` or
-    /// `/usr/bin/xdg-open` **on the machine the application is running on**.
-    /// Locally that is the user's own browser and is exactly right. Over ssh it
-    /// is the server's — and a server is either headless, where `xdg-open`
-    /// ships in a desktop package most server images do not carry and the
-    /// launch is a silent no-op, or it is somebody's desktop, where the URL
-    /// lands in a browser in front of a person who did not ask for it and stays
-    /// in their history.
-    ///
-    /// **And the framework cannot tell which it is.** `SSH_CONNECTION`,
-    /// `SSH_TTY` and `SSH_CLIENT` are reliable when PRESENT and prove nothing
-    /// when absent: they are gone under `sudo` and `su`, and a tmux, screen or
-    /// zellij session started before the hop — or reattached after it — carries
-    /// the environment of whenever it began rather than of the client now
-    /// looking at it. There is no query that asks a terminal which machine it
-    /// is on. So "am I local?" has no answer this framework can trust, and the
-    /// cost of the two wrong answers is not symmetric: guessing local when
-    /// remote sends somebody's URL to a machine they are not at, and guessing
-    /// remote when local costs a copy and paste.
-    ///
-    /// A `Link` is not silent as a result — that is what makes this bearable.
-    /// It carries an OSC 8 hyperlink where the terminal honours one, so the
-    /// terminal (which IS on the user's machine) can open it; and activating
-    /// one raises a popover with the destination to read and copy. See
-    /// ``LinkDisplay``.
-    ///
-    /// ## Turning it on
-    ///
-    /// `true` for a tool that knows it is local — a local-only developer
-    /// utility, an app whose own launcher guarantees it. `TUI_OPEN_URLS=1`
-    /// in the environment does the same, which is how a USER answers for their
-    /// own session without the application knowing anything about it, and
-    /// `TUI_OPEN_URLS=0` forces it off against an app that turned it on.
-    ///
-    /// An app that wants to open URLs its own way needs none of this: an
-    /// `OpenURLAction` handler that does the work and returns
-    /// ``OpenURLAction/Result/handled`` is untouched by this setting. What is
-    /// gated is only the framework launching a process on the user's behalf.
-    @MainActor public static var urlOpeningSupport: Bool? {
-        didSet {
-            guard urlOpeningSupport != oldValue else { return }
-            applyURLOpeningSupport()
+    /// Atomic, as an action may be called from any thread.
+    package var isOn: Bool {
+        get { _isOn.load(ordering: .relaxed) }
+        set { _isOn.store(newValue, ordering: .relaxed) }
+    }
+
+    /// ``isOn``'s storage: private, under the `package` accessor
+    /// (CONTRIBUTING.md, "Crossing a module boundary").
+    private let _isOn: Atomic<Bool>
+
+    package init(_ backend: any URLOpenerBackend, isOn: Bool = false) {
+        self.backend = backend
+        self._isOn = Atomic(isOn)
+    }
+
+    /// Hands `url` to ``backend`` where links may open, answering whether it
+    /// was taken.
+    package func open(_ url: URL) -> Bool {
+        isOn && backend.open(url)
+    }
+}
+
+// ## Why nobody saying anything means no
+//
+// The opener runs `/usr/bin/open` or `xdg-open` ON THE MACHINE THE APP IS
+// RUNNING ON. Locally that is the user's own browser and is exactly right. Over
+// ssh it is the server's, and a server is either headless, where the launch is a
+// silent no-op, or somebody's desktop, where the URL lands in a browser in front
+// of a person who did not ask for it and stays in their history.
+//
+// And TUI cannot tell which it is. `SSH_CONNECTION`, `SSH_TTY` and `SSH_CLIENT`
+// are reliable when PRESENT and prove nothing when absent: they are gone under
+// `sudo` and `su`, and a tmux, screen or zellij session started before the hop, or
+// reattached after it, carries the environment of whenever it began. No query asks
+// a terminal which machine it is on. The two wrong answers do not cost the same:
+// guessing local when remote sends somebody's URL to a machine they are not at, and
+// guessing remote when local costs a copy and paste. A `Link` is not silent as a
+// result: it carries an OSC 8 hyperlink where the terminal honours one, and
+// activating it shows the destination to read and copy (``LinkDisplay``).
+/// What the app and the person each say about opening links on the computer the
+/// app runs on, and what that comes to.
+package struct URLOpeningChoice: Equatable, Sendable {
+    /// What the app says (`Scene.opensURLs(_:)`), or `nil` where it says nothing.
+    package var app: Bool?
+
+    /// What the person running it says (`TUI_OPEN_URLS`), or `nil` where they
+    /// say nothing.
+    package var person: Bool?
+
+    package init(app: Bool? = nil, person: Bool? = nil) {
+        self.app = app
+        self.person = person
+    }
+
+    /// Whether links may open: the person's no, then the app's answer, then the
+    /// person's yes, then no.
+    package var opens: Bool {
+        // The person's no first, ahead of the app's own answer: they are saying
+        // "not on this machine", and the app cannot know better, being the one
+        // party here that does not know where it is running.
+        if person == false { return false }
+        // Their yes answers only where the app has not: an app that said no had a
+        // reason, and opening a browser is the one direction to err away from.
+        return app ?? person ?? false
+    }
+
+    /// What `TUI_OPEN_URLS` says in `environment`: no for `0`, yes for `1`, and
+    /// nothing for any other value.
+    package static func person(environment: [String: String]) -> Bool? {
+        switch environment["TUI_OPEN_URLS"] {
+        case "0": false
+        case "1": true
+        default: nil
         }
-    }
-
-    /// Whether a URL handed to the system opener would actually be launched —
-    /// the environment's kill switch, then the override, then the environment's
-    /// opt-in, then `false`.
-    @MainActor public static var urlOpeningEnabled: Bool {
-        urlOpeningEnabled(override: urlOpeningSupport, environment: ProcessInfo.processInfo.environment)
-    }
-
-    /// The ladder behind ``urlOpeningEnabled``, posed on its inputs — the shape
-    /// `ColorDepth.detect(environment:)` has — so it can be asked without
-    /// setting anything a whole process reads.
-    static func urlOpeningEnabled(override: Bool?, environment: [String: String]) -> Bool {
-        let environment = environment["TUI_OPEN_URLS"]
-        // `=0` FIRST, ahead of the app's own answer. A user who exported it is
-        // saying "not on this machine", and the app cannot know better: it is
-        // the one party here that does not know where it is running. (This
-        // arm used to sit BEHIND the override, where it could never fire.)
-        if environment == "0" { return false }
-        if let override { return override }
-        // `=1` answers for the user only where the app has not answered: an
-        // app that said `false` had a reason, and opening a browser is the
-        // one direction to err away from.
-        return environment == "1"
-    }
-
-    /// Publishes ``urlOpeningEnabled`` to the flag the activation path reads.
-    ///
-    /// Called once at startup — before anything can be activated — and again
-    /// from the setter, whose whole point is changing it.
-    @MainActor
-    package static func applyURLOpeningSupport() {
-        TerminalURLOpening.isEnabled = urlOpeningEnabled
     }
 }

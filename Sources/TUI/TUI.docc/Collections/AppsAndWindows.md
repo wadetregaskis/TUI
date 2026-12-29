@@ -147,6 +147,8 @@ Define your app and its windows, and fill in their menu bar, toolbars and status
 - ``DismissWindowAction``
 - ``DismissBehavior``
 - ``OpenURLAction``
+- ``Scene/opensURLs(_:)``
+- ``EnvironmentValues/opensURLs``
 - ``OpenSettingsAction``
 - ``MenuActionDismissBehavior``
 - ``RefreshIndicator``

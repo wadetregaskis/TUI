@@ -1160,6 +1160,7 @@ EnvironmentValues.navigationSplitViewStyle | var navigationSplitViewStyle: any N
 EnvironmentValues.openSettings | var openSettings: OpenSettingsAction { get set }
 EnvironmentValues.openURL | var openURL: OpenURLAction { get set }
 EnvironmentValues.openWindow | var openWindow: OpenWindowAction { get set }
+EnvironmentValues.opensURLs | var opensURLs: Bool { get }
 EnvironmentValues.pickerStyle | var pickerStyle: any PickerStyle { get set }
 EnvironmentValues.pixelLength | var pixelLength: Int { get }
 EnvironmentValues.pointingHandCursorScope | var pointingHandCursorScope: PointingHandCursorScope { get set }

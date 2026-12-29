@@ -402,8 +402,8 @@ struct ButtonsPage: View {
     ///
     /// `.systemAction`, not `.handled`: the demo must show what a real app
     /// does, and what a real app does is defer — which means the framework
-    /// declines to launch anything unless
-    /// `TerminalClient.urlOpeningSupport` says this machine is the user's. So
+    /// declines to launch anything unless `Scene.opensURLs(_:)` or
+    /// `TUI_OPEN_URLS` says this machine is the user's. So
     /// this readout says the click reached the APP rather than the terminal,
     /// which is the distinction that cannot otherwise be seen.
     private var recordingOpener: OpenURLAction {

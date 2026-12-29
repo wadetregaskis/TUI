@@ -138,18 +138,10 @@ enum ProcessWideState {
         if mayWrite("TerminalClient.applyGraphicsSupport()") { TerminalClient.applyGraphicsSupport() }
     }
 
-    /// `TerminalClient.urlOpeningSupport`, which republishes
-    /// `TerminalURLOpening.isEnabled`: whether activating a link in ANY test
-    /// hands its URL to the system opener, which launches a real browser.
-    @MainActor static var urlOpeningSupport: Bool? {
-        get { TerminalClient.urlOpeningSupport }
-        set { if mayWrite("TerminalClient.urlOpeningSupport") { TerminalClient.urlOpeningSupport = newValue } }
-    }
-
     /// `TerminalURLOpening.runLoopOpener`: the opener every `OpenURLAction`
-    /// no environment handed one defers to, in ANY test — where the gate is
-    /// open and it is this machine's, a real browser.
-    static var runLoopOpener: (any URLOpenerBackend)? {
+    /// no environment handed one defers to, in ANY test — where it is this
+    /// machine's and links may open, a real browser.
+    static var runLoopOpener: GatedURLOpener? {
         get { TerminalURLOpening.runLoopOpener }
         set { if mayWrite("TerminalURLOpening.runLoopOpener") { TerminalURLOpening.runLoopOpener = newValue } }
     }

@@ -43,17 +43,17 @@ struct Viewer: App {
         if flags.contains("--color=always") { ColorDepth.current = .truecolor }
         if flags.contains("--color=never") { ColorDepth.current = .noColor }
         if flags.contains("--no-pictures") { TerminalClient.graphicsSupport = false }
-        if flags.contains("--open-links") { TerminalClient.urlOpeningSupport = true }
     }
 
     var body: some Scene {
         WindowGroup { ContentView() }
             .reduceMotion(CommandLine.arguments.contains("--reduce-motion"))
+            .opensURLs(CommandLine.arguments.contains("--open-links"))
     }
 }
 ```
 
-Set these before the first frame, since some are read once. <doc:EnvironmentVariables#What-code-can-do-about-each-variable> lists what's read when.
+Assign settings before the first frame, since some are read once. <doc:EnvironmentVariables#What-code-can-do-about-each-variable> lists what's read when.
 
 A tool that uses ``renderOnce(output:content:)`` also says how its output should be written when a flag decides: `output: .escapeSequences` for `--color=always`, even down a pipe, and `output: .plainText` for `--color=never`.
 
@@ -78,7 +78,9 @@ struct ViewerCommand: AsyncParsableCommand {
 }
 ```
 
-The exception at the top of this page still holds: `.reduceMotion(false)` doesn't undo `TUI_REDUCE_MOTION=1`, whether or not a flag asked for it.
+A modifier that takes a `Bool` always says something. In `Viewer`, leaving `--open-links` out is a no, so `TUI_OPEN_URLS=1` opens no links there. To leave the choice to the variable, leave ``Scene/opensURLs(_:)`` out.
+
+The exception at the top of this page still holds: `.reduceMotion(false)` doesn't undo `TUI_REDUCE_MOTION=1`, and `.opensURLs()` doesn't undo `TUI_OPEN_URLS=0`, whether or not a flag asked for it.
 
 ### Setting a variable from code
 
@@ -276,7 +278,7 @@ Two of the variables above are worth knowing for tests too. `TUI_CONFIG_DIR` kee
 | `COLUMNS` | No setting | The variable is the only way. | Each use |
 | `LINES` | No setting | The variable is the only way. | Each use |
 | `TUI_FORCE_ESCAPES` | Wins | `renderOnce(output:content:)`, with `.plainText` or `.escapeSequences`. Only `.automatic`, the default, reads this. | Each use |
-| `TUI_OPEN_URLS` | Can't undo it | `TerminalClient.urlOpeningSupport` wins over `1` and over no setting, but not over `0`: the person is saying "not on this machine", which the program can't know better than they do. An `OpenURLAction` that opens URLs its own way isn't affected. | Each use |
+| `TUI_OPEN_URLS` | Can't undo it | `Scene.opensURLs(_:)` wins over `1` and over no setting, but not over `0`: the person is saying "not on this machine", which the program can't know better than they do. An `OpenURLAction` that opens URLs its own way isn't affected. | Once |
 | `TUI_HYPERLINKS` | Wins | `TerminalClient.hyperlinkSupport`. A `Link` in a view doesn't count as choosing: under `0` it's still there, without the terminal's link. | Each use |
 | `TUI_OSC52` | Wins | `TerminalClient.clipboardWriteSupport`. | Each use |
 | `TUI_OSC5522` | Wins | `TerminalClient.mimeClipboardSupport`. | Each use |

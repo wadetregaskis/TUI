@@ -509,6 +509,13 @@ internal final class RenderLoop<A: App> {
     /// runner's, for the reason ``statedByVariables`` gives.
     var sceneStorageSession: String?
 
+    /// What the person says about opening links on this computer, as the app
+    /// runner read it from `TUI_OPEN_URLS`, or `nil`: their half of
+    /// ``EnvironmentValues/urlOpening`` at the root of every frame. `nil` in
+    /// every loop but the app runner's, for the reason ``statedByVariables``
+    /// gives.
+    var urlOpeningRequested: Bool?
+
     /// Whether the app draws SF Symbols, as the app runner decided at launch
     /// (`TerminalClient.drawsSFSymbolsAtLaunch`), or `nil`: written at the
     /// root of every frame as ``EnvironmentValues/drawsSFSymbols``, beneath an
@@ -1202,6 +1209,7 @@ extension RenderLoop {
         viewPreferenceOverrides.applyBeneathCode(to: &environment)
         environment.sceneStorageSession = sceneStorageSession
         if let drawsSFSymbols { environment.drawsSFSymbols = drawsSFSymbols }
+        if let urlOpeningRequested { environment.urlOpening.person = urlOpeningRequested }
 
         // Terminal-adaptive defaults belong to the app run loop, where a real
         // terminal exists — the bare EnvironmentValues defaults stay

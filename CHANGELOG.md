@@ -15,6 +15,12 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**An app says on its scene that it opens links.** `WindowGroup { … }.opensURLs()` lets links open with the opener of the computer the app
+runs on, in place of `TerminalClient.urlOpeningSupport = true`, and `.opensURLs(false)` in place of `= false`. A view reads whether a link
+would really open from `\.opensURLs`, in place of `TerminalClient.urlOpeningEnabled`: that's the app's answer and the person's together,
+since `TUI_OPEN_URLS=0` still wins over the app, and `1` still opens links in an app that says nothing. Both of the old names are gone. An
+app that set one before its first frame should move it to its scene; in a test, links are kept rather than opened, whatever the scene says.
+
 **`.terminalGraphics(false)` leaves out the hairlines between a list's rows too.** On Ghostty they are pictures, and went on being drawn
 where an app had turned pictures off. Now such a list looks as it does on any other terminal: no line, or a `─` rule for a separator you
 asked for. For the whole app, as for a `--no-pictures` flag, write `.environment(\.terminalGraphics, false)` on the scene. Turning off

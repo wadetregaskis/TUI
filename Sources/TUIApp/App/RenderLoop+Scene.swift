@@ -34,6 +34,10 @@ extension RenderLoop {
         // environment: every window and presentation has them, whichever
         // scene wrote them.
         catalog.applyAppWideEnvironment(to: &environment)
+        // Whether links may open, for every action already read and every one the
+        // frame draws: what the frame does (an `onAppear`, an `onChange`) runs
+        // after its walk.
+        tuiContext.urlOpener.isOn = environment.opensURLs
         // Not kept on a frame of one window: the copy would share the
         // environment's storage, which its next write would then duplicate.
         windowBaseEnvironment = scenes.holdsWindows ? environment : nil
