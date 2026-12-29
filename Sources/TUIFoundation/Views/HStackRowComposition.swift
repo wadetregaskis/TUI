@@ -11,7 +11,7 @@
 //  its measure made wherever the memo would have served it the same sizes.
 //
 //  And the children it was made for, where the row's content is views that
-//  are each one child (`contentIsItsElements(_:)`): resolving those gives the
+//  are each one child (`View.contentIsItsElements`): resolving those gives the
 //  same views at any time in the pass, and the draw resolving them again was
 //  4.5% of `churn`. Any other content the draw resolves itself: a resolution
 //  of it is not only a function of the row's value — it records the arm of an
@@ -41,7 +41,7 @@ import TUIView
 final class HStackRowComposition {
     let children: [ChildView]
     /// Whether ``children`` are what resolving the row's content gives at any
-    /// time in the pass (`contentIsItsElements(_:)`), so a draw may take them
+    /// time in the pass (`View.contentIsItsElements`), so a draw may take them
     /// rather than resolve its own.
     let childrenAreTheContent: Bool
     let gaps: StackGaps
@@ -99,36 +99,36 @@ final class HStackRowComposition {
     }
 }
 
-/// Whether a container resolving content of type `type` gets its views
-/// themselves, each one child: a tuple of views none of which is a provider of
-/// children or a view of the app's own whose body may be several, or one such
-/// view. Resolving that is the tuple splice's plain path for every element
-/// (`TupleView.appendChildViews`), which reads nothing but the value, records
-/// nothing and asks no store; any other content may (an `if` records the arm
-/// it draws, an `if` without `else` asks what is leaving, a body reads the
-/// environment).
-///
-/// Asked once per type and kept (`BodyWitnessMemo.contentIsItsElements`): a
-/// conformance cast per element, worked out on every row's measure, was 1.0%
-/// of `churn`. A pure function of the type, so the memo is the exemption the
-/// rules give one; it holds no answer a type could change.
-@MainActor
-func contentIsItsElements<V: View>(_ type: V.Type) -> Bool {
-    unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.contentIsItsElements, for: type) {
-        if let tuple = type as? any ElementwiseResolving.Type { return tuple.elementsAreEachOneChild }
-        return isOneChild(type)
+extension View {
+    /// Whether a container resolving content of this type gets its views
+    /// themselves, each one child: a tuple of views none of which is a provider of
+    /// children or a view of the app's own whose body may be several, or one such
+    /// view. Resolving that is the tuple splice's plain path for every element
+    /// (`TupleView.appendChildViews`), which reads nothing but the value, records
+    /// nothing and asks no store; any other content may (an `if` records the arm
+    /// it draws, an `if` without `else` asks what is leaving, a body reads the
+    /// environment).
+    ///
+    /// Asked once per type and kept (`BodyWitnessMemo.contentIsItsElements`): a
+    /// conformance cast per element, worked out on every row's measure, was 1.0%
+    /// of `churn`. A pure function of the type, so the memo is the exemption the
+    /// rules give one; it holds no answer a type could change.
+    static var contentIsItsElements: Bool {
+        unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.contentIsItsElements, for: self) {
+            if let tuple = self as? any ElementwiseResolving.Type { return tuple.elementsAreEachOneChild }
+            return isOneChild
+        }
+    }
+
+    /// Whether a view of this type is one child, itself, to the container
+    /// resolving it, whatever its value.
+    fileprivate static var isOneChild: Bool {
+        !(self is any ChildViewProvider.Type) && !Self._handsOverChildren
     }
 }
 
-/// Whether a view of type `type` is one child, itself, to the container
-/// resolving it, whatever its value.
-@MainActor
-private func isOneChild<V: View>(_ type: V.Type) -> Bool {
-    !(type is any ChildViewProvider.Type) && !V._handsOverChildren
-}
-
 /// A tuple of views, asked whether each of its elements is one child
-/// (``contentIsItsElements(_:)``).
+/// (``View/contentIsItsElements``).
 @MainActor
 private protocol ElementwiseResolving {
     static var elementsAreEachOneChild: Bool { get }
@@ -138,7 +138,7 @@ private protocol ElementwiseResolving {
     fileprivate static var elementsAreEachOneChild: Bool {
         var all = true
         func check<T: View>(_: T.Type) {
-            if all, !isOneChild(T.self) { all = false }
+            if all, !T.isOneChild { all = false }
         }
         repeat check((each V).self)
         return all
@@ -169,7 +169,7 @@ private protocol ElementwiseResolving {
         }
         let composition = cache.composedOncePerPass(
             for: self, context: context, environment: .trusted, tally: .rowLayouts,
-            keepsView: !contentIsItsElements(Content.self), where: { $0.serves(in: context) && $0.lays(out: children) },
+            keepsView: !Content.contentIsItsElements, where: { $0.serves(in: context) && $0.lays(out: children) },
             {
                 let gaps = gaps(between: children, context: context)
                 var probedBelowIdeal = false
@@ -177,7 +177,7 @@ private protocol ElementwiseResolving {
                     children, gaps: gaps, availableWidth: widthLimit, context: context,
                     probedBelowIdeal: &probedBelowIdeal)
                 return HStackRowComposition(
-                    children: children, childrenAreTheContent: contentIsItsElements(Content.self), gaps: gaps,
+                    children: children, childrenAreTheContent: Content.contentIsItsElements, gaps: gaps,
                     layout: layout, probedBelowIdeal: probedBelowIdeal, context: context)
             })
         return (composition.gaps, composition.layout)

@@ -144,27 +144,27 @@ protocol CountedLoop {
     func liveElementCount(in context: RenderContext) -> Int { data(in: context).count }
 }
 
-/// ``CountedLoop/mayBeLoop`` of `type`: `false` for a view that is no loop.
-@MainActor
-func viewMayBeLoop(_ type: Any.Type) -> Bool {
-    (type as? any CountedLoop.Type)?.mayBeLoop ?? false
+extension ChildView {
+    /// ``CountedLoop/mayBeLoop`` of `type`: `false` for a view that is no loop.
+    static func viewMayBeLoop(_ type: Any.Type) -> Bool {
+        (type as? any CountedLoop.Type)?.mayBeLoop ?? false
+    }
 }
 
-/// Whether `content`, a section's, is a loop (written bare or in an `if`)
-/// that a lazy stack's own section draws as a lazy stack of its own, in
-/// scroll content: one past the lazy stack's threshold, as a windowing
-/// container's column is (``ForEach/windowedColumn(context:)``), or any,
-/// `whateverItsCount`, in a stack whose sections' loops together pass it
-/// (``PinnedSectionScope/windowsSectionLoops``). Counted without building a
-/// row.
-@MainActor
-func sectionContentLoopWindows<Content: View>(
-    _ content: Content, whateverItsCount: Bool, in context: RenderContext
-) -> Bool {
-    guard context.scrollContentOriginDepth != 0, let loop = content as? any CountedLoop,
-        !context.environment.drawsContainerRowsWhole, !context.environment.drawsListSectionChrome
-    else { return false }
-    return whateverItsCount || loop.liveElementCount(in: context) > _VStackCore<EmptyView>.anchoredWindowThreshold
+extension View {
+    /// Whether this content, a section's, is a loop (written bare or in an `if`)
+    /// that a lazy stack's own section draws as a lazy stack of its own, in
+    /// scroll content: one past the lazy stack's threshold, as a windowing
+    /// container's column is (``ForEach/windowedColumn(context:)``), or any,
+    /// `whateverItsCount`, in a stack whose sections' loops together pass it
+    /// (``PinnedSectionScope/windowsSectionLoops``). Counted without building a
+    /// row.
+    func sectionContentLoopWindows(whateverItsCount: Bool, in context: RenderContext) -> Bool {
+        guard context.scrollContentOriginDepth != 0, let loop = self as? any CountedLoop,
+            !context.environment.drawsContainerRowsWhole, !context.environment.drawsListSectionChrome
+        else { return false }
+        return whateverItsCount || loop.liveElementCount(in: context) > _VStackCore<EmptyView>.anchoredWindowThreshold
+    }
 }
 
 // MARK: - The rows a stack's sections' loops make
@@ -189,7 +189,7 @@ protocol SectionLoopRowsCounting {
 }
 
 @MainActor extension Section: SectionLoopRowsCounting where Parent: View, Content: View, Footer: View {
-    var mayCountSectionLoops: Bool { viewMayBeLoop(Content.self) }
+    var mayCountSectionLoops: Bool { ChildView.viewMayBeLoop(Content.self) }
 
     func sectionLoopRows(upTo limit: Int, in context: RenderContext) -> Int? {
         guard showsContent, let loop = content as? any CountedLoop else { return nil }
@@ -252,7 +252,7 @@ protocol SectionLoopRowsCounting {
 }
 
 @MainActor extension ConditionalView: CountedLoop {
-    static var mayBeLoop: Bool { viewMayBeLoop(TrueContent.self) || viewMayBeLoop(FalseContent.self) }
+    static var mayBeLoop: Bool { ChildView.viewMayBeLoop(TrueContent.self) || ChildView.viewMayBeLoop(FalseContent.self) }
 
     func liveElementCount(in context: RenderContext) -> Int {
         switch self {
@@ -263,7 +263,7 @@ protocol SectionLoopRowsCounting {
 }
 
 @MainActor extension Optional: CountedLoop where Wrapped: View {
-    static var mayBeLoop: Bool { viewMayBeLoop(Wrapped.self) }
+    static var mayBeLoop: Bool { ChildView.viewMayBeLoop(Wrapped.self) }
 
     func liveElementCount(in context: RenderContext) -> Int {
         guard case .some(let view) = self, let loop = view as? any CountedLoop else { return 0 }

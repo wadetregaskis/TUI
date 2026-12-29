@@ -95,67 +95,68 @@ nonisolated package struct _GridRowMarkView<Content: View>: View {
 
 // MARK: - Rows That Arrive Whole
 
-/// The cells of `child` when it is a grid row that arrived whole rather than
-/// flattened — a `ForEach` row, which a loop hands over one child per element
-/// — resolved under the row's own identity and pinned there, or `nil` for any
-/// other child.
-///
-/// Through `ForEach`'s row memo, whose TYPE is asked first, so only a row type
-/// is built.
-@MainActor
-package func wholeGridRow(
-    _ child: ChildView, context: RenderContext
-) -> (cells: [ChildView], alignment: VerticalAlignment?)? {
-    let provider: GridRowProviding
-    if let row = child.wrappedView as? GridRowProviding {
-        provider = row
-    } else if child.identityChildKey != nil,
-        let memo = child.wrappedView as? any _ValueMemoWrapping,
-        memo.memoizedContentType is any GridRowProviding.Type,
-        let row = memo.memoizedContent as? GridRowProviding
-    {
-        provider = row
-    } else {
-        return nil
+extension ChildView {
+    /// The cells of this child when it is a grid row that arrived whole rather than
+    /// flattened — a `ForEach` row, which a loop hands over one child per element
+    /// — resolved under the row's own identity and pinned there, or `nil` for any
+    /// other child.
+    ///
+    /// Through `ForEach`'s row memo, whose TYPE is asked first, so only a row type
+    /// is built.
+    package func wholeGridRow(context: RenderContext) -> (cells: [ChildView], alignment: VerticalAlignment?)? {
+        let provider: GridRowProviding
+        if let row = wrappedView as? GridRowProviding {
+            provider = row
+        } else if identityChildKey != nil,
+            let memo = wrappedView as? any _ValueMemoWrapping,
+            memo.memoizedContentType is any GridRowProviding.Type,
+            let row = memo.memoizedContent as? GridRowProviding
+        {
+            provider = row
+        } else {
+            return nil
+        }
+        let rowContext = renderContext(under: context)
+        let cells = provider.gridCells(context: rowContext).map {
+            $0.pinningIdentity(to: rowContext.identity)
+        }
+        return (cells, provider.rowAlignment)
     }
-    let rowContext = child.renderContext(under: context)
-    let cells = provider.gridCells(context: rowContext).map {
-        $0.pinningIdentity(to: rowContext.identity)
-    }
-    return (cells, provider.rowAlignment)
 }
 
-/// `children` with every grid row that arrived whole taken apart into its
-/// cells, marked as a flattened row's are, each with the index of the child it
-/// came from; `nil` when no child was a whole row.
-///
-/// What a layout that lays cells out — `GridLayout`, and the stack layouts an
-/// `AnyLayout` switches it with — sees, so a `ForEach` of rows is cells under
-/// every one of them and keeps each cell's `@State` across the switch.
-@MainActor
-func expandingWholeGridRows(
-    _ children: [ChildView], context: RenderContext
-) -> (children: [ChildView], sourceIndices: [Int])? {
-    var expanded: [ChildView] = []
-    var sourceIndices: [Int] = []
-    var expandedAny = false
-    for (index, child) in children.enumerated() {
-        guard child.identityChildKey != nil, let row = wholeGridRow(child, context: context) else {
-            expanded.append(child)
-            sourceIndices.append(index)
-            continue
+extension GridRowMark {
+    /// `children` with every grid row that arrived whole taken apart into its
+    /// cells, marked as a flattened row's are, each with the index of the child it
+    /// came from; `nil` when no child was a whole row.
+    ///
+    /// What a layout that lays cells out — `GridLayout`, and the stack layouts an
+    /// `AnyLayout` switches it with — sees, so a `ForEach` of rows is cells under
+    /// every one of them and keeps each cell's `@State` across the switch.
+    @MainActor
+    static func expandingWholeRows(
+        _ children: [ChildView], context: RenderContext
+    ) -> (children: [ChildView], sourceIndices: [Int])? {
+        var expanded: [ChildView] = []
+        var sourceIndices: [Int] = []
+        var expandedAny = false
+        for (index, child) in children.enumerated() {
+            guard child.identityChildKey != nil, let row = child.wholeGridRow(context: context) else {
+                expanded.append(child)
+                sourceIndices.append(index)
+                continue
+            }
+            expandedAny = true
+            for (offset, cell) in row.cells.enumerated() {
+                expanded.append(
+                    cell.rewrapped(
+                        by: _GridRowMarkView(
+                            mark: GridRowMark(startsRow: offset == 0, alignment: row.alignment),
+                            content: EmptyView())))
+                sourceIndices.append(index)
+            }
         }
-        expandedAny = true
-        for (offset, cell) in row.cells.enumerated() {
-            expanded.append(
-                cell.rewrapped(
-                    by: _GridRowMarkView(
-                        mark: GridRowMark(startsRow: offset == 0, alignment: row.alignment),
-                        content: EmptyView())))
-            sourceIndices.append(index)
-        }
+        return expandedAny ? (expanded, sourceIndices) : nil
     }
-    return expandedAny ? (expanded, sourceIndices) : nil
 }
 
 /// A layout that lays out a grid row's cells rather than the row: the cells of

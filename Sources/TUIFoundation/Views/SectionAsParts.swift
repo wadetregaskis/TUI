@@ -52,10 +52,10 @@ import TUIView
     /// identities as the loop crosses the threshold.
     package func staysWhole(in context: RenderContext) -> Bool {
         guard !context.sectionStaysWhole else { return true }
-        guard context.sectionWholeness == .loopRows, showsContent, viewMayBeLoop(Content.self) else { return false }
+        guard context.sectionWholeness == .loopRows, showsContent, ChildView.viewMayBeLoop(Content.self) else { return false }
         let scope = context.environment.pinnedSectionScope
         let anyCount = scope.map { $0.windowsSectionLoops || $0.writesOut(sectionAt: context.identity) } ?? false
-        return sectionContentLoopWindows(content, whateverItsCount: anyCount, in: context)
+        return content.sectionContentLoopWindows(whateverItsCount: anyCount, in: context)
     }
 }
 

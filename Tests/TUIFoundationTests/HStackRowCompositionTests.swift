@@ -140,14 +140,14 @@ struct HStackRowCompositionTests {
 
     @Test("Content of views that are each one child is its elements; an if, a loop or an erased view is not")
     func contentIsItsElementsByType() {
-        #expect(contentIsItsElements(Text.self))
-        #expect(contentIsItsElements(TupleView<Text, Spacer, Text>.self))
-        #expect(contentIsItsElements(OneText.self), "a view of the app's own whose body is one view")
-        #expect(!contentIsItsElements(TupleView<Text, Text?>.self))
-        #expect(!contentIsItsElements(TupleView<Text, AnyView>.self))
-        #expect(!contentIsItsElements(TupleView<Text, EmptyView>.self))
-        #expect(!contentIsItsElements(TupleView<Text, TwoTexts>.self), "a body of several views is taken apart")
-        #expect(!contentIsItsElements(ForEach<Range<Int>, Int, Text>.self))
+        #expect(Text.contentIsItsElements)
+        #expect(TupleView<Text, Spacer, Text>.contentIsItsElements)
+        #expect(OneText.contentIsItsElements, "a view of the app's own whose body is one view")
+        #expect(!TupleView<Text, Text?>.contentIsItsElements)
+        #expect(!TupleView<Text, AnyView>.contentIsItsElements)
+        #expect(!TupleView<Text, EmptyView>.contentIsItsElements)
+        #expect(!TupleView<Text, TwoTexts>.contentIsItsElements, "a body of several views is taken apart")
+        #expect(!ForEach<Range<Int>, Int, Text>.contentIsItsElements)
     }
 
     @Test("A row holding an if resolves its own children in the draw, and takes the layout made for them")

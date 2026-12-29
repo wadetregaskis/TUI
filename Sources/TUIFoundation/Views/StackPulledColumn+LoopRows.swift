@@ -285,7 +285,7 @@ struct LaidOutLoopRows {
     /// column reports one by one (`ColumnOfSeveralRows`): a `ForEach`, or an
     /// `if` with one in a branch, which the column draws as a lazy stack of
     /// its own (`ForEach.staysWhole(in:)`).
-    var isLoopAmongColumnOfSeveral: Bool { viewMayBeLoop(viewType) }
+    var isLoopAmongColumnOfSeveral: Bool { Self.viewMayBeLoop(viewType) }
 }
 
 extension ViewIdentity {

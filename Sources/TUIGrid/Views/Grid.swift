@@ -278,7 +278,7 @@ struct _GridCore<Content: View>: View, Renderable, Layoutable, ImageAspectEnding
     func rows(context: RenderContext) -> [Row] {
         let children = resolveChildViews(from: content, context: context)
         return groupGridRows(
-            children, mark: { $0.gridRowMark }, wholeRow: { wholeGridRow($0, context: context) }
+            children, mark: { $0.gridRowMark }, wholeRow: { $0.wholeGridRow(context: context) }
         ).map { group in
             Row(
                 cells: group.cells, spans: group.cells.map(\.gridSpan), alignment: group.alignment,

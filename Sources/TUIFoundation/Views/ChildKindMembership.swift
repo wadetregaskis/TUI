@@ -217,7 +217,7 @@ extension Group: ChildKindsKnowing where Content: View {
 
 /// A section's parts are its children where it is taken apart, so they answer
 /// for the keyed rows it can hand over; kept whole, it hands over none — the
-/// walk that finds the rows skips it too (`appendKeyedRowRuns`). (It is a
+/// walk that finds the rows skips it too (`KeyedRowRuns.appendRuns`). (It is a
 /// section itself: the walk answers that before asking.)
 @MainActor extension Section: ChildKindsKnowing where Parent: View, Content: View, Footer: View {
     static func mayHandOver(_ kind: ChildKind, visited: inout Set<ObjectIdentifier>) -> Bool {

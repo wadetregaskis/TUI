@@ -32,7 +32,7 @@ extension _SectionCore {
     /// The section as a column of its parts, at a step of its own
     /// (``_ImplicitColumnOfSeveral``), when it is one of a lazy stack's own
     /// sections down a column and its content is a loop, of any count, in
-    /// scroll content (``sectionContentLoopWindows(_:whateverItsCount:in:)``);
+    /// scroll content (``View/sectionContentLoopWindows(whateverItsCount:in:)``);
     /// `nil` otherwise, and the section lays its parts out whole.
     ///
     /// Whatever the loop's count, and whether the section is written out in the
@@ -70,7 +70,7 @@ extension _SectionCore {
         let layout = stack.layout
         let windowsLoop = stack.windowsLoops
         guard layout.axis == .vertical, isExpanded?.wrappedValue ?? true,
-            sectionContentLoopWindows(content, whateverItsCount: true, in: context)
+            content.sectionContentLoopWindows(whateverItsCount: true, in: context)
         else { return nil }
         let alignment = layout.alignment.horizontal
         let column = _VStackCore(

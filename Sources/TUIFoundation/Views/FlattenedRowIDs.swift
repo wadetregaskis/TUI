@@ -312,7 +312,7 @@ package final class FlattenedRowIDs<ID: Hashable> {
         // section's own items, and asks nothing here. So nothing is walked.
         guard !keyed.isEmpty, !keyed.allSatisfy({ Self.isSection(children[$0]) }) else { return [] }
         var runs = KeyedRowRuns()
-        appendKeyedRowRuns(of: content, to: &runs, sectionsWhole: sectionsWhole)
+        runs.appendRuns(of: content, sectionsWhole: sectionsWhole)
         let loops = runs.runs.compactMap { run -> (any KeyedLoop)? in
             if case .loop(let loop, _) = run { return loop }
             return nil

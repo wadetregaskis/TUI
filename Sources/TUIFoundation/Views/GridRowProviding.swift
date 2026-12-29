@@ -28,7 +28,7 @@ package protocol GridRowProviding {
 /// `ChildViewProvider`, and so does a `ModifiedView` around one, re-wrapping
 /// each cell. This conformance is for a modified row that arrives WHOLE — a
 /// `ForEach` row, which a loop hands over one child per element — which the
-/// grid takes apart through it (`wholeGridRow(_:context:)`). Before rows
+/// grid takes apart through it (`ChildView.wholeGridRow(context:)`). Before rows
 /// flattened, a wrapped row missed the grid's row test, fell into the "not a
 /// `GridRow`, therefore spans every column" branch that exists for a `Divider`
 /// between rows, and its cells left the grid's columns.

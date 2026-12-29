@@ -341,7 +341,7 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
     ///
     /// A layout that lays out grid cells (``GridLayout``, and the stack
     /// layouts it is switched with) sees a `ForEach` row that is a `GridRow`
-    /// as the row's cells — see `expandingWholeGridRows(_:context:)`.
+    /// as the row's cells — see `GridRowMark.expandingWholeRows(_:context:)`.
     @MainActor private func resolve(context: RenderContext) -> (LayoutSubviews, LayoutPlacements, departing: [ChildView]) {
         let placements = LayoutPlacements()
         let all = resolveChildViews(from: content, context: context)
@@ -361,7 +361,7 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
             kept = indices
         }
         if (layout as? any WholeGridRowExpanding)?.expandsWholeGridRows == true,
-            let expanded = expandingWholeGridRows(children, context: context)
+            let expanded = GridRowMark.expandingWholeRows(children, context: context)
         {
             return (
                 LayoutSubviews(

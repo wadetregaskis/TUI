@@ -85,7 +85,7 @@ package protocol KeyedLoop {
 /// The shape a `Picker`'s options and a text field's suggestions were read in
 /// until they moved to the member resolution, asked a different question. The
 /// wrappers that pass a provider's members through by ``ContentRewrapping`` or
-/// as a `ModifiedView` need no conformance: ``appendKeyedRowRuns(of:to:)``
+/// as a `ModifiedView` need no conformance: ``KeyedRowRuns/appendRuns(of:)``
 /// looks through every ``SingleContentWrapper`` that is also a
 /// `ChildViewProvider`, which is exactly when the splice does.
 @MainActor
@@ -96,39 +96,40 @@ package protocol KeyedRowProvider {
     func appendKeyedRowRuns(to runs: inout KeyedRowRuns, sectionsWhole: Bool)
 }
 
-/// Appends the runs of keyed rows `view` flattens into its container, going
-/// exactly where `resolveChildViews` flattens and nowhere else.
-///
-/// A view that is no provider is ONE child of its container, and a positional
-/// one, so it adds nothing — `.onAppear` on a loop keeps the loop as one opaque
-/// row, exactly as the splice does. A single-content wrapper is looked through
-/// only when it is itself a provider: `.foregroundStyle` hands a loop's rows
-/// out one by one. Any other provider is a run of its own that cannot be
-/// counted.
-@MainActor
-func appendKeyedRowRuns<V: View>(of view: V, to runs: inout KeyedRowRuns, sectionsWhole: Bool) {
-    if let provider = view as? KeyedRowProvider {
-        provider.appendKeyedRowRuns(to: &runs, sectionsWhole: sectionsWhole)
-        return
-    }
-    guard view is ChildViewProvider else {
-        // A view of the app's own taken apart into its body's views
-        // (`compositeMembers(of:context:)`) may hand over a loop's keyed rows,
-        // which only its body, evaluated, can say: a run that cannot be counted.
-        // Unless its body's type holds no loop — a heading, a pair of rows —
-        // or none the container is handed, its loop in a section the walk
-        // keeps whole (a body that is a `Section` of a loop, in a `List`): it
-        // hands over none, and is no run at all. Counted as one, two of them
-        // around a loop in one slot left the loop unplaced.
-        if isTakenApartAsComposite(V.self), ChildKind.keyedRow(sectionsWhole: sectionsWhole).mayBeHandedOver(by: V.self) {
-            runs.append(.opaque)
+extension KeyedRowRuns {
+    /// Appends the runs of keyed rows `view` flattens into its container, going
+    /// exactly where `resolveChildViews` flattens and nowhere else.
+    ///
+    /// A view that is no provider is ONE child of its container, and a positional
+    /// one, so it adds nothing — `.onAppear` on a loop keeps the loop as one opaque
+    /// row, exactly as the splice does. A single-content wrapper is looked through
+    /// only when it is itself a provider: `.foregroundStyle` hands a loop's rows
+    /// out one by one. Any other provider is a run of its own that cannot be
+    /// counted.
+    mutating func appendRuns<V: View>(of view: V, sectionsWhole: Bool) {
+        if let provider = view as? KeyedRowProvider {
+            provider.appendKeyedRowRuns(to: &self, sectionsWhole: sectionsWhole)
+            return
         }
-        return
-    }
-    if let wrapper = view as? any SingleContentWrapper {
-        appendKeyedRowRuns(of: wrapper.wrappedContent, to: &runs, sectionsWhole: sectionsWhole)
-    } else {
-        runs.append(.opaque)
+        guard view is ChildViewProvider else {
+            // A view of the app's own taken apart into its body's views
+            // (`compositeMembers(of:context:)`) may hand over a loop's keyed rows,
+            // which only its body, evaluated, can say: a run that cannot be counted.
+            // Unless its body's type holds no loop — a heading, a pair of rows —
+            // or none the container is handed, its loop in a section the walk
+            // keeps whole (a body that is a `Section` of a loop, in a `List`): it
+            // hands over none, and is no run at all. Counted as one, two of them
+            // around a loop in one slot left the loop unplaced.
+            if isTakenApartAsComposite(V.self), ChildKind.keyedRow(sectionsWhole: sectionsWhole).mayBeHandedOver(by: V.self) {
+                append(.opaque)
+            }
+            return
+        }
+        if let wrapper = view as? any SingleContentWrapper {
+            appendRuns(of: wrapper.wrappedContent, sectionsWhole: sectionsWhole)
+        } else {
+            append(.opaque)
+        }
     }
 }
 
@@ -140,7 +141,7 @@ func appendKeyedRowRuns<V: View>(of view: V, to runs: inout KeyedRowRuns, sectio
         var slot = 0
         for child in repeat each children {
             if outermost { runs.slot = slot }
-            TUIFoundation.appendKeyedRowRuns(of: child, to: &runs, sectionsWhole: sectionsWhole)
+            runs.appendRuns(of: child, sectionsWhole: sectionsWhole)
             slot += 1
         }
         if outermost { runs.slot = nil }
@@ -149,7 +150,7 @@ func appendKeyedRowRuns<V: View>(of view: V, to runs: inout KeyedRowRuns, sectio
 
 extension Group: KeyedRowProvider where Content: View {
     package func appendKeyedRowRuns(to runs: inout KeyedRowRuns, sectionsWhole: Bool) {
-        TUIFoundation.appendKeyedRowRuns(of: content, to: &runs, sectionsWhole: sectionsWhole)
+        runs.appendRuns(of: content, sectionsWhole: sectionsWhole)
     }
 }
 
@@ -157,9 +158,9 @@ extension Group: KeyedRowProvider where Content: View {
     package func appendKeyedRowRuns(to runs: inout KeyedRowRuns, sectionsWhole: Bool) {
         switch self {
         case .trueContent(let content):
-            TUIFoundation.appendKeyedRowRuns(of: content, to: &runs, sectionsWhole: sectionsWhole)
+            runs.appendRuns(of: content, sectionsWhole: sectionsWhole)
         case .falseContent(let content):
-            TUIFoundation.appendKeyedRowRuns(of: content, to: &runs, sectionsWhole: sectionsWhole)
+            runs.appendRuns(of: content, sectionsWhole: sectionsWhole)
         }
     }
 }
@@ -168,7 +169,7 @@ extension Group: KeyedRowProvider where Content: View {
 /// several views, so the loops in it are runs of the container's.
 @MainActor extension AnyView: KeyedRowProvider {
     package func appendKeyedRowRuns(to runs: inout KeyedRowRuns, sectionsWhole: Bool) {
-        TUIFoundation.appendKeyedRowRuns(of: erasedView, to: &runs, sectionsWhole: sectionsWhole)
+        runs.appendRuns(of: erasedView, sectionsWhole: sectionsWhole)
     }
 }
 
@@ -177,7 +178,7 @@ extension Optional: KeyedRowProvider where Wrapped: View {
         // A `nil` still leaving keeps a slot in its container (see
         // `Optional.childViews`), but a positional one: no keyed row.
         if case .some(let wrapped) = self {
-            TUIFoundation.appendKeyedRowRuns(of: wrapped, to: &runs, sectionsWhole: sectionsWhole)
+            runs.appendRuns(of: wrapped, sectionsWhole: sectionsWhole)
         }
     }
 }
@@ -188,8 +189,8 @@ extension Optional: KeyedRowProvider where Wrapped: View {
 @MainActor extension Section: KeyedRowProvider where Parent: View, Content: View, Footer: View {
     package func appendKeyedRowRuns(to runs: inout KeyedRowRuns, sectionsWhole: Bool) {
         guard !sectionsWhole else { return }
-        TUIFoundation.appendKeyedRowRuns(of: header, to: &runs, sectionsWhole: false)
-        if showsContent { TUIFoundation.appendKeyedRowRuns(of: content, to: &runs, sectionsWhole: false) }
-        TUIFoundation.appendKeyedRowRuns(of: footer, to: &runs, sectionsWhole: false)
+        runs.appendRuns(of: header, sectionsWhole: false)
+        if showsContent { runs.appendRuns(of: content, sectionsWhole: false) }
+        runs.appendRuns(of: footer, sectionsWhole: false)
     }
 }
