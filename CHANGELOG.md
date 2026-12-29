@@ -15,6 +15,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A `DragGesture` in a named coordinate space is right once the view it's on has moved.** Its `location` and `translation` were off by
+as far as the view had moved since the press, so a view dragged into a new place, as in a rearranged grid, was dropped somewhere else.
+The same goes for the other gestures that report a location.
+
 **With the focus following the pointer, a `Picker`'s open drop-down stays open.** Moving the pointer over it gave the focus to the control
 underneath, which closed it, and the click went there too.
 

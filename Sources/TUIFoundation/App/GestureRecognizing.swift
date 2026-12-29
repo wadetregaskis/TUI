@@ -99,9 +99,10 @@ package struct GesturePointer {
 
     /// The location in the requested coordinate space.
     ///
-    /// A named space is the location moved by where the view's owner found the
-    /// view in that space; a name nothing declared is the global space, as in
-    /// SwiftUI — which is also the answer before any frame has found the view.
+    /// A named space is the global location measured from where the space is,
+    /// which is found by where the view is in the two of them; a name nothing
+    /// declared is the global space, as in SwiftUI — which is also the answer
+    /// before any frame has found the view.
     package func location(in space: CoordinateSpace) -> CellPoint {
         switch space {
         case .local:
@@ -109,8 +110,7 @@ package struct GesturePointer {
         case .global:
             return globalLocation
         case .named:
-            guard let offset = spaceOrigin?.offset(in: space) else { return globalLocation }
-            return CellPoint(x: location.x + offset.x, y: location.y + offset.y)
+            return spaceOrigin?.location(ofGlobal: globalLocation, in: space) ?? globalLocation
         }
     }
 

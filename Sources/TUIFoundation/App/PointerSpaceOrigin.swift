@@ -41,6 +41,8 @@ package final class PointerSpaceOrigin {
         region = global || !spaces.isEmpty ? RegionOrigin(dispatcher: dispatcher) : nil
         if !spaces.isEmpty, let ask = context.makeGeometryAsk(role: .pointer) {
             for space in spaces { ask.want(space) }
+            // The same frame's answer, for a gesture (`location(ofGlobal:in:)`).
+            ask.want(.global)
             self.ask = ask
             // The ask is made afresh each frame, and an event converts with
             // the frame's own: a memo serving this view's subtree would hand
@@ -80,6 +82,18 @@ package final class PointerSpaceOrigin {
         case .named:
             return ask?.observation(in: space)?.origin ?? globalOffset
         }
+    }
+
+    /// Where a point in the global space is in `space`, a named one, as of the
+    /// frame that last drew the view — `nil` when no frame has found the view.
+    ///
+    /// For a gesture, whose locations in the view's own space are measured
+    /// from where the view was at the press. A view can move while it's
+    /// dragged, so ``offset(in:)``, where it is now, doesn't go with those.
+    package func location(ofGlobal point: CellPoint, in space: CoordinateSpace) -> CellPoint? {
+        guard let view = ask?.observation(in: space)?.origin, let global = ask?.observation(in: .global)?.origin
+        else { return nil }
+        return CellPoint(x: point.x - global.x + view.x, y: point.y - global.y + view.y)
     }
 
     /// The region's composited origin, once a handler has said which region
