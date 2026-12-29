@@ -633,7 +633,7 @@ private func valueMemoSizeKey(proposal: ProposedViewSize, context: RenderContext
 ///
 /// For a caller that can use a kept answer and do without a fresh one: a list
 /// asks it of each row it is about to draw, most of which no frame has
-/// measured (`drawingRowAtItsOwnHeight` in TUIFoundation). So finding
+/// measured (`ListRowOwnHeight.drawing` in TUIFoundation). So finding
 /// nothing is not counted as a miss, which is a size measured again: nothing
 /// is measured for it.
 ///

@@ -270,7 +270,7 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
     /// the list: a leaf's `NavigationLink` is drawn as its label and followed
     /// from the row, by Return, Space or a click, as any other row's is, and a row
     /// of two links or more keeps them as buttons
-    /// (`drawingRowLinksAsButtons(_:row:identity:in:)`). A branch's links are
+    /// (`RowEditRestrictions.drawingRowLinksAsButtons(_:row:identity:in:)`). A branch's links are
     /// its own controls, buttons that report nothing, as the row draws them
     /// (`_OutlineBranchLinks`): its Return opens and closes it. Measured as it
     /// is drawn, each face as the drawing's.
@@ -305,8 +305,8 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
                 defer { restrictions?.currentRowIndex = nil }
                 // And a row taller than the list at its own height.
                 let identity = rowContext.identity
-                let buffer = drawingRowLinksAsButtons(
-                    { drawingRowAtItsOwnHeight(view, identity: identity, in: $0, heightAlone: heightAlone) },
+                let buffer = RowEditRestrictions.drawingRowLinksAsButtons(
+                    { ListRowOwnHeight.drawing(view, identity: identity, in: $0, heightAlone: heightAlone) },
                     row: listRow, identity: identity, in: rowContext)
                 return (buffer, nil)
             })

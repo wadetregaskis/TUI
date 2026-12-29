@@ -49,11 +49,11 @@ package func deferredListRow(
             if prominence != .standard { rowContext.environment.backgroundProminence = prominence }
             context.environment.listRowEditRestrictions?.currentRowIndex = listRow
             // A row of two links or more draws them as buttons, each its own
-            // stop (``drawingRowLinksAsButtons(_:row:identity:in:)``).
+            // stop (``RowEditRestrictions/drawingRowLinksAsButtons(_:row:identity:in:)``).
             // And a row taller than the list at its own height
-            // (``drawingRowAtItsOwnHeight(_:height:identity:in:heightAlone:kept:natural:)``).
-            let buffer = drawingRowLinksAsButtons({ drawing in
-                drawingRowAtItsOwnHeight(
+            // (``ListRowOwnHeight/drawing(_:height:identity:in:heightAlone:kept:natural:)``).
+            let buffer = RowEditRestrictions.drawingRowLinksAsButtons({ drawing in
+                ListRowOwnHeight.drawing(
                     { child.render(width: $0.availableWidth, height: $0.availableHeight, context: $0) },
                     height: \.height, identity: rowIdentity, in: drawing, heightAlone: heightAlone,
                     natural: {
@@ -64,8 +64,8 @@ package func deferredListRow(
             // outside a row reports against none.
             context.environment.listRowEditRestrictions?.currentRowIndex = nil
             // The separator guides this view states (decisions A47, B-D6L-3).
-            reportSeparatorGuides(
-                of: child, size: (buffer.width, buffer.height), row: listRow, context: rowContext)
+            child.reportSeparatorGuides(
+                size: (buffer.width, buffer.height), row: listRow, context: rowContext)
             return (buffer, ListRowBadge.extract(fromRow: child.wrappedView))
         })
     box.typeSelectProbe = typeSelectProbe(statedBy: child.wrappedView) { readsValue in
@@ -143,7 +143,7 @@ package func measuringListRow(
 /// (``RowEditRestrictions/currentRowIndex``), so what it holds reports to the
 /// list as a row's does (its link, followed from the row; its context menu,
 /// its drag and its refusals), and a row of two links or more draws them as
-/// buttons (``drawingRowLinksAsButtons(_:row:identity:in:)``). Drawn
+/// buttons (``RowEditRestrictions/drawingRowLinksAsButtons(_:row:identity:in:)``). Drawn
 /// unstamped, its link was a button that a list sized to fit measured as its
 /// words, and cut.
 @MainActor
@@ -181,8 +181,8 @@ package func loneListRow<V: View>(of content: V, listRow: Int, context: RenderCo
             // Stamped as every row is, and cleared after.
             context.environment.listRowEditRestrictions?.currentRowIndex = listRow
             defer { context.environment.listRowEditRestrictions?.currentRowIndex = nil }
-            let buffer = drawingRowLinksAsButtons(
-                { drawingRowAtItsOwnHeight(content, identity: context.identity, in: $0, heightAlone: heightAlone) },
+            let buffer = RowEditRestrictions.drawingRowLinksAsButtons(
+                { ListRowOwnHeight.drawing(content, identity: context.identity, in: $0, heightAlone: heightAlone) },
                 row: listRow, identity: context.identity, in: drawn)
             return (buffer, badge)
         })

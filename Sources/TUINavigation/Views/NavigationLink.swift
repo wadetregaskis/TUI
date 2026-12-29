@@ -280,7 +280,7 @@ private struct _NavigationLinkCore<Label: View, Destination: View>: View, Render
     /// only a button draws.
     ///
     /// Not in a row of two links or more, which draws them as buttons, each its
-    /// own Tab stop and click (`drawingRowLinksAsButtons(_:row:identity:in:)`).
+    /// own Tab stop and click (`RowEditRestrictions.drawingRowLinksAsButtons(_:row:identity:in:)`).
     private func drawsAsRowContent(context: RenderContext, measuring: Bool) -> Bool {
         guard context.environment.isEnabled, !context.environment.listRowLinksDrawAsButtons,
             let restrictions = context.environment.listRowEditRestrictions

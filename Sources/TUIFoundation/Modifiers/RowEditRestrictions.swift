@@ -183,7 +183,7 @@ package final class RowEditRestrictions {
     /// The list rows that reported two links or more this frame. Such a row
     /// draws its links as buttons, each its own Tab stop and its own click,
     /// where a row of one draws it as its label and is reached through the
-    /// list (``drawingRowLinksAsButtons(_:row:identity:in:)``).
+    /// list (``RowEditRestrictions/drawingRowLinksAsButtons(_:row:identity:in:)``).
     package var rowsOfSeveralLinks: Set<Int> { _rowsOfSeveralLinks }
     private var _rowsOfSeveralLinks: Set<Int> = []
 

@@ -148,58 +148,61 @@ extension HorizontalAlignment {
 
 // MARK: - Reading a row's guides
 
-/// Whether a view of `type` may set a separator guide: a custom guide, so
-/// one that holds no guide, or only guides of other kinds, answers from its
-/// type (``mayReportGuide(_:_:)``).
-@MainActor
-func mayReportSeparatorGuides<V: View>(_ type: V.Type) -> Bool {
-    mayReportGuide(.custom, type)
+extension View {
+    /// Whether a view of this type may set a separator guide: a custom guide, so
+    /// one that holds no guide, or only guides of other kinds, answers from its
+    /// type (``mayReportGuide(_:_:)``).
+    static var mayReportSeparatorGuides: Bool {
+        mayReportGuide(.custom, self)
+    }
+
+    /// The separator a row of this view, laid out at `size` in `context`, draws with
+    /// its own guides — `nil` where the view sets neither, which every view whose
+    /// type cannot hold one answers without being asked
+    /// (``View/mayReportSeparatorGuides``).
+    func listRowSeparatorGuides(size: (width: Int, height: Int), context: RenderContext) -> (
+        leading: Int?, trailing: Int?
+    )? {
+        guard Self.mayReportSeparatorGuides else { return nil }
+        var measuring = context
+        measuring.isMeasuring = true
+        let dimensions = ViewDimensions(width: size.width, height: size.height)
+        let leading = explicitGuide(of: self, .horizontal(.listRowSeparatorLeading), in: dimensions, context: measuring)
+        let trailing = explicitGuide(of: self, .horizontal(.listRowSeparatorTrailing), in: dimensions, context: measuring)
+        guard leading != nil || trailing != nil else { return nil }
+        return (leading.map(ListRowSeparatorLine.column), trailing.map(ListRowSeparatorLine.column))
+    }
 }
 
-/// The separator a row of `view`, laid out at `size` in `context`, draws with
-/// its own guides — `nil` where the view sets neither, which every view whose
-/// type cannot hold one answers without being asked
-/// (``mayReportSeparatorGuides(_:)``).
-@MainActor
-func listRowSeparatorGuides<V: View>(of view: V, size: (width: Int, height: Int), context: RenderContext) -> (
-    leading: Int?, trailing: Int?
-)? {
-    guard mayReportSeparatorGuides(V.self) else { return nil }
-    var measuring = context
-    measuring.isMeasuring = true
-    let dimensions = ViewDimensions(width: size.width, height: size.height)
-    let leading = explicitGuide(of: view, .horizontal(.listRowSeparatorLeading), in: dimensions, context: measuring)
-    let trailing = explicitGuide(of: view, .horizontal(.listRowSeparatorTrailing), in: dimensions, context: measuring)
-    guard leading != nil || trailing != nil else { return nil }
-    return (leading.map(separatorColumn), trailing.map(separatorColumn))
+extension ListRowSeparatorLine {
+    // Hunt 11-20, CONC-2: `Int(_:)` trapped on a guide that was not a number.
+    /// A separator guide's value as a column: rounded, and held by `Int(cells:)`.
+    ///
+    /// The value is whatever the app's closure returned, and `Int(_:)` trapped on
+    /// the first walk that reported the row when it was not a
+    /// number, an infinity — `d.width / d.height` legitimately is, on a row
+    /// squeezed to no height — or past 2^63. Held to ±2^30, not to the row: a guide
+    /// outside it keeps its meaning, and the separator is clamped where it is
+    /// drawn; NaN is column 0.
+    fileprivate static func column(ofGuide guide: Double) -> Int {
+        Int(cells: guide.rounded())
+    }
 }
 
-// Hunt 11-20, CONC-2: `Int(_:)` trapped on a guide that was not a number.
-/// A separator guide's value as a column: rounded, and held by `Int(cells:)`.
-///
-/// The value is whatever the app's closure returned, and `Int(_:)` trapped on
-/// the first walk that reported the row when it was not a
-/// number, an infinity — `d.width / d.height` legitimately is, on a row
-/// squeezed to no height — or past 2^63. Held to ±2^30, not to the row: a guide
-/// outside it keeps its meaning, and the separator is clamped where it is
-/// drawn; NaN is column 0.
-private func separatorColumn(_ guide: Double) -> Int {
-    Int(cells: guide.rounded())
-}
-
-/// Reports the separator guides `child` sets, laid out at `size` in its
-/// container's `context`, against list row `row` — nothing where it sets none,
-/// which a child whose type cannot hold a guide answers with one stored flag,
-/// and one whose type cannot hold a separator guide from its type
-/// (``ChildView/mayHaveExplicitGuide(_:)``).
-@MainActor
-package func reportSeparatorGuides(of child: ChildView, size: (width: Int, height: Int), row: Int, context: RenderContext) {
-    guard child.mayHaveExplicitGuide(.horizontal(.listRowSeparatorLeading)), !context.isMeasuring,
-        let reports = context.environment.listRowEditRestrictions
-    else { return }
-    let dimensions = ViewDimensions(width: size.width, height: size.height)
-    let leading = child.explicitGuide(.horizontal(.listRowSeparatorLeading), at: dimensions, context: context)
-    let trailing = child.explicitGuide(.horizontal(.listRowSeparatorTrailing), at: dimensions, context: context)
-    guard leading != nil || trailing != nil else { return }
-    reports.reportSeparatorGuides(row: row, (leading.map(separatorColumn), trailing.map(separatorColumn)))
+extension ChildView {
+    /// Reports the separator guides this child sets, laid out at `size` in its
+    /// container's `context`, against list row `row` — nothing where it sets none,
+    /// which a child whose type cannot hold a guide answers with one stored flag,
+    /// and one whose type cannot hold a separator guide from its type
+    /// (``ChildView/mayHaveExplicitGuide(_:)``).
+    package func reportSeparatorGuides(size: (width: Int, height: Int), row: Int, context: RenderContext) {
+        guard mayHaveExplicitGuide(.horizontal(.listRowSeparatorLeading)), !context.isMeasuring,
+            let reports = context.environment.listRowEditRestrictions
+        else { return }
+        let dimensions = ViewDimensions(width: size.width, height: size.height)
+        let leading = explicitGuide(.horizontal(.listRowSeparatorLeading), at: dimensions, context: context)
+        let trailing = explicitGuide(.horizontal(.listRowSeparatorTrailing), at: dimensions, context: context)
+        guard leading != nil || trailing != nil else { return }
+        reports.reportSeparatorGuides(row: row, (leading.map(ListRowSeparatorLine.column), trailing.map(ListRowSeparatorLine.column)))
+    }
 }

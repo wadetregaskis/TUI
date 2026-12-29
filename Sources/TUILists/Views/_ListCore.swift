@@ -1154,7 +1154,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
     ///
     /// Measured as row `row` of the walk's collector (``RowEditRestrictions/measuringRow``),
     /// where its links note themselves, and measured again if it holds two or more: such a
-    /// row draws them as buttons, each its own Tab stop (`drawingRowLinksAsButtons`), where a
+    /// row draws them as buttons, each its own Tab stop (`RowEditRestrictions.drawingRowLinksAsButtons`), where a
     /// row of one link draws it as its label. Measured once, as labels, a list sized to fit
     /// was narrower than the buttons it drew, and cut them. The
     /// first measure is kept by no memo, its links having noted themselves

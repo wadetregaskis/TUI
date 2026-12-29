@@ -642,7 +642,7 @@ package final class LazyListRowContent {
     /// What a list asks the rows it draws for its scroll bar's extent, most of
     /// them out of sight. A row is drawn in the height the list offers, and
     /// one that drawing cut is measured and drawn again at its own height
-    /// (`drawingRowAtItsOwnHeight`): the second drawing is the row as the
+    /// (`ListRowOwnHeight.drawing`): the second drawing is the row as the
     /// screen shows it, and tells a height the measure gave already. Asked
     /// here, the row is drawn once, as every row was before rows took their
     /// own height, and a cut one answers with what it measured.

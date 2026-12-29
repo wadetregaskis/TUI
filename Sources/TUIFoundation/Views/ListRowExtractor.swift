@@ -605,17 +605,17 @@ extension ListRowsPassThrough {
                     return (buffer, ListRowBadge.extract(from: view))
                 }
                 // A row of two links or more draws them as buttons, each its
-                // own stop (``drawingRowLinksAsButtons(_:row:identity:in:)``).
+                // own stop (``RowEditRestrictions/drawingRowLinksAsButtons(_:row:identity:in:)``).
                 // And a row taller than the list at its own height
-                // (``drawingRowAtItsOwnHeight(_:height:identity:in:heightAlone:kept:natural:)``).
+                // (``ListRowOwnHeight/drawing(_:height:identity:in:heightAlone:kept:natural:)``).
                 let identity = rowContext.identity
                 // What the row's memo holds of its size, for a row it keeps.
                 var kept: ((RenderContext) -> ViewSize?)?
                 if let equatableElement = element as? any Equatable {
                     kept = { Self.keptRowSize(keyedBy: equatableElement, element: element, build: content, context: $0) }
                 }
-                return drawingRowLinksAsButtons({ drawing in
-                    drawingRowAtItsOwnHeight(
+                return RowEditRestrictions.drawingRowLinksAsButtons({ drawing in
+                    ListRowOwnHeight.drawing(
                         draw, height: { $0.0.height }, identity: identity, in: drawing, heightAlone: heightAlone,
                         kept: kept, natural: { Self.measureRow(of: element, build: content, context: $0) })
                 }, row: listRowIndex, identity: identity, in: rowContext)
@@ -659,7 +659,7 @@ extension ListRowsPassThrough {
 
     /// `element`'s row measured in `context`, offered its width and no height:
     /// what the list asks a row it measures, and what a row as tall as the
-    /// list is asked once drawn (``drawingRowAtItsOwnHeight(_:height:identity:in:heightAlone:kept:natural:)``).
+    /// list is asked once drawn (``ListRowOwnHeight/drawing(_:height:identity:in:heightAlone:kept:natural:)``).
     /// Through `_MemoizedRow` for an Equatable element, so both are answered
     /// from the size memo keyed by the element from the second frame on.
     private static func measureRow(
@@ -777,15 +777,15 @@ extension ListRowsPassThrough {
     /// Reports the separator guides the row `build(element)` makes sets
     /// (``HorizontalAlignment/listRowSeparatorLeading``, `…Trailing`) against
     /// list row `row` — building the row only where `Content`'s type can hold
-    /// a separator guide (``mayReportSeparatorGuides(_:)``), so every other
+    /// a separator guide (``View/mayReportSeparatorGuides``), so every other
     /// row, a row served by the memo above all, is answered from its type.
     static func reportSeparatorGuides(
         build: (Data.Element) -> Content, element: Data.Element, buffer: FrameBuffer, row: Int,
         context: RenderContext
     ) {
-        guard mayReportSeparatorGuides(Content.self), !context.isMeasuring,
+        guard Content.mayReportSeparatorGuides, !context.isMeasuring,
             let reports = context.environment.listRowEditRestrictions,
-            let guides = listRowSeparatorGuides(of: build(element), size: (buffer.width, buffer.height), context: context)
+            let guides = build(element).listRowSeparatorGuides(size: (buffer.width, buffer.height), context: context)
         else { return }
         reports.reportSeparatorGuides(row: row, guides)
     }
