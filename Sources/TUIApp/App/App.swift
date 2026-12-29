@@ -829,7 +829,8 @@ extension AppRunner {
             // Read again after a frame: the wait runs from here, and counted from
             // before the frame it would be too long by what the frame took.
             let waitNanos = betweenFrames(
-                renderer: renderer, pacer: pacer, now: rendered ? MonotonicClock.nowNanoseconds : now)
+                renderer: renderer, pacer: pacer, now: rendered ? MonotonicClock.nowNanoseconds : now,
+                isHoldingInput: hold.isHolding)
 
             // Block until woken (stdin data or a render-request `wake()`), or —
             // when a render is pending or an animation is due — until that target.

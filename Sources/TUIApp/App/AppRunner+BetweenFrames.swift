@@ -27,10 +27,17 @@ extension AppRunner {
     /// input or an animation tick. The progress bar's next send shortens it
     /// too, and owes no frame.
     ///
+    /// Not while `isHoldingInput`, the reading stopped until a frame has drawn
+    /// an action (``ActivationHold``): what was read stays in the buffer, which
+    /// the parser's deadline takes for work to do now, and a wait of nothing
+    /// sent the loop round and round until the frame-rate cap cleared. The
+    /// frame it holds for is what the wait is for, and the loop reads on after
+    /// it with no wait (``frameDrawn(renderer:hold:)``).
+    ///
     /// Internal rather than `fileprivate` only so a test can name it, for the
     /// reason `foldPendingWork` gives: its one caller is the `while isRunning`
     /// loop, which nothing a unit test can drive reaches.
-    func betweenFrames(renderer: RenderLoop<A>, pacer: FramePacer, now: UInt64) -> UInt64? {
+    func betweenFrames(renderer: RenderLoop<A>, pacer: FramePacer, now: UInt64, isHoldingInput: Bool) -> UInt64? {
         let nowSigned = Int64(bitPattern: now)
         renderer.keepHostStateAlive(atNanos: nowSigned)
         let hostDeadline = renderer.hostState.keepAliveDeadline
@@ -43,7 +50,7 @@ extension AppRunner {
             case (nil, nil): nil
             }
         let soonest: UInt64? =
-            switch (soonestHost, terminal.pendingInputDeadlineNanos) {
+            switch (soonestHost, isHoldingInput ? nil : terminal.pendingInputDeadlineNanos) {
             case (let a?, let b?): min(a, b)
             case (let a?, nil): a
             case (nil, let b?): b

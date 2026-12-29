@@ -17,6 +17,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **The help key brings the focused control back into view.** With the control scrolled out of sight, `?` did nothing. It now scrolls the control back
 and shows its tooltip.
+**Keys that arrive while an action is being drawn no longer keep a processor busy.** Keys typed quickly after a Return or a click wait
+for its frame, and the app span round until then: most of a core for a held Return at a low frame rate.
 
 **Your items can replace the list of columns in a table's title menu.** `tableColumnMenu(forSelectionType:replacesColumnList:menu:)`
 takes `replacesColumnList: true`, for a table with so many columns that submenus or a sheet serve better.
