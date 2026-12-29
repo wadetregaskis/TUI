@@ -485,7 +485,7 @@ private func measureCompositeBody<V: View>(
             guard let plan else { return view.body }
             return plan.preparedBody(of: view, context: context, isMeasuring: true)
         },
-        onChange: observedChange(of: context, kind: .bodyMeasure, reader: V.self, sentinel: sentinel))
+        onChange: RenderObservation.observedChange(of: context, kind: .bodyMeasure, reader: V.self, sentinel: sentinel))
     cache.bodyKeep.noteEvaluation(of: V.self, since: started)
     BodyChangeReport.noteBodyEvaluated(view, context: context)
     return measureChild(body, proposal: proposal, context: childContext)
@@ -525,7 +525,7 @@ private func measureWithBodyKeep<V: View>(
             guard let plan else { return (view.body, view) }
             return plan.preparedBodyWithView(of: view, context: context, isMeasuring: true)
         },
-        onChange: observedChange(of: context, kind: .bodyMeasure, reader: V.self, sentinel: sentinel))
+        onChange: RenderObservation.observedChange(of: context, kind: .bodyMeasure, reader: V.self, sentinel: sentinel))
     let lease = cache.leases.endComputation(mark)
     BodyChangeReport.noteBodyEvaluated(view, context: context)
     let keptAcrossFrames =

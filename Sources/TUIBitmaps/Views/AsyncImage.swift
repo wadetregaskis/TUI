@@ -493,7 +493,7 @@ private struct _AsyncImageCore<Content: View>: View, Renderable, Layoutable {
     /// the phase is known, so what it reads asks for a frame as a body's read
     /// does (as a `GeometryReader`'s closure).
     private func built(_ phase: AsyncImagePhase, _ child: RenderContext) -> Content {
-        observingBodyClosure(of: Self.self, context: child) { content(phase) }
+        RenderObservation.observingBodyClosure(of: Self.self, context: child) { content(phase) }
     }
 
     /// Starts the load on first appearance or a new URL, publishes its result

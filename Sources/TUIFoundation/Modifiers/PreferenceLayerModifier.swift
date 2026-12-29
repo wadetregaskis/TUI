@@ -102,7 +102,7 @@ nonisolated struct PreferenceLayerModifier<Base: View, K: PreferenceKey, Layer: 
         // Observed at the layer's identity, where it is drawn: the transform
         // is the layer's body, deferred until the preference is known, so what
         // it reads asks for a frame as a body's read does.
-        let layer = observingBodyClosure(of: Self.self, context: LayerComposite.layerContext(context, modifierType: Self.self)) {
+        let layer = RenderObservation.observingBodyClosure(of: Self.self, context: LayerComposite.layerContext(context, modifierType: Self.self)) {
             transform(value)
         }
         return isBackground

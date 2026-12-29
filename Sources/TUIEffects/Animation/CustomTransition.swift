@@ -127,7 +127,7 @@ private func renderTransitionBody<T: Transition>(
     let bodyContext = context.withChildIdentity(type: T.Body.self)
     // Observed as a view's body is: it is evaluated here, in the walk, after
     // the body that applied the transition has returned.
-    let body = observingBodyClosure(of: T.self, context: bodyContext) {
+    let body = RenderObservation.observingBodyClosure(of: T.self, context: bodyContext) {
         transition.body(content: PlaceholderContentView(source: content), phase: phase)
     }
     return TUIView.renderToBuffer(body, context: bodyContext)
@@ -140,7 +140,7 @@ private func measureTransitionBody<T: Transition>(
     context: RenderContext
 ) -> ViewSize {
     let bodyContext = context.withChildIdentity(type: T.Body.self)
-    let body = observingBodyClosure(of: T.self, context: bodyContext) {
+    let body = RenderObservation.observingBodyClosure(of: T.self, context: bodyContext) {
         transition.body(content: PlaceholderContentView(source: content), phase: phase)
     }
     return measureChild(body, proposal: proposal, context: bodyContext)

@@ -988,7 +988,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // hug's own context — live as long as the width they found is kept,
         // however the rows are drawn meanwhile (see `ObservationLeases`).
         let leaseMark = context.renderCache?.leases.beginComputation()
-        let widest = observingKeptResult(of: Self.self, kind: .keptMeasure, context: context) {
+        let widest = RenderObservation.observingKeptResult(of: Self.self, kind: .keptMeasure, context: context) {
             walkForWidestRow(
                 source, environment: context.environment, spelling: context.textSpelling,
                 cache: context.renderCache)

@@ -81,7 +81,7 @@ private struct _PresentedWindowCore<Data: Hashable, Content: View>: View, Render
     /// deferred until the value is known, so what it reads asks for a frame
     /// as a body's read does.
     private func built(_ binding: Binding<Data?>, at content: RenderContext) -> Content {
-        observingBodyClosure(of: Self.self, context: content) { present(binding) }
+        RenderObservation.observingBodyClosure(of: Self.self, context: content) { present(binding) }
     }
 
     /// The context the content draws in: a child identity of this view's.

@@ -70,7 +70,7 @@ nonisolated public struct GroupSectionsOfContent<Sections: View, Content: View>:
         let resultScope = context.withChildIdentity(type: Content.self, index: 1)
         // Observed, measuring too: a stack asks for these to measure, and the
         // transform is the result's body, deferred to here.
-        let result = observingBodyClosure(of: Self.self, context: resultScope, observesWhenMeasuring: true) {
+        let result = RenderObservation.observingBodyClosure(of: Self.self, context: resultScope, observesWhenMeasuring: true) {
             transform(sections)
         }
         return resolveChildViews(from: result, context: resultScope).map {

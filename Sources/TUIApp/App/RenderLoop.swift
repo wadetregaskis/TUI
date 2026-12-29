@@ -879,8 +879,8 @@ extension RenderLoop {
 
             // A change to what the app's body read asks for a frame, and has what
             // is kept compared with what the new body makes
-            // (`observingAppBody`, FrameObservation.swift).
-            let scene = observingAppBody(cache: tuiContext.renderCache, identity: rootIdentity) {
+            // (`RenderObservation.observingAppBody`, FrameObservation.swift).
+            let scene = RenderObservation.observingAppBody(cache: tuiContext.renderCache, identity: rootIdentity) {
                 evaluateAppBody(environment: environment)
             }
             return (environment, scene, SceneCatalog(scene, identity: sceneIdentity(of: scene)))
@@ -926,7 +926,7 @@ extension RenderLoop {
         // core, where no body's scope sees it (`BindingReads`).
         let bindingReads = BindingReads.end()
         if !bindingReads.isEmpty {
-            observingFrameReads(cache: tuiContext.renderCache, identity: rootIdentity) {
+            RenderObservation.observingFrameReads(cache: tuiContext.renderCache, identity: rootIdentity) {
                 for read in bindingReads { read() }
             }
         }

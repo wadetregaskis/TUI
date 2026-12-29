@@ -222,7 +222,7 @@ nonisolated struct NavigationPresentationModifier<Content: View, Destination: Vi
     @MainActor
     private func register(coordinator: NavigationCoordinator, token: AnyHashable, context: RenderContext) {
         guard let id = (token.base as? NavigationViewToken)?.id else { return }
-        let screen = observingBodyClosure(of: Self.self, context: context) { destination() }
+        let screen = RenderObservation.observingBodyClosure(of: Self.self, context: context) { destination() }
         guard let screen else { return }
         coordinator.register(viewDestination: AnyView(screen), forToken: id, as: coordinator.nextDeclaration())
     }

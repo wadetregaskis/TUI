@@ -135,7 +135,7 @@ extension _ToggleCore {
         if let content {
             let governedContext = context.withChildIdentity(
                 erasedType: AnyView.self, index: ToggleChildIndex.governedContent)
-            let governed = observingBodyClosure(of: Self.self, context: governedContext) { content() }
+            let governed = RenderObservation.observingBodyClosure(of: Self.self, context: governedContext) { content() }
                 .disabled(isDisabled || !isOn.wrappedValue)
             _ = TUIView.renderToBuffer(governed, context: governedContext)
         }

@@ -141,7 +141,7 @@ struct CommandsCollector {
         // properties prepared inside the scope, as there), or a write to what
         // it read asked for no frame and the bar kept the old menus.
         if let observingContext {
-            collect(observingBodyClosure(of: C.self, context: observingContext) { bodyPrepared(of: commands) })
+            collect(RenderObservation.observingBodyClosure(of: C.self, context: observingContext) { bodyPrepared(of: commands) })
         } else {
             collect(bodyPrepared(of: commands))
         }

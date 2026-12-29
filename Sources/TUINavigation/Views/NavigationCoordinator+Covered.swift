@@ -29,7 +29,7 @@ extension NavigationCoordinator {
     func screen(
         for value: AnyHashable, atDepth depth: Int, at place: RenderContext
     ) -> (view: AnyView, declaration: UInt64)? {
-        let made = observingBodyClosure(of: NavigationCoordinator.self, context: place) {
+        let made = RenderObservation.observingBodyClosure(of: NavigationCoordinator.self, context: place) {
             declared(for: value, atDepth: depth)
         }
         guard !place.isMeasuring else { return made }

@@ -121,7 +121,7 @@ struct ObservationTrackingTests {
         #expect(!appState.needsRender)
     }
 
-    @Test("observingFrameReads requests a frame when tracked property changes and ignores untracked")
+    @Test("RenderObservation.observingFrameReads requests a frame when tracked property changes and ignores untracked")
     func observingFrameReadsNotifiesCache() {
         let model = TestModel()
         let appState = AppState()
@@ -129,7 +129,7 @@ struct ObservationTrackingTests {
         cache.link.requestFrames(from: appState)
         let root = ViewIdentity(path: "Root/Frame")
 
-        let read = observingFrameReads(cache: cache, identity: root) { model.count }
+        let read = RenderObservation.observingFrameReads(cache: cache, identity: root) { model.count }
         #expect(read == 0)
         #expect(!appState.needsRender)
 
@@ -143,7 +143,7 @@ struct ObservationTrackingTests {
         #expect(cache.link.drain().identities.isEmpty)
     }
 
-    @Test("observingAppBody queues soft invalidation at root on tracked property change")
+    @Test("RenderObservation.observingAppBody queues soft invalidation at root on tracked property change")
     func observingAppBodyRechecksRoot() {
         let model = TestModel()
         let appState = AppState()
@@ -151,7 +151,7 @@ struct ObservationTrackingTests {
         cache.link.requestFrames(from: appState)
         let root = ViewIdentity(path: "Root/AppBody")
 
-        let read = observingAppBody(cache: cache, identity: root) { model.name }
+        let read = RenderObservation.observingAppBody(cache: cache, identity: root) { model.name }
         #expect(read == "test")
         #expect(!appState.needsRender)
 
@@ -179,7 +179,7 @@ struct ObservationTrackingTests {
         let reads = BindingReads.end()
         #expect(!reads.isEmpty)
 
-        observingFrameReads(cache: cache, identity: root) {
+        RenderObservation.observingFrameReads(cache: cache, identity: root) {
             for read in reads { read() }
         }
         #expect(!appState.needsRender)

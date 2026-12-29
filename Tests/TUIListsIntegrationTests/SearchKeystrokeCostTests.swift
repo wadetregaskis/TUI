@@ -16,7 +16,7 @@
 //  presentation's first frame walks its content once, with no render cache, to
 //  collect its toolbar items, and the bodies that walk evaluated were observed
 //  with no cache to report to: the query's first write fell back to the
-//  whole-cache clear (`observationLink(of:)`).
+//  whole-cache clear (`RenderContext.observationLink`).
 //
 //  Created by Wade Tregaskis
 //  License: MIT

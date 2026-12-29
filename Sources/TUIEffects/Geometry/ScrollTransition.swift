@@ -146,12 +146,12 @@ nonisolated struct _ScrollTransitionView<Content: View, Effect: VisualEffect>: V
         // Observed as a `visualEffect`'s closure is: what the transition
         // closure reads asks for a frame when it is written.
         guard let place else {
-            return observingBodyClosure(of: Self.self, context: context) { transition(EmptyVisualEffect(), .identity) }
+            return RenderObservation.observingBodyClosure(of: Self.self, context: context) { transition(EmptyVisualEffect(), .identity) }
         }
         let (edge, depth) = place.approach
         let configuration = edge == .topLeading ? topLeading : bottomTrailing
         let progress = place.progress(depth: depth, threshold: configuration.visibleThreshold)
-        let effect = observingBodyClosure(of: Self.self, context: context) {
+        let effect = RenderObservation.observingBodyClosure(of: Self.self, context: context) {
             phaseEffect(configuration.kind, edge: edge, progress: progress)
         }
         // Moved there by the configuration's animation, when it has one — and

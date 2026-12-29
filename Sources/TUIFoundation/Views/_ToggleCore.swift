@@ -969,7 +969,7 @@ struct _ToggleCore<Label: View>: View, Renderable, Layoutable {
                 erasedType: AnyView.self, index: ChildIndex.governedContent)
             // Observed: the closure is the content's body, deferred to here,
             // so what it reads asks for a frame as a body's read does.
-            let governed = observingBodyClosure(of: Self.self, context: governedContext) { content() }
+            let governed = RenderObservation.observingBodyClosure(of: Self.self, context: governedContext) { content() }
                 .padding(.leading, contentIndent)
                 .disabled(isDisabled || !isOnValue)
             buffer.appendVertically(TUIView.renderToBuffer(governed, context: governedContext))

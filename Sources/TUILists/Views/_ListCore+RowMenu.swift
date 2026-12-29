@@ -173,7 +173,7 @@ extension _ListCore {
     ) -> AnyView? {
         guard case .selection(let ids) = target else { return nil }
         let own = selection.flatMap { selection in
-            observingBodyClosure(of: Self.self, context: context) { selection.menu(for: ids) }
+            RenderObservation.observingBodyClosure(of: Self.self, context: context) { selection.menu(for: ids) }
         }
         guard let copyFrom else { return own }
         return AnyView(

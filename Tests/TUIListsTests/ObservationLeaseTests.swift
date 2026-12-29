@@ -249,7 +249,7 @@ struct ObservationLeaseTests {
             #expect(live <= 25, "\(rule): bounded by the window, \(live)")
         case .leases:
             // Three a row the window keeps: the row's body, and the kept
-            // render and kept measure around it (`observingKeptResult`), each
+            // render and kept measure around it (`RenderObservation.observingKeptResult`), each
             // cancelled when its entry goes. 40 at frame 100 and still 40 at
             // frame 900.
             #expect(live <= 45, "\(rule): bounded by the window, \(live)")
@@ -286,8 +286,8 @@ struct ObservationLeaseTests {
         let (tui, census) = leaseContext(rule, readers: [DrawnReader.self])
         for _ in 0..<50 { _ = observedFrame(HeldReader(model: model).equatable(), tui: tui) }
         // The bodies' scopes and the kept render's around them
-        // (`observingKeptResult`), three, and the one the memo's content is
-        // built under at its parent (`observingRowBuild`), which it has because
+        // (`RenderObservation.observingKeptResult`), three, and the one the memo's content is
+        // built under at its parent (`RenderObservation.observingRowBuild`), which it has because
         // `.equatable()` keeps its content's picture a step below the root:
         // four, however many frames serve them.
         if rule == .leases { #expect(census.snapshot.live == 4, "the served entry's scopes: \(census.snapshot.live)") }
@@ -318,7 +318,7 @@ struct ObservationLeaseTests {
     /// rule cancels the hug's — and a write to what only the hug read was lost.
     ///
     /// No longer under the naive rule either: the kept width observes the walk
-    /// that found it at the LIST (`observingKeptResult`), a scope armed only
+    /// that found it at the LIST (`RenderObservation.observingKeptResult`), a scope armed only
     /// when the hug is walked, and so never cancelled by a later frame's
     /// re-arm of the labels. The hole was the rule's; this shape now has a
     /// second observer the rule does not reach.

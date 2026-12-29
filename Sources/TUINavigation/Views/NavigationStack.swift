@@ -303,7 +303,7 @@ struct _NavigationStackCore<Root: View>: View, Renderable, Layoutable {
         // (`PulledChromeRelay`): files this stack as holding one, once the
         // screen is measured below, which files the lazy stack.
         defer { context.notePulledContainer(holding: { [screenChildContext.identity] }) }
-        let destination = observingBodyClosure(of: Self.self, context: screenChildContext, observesWhenMeasuring: true) {
+        let destination = RenderObservation.observingBodyClosure(of: Self.self, context: screenChildContext, observesWhenMeasuring: true) {
             coordinator.destination(for: top, atDepth: elements.count)
         }
         guard let destination else {

@@ -166,7 +166,7 @@ struct MeasuredBodyObservationTests {
         let tui = TUIContext()
         // A slow body is kept for its draw, and so is observed here: `BodyKeepTests`.
         tui.renderCache.bodyKeep.isOn = false
-        // And a composite's own memo observes what it measures: `observingKeptResult`.
+        // And a composite's own memo observes what it measures: `RenderObservation.observingKeptResult`.
         tui.renderCache.plainMemo.isOn = false
         let census = ObservationCensus()
         tui.renderCache.observationCensus = census

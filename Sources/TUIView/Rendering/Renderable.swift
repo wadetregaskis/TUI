@@ -330,7 +330,7 @@ private func evaluateAndKeepFrameBody<V: View>(
             guard let propPlan else { return (view.body, view) }
             return propPlan.preparedBodyWithView(of: view, context: context, isMeasuring: context.isMeasuring)
         },
-        onChange: observedChange(
+        onChange: RenderObservation.observedChange(
             of: context, kind: context.isMeasuring ? .bodyMeasure : .bodyRender, reader: V.self,
             sentinel: sentinel))
     context.stateStorage?.markActive(context.identity)
@@ -421,7 +421,7 @@ private func keptBody<V: View>(of view: V, context: RenderContext) -> V.Body? {
 ///   buffer and size in it — alive with it, after the app that owned the cache
 ///   had gone. A weak one cost the cache instead, on every retain for the rest
 ///   of its life (see ``RenderCache/Link``). See
-///   ``reportObservedChange(at:to:fallback:)``.
+///   ``RenderObservation/reportObservedChange(at:to:fallback:)``.
 ///
 /// `@inline(__always)` so the render walk's own copy compiles to what it was
 /// before this was a function: it runs once per composite per frame, and it
@@ -445,7 +445,7 @@ package func evaluateCompositeBody<V: View>(of view: V, context: RenderContext) 
             guard let plan else { return view.body }
             return plan.preparedBody(of: view, context: context, isMeasuring: context.isMeasuring)
         },
-        onChange: observedChange(
+        onChange: RenderObservation.observedChange(
             of: context, kind: context.isMeasuring ? .bodyMeasure : .bodyRender, reader: V.self,
             sentinel: sentinel))
     // Optional on purpose, here and in the kept-body paths above: a context
@@ -458,260 +458,266 @@ package func evaluateCompositeBody<V: View>(of view: V, context: RenderContext) 
     return body
 }
 
-/// Evaluates a deferred view-building closure — a `GeometryReader`'s, a
-/// `TimelineView`'s, or a modal presentation's — under observation tracking at
-/// `context`'s identity, as ``evaluateCompositeBody(of:context:)`` and
-/// `measureCompositeBody` observe a composite view's `body`.
-///
-/// The closure is the view's body, deferred until the core has resolved what
-/// it hands the closure (a `GeometryProxy`, a `TimelineView.Context`, or
-/// whether a sheet is presented). Only the closure itself runs inside the
-/// scope, not the render of what it returns, so nested bodies keep their own
-/// scopes.
-@inline(__always)
-@MainActor
-package func observingBodyClosure<T>(
-    of reader: Any.Type, context: RenderContext, observesWhenMeasuring: Bool = false, _ build: () -> T
-) -> T {
-    if !observesWhenMeasuring, context.isMeasuring, context.renderCache?.readingTypes.contains(reader) != true {
-        return build()
-    }
-    let sentinel = context.renderCache?.scopeSentinel(forReader: reader, at: context.identity)
-    return withObservationTracking(
-        {
-            sentinel?.touch()
+extension RenderObservation {
+    /// Evaluates a deferred view-building closure — a `GeometryReader`'s, a
+    /// `TimelineView`'s, or a modal presentation's — under observation tracking at
+    /// `context`'s identity, as ``evaluateCompositeBody(of:context:)`` and
+    /// `measureCompositeBody` observe a composite view's `body`.
+    ///
+    /// The closure is the view's body, deferred until the core has resolved what
+    /// it hands the closure (a `GeometryProxy`, a `TimelineView.Context`, or
+    /// whether a sheet is presented). Only the closure itself runs inside the
+    /// scope, not the render of what it returns, so nested bodies keep their own
+    /// scopes.
+    @inline(__always)
+    @MainActor
+    package static func observingBodyClosure<T>(
+        of reader: Any.Type, context: RenderContext, observesWhenMeasuring: Bool = false, _ build: () -> T
+    ) -> T {
+        if !observesWhenMeasuring, context.isMeasuring, context.renderCache?.readingTypes.contains(reader) != true {
             return build()
-        },
-        onChange: observedChange(
-            of: context, kind: context.isMeasuring ? .bodyMeasure : .bodyRender, reader: reader,
-            sentinel: sentinel))
-}
-
-/// The `onChange` a scope of `kind` arms at `context`'s identity, counted in
-/// the cache's ``ObservationCensus`` when one is installed.
-///
-/// Called as the `onChange:` argument of `withObservationTracking`, an
-/// autoclosure, which the tracking evaluates only when the scope read
-/// something — exactly when it arms a registration. So the count is exact,
-/// and a scope that reads nothing observable pays for none of this: not the
-/// census lookup, not the closure. `kind` is written at the call site for the
-/// same reason: evaluated only on arming. A body a measure evaluates (a `List`
-/// asking a view of the app's which rows its body holds) is counted as
-/// measured, whichever site evaluated it.
-///
-/// Arming is also how the cache learns that `reader`'s bodies read: the first
-/// scope a type arms makes it known (``RenderCache/readingTypes``), and from
-/// then on a body of that type evaluated to measure is observed too
-/// (`measureCompositeBody`). A result kept from a measure made before that —
-/// a hugging `List`'s width, a size in the cross-frame table — was measured
-/// untracked, so learning a type clears the cache once, at the next pass.
-///
-/// The closure holds the cache's link — see
-/// ``reportObservedChange(at:to:fallback:)`` — and, when a census is
-/// installed, its ``ObservationCensus/Registration`` strongly: the closure is
-/// freed exactly when the registration is, so the token counts it as fired
-/// when the closure runs and as dropped when every object the scope read from
-/// is deinitialized and the closure goes without running. It keeps the census
-/// (a few counters) alive too, so a registration that fires or goes after its
-/// cache has gone still counts. With no census it is `nil`: one pointer, as
-/// the census reference it replaces was.
-///
-/// `sentinel` is what the scope read besides the body's own reads, when its
-/// lease can cancel it (``RenderCache/scopeSentinel(forReader:at:)``). A
-/// closure that finds it retired was cancelled, not changed: it counts itself
-/// cancelled and reports nothing. The check is the whole of what a
-/// retirement runs, on whichever thread lets the lease go; and it makes the
-/// closure idempotent, since a retirement racing a write on another thread
-/// can run it twice. A scope armed with no sentinel while scopes can be
-/// cancelled is counted unleased: its reader was not known to read, and this
-/// arm is what teaches the cache that it does. No lease cancels it, but it
-/// checks the expiry of such scopes instead
-/// (``ObservationLeases/cancellation(armedWith:)``): it collected the
-/// sentinels of the scopes nested in it, and a retirement that fires it once
-/// what it watched is gone is no change.
-@inline(__always)
-package func observedChange(
-    of context: RenderContext, kind: ObservationCensus.Kind, reader: Any.Type, sentinel: ScopeSentinel?
-) -> @Sendable () -> Void {
-    let cache = context.renderCache
-    if sentinel == nil { cache?.noteReads(reader) }
-    let cancellation = cache?.leases.cancellation(armedWith: sentinel)
-    let registration = cache?.observationCensus?.arm(
-        kind, unleased: sentinel == nil && cache?.leases.retirement != .never)
-    // A body's read is a parent's: its body runs again, and with it the
-    // values of the views it makes (Option C, §2.1). A kept result's scope
-    // collects reads made anywhere beneath it, a control's core's included,
-    // so its change stays hard: unless composites are memoized (`PlainMemo`),
-    // when there is one at every composite, and what a scope did not read
-    // itself has a scope of its own. Then it drops what it kept and what holds
-    // that, and nothing below (`keptOnly`): a hard report fired at a page took
-    // every row below it, and a soft one every result below that recorded
-    // nothing to be re-checked by — a hugging `List`'s width, walked over every
-    // row again for a clock a leaf beside it read (`ListHugKeptScopeTests`).
-    let softly = kind == .bodyRender || kind == .bodyMeasure
-    let keptOnly = !softly && cache?.plainMemo.isOn == true && (kind == .keptRender || kind == .keptMeasure)
-    return { [link = observationLink(of: context), identity = context.identity] in
-        if let cancellation, cancellation.isRetired {
-            registration?.cancel()
-            return
         }
-        registration?.fire()
-        reportObservedChange(at: identity, to: link, softly: softly, keptOnly: keptOnly)
+        let sentinel = context.renderCache?.scopeSentinel(forReader: reader, at: context.identity)
+        return withObservationTracking(
+            {
+                sentinel?.touch()
+                return build()
+            },
+            onChange: observedChange(
+                of: context, kind: context.isMeasuring ? .bodyMeasure : .bodyRender, reader: reader,
+                sentinel: sentinel))
+    }
+
+    /// The `onChange` a scope of `kind` arms at `context`'s identity, counted in
+    /// the cache's ``ObservationCensus`` when one is installed.
+    ///
+    /// Called as the `onChange:` argument of `withObservationTracking`, an
+    /// autoclosure, which the tracking evaluates only when the scope read
+    /// something — exactly when it arms a registration. So the count is exact,
+    /// and a scope that reads nothing observable pays for none of this: not the
+    /// census lookup, not the closure. `kind` is written at the call site for the
+    /// same reason: evaluated only on arming. A body a measure evaluates (a `List`
+    /// asking a view of the app's which rows its body holds) is counted as
+    /// measured, whichever site evaluated it.
+    ///
+    /// Arming is also how the cache learns that `reader`'s bodies read: the first
+    /// scope a type arms makes it known (``RenderCache/readingTypes``), and from
+    /// then on a body of that type evaluated to measure is observed too
+    /// (`measureCompositeBody`). A result kept from a measure made before that —
+    /// a hugging `List`'s width, a size in the cross-frame table — was measured
+    /// untracked, so learning a type clears the cache once, at the next pass.
+    ///
+    /// The closure holds the cache's link — see
+    /// ``reportObservedChange(at:to:fallback:)`` — and, when a census is
+    /// installed, its ``ObservationCensus/Registration`` strongly: the closure is
+    /// freed exactly when the registration is, so the token counts it as fired
+    /// when the closure runs and as dropped when every object the scope read from
+    /// is deinitialized and the closure goes without running. It keeps the census
+    /// (a few counters) alive too, so a registration that fires or goes after its
+    /// cache has gone still counts. With no census it is `nil`: one pointer, as
+    /// the census reference it replaces was.
+    ///
+    /// `sentinel` is what the scope read besides the body's own reads, when its
+    /// lease can cancel it (``RenderCache/scopeSentinel(forReader:at:)``). A
+    /// closure that finds it retired was cancelled, not changed: it counts itself
+    /// cancelled and reports nothing. The check is the whole of what a
+    /// retirement runs, on whichever thread lets the lease go; and it makes the
+    /// closure idempotent, since a retirement racing a write on another thread
+    /// can run it twice. A scope armed with no sentinel while scopes can be
+    /// cancelled is counted unleased: its reader was not known to read, and this
+    /// arm is what teaches the cache that it does. No lease cancels it, but it
+    /// checks the expiry of such scopes instead
+    /// (``ObservationLeases/cancellation(armedWith:)``): it collected the
+    /// sentinels of the scopes nested in it, and a retirement that fires it once
+    /// what it watched is gone is no change.
+    @inline(__always)
+    package static func observedChange(
+        of context: RenderContext, kind: ObservationCensus.Kind, reader: Any.Type, sentinel: ScopeSentinel?
+    ) -> @Sendable () -> Void {
+        let cache = context.renderCache
+        if sentinel == nil { cache?.noteReads(reader) }
+        let cancellation = cache?.leases.cancellation(armedWith: sentinel)
+        let registration = cache?.observationCensus?.arm(
+            kind, unleased: sentinel == nil && cache?.leases.retirement != .never)
+        // A body's read is a parent's: its body runs again, and with it the
+        // values of the views it makes (Option C, §2.1). A kept result's scope
+        // collects reads made anywhere beneath it, a control's core's included,
+        // so its change stays hard: unless composites are memoized (`PlainMemo`),
+        // when there is one at every composite, and what a scope did not read
+        // itself has a scope of its own. Then it drops what it kept and what holds
+        // that, and nothing below (`keptOnly`): a hard report fired at a page took
+        // every row below it, and a soft one every result below that recorded
+        // nothing to be re-checked by — a hugging `List`'s width, walked over every
+        // row again for a clock a leaf beside it read (`ListHugKeptScopeTests`).
+        let softly = kind == .bodyRender || kind == .bodyMeasure
+        let keptOnly = !softly && cache?.plainMemo.isOn == true && (kind == .keptRender || kind == .keptMeasure)
+        return { [link = context.observationLink, identity = context.identity] in
+            if let cancellation, cancellation.isRetired {
+                registration?.cancel()
+                return
+            }
+            registration?.fire()
+            reportObservedChange(at: identity, to: link, softly: softly, keptOnly: keptOnly)
+        }
+    }
+
+    /// Runs `compute` — a render or a measure whose result the cache keeps — under
+    /// observation tracking at `context`'s identity, so a write to anything read
+    /// beneath it drops what was kept.
+    ///
+    /// A body's own reads are observed where it is evaluated
+    /// (``evaluateCompositeBody(of:context:)``), and those reach a memo above it,
+    /// since an invalidation takes the reader's ancestors. What no body reads is
+    /// not: a control reads its `Binding` while it DRAWS, in its core, after the
+    /// body that made the binding has returned; a `Table` calls its cells' closures
+    /// while it scans a column. Unobserved, a toggle bound to an `@Observable`
+    /// under an `.equatable()` view kept the buffer it was drawn with after the
+    /// property changed — the view compares equal, since it holds the same model,
+    /// and nothing else asked. An enclosing tracking scope collects every read
+    /// made inside it, nested scopes' included, so one here observes all of them.
+    ///
+    /// Call it inside the computation's lease (after
+    /// ``ObservationLeases/beginComputation()``), so the scope is cancelled when
+    /// the kept result lets go: its sentinel is that computation's. A scope that
+    /// reads nothing arms nothing and costs no registration.
+    @inline(__always)
+    @MainActor
+    package static func observingKeptResult<T>(
+        of reader: Any.Type, kind: ObservationCensus.Kind, context: RenderContext, _ compute: () -> T
+    ) -> T {
+        let sentinel = context.renderCache?.scopeSentinel(forReader: reader, at: context.identity)
+        return withObservationTracking(
+            {
+                sentinel?.touch()
+                return compute()
+            },
+            onChange: observedChange(of: context, kind: kind, reader: reader, sentinel: sentinel))
+    }
+
+    /// Builds a memoised row — `build`, its `ForEach` closure or builder — under
+    /// a scope of its own that reports a change SOFTLY, at the row's `parent`
+    /// (Option C): a read the builder makes is the parent's view of its rows, as
+    /// SwiftUI re-evaluates a `ForEach` whose closure read what changed and keeps
+    /// each row whose value compares equal. The rows below the parent are then
+    /// re-checked by their rebuilt values — the edited line of an index-keyed
+    /// editor drawn again, the others served — where under the row's kept scope,
+    /// which reports hard, every row the builder read for was dropped.
+    ///
+    /// Only for a row that can be re-checked, while re-checked rows are served
+    /// (`renderValueMemoized`); any other keeps its builder under its kept scope.
+    @inline(__always)
+    @MainActor
+    package static func observingRowBuild<T>(
+        of reader: Any.Type, parent: ViewIdentity, context: RenderContext, _ build: () -> T
+    ) -> T {
+        observingRowBuild(
+            of: reader, parent: parent, cache: context.renderCache, link: context.observationLink, build)
+    }
+
+    /// ``observingRowBuild(of:parent:context:_:)`` with the cache and the link in
+    /// hand: what a re-check builds its row under (`RenderCache.recheckRow`),
+    /// which has no render context. Not main-actor isolated, as the cache is not:
+    /// it reads nothing a render context holds.
+    @inline(__always)
+    package static func observingRowBuild<T>(
+        of reader: Any.Type, parent: ViewIdentity, cache: RenderCache?, link: RenderCache.Link?, _ build: () -> T
+    ) -> T {
+        let sentinel = cache?.scopeSentinel(forReader: reader, at: parent)
+        return withObservationTracking(
+            {
+                sentinel?.touch()
+                return build()
+            },
+            onChange: rowBuildChange(cache: cache, link: link, reader: reader, parent: parent, sentinel: sentinel))
+    }
+
+    /// ``observingRowBuild(of:parent:context:_:)``'s change: a soft invalidation
+    /// at `parent`, unless the lease retired the scope.
+    private static func rowBuildChange(
+        cache: RenderCache?, link: RenderCache.Link?, reader: Any.Type, parent: ViewIdentity, sentinel: ScopeSentinel?
+    ) -> @Sendable () -> Void {
+        if sentinel == nil { cache?.noteReads(reader) }
+        let cancellation = cache?.leases.cancellation(armedWith: sentinel)
+        let registration = cache?.observationCensus?.arm(
+            .bodyRender, unleased: sentinel == nil && cache?.leases.retirement != .never)
+        return { [link] in
+            if let cancellation, cancellation.isRetired {
+                registration?.cancel()
+                return
+            }
+            registration?.fire()
+            reportObservedChange(at: parent, to: link, softly: true)
+        }
     }
 }
 
-/// Runs `compute` — a render or a measure whose result the cache keeps — under
-/// observation tracking at `context`'s identity, so a write to anything read
-/// beneath it drops what was kept.
-///
-/// A body's own reads are observed where it is evaluated
-/// (``evaluateCompositeBody(of:context:)``), and those reach a memo above it,
-/// since an invalidation takes the reader's ancestors. What no body reads is
-/// not: a control reads its `Binding` while it DRAWS, in its core, after the
-/// body that made the binding has returned; a `Table` calls its cells' closures
-/// while it scans a column. Unobserved, a toggle bound to an `@Observable`
-/// under an `.equatable()` view kept the buffer it was drawn with after the
-/// property changed — the view compares equal, since it holds the same model,
-/// and nothing else asked. An enclosing tracking scope collects every read
-/// made inside it, nested scopes' included, so one here observes all of them.
-///
-/// Call it inside the computation's lease (after
-/// ``ObservationLeases/beginComputation()``), so the scope is cancelled when
-/// the kept result lets go: its sentinel is that computation's. A scope that
-/// reads nothing arms nothing and costs no registration.
-@inline(__always)
-@MainActor
-package func observingKeptResult<T>(
-    of reader: Any.Type, kind: ObservationCensus.Kind, context: RenderContext, _ compute: () -> T
-) -> T {
-    let sentinel = context.renderCache?.scopeSentinel(forReader: reader, at: context.identity)
-    return withObservationTracking(
-        {
-            sentinel?.touch()
-            return compute()
-        },
-        onChange: observedChange(of: context, kind: kind, reader: reader, sentinel: sentinel))
-}
-
-/// Builds a memoised row — `build`, its `ForEach` closure or builder — under
-/// a scope of its own that reports a change SOFTLY, at the row's `parent`
-/// (Option C): a read the builder makes is the parent's view of its rows, as
-/// SwiftUI re-evaluates a `ForEach` whose closure read what changed and keeps
-/// each row whose value compares equal. The rows below the parent are then
-/// re-checked by their rebuilt values — the edited line of an index-keyed
-/// editor drawn again, the others served — where under the row's kept scope,
-/// which reports hard, every row the builder read for was dropped.
-///
-/// Only for a row that can be re-checked, while re-checked rows are served
-/// (`renderValueMemoized`); any other keeps its builder under its kept scope.
-@inline(__always)
-@MainActor
-package func observingRowBuild<T>(
-    of reader: Any.Type, parent: ViewIdentity, context: RenderContext, _ build: () -> T
-) -> T {
-    observingRowBuild(
-        of: reader, parent: parent, cache: context.renderCache, link: observationLink(of: context), build)
-}
-
-/// ``observingRowBuild(of:parent:context:_:)`` with the cache and the link in
-/// hand: what a re-check builds its row under (`RenderCache.recheckRow`),
-/// which has no render context. Not main-actor isolated, as the cache is not:
-/// it reads nothing a render context holds.
-@inline(__always)
-package func observingRowBuild<T>(
-    of reader: Any.Type, parent: ViewIdentity, cache: RenderCache?, link: RenderCache.Link?, _ build: () -> T
-) -> T {
-    let sentinel = cache?.scopeSentinel(forReader: reader, at: parent)
-    return withObservationTracking(
-        {
-            sentinel?.touch()
-            return build()
-        },
-        onChange: rowBuildChange(cache: cache, link: link, reader: reader, parent: parent, sentinel: sentinel))
-}
-
-/// ``observingRowBuild(of:parent:context:_:)``'s change: a soft invalidation
-/// at `parent`, unless the lease retired the scope.
-private func rowBuildChange(
-    cache: RenderCache?, link: RenderCache.Link?, reader: Any.Type, parent: ViewIdentity, sentinel: ScopeSentinel?
-) -> @Sendable () -> Void {
-    if sentinel == nil { cache?.noteReads(reader) }
-    let cancellation = cache?.leases.cancellation(armedWith: sentinel)
-    let registration = cache?.observationCensus?.arm(
-        .bodyRender, unleased: sentinel == nil && cache?.leases.retirement != .never)
-    return { [link] in
-        if let cancellation, cancellation.isRetired {
-            registration?.cancel()
-            return
-        }
-        registration?.fire()
-        reportObservedChange(at: parent, to: link, softly: true)
+extension RenderContext {
+    // The sheet-search case: PERFCASE-F15.
+    /// The link a scope armed under `context` reports its change to: its render
+    /// cache's, or, for a walk drawn with none in an app that has one, the app's.
+    ///
+    /// A walk whose pictures are thrown away is drawn with no render cache, so
+    /// that nothing it measures or draws is kept or served: a presentation's first
+    /// frame walks its content once to collect its toolbar items
+    /// (`PresentationToolbarItems.hosting`), a scroll to a key searches rows
+    /// (`NestedSeek`), a click on a tree table measures a cell. Its bodies are
+    /// still evaluated under observation, at the identities the drawn walk uses,
+    /// and with the app's state storage, which holds the app's cache's link, as
+    /// every `@State` box it hands out does. Reported through the fallback
+    /// instead, a write to what such a walk read cleared the app's whole render
+    /// cache: the first keystroke in a sheet's search field redrew the page behind
+    /// the sheet. Through the storage's link it invalidates where
+    /// the body was drawn, as the drawn walk's own scope does. Only a render with
+    /// no cache anywhere, its storage's included, is left the whole-cache fallback.
+    @inline(__always)
+    package var observationLink: RenderCache.Link? {
+        renderCache?.link ?? stateStorage?.renderCacheLink
     }
 }
 
-// The sheet-search case: PERFCASE-F15.
-/// The link a scope armed under `context` reports its change to: its render
-/// cache's, or, for a walk drawn with none in an app that has one, the app's.
-///
-/// A walk whose pictures are thrown away is drawn with no render cache, so
-/// that nothing it measures or draws is kept or served: a presentation's first
-/// frame walks its content once to collect its toolbar items
-/// (`PresentationToolbarItems.hosting`), a scroll to a key searches rows
-/// (`NestedSeek`), a click on a tree table measures a cell. Its bodies are
-/// still evaluated under observation, at the identities the drawn walk uses,
-/// and with the app's state storage, which holds the app's cache's link, as
-/// every `@State` box it hands out does. Reported through the fallback
-/// instead, a write to what such a walk read cleared the app's whole render
-/// cache: the first keystroke in a sheet's search field redrew the page behind
-/// the sheet. Through the storage's link it invalidates where
-/// the body was drawn, as the drawn walk's own scope does. Only a render with
-/// no cache anywhere, its storage's included, is left the whole-cache fallback.
-@inline(__always)
-package func observationLink(of context: RenderContext) -> RenderCache.Link? {
-    context.renderCache?.link ?? context.stateStorage?.renderCacheLink
-}
-
-/// Where an observed body's change goes: to the cache the body was drawn
-/// with, as an invalidation at the body's identity, through the cache's link;
-/// to the whole-cache fallback when it was drawn with no cache; and nowhere
-/// when it was drawn with a cache that has since gone, whose link is closed.
-///
-/// The last case is why the registration holds the link and not the cache. A
-/// registration is freed when a property it read is written, when every
-/// object it read from is deinitialized, or — under observation leases — when
-/// nothing the cache keeps depends on the evaluation that armed it. One that
-/// is never cancelled that way (the first of each reading type is unleased)
-/// and reads a property nothing ever writes lives for as long as the model
-/// does — and
-/// holding the cache strongly, it kept the whole render cache alive with it,
-/// long after the app, the `TUIContext` or the test that owned the cache had
-/// let it go. A cache that has gone has nothing left to invalidate, and
-/// whatever replaced it arms registrations of its own the first time it
-/// draws, so the change is dropped. The link is a few words, and a weak
-/// reference to the cache would have cost the cache every retain it makes.
-///
-/// Runs on the writer's thread, which is why it goes through the link's
-/// queue and never reads the cache.
-///
-/// - Parameters:
-///   - identity: The identity whose body read the property.
-///   - link: The link of the cache the body was drawn with; `nil` when it was
-///     drawn with no cache, its state storage's included
-///     (``observationLink(of:)``).
-///   - softly: A parent's read (a body's): see
-///     ``RenderCache/Link/invalidateRenderForObservedChange(at:softly:keptOnly:)``.
-///   - keptOnly: A kept result's read, with a scope at every result below.
-///   - fallback: What a change does to a render with no cache: asks the app
-///     whose work made the change (``AmbientApp``), if any, for a frame drawn
-///     from an empty cache. A parameter so a test can see it run.
-package func reportObservedChange(
-    at identity: ViewIdentity, to link: RenderCache.Link?, softly: Bool = false, keptOnly: Bool = false,
-    fallback: () -> Void = { AmbientApp.renderState?.setNeedsRenderWithCacheClear() }
-) {
-    if let link {
-        link.invalidateRenderForObservedChange(at: identity, softly: softly, keptOnly: keptOnly)
-    } else {
-        fallback()
+extension RenderObservation {
+    /// Where an observed body's change goes: to the cache the body was drawn
+    /// with, as an invalidation at the body's identity, through the cache's link;
+    /// to the whole-cache fallback when it was drawn with no cache; and nowhere
+    /// when it was drawn with a cache that has since gone, whose link is closed.
+    ///
+    /// The last case is why the registration holds the link and not the cache. A
+    /// registration is freed when a property it read is written, when every
+    /// object it read from is deinitialized, or — under observation leases — when
+    /// nothing the cache keeps depends on the evaluation that armed it. One that
+    /// is never cancelled that way (the first of each reading type is unleased)
+    /// and reads a property nothing ever writes lives for as long as the model
+    /// does — and
+    /// holding the cache strongly, it kept the whole render cache alive with it,
+    /// long after the app, the `TUIContext` or the test that owned the cache had
+    /// let it go. A cache that has gone has nothing left to invalidate, and
+    /// whatever replaced it arms registrations of its own the first time it
+    /// draws, so the change is dropped. The link is a few words, and a weak
+    /// reference to the cache would have cost the cache every retain it makes.
+    ///
+    /// Runs on the writer's thread, which is why it goes through the link's
+    /// queue and never reads the cache.
+    ///
+    /// - Parameters:
+    ///   - identity: The identity whose body read the property.
+    ///   - link: The link of the cache the body was drawn with; `nil` when it was
+    ///     drawn with no cache, its state storage's included
+    ///     (``RenderContext/observationLink``).
+    ///   - softly: A parent's read (a body's): see
+    ///     ``RenderCache/Link/invalidateRenderForObservedChange(at:softly:keptOnly:)``.
+    ///   - keptOnly: A kept result's read, with a scope at every result below.
+    ///   - fallback: What a change does to a render with no cache: asks the app
+    ///     whose work made the change (``AmbientApp``), if any, for a frame drawn
+    ///     from an empty cache. A parameter so a test can see it run.
+    package static func reportObservedChange(
+        at identity: ViewIdentity, to link: RenderCache.Link?, softly: Bool = false, keptOnly: Bool = false,
+        fallback: () -> Void = { AmbientApp.renderState?.setNeedsRenderWithCacheClear() }
+    ) {
+        if let link {
+            link.invalidateRenderForObservedChange(at: identity, softly: softly, keptOnly: keptOnly)
+        } else {
+            fallback()
+        }
     }
 }
 

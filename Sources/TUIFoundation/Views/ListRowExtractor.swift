@@ -598,7 +598,7 @@ extension ListRowsPassThrough {
                     }
                     // Non-equatable elements cannot memoize, so the view is built for
                     // the render regardless; the badge peek reuses it.
-                    let view = observingBodyClosure(of: Self.self, context: rowContext) { content(element) }
+                    let view = RenderObservation.observingBodyClosure(of: Self.self, context: rowContext) { content(element) }
                     let buffer = TUIView.renderToBuffer(view, context: rowContext)
                     Self.reportSeparatorGuides(
                         build: { _ in view }, element: element, buffer: buffer, row: listRowIndex, context: rowContext)
@@ -670,7 +670,7 @@ extension ListRowsPassThrough {
             return measureMemoizedRow(
                 keyedBy: equatableElement, element: element, build: build, proposal: proposal, context: context)
         }
-        let view = observingBodyClosure(of: Self.self, context: context, observesWhenMeasuring: true) { build(element) }
+        let view = RenderObservation.observingBodyClosure(of: Self.self, context: context, observesWhenMeasuring: true) { build(element) }
         return measureChild(view, proposal: proposal, context: context)
     }
 

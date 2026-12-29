@@ -218,7 +218,7 @@ extension ButtonStyle {
         context: RenderContext
     ) -> FrameBuffer {
         renderToBuffer(
-            observingStyleBody(of: Self.self, kind: .styleRender, context: context) {
+            RenderObservation.observingStyleBody(of: Self.self, kind: .styleRender, context: context) {
                 makeBody(configuration: configuration)
             }, context: context)
     }
@@ -248,7 +248,7 @@ extension ButtonStyle {
         context: RenderContext
     ) -> ViewSize {
         measureChild(
-            observingStyleBody(of: Self.self, kind: .styleMeasure, context: context) {
+            RenderObservation.observingStyleBody(of: Self.self, kind: .styleMeasure, context: context) {
                 makeBody(configuration: configuration)
             }, proposal: proposal, context: context)
     }

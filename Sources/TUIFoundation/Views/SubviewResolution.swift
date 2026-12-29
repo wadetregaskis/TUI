@@ -224,7 +224,7 @@ extension ChildView {
         }
         // Built here rather than by the memo as it draws, so what the loop's
         // closure reads is observed here.
-        let row = observingBodyClosure(of: type(of: view), context: rowScope, observesWhenMeasuring: true) {
+        let row = RenderObservation.observingBodyClosure(of: type(of: view), context: rowScope, observesWhenMeasuring: true) {
             memo.memoizedContent
         }
         return views(of: row)

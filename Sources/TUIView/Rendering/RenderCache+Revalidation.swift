@@ -567,7 +567,7 @@ extension RenderCache {
     /// render context) and `anyview` 4% (on the stack).
     ///
     /// The row is rebuilt under the scope a miss builds it under
-    /// (`observingRowBuild`), reporting softly at the parent of `identity`,
+    /// (`RenderObservation.observingRowBuild`), reporting softly at the parent of `identity`,
     /// the row's, with `reader` the memo's key type: the scope that marked
     /// the row suspect has fired, and fires once, and a row served on an
     /// equal verdict arms nothing else.
@@ -621,7 +621,7 @@ extension RenderCache {
         if let parent = identity.parent, revalidation.rearmedRows.insert(identity.structuralHash).inserted {
             rebuildLease = leases.isActive && readingTypes.contains(reader) ? revalidation.walkRebuildLease() : nil
             let leaseMark = rebuildLease.flatMap(leases.beginComputation(under:))
-            row = observingRowBuild(of: reader, parent: parent, cache: self, link: link, build)
+            row = RenderObservation.observingRowBuild(of: reader, parent: parent, cache: self, link: link, build)
             _ = leases.endComputation(leaseMark)
             // What is drawing this row holds the lease, as one it made itself.
             leases.use(rebuildLease)

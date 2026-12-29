@@ -416,7 +416,7 @@ private struct _TimelineViewCore<Schedule: TimelineSchedule, Content: View>: Vie
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         let (timeline, next, contentContext) = timelineContext(now: frameDate(context), noting: context)
         declareMeasure(next: next, context: context)
-        let built = observingBodyClosure(of: Self.self, context: context) { content(timeline) }
+        let built = RenderObservation.observingBodyClosure(of: Self.self, context: context) { content(timeline) }
         return measureChild(built, proposal: proposal, context: contentContext)
     }
 
@@ -449,7 +449,7 @@ private struct _TimelineViewCore<Schedule: TimelineSchedule, Content: View>: Vie
                 context.requestWake(token: token, afterSeconds: next.timeIntervalSince(now))
             }
         }
-        let built = observingBodyClosure(of: Self.self, context: context) { content(timeline) }
+        let built = RenderObservation.observingBodyClosure(of: Self.self, context: context) { content(timeline) }
         return TUIView.renderToBuffer(built, context: contentContext)
     }
 }

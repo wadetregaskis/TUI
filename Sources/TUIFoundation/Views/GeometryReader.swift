@@ -316,7 +316,7 @@ private struct _GeometryReaderCore<Content: View>: View, Renderable, Layoutable,
         let ask = context.makeGeometryAsk(role: .reader)
         let proxy = GeometryProxy(width: width, height: height, ask: ask)
 
-        let built = observingBodyClosure(of: Self.self, context: context) { content(proxy) }
+        let built = RenderObservation.observingBodyClosure(of: Self.self, context: context) { content(proxy) }
         var buffer = TUIView.renderToBuffer(built, context: contentContext(noting: proxy, in: context))
 
         // The reader occupies everything it was offered even when its content

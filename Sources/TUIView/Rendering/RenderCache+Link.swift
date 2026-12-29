@@ -91,7 +91,7 @@ extension RenderCache {
             /// identity makes it hard, whatever came before or after.
             var softOnly: Set<ViewIdentity> = []
             /// Those of `identities` every report of which was a kept result's
-            /// that has a scope at every result below it (`observedChange`):
+            /// that has a scope at every result below it (`RenderObservation.observedChange`):
             /// what drops the identity and what holds it, and nothing below. A
             /// soft or hard report of one makes it that.
             var keptOnly: Set<ViewIdentity> = []
@@ -289,7 +289,7 @@ extension RenderCache {
         }
 
         /// ``requestFrame()`` for an `@Observable` change a frame-only scope
-        /// reported (`observingFrameReads`, `observingStyleBody`): asked as an
+        /// reported (`RenderObservation.observingFrameReads`, `RenderObservation.observingStyleBody`): asked as an
         /// observed change's, as ``invalidateRenderForObservedChange(at:)``
         /// asks it, and dropping nothing.
         package func requestFrameForObservedChange() {

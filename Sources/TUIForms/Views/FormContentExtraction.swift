@@ -444,7 +444,7 @@ protocol FormSectionParts {
         let rowScope = walk.withChildIdentity(erasedType: Content.self, key: identityKey(elementID(of: element)))
         // Observed, measuring too, as `ForEach`'s own rows are: the form
         // extracts its rows to measure, and the closure is the row's body.
-        let row = observingBodyClosure(of: Self.self, context: rowScope, observesWhenMeasuring: true) {
+        let row = RenderObservation.observingBodyClosure(of: Self.self, context: rowScope, observesWhenMeasuring: true) {
             content(element)
         }
         let elements = _FormElement.elements(from: row, in: rowScope)

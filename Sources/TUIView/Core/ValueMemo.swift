@@ -226,15 +226,15 @@ func renderValueMemoized<Key: Equatable, Row>(
     // Built once and kept: what the buffer is re-checked by (Option C). Under
     // the kept scope — a read the row's builder makes is the kept buffer's
     // too — unless the row can be re-checked, when its builder's reads are
-    // its parent's, softly (`observingRowBuild`).
+    // its parent's, softly (`RenderObservation.observingRowBuild`).
     var built: Row?
     let buffer: FrameBuffer
     if let parent = softBuildParent(of: Row.self, cache: cache, identity: identity) {
-        let row = observingRowBuild(of: Key.self, parent: parent, context: context, build)
+        let row = RenderObservation.observingRowBuild(of: Key.self, parent: parent, context: context, build)
         built = row
-        buffer = observingKeptResult(of: Key.self, kind: .keptRender, context: context) { render(row, renderContext) }
+        buffer = RenderObservation.observingKeptResult(of: Key.self, kind: .keptRender, context: context) { render(row, renderContext) }
     } else {
-        buffer = observingKeptResult(of: Key.self, kind: .keptRender, context: context) {
+        buffer = RenderObservation.observingKeptResult(of: Key.self, kind: .keptRender, context: context) {
             let row = build()
             built = row
             return render(row, renderContext)
@@ -576,11 +576,11 @@ func measureValueMemoized<Key: Equatable, Row>(
     var built: Row?
     let size: ViewSize
     if let parent = softBuildParent(of: Row.self, cache: cache, identity: context.identity) {
-        let row = observingRowBuild(of: Key.self, parent: parent, context: context, build)
+        let row = RenderObservation.observingRowBuild(of: Key.self, parent: parent, context: context, build)
         built = row
-        size = observingKeptResult(of: Key.self, kind: .keptMeasure, context: context) { measure(row, measureContext) }
+        size = RenderObservation.observingKeptResult(of: Key.self, kind: .keptMeasure, context: context) { measure(row, measureContext) }
     } else {
-        size = observingKeptResult(of: Key.self, kind: .keptMeasure, context: context) {
+        size = RenderObservation.observingKeptResult(of: Key.self, kind: .keptMeasure, context: context) {
             let row = build()
             built = row
             return measure(row, measureContext)

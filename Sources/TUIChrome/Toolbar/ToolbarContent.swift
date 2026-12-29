@@ -175,7 +175,7 @@ func appendToolbarItems<Content: ToolbarContent>(_ content: Content, to items: i
         appendToolbarItems(content.body, to: &items)
         return
     }
-    appendToolbarItems(observingBodyClosure(of: Content.self, context: context) { content.body }, to: &items)
+    appendToolbarItems(RenderObservation.observingBodyClosure(of: Content.self, context: context) { content.body }, to: &items)
 }
 
 // MARK: - Hiding

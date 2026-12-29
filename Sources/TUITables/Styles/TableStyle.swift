@@ -109,7 +109,7 @@ extension TableStyle {
     @MainActor
     func makeBuffer(configuration: Configuration, context: RenderContext) -> FrameBuffer {
         renderToBuffer(
-            observingStyleBody(of: Self.self, kind: .styleRender, context: context) {
+            RenderObservation.observingStyleBody(of: Self.self, kind: .styleRender, context: context) {
                 makeBody(configuration: configuration)
             }, context: context)
     }
@@ -121,7 +121,7 @@ extension TableStyle {
         configuration: Configuration, proposal: ProposedViewSize, context: RenderContext
     ) -> ViewSize {
         measureChild(
-            observingStyleBody(of: Self.self, kind: .styleMeasure, context: context) {
+            RenderObservation.observingStyleBody(of: Self.self, kind: .styleMeasure, context: context) {
                 makeBody(configuration: configuration)
             }, proposal: proposal, context: context)
     }

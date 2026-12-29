@@ -15,7 +15,7 @@ import TUICore
 
 // A read is observed for what it can make stale: in a body
 // (`evaluateCompositeBody(of:context:)`), and beneath any result the cache
-// keeps (`observingKeptResult(of:kind:context:_:)`), each invalidating where it
+// keeps (`RenderObservation.observingKeptResult(of:kind:context:_:)`), each invalidating where it
 // was made. A read made outside both makes nothing stale — nothing keeps what
 // it drew, and the next walk reads it again — but it needs that next walk,
 // and nothing asked for one: a write made outside an event (a timer, a
@@ -25,13 +25,13 @@ import TUICore
 //
 // Three kinds of read are made outside both, each observed here for a frame:
 //
-// - the `App`'s body (``observingAppBody(cache:identity:_:)`` around it),
+// - the `App`'s body (``RenderObservation/observingAppBody(cache:identity:_:)`` around it),
 //   whose change has what is kept checked again too;
 // - a control's `Binding`, read in its core after the body that made it has
 //   returned: every `Binding` read on the main thread during the walk is
 //   noted (``BindingReads``) and read again after it, under one scope;
 // - a custom style's `makeBody`, evaluated in a control's core
-//   (``observingStyleBody(of:kind:context:_:)``).
+//   (``RenderObservation/observingStyleBody(of:kind:context:_:)``).
 //
 // NOT one scope around the whole walk, which was the first cut: a scope sees
 // every read beneath it, nested scopes' included, so it re-registered every
@@ -46,89 +46,93 @@ import TUICore
 /// the cache learns that frames read as it learns that a view type does.
 package enum FrameWalk {}
 
-/// Runs `compute` under an observation scope whose change asks the app the
-/// cache draws for a frame, and invalidates nothing.
-@inline(__always)
-@MainActor
-package func observingFrameReads<T>(cache: RenderCache?, identity: ViewIdentity, _ compute: () -> T) -> T {
-    let sentinel = cache?.scopeSentinel(forReader: FrameWalk.self, at: identity)
-    return withObservationTracking(
-        {
-            sentinel?.touch()
-            return compute()
-        },
-        onChange: frameChange(cache: cache, reader: FrameWalk.self, kind: .frame, sentinel: sentinel))
-}
+/// The observation scopes a render evaluates the app's code under, and what a
+/// change to something read in one does.
+package enum RenderObservation {
+    /// Runs `compute` under an observation scope whose change asks the app the
+    /// cache draws for a frame, and invalidates nothing.
+    @inline(__always)
+    @MainActor
+    package static func observingFrameReads<T>(cache: RenderCache?, identity: ViewIdentity, _ compute: () -> T) -> T {
+        let sentinel = cache?.scopeSentinel(forReader: FrameWalk.self, at: identity)
+        return withObservationTracking(
+            {
+                sentinel?.touch()
+                return compute()
+            },
+            onChange: frameChange(cache: cache, reader: FrameWalk.self, kind: .frame, sentinel: sentinel))
+    }
 
-/// Evaluates the `App`'s body — `compute` — under a scope whose change is
-/// reported softly at `identity`, the root, as a view's body reports its own.
-///
-/// What is below is then compared strictly with what the new body makes: a
-/// closure that captured the value, and an object handed to the environment
-/// (`.environment(_:)`), are news no key says. Asked only for a frame, a view
-/// kept from before the change was served with the old ones.
-@inline(__always)
-@MainActor
-package func observingAppBody<T>(cache: RenderCache?, identity: ViewIdentity, _ compute: () -> T) -> T {
-    let sentinel = cache?.scopeSentinel(forReader: FrameWalk.self, at: identity)
-    return withObservationTracking(
-        {
-            sentinel?.touch()
-            return compute()
-        },
-        onChange: frameChange(
-            cache: cache, reader: FrameWalk.self, kind: .frame, sentinel: sentinel, recheckingBelow: identity))
-}
+    /// Evaluates the `App`'s body — `compute` — under a scope whose change is
+    /// reported softly at `identity`, the root, as a view's body reports its own.
+    ///
+    /// What is below is then compared strictly with what the new body makes: a
+    /// closure that captured the value, and an object handed to the environment
+    /// (`.environment(_:)`), are news no key says. Asked only for a frame, a view
+    /// kept from before the change was served with the old ones.
+    @inline(__always)
+    @MainActor
+    package static func observingAppBody<T>(cache: RenderCache?, identity: ViewIdentity, _ compute: () -> T) -> T {
+        let sentinel = cache?.scopeSentinel(forReader: FrameWalk.self, at: identity)
+        return withObservationTracking(
+            {
+                sentinel?.touch()
+                return compute()
+            },
+            onChange: frameChange(
+                cache: cache, reader: FrameWalk.self, kind: .frame, sentinel: sentinel, recheckingBelow: identity))
+    }
 
-/// Evaluates a style's `makeBody(configuration:)` — `make` — where a
-/// control's core draws or measures it, under an observation scope that asks
-/// for a frame when anything it read changes.
-///
-/// A style composed in a public `body` (as `Label` composes its style) is a
-/// body's read already; a control whose configuration exists only once its
-/// core has registered with the focus (a button's `isPressed`, a toggle's
-/// value) evaluates it in the core, outside any body. Beneath a kept result
-/// the reads also reach that result's scope, which invalidates it.
-@inline(__always)
-@MainActor
-package func observingStyleBody<T>(
-    of style: Any.Type, kind: ObservationCensus.Kind, context: RenderContext, _ make: () -> T
-) -> T {
-    let cache = context.renderCache
-    let sentinel = cache?.scopeSentinel(forReader: style, at: context.identity)
-    return withObservationTracking(
-        {
-            sentinel?.touch()
-            return make()
-        },
-        onChange: frameChange(cache: cache, reader: style, kind: kind, sentinel: sentinel))
-}
+    /// Evaluates a style's `makeBody(configuration:)` — `make` — where a
+    /// control's core draws or measures it, under an observation scope that asks
+    /// for a frame when anything it read changes.
+    ///
+    /// A style composed in a public `body` (as `Label` composes its style) is a
+    /// body's read already; a control whose configuration exists only once its
+    /// core has registered with the focus (a button's `isPressed`, a toggle's
+    /// value) evaluates it in the core, outside any body. Beneath a kept result
+    /// the reads also reach that result's scope, which invalidates it.
+    @inline(__always)
+    @MainActor
+    package static func observingStyleBody<T>(
+        of style: Any.Type, kind: ObservationCensus.Kind, context: RenderContext, _ make: () -> T
+    ) -> T {
+        let cache = context.renderCache
+        let sentinel = cache?.scopeSentinel(forReader: style, at: context.identity)
+        return withObservationTracking(
+            {
+                sentinel?.touch()
+                return make()
+            },
+            onChange: frameChange(cache: cache, reader: style, kind: kind, sentinel: sentinel))
+    }
 
-/// What a frame-only scope's change does: asks for a frame, unless its lease
-/// has retired it — and, given an identity, has what is kept below it checked
-/// again (``observingAppBody(cache:identity:_:)``). Evaluated only when the scope arms (it is `onChange`'s
-/// autoclosure), so a scope that read nothing teaches the cache nothing.
-@MainActor
-private func frameChange(
-    cache: RenderCache?, reader: Any.Type, kind: ObservationCensus.Kind, sentinel: ScopeSentinel?,
-    recheckingBelow identity: ViewIdentity? = nil
-) -> @Sendable () -> Void {
-    if sentinel == nil { cache?.noteReads(reader) }
-    let cancellation = cache?.leases.cancellation(armedWith: sentinel)
-    let registration = cache?.observationCensus?.arm(
-        kind, unleased: sentinel == nil && cache?.leases.retirement != .never)
-    return { [link = cache?.link] in
-        if let cancellation, cancellation.isRetired {
-            registration?.cancel()
-            return
-        }
-        registration?.fire()
-        if let link, let identity {
-            link.invalidateRenderForObservedChange(at: identity, softly: true)
-        } else if let link {
-            link.requestFrameForObservedChange()
-        } else {
-            AmbientApp.renderState?.setNeedsRender()
+    /// What a frame-only scope's change does: asks for a frame, unless its lease
+    /// has retired it — and, given an identity, has what is kept below it checked
+    /// again (``observingAppBody(cache:identity:_:)``). Evaluated only when the scope arms (it is `onChange`'s
+    /// autoclosure), so a scope that read nothing teaches the cache nothing.
+    @MainActor
+    private static func frameChange(
+        cache: RenderCache?, reader: Any.Type, kind: ObservationCensus.Kind, sentinel: ScopeSentinel?,
+        recheckingBelow identity: ViewIdentity? = nil
+    ) -> @Sendable () -> Void {
+        if sentinel == nil { cache?.noteReads(reader) }
+        let cancellation = cache?.leases.cancellation(armedWith: sentinel)
+        let registration = cache?.observationCensus?.arm(
+            kind, unleased: sentinel == nil && cache?.leases.retirement != .never)
+        return { [link = cache?.link] in
+            if let cancellation, cancellation.isRetired {
+                registration?.cancel()
+                return
+            }
+            registration?.fire()
+            if let link, let identity {
+                link.invalidateRenderForObservedChange(at: identity, softly: true)
+            } else if let link {
+                link.requestFrameForObservedChange()
+            } else {
+                AmbientApp.renderState?.setNeedsRender()
+            }
         }
     }
 }
@@ -136,7 +140,7 @@ private func frameChange(
 // MARK: - Binding reads
 
 /// The `Binding`s read during a frame's walk, to be read again after it under
-/// one frame-only scope (``observingFrameReads(cache:identity:_:)``).
+/// one frame-only scope (``RenderObservation/observingFrameReads(cache:identity:_:)``).
 ///
 /// Noted only on the thread walking, and only between ``begin()`` and
 /// ``end()``: a read anywhere else is not a drawing's. A getter read twice is

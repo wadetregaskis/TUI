@@ -65,7 +65,7 @@ struct ObservationCacheLifetimeTests {
         let identity = ViewIdentity(rootType: Model.self)
         cache.store(identity: identity, view: 0, buffer: FrameBuffer(text: "x"), contextWidth: 1, contextHeight: 1)
         var fellBack = false
-        reportObservedChange(at: identity, to: cache.link) { fellBack = true }
+        RenderObservation.reportObservedChange(at: identity, to: cache.link) { fellBack = true }
         cache.beginRenderPass()
         #expect(cache.isEmpty, "the entry at the reader's identity was dropped")
         #expect(!fellBack, "a live cache takes the change itself")
@@ -83,7 +83,7 @@ struct ObservationCacheLifetimeTests {
         }
         #expect(handle?.cache == nil, "the cache's deinit detached its handle")
         var fellBack = false
-        reportObservedChange(at: ViewIdentity(rootType: Model.self), to: link) { fellBack = true }
+        RenderObservation.reportObservedChange(at: ViewIdentity(rootType: Model.self), to: link) { fellBack = true }
         #expect(!fellBack, "a cache that has gone must not clear another app's")
         #expect(link?.drain().identities.isEmpty == true, "and nothing was queued on its closed link")
     }
@@ -91,7 +91,7 @@ struct ObservationCacheLifetimeTests {
     @Test("A change drawn with no cache at all still clears everything")
     func noCacheFallsBack() {
         var fellBack = false
-        reportObservedChange(at: ViewIdentity(rootType: Model.self), to: nil) { fellBack = true }
+        RenderObservation.reportObservedChange(at: ViewIdentity(rootType: Model.self), to: nil) { fellBack = true }
         #expect(fellBack, "a render with no cache to scope to falls back to the whole-cache clear")
     }
 }

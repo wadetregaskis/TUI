@@ -1142,7 +1142,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         if isPrepared {
             return measuredSizeThatFits(proposal: proposal, context: context)
         }
-        return observingBodyClosure(of: Self.self, context: context, observesWhenMeasuring: true) {
+        return RenderObservation.observingBodyClosure(of: Self.self, context: context, observesWhenMeasuring: true) {
             measuredSizeThatFits(proposal: proposal, context: context)
         }
     }
@@ -1639,7 +1639,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         }
         // The table as the app wrote it, unprepared, marks what it hands back,
         // however a prepared copy of it drew it.
-        var buffer = observingBodyClosure(of: Self.self, context: context) { drawn(context: context) }
+        var buffer = RenderObservation.observingBodyClosure(of: Self.self, context: context) { drawn(context: context) }
         buffer.markDividerEdge(ofTableIn: context)
         return buffer.drawnDisabled(if: isDisabled(in: context))
     }
@@ -7269,7 +7269,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // at the table, so a write drops the width it fitted.
         let leaseMark = context.renderCache?.leases.beginComputation()
         let signature = memo?.signature ?? (context.renderCache == nil ? nil : Self.rowsSignature(of: data))
-        let fitted = observingKeptResult(of: Self.self, kind: .keptMeasure, context: context) {
+        let fitted = RenderObservation.observingKeptResult(of: Self.self, kind: .keptMeasure, context: context) {
             keptFitWidth(of: column, cappedAt: cap, signature: signature, context: context)
         }
         let lease = context.renderCache?.leases.endComputation(leaseMark)

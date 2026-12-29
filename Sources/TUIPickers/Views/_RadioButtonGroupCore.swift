@@ -77,7 +77,7 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
                 for: item, isDisabled: groupDisabled || item.isDisabled, isHovered: hoveredIndex == index,
                 in: measureContext, palette: palette
             ).label
-            let labelView = observingBodyClosure(of: Self.self, context: labelContext) { item.labelBuilder() }
+            let labelView = RenderObservation.observingBodyClosure(of: Self.self, context: labelContext) { item.labelBuilder() }
             guard labelView.erasedViewType == Text.self else { return nil }
             // In the room the mark leaves, as the label is drawn (`renderItem`).
             let besideMark = Self.besideMark(labelContext, indent: indentWidth)
@@ -571,7 +571,7 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
 
         let (itemContext, labelContext) = itemContexts(
             for: item, isDisabled: isDisabled, isHovered: isHovered, in: context, palette: palette)
-        let labelView = observingBodyClosure(of: Self.self, context: labelContext) { item.labelBuilder() }
+        let labelView = RenderObservation.observingBodyClosure(of: Self.self, context: labelContext) { item.labelBuilder() }
         // The indicator is one cell wide by construction — all three glyphs are
         // — or three in ASCII, and the space after it makes one more.
         let indentWidth = indicator.strippedLength + 1
@@ -618,7 +618,7 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
             // whatever the keyboard reaches below the group belongs to the
             // option that is actually selected. See ``RadioButtonItem``.
             let contentChildContext = itemContext.withChildIdentity(erasedType: AnyView.self, index: 1)
-            let contentView = observingBodyClosure(of: Self.self, context: contentChildContext) { contentBuilder() }
+            let contentView = RenderObservation.observingBodyClosure(of: Self.self, context: contentChildContext) { contentBuilder() }
                 .padding(.leading, indentWidth)
                 .disabled(isDisabled || !isSelected)
             buffer.appendVertically(

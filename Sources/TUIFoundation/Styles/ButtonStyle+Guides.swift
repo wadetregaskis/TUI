@@ -26,7 +26,7 @@ extension ButtonStyle {
         configuration: () -> Configuration
     ) -> Double? {
         guard query.kind.mayBeReported(by: Body.self) else { return nil }
-        let body = observingStyleBody(of: Self.self, kind: .styleMeasure, context: context) {
+        let body = RenderObservation.observingStyleBody(of: Self.self, kind: .styleMeasure, context: context) {
             makeBody(configuration: configuration())
         }
         return query.explicitValue(of: body, in: dimensions, context: context)
@@ -43,7 +43,7 @@ extension PrimitiveButtonStyle {
         context: RenderContext
     ) -> Double? {
         guard query.kind.mayBeReported(by: Body.self) else { return nil }
-        let body = observingStyleBody(of: Self.self, kind: .styleMeasure, context: context) {
+        let body = RenderObservation.observingStyleBody(of: Self.self, kind: .styleMeasure, context: context) {
             makeBody(configuration: configuration)
         }
         return query.explicitValue(of: body, in: dimensions, context: context)

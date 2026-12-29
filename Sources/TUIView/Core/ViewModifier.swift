@@ -275,7 +275,7 @@ extension ModifiedContent: View where Content: View, Modifier: ViewModifier {
     private static func resolvedBody(
         of view: Self, context: RenderContext, at resolvedContext: RenderContext
     ) -> AnyView? {
-        observingBodyClosure(of: Self.self, context: resolvedContext) {
+        RenderObservation.observingBodyClosure(of: Self.self, context: resolvedContext) {
             Modifier._resolvedBody(view.modifier, content: AnyView(view.content), environment: context.environment)
         }
     }
