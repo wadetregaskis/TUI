@@ -46,7 +46,7 @@ extension SlotPlan {
     ) -> V.Body {
         // A view whose fields say by their values whether the walk acts on them,
         // all holding nothing: evaluated as it is, with no copy made.
-        if let probes, !probesFindSomething(in: view, probes) {
+        if let probes, !RootProbe.probesFindSomething(in: view, probes) {
             return view.body
         }
         var prepared = view
@@ -65,7 +65,7 @@ extension SlotPlan {
     package func preparedBodyWithView<V: View>(
         of view: V, context: RenderContext, isMeasuring: Bool
     ) -> (body: V.Body, prepared: V) {
-        if let probes, !probesFindSomething(in: view, probes) {
+        if let probes, !RootProbe.probesFindSomething(in: view, probes) {
             return (view.body, view)
         }
         var prepared = view

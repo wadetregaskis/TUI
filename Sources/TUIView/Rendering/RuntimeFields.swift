@@ -102,7 +102,7 @@ package enum RuntimeFields {
         /// enum reported it as to the walk this replaced.
         case extendedExistential = 0x307
         /// `Builtin.FixedArray`, the storage of an `InlineArray`: `count` elements
-        /// of one type, laid out at its stride (``RuntimeFields/fixedArray(_:)``).
+        /// of one type, laid out at its stride (``fixedArray(_:)``).
         case fixedArray = 0x308
         case unknown = 0xffff
 
@@ -141,7 +141,11 @@ package enum RuntimeFields {
         let elementMetadata = unsafe metadata.load(fromByteOffset: 2 * word, as: UnsafeRawPointer.self)
         let element = unsafe unsafeBitCast(elementMetadata, to: Any.Type.self)
         guard count >= 0 else { return nil }
-        let size = _openExistential(type, do: fixedArraySize)
+        // Local functions, not statics of the type: handed a generic static, `_openExistential` crashes the
+        // 6.2.4 compiler as it lowers the call.
+        func arraySize<T>(_: T.Type) -> Int { MemoryLayout<T>.size }
+        func sizeAndStride<T>(_: T.Type) -> (Int, Int) { (MemoryLayout<T>.size, MemoryLayout<T>.stride) }
+        let size = _openExistential(type, do: arraySize)
         let (elementSize, elementStride) = _openExistential(element, do: sizeAndStride)
         let expected = count == 0 ? 0 : (count - 1) * elementStride + elementSize
         guard size == expected || size == count * elementStride else { return nil }
@@ -271,9 +275,3 @@ package enum RuntimeFields {
         return "".withCString(body)
     }
 }
-
-/// `T`'s size, for ``RuntimeFields/fixedArray(_:)``.
-private func fixedArraySize<T>(_: T.Type) -> Int { MemoryLayout<T>.size }
-
-/// `T`'s size and stride, for ``RuntimeFields/fixedArray(_:)``.
-private func sizeAndStride<T>(_: T.Type) -> (Int, Int) { (MemoryLayout<T>.size, MemoryLayout<T>.stride) }

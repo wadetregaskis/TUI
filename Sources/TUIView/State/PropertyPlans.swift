@@ -385,9 +385,11 @@ enum PropertyPlans {
     }
 }
 
-/// `table`, moved into memory that is never freed — one of ``PropertyPlans``'.
-private func permanentTable<Table>(_ table: Table) -> UnsafeMutablePointer<Table> {
-    let pointer = UnsafeMutablePointer<Table>.allocate(capacity: 1)
-    unsafe pointer.initialize(to: table)
-    return unsafe pointer
+extension PropertyPlans {
+    /// `table`, moved into memory that is never freed — one of ``PropertyPlans``'.
+    nonisolated private static func permanentTable<Table>(_ table: Table) -> UnsafeMutablePointer<Table> {
+        let pointer = UnsafeMutablePointer<Table>.allocate(capacity: 1)
+        unsafe pointer.initialize(to: table)
+        return unsafe pointer
+    }
 }

@@ -301,16 +301,18 @@ struct RootProbe {
     }
 }
 
-/// Whether a probe of `probes` finds something the walk may act on in
-/// `value`. Nonisolated, and so is the closure it reads `value` through: a
-/// main-actor closure handed to the standard library carries a run-time check
-/// in a release build that it runs on the main actor.
-func probesFindSomething<V>(in value: V, _ probes: [RootProbe]) -> Bool {
-    withUnsafePointer(to: value) { pointer in
-        let base = unsafe UnsafeRawPointer(pointer)
-        for probe in probes where unsafe probe.findsSomething(at: base + probe.offset) {
-            return true
+extension RootProbe {
+    /// Whether a probe of `probes` finds something the walk may act on in
+    /// `value`. Nonisolated, and so is the closure it reads `value` through: a
+    /// main-actor closure handed to the standard library carries a run-time check
+    /// in a release build that it runs on the main actor.
+    static func probesFindSomething<V>(in value: V, _ probes: [RootProbe]) -> Bool {
+        withUnsafePointer(to: value) { pointer in
+            let base = unsafe UnsafeRawPointer(pointer)
+            for probe in probes where unsafe probe.findsSomething(at: base + probe.offset) {
+                return true
+            }
+            return false
         }
-        return false
     }
 }

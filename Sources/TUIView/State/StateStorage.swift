@@ -898,7 +898,7 @@ extension StateStorage {
     package func beginRenderPass() {
         effectStage.beginRenderPass()
         previousPass = currentPass
-        currentPass = renderPassSerials.withLock { serial in
+        currentPass = Self.renderPassSerials.withLock { serial in
             // Wrapping, and skipping `0`: at sixty passes a second the count
             // goes round after two years and three months.
             serial &+= 1
@@ -1209,12 +1209,14 @@ extension StateStorage {
     }
 }
 
-/// The serials every ``StateStorage`` numbers its render passes with
-/// (``StateStorage/currentPass``): one count for the process, so that a
-/// `@State` made in one storage's pass is never taken for one made in
-/// another's — the tests draw many contexts at once. A counter, behind a lock
-/// taken once a pass, not an object anything else reaches.
-private let renderPassSerials = Lock(initialState: UInt32(0))
+extension StateStorage {
+    /// The serials every ``StateStorage`` numbers its render passes with
+    /// (``currentPass``): one count for the process, so that a
+    /// `@State` made in one storage's pass is never taken for one made in
+    /// another's — the tests draw many contexts at once. A counter, behind a lock
+    /// taken once a pass, not an object anything else reaches.
+    private static let renderPassSerials = Lock(initialState: UInt32(0))
+}
 
 // MARK: - State Box
 

@@ -241,7 +241,7 @@ package final class BodyKeep {
         switch verdicts[ObjectIdentifier(V.self)] ?? decide(V.self, plan: plan) {
         case .never: return false
         case .always: return true
-        case .ifProbesFindNothing: return plan?.probes.map { !probesFindSomething(in: view, $0) } ?? false
+        case .ifProbesFindNothing: return plan?.probes.map { !RootProbe.probesFindSomething(in: view, $0) } ?? false
         }
     }
 

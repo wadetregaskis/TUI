@@ -88,7 +88,7 @@ final class EnumCasesPlan {
 
     init(_ type: Any.Type) {
         witnesses = EnumWitnesses(type)
-        cases = enumCases(of: type)
+        cases = Self.enumCases(of: type)
         hasPayloadStoredApart =
             cases?.contains { $0.payloadType.map(PayloadPlan.mayBeStoredApart) ?? false } ?? false
     }
@@ -225,20 +225,22 @@ struct EnumWitnesses {
     }
 }
 
-/// `type`'s cases, by tag, from its field descriptor — or `nil` if it has
-/// none to read.
-private func enumCases(of type: Any.Type) -> [EnumCasesPlan.Case]? {
-    guard let records = unsafe FieldDescriptors.records(ofValueType: type) else { return nil }
-    var cases: [EnumCasesPlan.Case] = []
-    unsafe cases.reserveCapacity(records.count)
-    for unsafe record in unsafe records {
-        let name = unsafe record.name.map { unsafe String(cString: $0.assumingMemoryBound(to: CChar.self)) }
-        unsafe cases.append(
-            EnumCasesPlan.Case(
-                label: name ?? "", isIndirect: record.flags & 1 != 0, hasPayload: record.mangledTypeName != nil,
-                payloadType: FieldDescriptors.declaredType(of: record, in: type)))
+extension EnumCasesPlan {
+    /// `type`'s cases, by tag, from its field descriptor — or `nil` if it has
+    /// none to read.
+    nonisolated private static func enumCases(of type: Any.Type) -> [Case]? {
+        guard let records = unsafe FieldDescriptors.records(ofValueType: type) else { return nil }
+        var cases: [Case] = []
+        unsafe cases.reserveCapacity(records.count)
+        for unsafe record in unsafe records {
+            let name = unsafe record.name.map { unsafe String(cString: $0.assumingMemoryBound(to: CChar.self)) }
+            unsafe cases.append(
+                Case(
+                    label: name ?? "", isIndirect: record.flags & 1 != 0, hasPayload: record.mangledTypeName != nil,
+                    payloadType: FieldDescriptors.declaredType(of: record, in: type)))
+        }
+        return cases
     }
-    return cases
 }
 
 /// An enum's current case, as the runtime's reflection reads it: never
