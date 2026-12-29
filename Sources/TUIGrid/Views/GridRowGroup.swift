@@ -13,7 +13,7 @@ extension ChildView {
     /// through any modifiers written on the row — they wrap each cell outside
     /// its mark — or `nil` for a child that is not one.
     var gridRowMark: GridRowMark? {
-        throughWrappers(wrappedView, as: (any GridRowMarking).self)?.gridRowMark
+        wrappedView.throughWrappers(as: (any GridRowMarking).self)?.gridRowMark
     }
 }
 

@@ -99,17 +99,17 @@ extension Group: ChildViewProvider where Content: View {
 /// children from every element, which keeps a lazy stack over such rows lazy
 /// (`ForEach.rowShape(sectionWholeness:)`).
 extension Group: StaticMemberCounting where Content: View {
-    package static var staticMemberCount: Int? { TUIView.staticMemberCount(Content.self) }
+    package static var staticMemberCount: Int? { Content.typeMemberCount }
 
     /// Its content's, as a loop's whole row.
-    package static var staticRowMemberCount: Int? { TUIView.staticRowMemberCount(Content.self) }
+    package static var staticRowMemberCount: Int? { Content.typeRowMemberCount }
 }
 
 // Decisions A-GUIDE-2: `VStack { Group { G } }` reports `G`'s edge guides.
 /// Its content's count, as SwiftUI counts it: `VStack { Group { G } }` is
 /// statically one view, and reports `G`'s edge guides.
 extension Group: StaticViewListCounting where Content: View {
-    package static var staticViewListCount: Int? { TUIView.staticViewListCount(Content.self) }
+    package static var staticViewListCount: Int? { Content.typeViewListCount }
 }
 
 extension Group: ChildInfoProvider where Content: View {

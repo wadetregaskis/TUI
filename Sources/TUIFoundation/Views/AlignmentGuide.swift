@@ -300,10 +300,10 @@ package enum AlignmentGuideQuery {
     /// statically one view — SwiftUI's stacks report every guide of
     /// `VStack { G }` and `VStack { G; EmptyView() }`, and no edge or centre
     /// guide of `VStack { G; S }`, a `ForEach` of one row or an `if`
-    /// (``staticViewListCount(_:)``).
+    /// (``View/typeViewListCount``).
     @MainActor
     func staysInside<Content: View>(contentOf _: Content.Type) -> Bool {
-        isEdgeOrCentre && staticViewListCount(Content.self) != 1
+        isEdgeOrCentre && Content.typeViewListCount != 1
     }
 
     /// `value`, a guide position within a child, as a position within the
@@ -392,9 +392,9 @@ extension AlignmentGuideQuery {
 
 extension SingleContentWrapper {
     /// Whether this wrapper lays its content out where it is itself
-    /// (`keepsContentGeometry(_:)`), the existential opened.
+    /// (`keepsContentGeometry`), the existential opened.
     fileprivate var keepsItsContentGeometry: Bool {
-        keepsContentGeometry(Self.self)
+        Self.keepsContentGeometry
     }
 }
 

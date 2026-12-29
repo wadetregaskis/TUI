@@ -183,7 +183,7 @@ package struct ChildView {
     /// cast on the common path — same shape as ``spacerInfo(of:)``, using the
     /// static witness ``View/_providesZIndex``.
     ///
-    /// The walk is ``throughWrappers(_:as:)``'s, stopping also at a proxy for a
+    /// The walk is ``View/throughWrappers(as:)``'s, stopping also at a proxy for a
     /// member resolved elsewhere (``LayoutTraitsForwarding``), whose z-index is
     /// the member's — through a modifier written on the proxy, too, as SwiftUI
     /// keeps it (measured: `$0.padding(0)` still draws on top).

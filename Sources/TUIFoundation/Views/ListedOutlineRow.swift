@@ -44,7 +44,7 @@ extension View {
     /// single-content wrappers (``OutlineRowMarking/outlineLabel``): what a list's
     /// Copy draws of it. `nil` for any other row, which is copied as it draws.
     package var copiedOutlineLabel: (any View)? {
-        throughWrappers(self, as: (any OutlineRowMarking).self)?.outlineLabel
+        throughWrappers(as: (any OutlineRowMarking).self)?.outlineLabel
     }
 }
 
@@ -55,7 +55,7 @@ extension ChildView {
     /// Asked only of a keyed child: an outline's rows are keyed by their nodes, so
     /// a hand-written row costs one test.
     package var listedOutlineRow: (any OutlineRowMarking)? {
-        guard identityChildKey != nil, let row = throughWrappers(wrappedView, as: (any OutlineRowMarking).self),
+        guard identityChildKey != nil, let row = wrappedView.throughWrappers(as: (any OutlineRowMarking).self),
             row.isListedOutlineRow
         else { return nil }
         return row

@@ -106,7 +106,7 @@
     package static let handsOverChildren = unsafe permanentMemo()
 
     /// The memo for whether a view type is statically one view
-    /// (``isStaticallyOneView(_:)``).
+    /// (``View/isStaticallyOneView``).
     package static let staticallyOneView = unsafe permanentMemo()
 
     /// The memo for whether a view type is drawn at its own size whatever it

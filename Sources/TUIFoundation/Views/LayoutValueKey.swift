@@ -264,7 +264,7 @@ extension ChildView {
     /// its lists being `HStack`s of a `Text`, a `Spacer` and a styled `Text`.
     package func statedMinimumLength(horizontally: Bool) -> Int {
         guard wrappedView.typeStatesMinimumLength else { return 0 }
-        return throughWrappers(wrappedView, as: (any StatesMinimumLength).self)?
+        return wrappedView.throughWrappers(as: (any StatesMinimumLength).self)?
             .statedMinimumLength(horizontally: horizontally) ?? 0
     }
 }

@@ -252,7 +252,7 @@ extension _VStackCore {
     /// layout, clipping, or `FrameBuffer` assembly.
     @MainActor func renderForRegistrationsOnly(context: RenderContext) -> FrameBuffer {
         let rowsContext = context.publishingContainerAxis(
-            .vertical, passesNoWidthOn: isStaticallyOneView(Content.self))
+            .vertical, passesNoWidthOn: Content.isStaticallyOneView)
         let width = rowsContext.availableWidth
         let height = rowsContext.availableHeight
         for child in resolveChildViews(from: content, context: rowsContext) {

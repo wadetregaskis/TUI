@@ -121,43 +121,47 @@ extension SingleContentWrapper {
     }
 }
 
-/// Whether wrappers of `type` lay their content out where they are laid out
-/// themselves: they say so (``SingleContentWrapper/_keepsContentGeometry``),
-/// or they draw their content unchanged at their own identity
-/// (`DrawsContentUnchanged`), which keeps its geometry a fortiori.
-@MainActor
-package func keepsContentGeometry<W: SingleContentWrapper>(_ type: W.Type) -> Bool {
-    W._keepsContentGeometry || type is any DrawsContentUnchanged.Type
+extension SingleContentWrapper {
+    /// Whether wrappers of this type lay their content out where they are laid out
+    /// themselves: they say so (``SingleContentWrapper/_keepsContentGeometry``),
+    /// or they draw their content unchanged at their own identity
+    /// (`DrawsContentUnchanged`), which keeps its geometry a fortiori.
+    @MainActor
+    package static var keepsContentGeometry: Bool {
+        _keepsContentGeometry || Self.self is any DrawsContentUnchanged.Type
+    }
 }
 
-/// The nearest thing at or inside `view` that conforms to `T`, looking through
-/// any number of single-content wrappers.
-///
-/// This is the READ direction: metadata travelling UP to a container that is
-/// asking, rather than an adjustment travelling DOWN to members. A wrapper
-/// swallowed it before, so `.zIndex(1).padding(0)` silently lost its place in
-/// the draw order — measured in the real framework, SwiftUI keeps it:
-/// `ZStack { Color.red.zIndex(1).padding(0); Color.green }` renders red on top,
-/// exactly as `.zIndex(1)` alone does, where without the z-index green wins.
-///
-/// - Important: NEVER call this without first checking the static witness that
-///   gates it (``View/_providesZIndex`` and friends). The witness is a
-///   compile-time constant chain and answers `false` for almost every child of
-///   almost every container; this walk is a sequence of runtime conformance
-///   casts on one of the hottest paths there is. The witness makes the walk
-///   unreachable for a child that has nothing to find, which is the only reason
-///   it is affordable.
-///
-/// The loop terminates because each step moves strictly inward through a
-/// statically nested generic type, which is finite by construction — no view
-/// can be its own content.
-@MainActor
-package func throughWrappers<T>(_ view: any View, as type: T.Type = T.self) -> T? {
-    var current: any View = view
-    while true {
-        if let found = current as? T { return found }
-        guard let wrapper = current as? any SingleContentWrapper else { return nil }
-        current = wrapper.wrappedContent
+extension View {
+    /// The nearest thing at or inside this view that conforms to `T`, looking through
+    /// any number of single-content wrappers.
+    ///
+    /// This is the READ direction: metadata travelling UP to a container that is
+    /// asking, rather than an adjustment travelling DOWN to members. A wrapper
+    /// swallowed it before, so `.zIndex(1).padding(0)` silently lost its place in
+    /// the draw order — measured in the real framework, SwiftUI keeps it:
+    /// `ZStack { Color.red.zIndex(1).padding(0); Color.green }` renders red on top,
+    /// exactly as `.zIndex(1)` alone does, where without the z-index green wins.
+    ///
+    /// - Important: NEVER call this without first checking the static witness that
+    ///   gates it (``View/_providesZIndex`` and friends). The witness is a
+    ///   compile-time constant chain and answers `false` for almost every child of
+    ///   almost every container; this walk is a sequence of runtime conformance
+    ///   casts on one of the hottest paths there is. The witness makes the walk
+    ///   unreachable for a child that has nothing to find, which is the only reason
+    ///   it is affordable.
+    ///
+    /// The loop terminates because each step moves strictly inward through a
+    /// statically nested generic type, which is finite by construction — no view
+    /// can be its own content.
+    @MainActor
+    package func throughWrappers<T>(as type: T.Type = T.self) -> T? {
+        var current: any View = self
+        while true {
+            if let found = current as? T { return found }
+            guard let wrapper = current as? any SingleContentWrapper else { return nil }
+            current = wrapper.wrappedContent
+        }
     }
 }
 
@@ -218,13 +222,13 @@ package func throughWrappers<T>(_ view: any View, as type: T.Type = T.self) -> T
 ///   wrapper whose witness is `false`.
 extension View where Self: SingleContentWrapper {
     /// The content's answer where this wrapper keeps its content's geometry
-    /// (``keepsContentGeometry(_:)``): a guide set inside it is then the
+    /// (``keepsContentGeometry``): a guide set inside it is then the
     /// wrapper's own, as SwiftUI passes a guide through every single-child
     /// modifier. Otherwise the body's, as for any view. Kept per type
     /// (``BodyWitnessMemo``), since the question is a conformance check.
     @usableFromInline package static var _providesAlignmentGuide: Bool {
         unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.alignmentGuide, for: Self.self) {
-            if keepsContentGeometry(Self.self) { return WrappedContent._providesAlignmentGuide }
+            if keepsContentGeometry { return WrappedContent._providesAlignmentGuide }
             guard Body.self != Never.self, !(Self.self is any Renderable.Type) else { return false }
             return Body._providesAlignmentGuide
         }

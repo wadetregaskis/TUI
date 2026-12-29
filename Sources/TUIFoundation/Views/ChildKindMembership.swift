@@ -123,10 +123,10 @@ extension ChildKind {
         }
         guard type is any ChildViewProvider.Type else {
             // Such a view under modifiers that hand it on is what it is.
-            if isWrapperOverComposite(type), let wrapper = type as? any SingleContentWrapper.Type {
+            if type.isWrapperOverComposite, let wrapper = type as? any SingleContentWrapper.Type {
                 return mayBeHandedOver(bySingleWrapped: wrapper, visited: &visited)
             }
-            guard V._handsOverChildren, isCompositeHandingOverChildren(type),
+            guard V._handsOverChildren, type.isCompositeHandingOverChildren,
                 visited.insert(ObjectIdentifier(type)).inserted
             else { return false }
             return mayBeHandedOver(by: V.Body.self, visited: &visited)
@@ -231,7 +231,7 @@ extension Group: ChildKindsKnowing where Content: View {
 /// A loop's rows are its children, so its row type answers. (It makes keyed
 /// rows itself: the walk answers that before asking.) A row that is a provider
 /// the loop hands over as ONE child however it is walked — counted one
-/// (`staticRowMemberCount`): an `AnyView`, which a loop never takes apart, a
+/// (`typeRowMemberCount`): an `AnyView`, which a loop never takes apart, a
 /// `Group` of one view — hands over no section, nor a view a menu sets off as
 /// one: no view of it is a child of the container's, and it is no section type
 /// (one counts none), nor a wrapper the menu looks through. So a lazy stack of
@@ -241,7 +241,7 @@ extension Group: ChildKindsKnowing where Content: View {
 @MainActor extension ForEach: ChildKindsKnowing where Content: View {
     static func mayHandOver(_ kind: ChildKind, visited: inout Set<ObjectIdentifier>) -> Bool {
         if kind == .section || kind == .menuSection, Content.self is any ChildViewProvider.Type,
-            staticRowMemberCount(Content.self) == 1
+            Content.typeRowMemberCount == 1
         {
             return false
         }

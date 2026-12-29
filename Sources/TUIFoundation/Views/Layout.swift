@@ -439,10 +439,10 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
             let axis = L.layoutProperties.stackOrientation
                 ?? (layout as? any AxisPublishingLayout)?.containerAxis
         else {
-            return context.takingSectionsApart().offeringAWidth(unless: isStaticallyOneView(Content.self))
+            return context.takingSectionsApart().offeringAWidth(unless: Content.isStaticallyOneView)
         }
         return context.publishingContainerAxis(
-            axis, passesNoWidthOn: axis == .horizontal || isStaticallyOneView(Content.self))
+            axis, passesNoWidthOn: axis == .horizontal || Content.isStaticallyOneView)
     }
 
     @MainActor package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
@@ -599,7 +599,7 @@ nonisolated package struct _LayoutCore<L: Layout, Content: View>: View, Renderab
     package func explicitGuide(
         _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext
     ) -> Double? {
-        let passesOneView = L.self is any PassesEveryGuideOfOneView.Type && staticViewListCount(Content.self) == 1
+        let passesOneView = L.self is any PassesEveryGuideOfOneView.Type && Content.typeViewListCount == 1
         let defines = layout.definesExplicitAlignment(along: query.axis)
         // A layout that gives no guide a value of its own answers by the
         // default, which keeps an edge or the centre to itself: nothing to

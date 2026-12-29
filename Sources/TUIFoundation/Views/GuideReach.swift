@@ -105,9 +105,9 @@ extension GuideKind {
 }
 
 extension SingleContentWrapper {
-    /// `keepsContentGeometry(_:)` of a wrapper type held as an existential.
+    /// `keepsContentGeometry` of a wrapper type held as an existential.
     fileprivate static var keepsWrappedGeometry: Bool {
-        keepsContentGeometry(self)
+        keepsContentGeometry
     }
 }
 
@@ -124,7 +124,7 @@ extension GuideKind {
     /// statically one view (``AlignmentGuideQuery/staysInside(contentOf:)``).
     @MainActor
     func mayBeReported<Content: View>(byStackContent _: Content.Type) -> Bool {
-        if self == .edgeOrCentre, staticViewListCount(Content.self) != 1 { return false }
+        if self == .edgeOrCentre, Content.typeViewListCount != 1 { return false }
         return mayBeReported(by: Content.self)
     }
 }

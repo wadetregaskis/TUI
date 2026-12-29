@@ -71,7 +71,7 @@ enum ForEachRowShape: Equatable {
         // over children (decisions D1S, B-D1S-6) — the static witness, a few
         // calls down its body types, and no cast for a body of one view.
         guard Content.self is any ChildViewProvider.Type || Content.self == EmptyView.self
-            || (Content._handsOverChildren && isCompositeHandingOverChildren(Content.self))
+            || (Content._handsOverChildren && Content.isCompositeHandingOverChildren)
         else { return .single }
         if sectionWholeness != .apart {
             if Content.isSectionType { return .single }
@@ -84,7 +84,7 @@ enum ForEachRowShape: Equatable {
             // view, and they read a section as a section.
             if sectionWholeness != .all, Content.mayBeSectionRowType { return .single }
         }
-        switch staticRowMemberCount(Content.self) {
+        switch Content.typeRowMemberCount {
         case 1: return .single
         case 0: return .none
         case let count?: return .fixed(count)
@@ -132,7 +132,7 @@ enum ForEachRowShape: Equatable {
     /// the same number of children each (``ForEachRowShape/fixed(_:)``).
     ///
     /// Only a type whose every instance makes that number is counted fixed
-    /// (``staticMemberCount(_:)``), so the row has the member; the empty one
+    /// (``View/typeMemberCount``), so the row has the member; the empty one
     /// below is a guard, never a row of the container — if a count and a
     /// row ever disagree, a blank child is drawn rather than a trap hit.
     func rowMember(_ index: Int, of element: Data.Element, context: RenderContext) -> ChildView {
@@ -162,7 +162,7 @@ extension View {
     /// ``View/isSectionRowType``, a body deeper each step, and `false` past a depth
     /// no written view nests its bodies to.
     private static func isSectionRowType(depth: inout Int) -> Bool {
-        guard isCompositeHandingOverChildren(self), depth < 32 else { return false }
+        guard isCompositeHandingOverChildren, depth < 32 else { return false }
         if Body.isSectionType { return true }
         depth += 1
         return Body.isSectionRowType(depth: &depth)
@@ -209,7 +209,7 @@ extension SectionRowKind {
         if let branches = type as? any SectionRowBranches.Type {
             return branches.sectionRowKind(depth: depth + 1)
         }
-        if isCompositeHandingOverChildren(type) { return kind(of: V.Body.self, depth: depth + 1) }
+        if type.isCompositeHandingOverChildren { return kind(of: V.Body.self, depth: depth + 1) }
         return .other
     }
 
@@ -217,7 +217,7 @@ extension SectionRowKind {
     /// which a row drawn whole draws as the loop would have taken it apart.
     @MainActor
     fileprivate static func armIsAtMostOneView<V: View>(_ type: V.Type) -> Bool {
-        (staticMemberCount(type) ?? 2) <= 1
+        (type.typeMemberCount ?? 2) <= 1
     }
 }
 

@@ -328,8 +328,8 @@ struct CompositeMembersTests {
     /// ten (9,000 body evaluations for 3,000 rows, where an `if` takes 71).
     @Test("A loop of rows whose body is one view or an EmptyView builds only the rows a lazy stack draws")
     func loopOfOneViewOrNone() {
-        #expect(staticRowMemberCount(ConditionalView<Text, EmptyView>.self) == 1)
-        #expect(staticRowMemberCount(ConditionalView<EmptyView, Text>.self) == 1)
+        #expect(ConditionalView<Text, EmptyView>.typeRowMemberCount == 1)
+        #expect(ConditionalView<EmptyView, Text>.typeRowMemberCount == 1)
         let evaluations = Evaluations()
         let loop = ForEach(0..<3000, id: \.self) { OneOrNone(index: $0, evaluations: evaluations) }
         #expect(loop.rowShape(sectionWholeness: .apart) == .single)
@@ -410,7 +410,7 @@ struct CompositeMembersTests {
     @Test("Counting a row whose body holds its own type in both arms of an if/else descends each type once")
     func selfNestedCountIsBounded() {
         CompositeBodyDescent.bodiesCounted = 0
-        #expect(staticRowMemberCount(SelfNested.self) == nil)
+        #expect(SelfNested.typeRowMemberCount == nil)
         #expect(ForEach(0..<2, id: \.self) { SelfNested(flag: $0 == 0) }.rowShape(sectionWholeness: .apart) == .varying)
         #expect(CompositeBodyDescent.bodiesCounted < 16, "descended \(CompositeBodyDescent.bodiesCounted) bodies")
     }

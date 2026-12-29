@@ -458,7 +458,7 @@ package final class FlattenedRowIDs<ID: Hashable> {
     /// Whether `child` is a row an `OutlineGroup` made, seen through the
     /// wrappers the splice puts round a modified provider's members.
     private static func isOutlineRow(_ child: ChildView) -> Bool {
-        throughWrappers(child.wrappedView, as: (any OutlineRowMarking).self) != nil
+        child.wrappedView.throughWrappers(as: (any OutlineRowMarking).self) != nil
     }
 }
 

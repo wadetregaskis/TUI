@@ -13,7 +13,7 @@
 /// container resolving it — `nil` when that depends on the instance (an `if`
 /// whose arms differ, an `if` without `else`, a loop, a section).
 ///
-/// Asked through ``staticMemberCount(_:)``, which answers for the types that
+/// Asked through ``View/typeMemberCount``, which answers for the types that
 /// do not conform: one for any view that is no provider, none for `EmptyView`
 /// (under any wrappers that draw nothing of their own), the content's count
 /// for a provider that wraps one view (``ContentRewrapping``), and `nil` —
@@ -33,7 +33,7 @@ package protocol StaticMemberCounting {
 
     /// How many children an instance contributes when it is a `ForEach`'s
     /// whole row, or `nil` — ``staticMemberCount`` for every type but an `if`
-    /// without `else` around one view (see ``staticRowMemberCount(_:)``).
+    /// without `else` around one view (see ``View/typeRowMemberCount``).
     static var staticRowMemberCount: Int? { get }
 }
 
@@ -41,63 +41,65 @@ extension StaticMemberCounting {
     package static var staticRowMemberCount: Int? { staticMemberCount }
 }
 
-/// How many children a view of type `type` contributes to the container
-/// resolving it — see ``StaticMemberCounting``.
-///
-/// An `EmptyView` contributes none, as SwiftUI counts it, and so does one
-/// under wrappers that draw nothing of their own (`EmptyView().padding()`),
-/// which the walks drop the same way (`isEmptyMember`). A view that is no
-/// `ChildViewProvider` — almost every view — is one child.
-@MainActor
-package func staticMemberCount<V: View>(_ type: V.Type) -> Int? {
-    if let counting = type as? any StaticMemberCounting.Type { return counting.staticMemberCount }
-    if type == EmptyView.self { return 0 }
-    guard type is any ChildViewProvider.Type else {
-        // A view of the app's own whose body hands over children is what its
-        // body is (`compositeMembers(of:context:)`).
-        if isCompositeHandingOverChildren(type) {
-            return CompositeBodyDescent.counting(type) { staticMemberCount(V.Body.self) }
+extension View {
+    /// How many children a view of type `Self` contributes to the container
+    /// resolving it — see ``StaticMemberCounting``.
+    ///
+    /// An `EmptyView` contributes none, as SwiftUI counts it, and so does one
+    /// under wrappers that draw nothing of their own (`EmptyView().padding()`),
+    /// which the walks drop the same way (`isEmptyMember`). A view that is no
+    /// `ChildViewProvider` — almost every view — is one child.
+    @MainActor
+    package static var typeMemberCount: Int? {
+        if let counting = Self.self as? any StaticMemberCounting.Type { return counting.staticMemberCount }
+        if Self.self == EmptyView.self { return 0 }
+        guard Self.self is any ChildViewProvider.Type else {
+            // A view of the app's own whose body hands over children is what its
+            // body is (`compositeMembers(of:context:)`).
+            if isCompositeHandingOverChildren {
+                return CompositeBodyDescent.counting(Self.self) { Body.typeMemberCount }
+            }
+            // And so is one under wrappers that hand each member a copy of
+            // themselves, each member in a copy.
+            if isWrapperOverComposite, let wrapper = Self.self as? any SingleContentWrapper.Type {
+                return wrapper.wrappedMemberCount
+            }
+            return wrapsOnlyEmptyView ? 0 : 1
         }
-        // And so is one under wrappers that hand each member a copy of
-        // themselves, each member in a copy.
-        if isWrapperOverComposite(type), let wrapper = type as? any SingleContentWrapper.Type {
-            return singleWrappedMemberCount(wrapper)
-        }
-        return wrapsOnlyEmptyView(type) ? 0 : 1
+        // A wrapper that is a provider because its content is hands over its
+        // content's children, one for one.
+        if let wrapper = Self.self as? any ContentRewrapping.Type { return wrapper.wrappedMemberCount }
+        return nil
     }
-    // A wrapper that is a provider because its content is hands over its
-    // content's children, one for one.
-    if let wrapper = type as? any ContentRewrapping.Type { return wrappedMemberCount(wrapper) }
-    return nil
-}
 
-// Decisions D1S, B-D1S-3 and B-D1S-5: a loop places such a row whole.
-/// How many children a view of type `type` contributes as a `ForEach`'s whole
-/// row: ``staticMemberCount(_:)``, except that an `if` without `else` around
-/// ONE view is one — and so is an `if`/`else` of one view and an `EmptyView`
-/// — and so is an `AnyView` — through the wrappers that hand
-/// over their content's children, the arms of an `if`/`else` and the content
-/// of an `if`, too. A loop places such a row whole — one child, drawing
-/// nothing while an `if`'s condition is false — as it always has here, where
-/// SwiftUI counts none for the `if` and what it erases for the `AnyView`:
-/// counting it as it is spliced would build
-/// every row of a loop that filters its elements with an `if`, or erases its
-/// rows, to learn how many views each is. `.border()` erased its rings in an
-/// `if`/`else` arm until it handed them over as a type that counts one
-/// (`_BorderRings`), so that was a bordered row.
-@MainActor
-package func staticRowMemberCount<V: View>(_ type: V.Type) -> Int? {
-    if let counting = type as? any StaticMemberCounting.Type { return counting.staticRowMemberCount }
-    if type is any ChildViewProvider.Type, let wrapper = type as? any ContentRewrapping.Type {
-        return wrappedRowMemberCount(wrapper)
+    // Decisions D1S, B-D1S-3 and B-D1S-5: a loop places such a row whole.
+    /// How many children a view of type `Self` contributes as a `ForEach`'s whole
+    /// row: ``typeMemberCount``, except that an `if` without `else` around
+    /// ONE view is one — and so is an `if`/`else` of one view and an `EmptyView`
+    /// — and so is an `AnyView` — through the wrappers that hand
+    /// over their content's children, the arms of an `if`/`else` and the content
+    /// of an `if`, too. A loop places such a row whole — one child, drawing
+    /// nothing while an `if`'s condition is false — as it always has here, where
+    /// SwiftUI counts none for the `if` and what it erases for the `AnyView`:
+    /// counting it as it is spliced would build
+    /// every row of a loop that filters its elements with an `if`, or erases its
+    /// rows, to learn how many views each is. `.border()` erased its rings in an
+    /// `if`/`else` arm until it handed them over as a type that counts one
+    /// (`_BorderRings`), so that was a bordered row.
+    @MainActor
+    package static var typeRowMemberCount: Int? {
+        if let counting = Self.self as? any StaticMemberCounting.Type { return counting.staticRowMemberCount }
+        if Self.self is any ChildViewProvider.Type, let wrapper = Self.self as? any ContentRewrapping.Type {
+            return wrapper.wrappedRowMemberCount
+        }
+        if isCompositeHandingOverChildren {
+            return CompositeBodyDescent.counting(Self.self) { Body.typeRowMemberCount }
+        }
+        if isWrapperOverComposite, let wrapper = Self.self as? any SingleContentWrapper.Type {
+            return wrapper.wrappedRowMemberCount
+        }
+        return typeMemberCount
     }
-    if isCompositeHandingOverChildren(type) {
-        return CompositeBodyDescent.counting(type) { staticRowMemberCount(V.Body.self) }
-    }
-    if isWrapperOverComposite(type), let wrapper = type as? any SingleContentWrapper.Type {
-        return singleWrappedRowMemberCount(wrapper)
-    }
-    return staticMemberCount(type)
 }
 
 /// The bodies of views of the app's own the counts are descending through, so
@@ -131,76 +133,58 @@ package enum CompositeBodyDescent {
     }
 }
 
-/// Whether `type` is a view of the app's own whose body hands over children
-/// (``View/_handsOverChildren``), which a container takes apart into its body's
-/// views (`compositeMembers(of:context:)`) — the same test, from the type.
-@MainActor
-package func isCompositeHandingOverChildren<V: View>(_ type: V.Type) -> Bool {
-    V._handsOverChildren && V.Body.self != Never.self && !(type is any ChildViewProvider.Type)
-        && !(type is any Renderable.Type)
+extension View {
+    /// Whether `Self` is a view of the app's own whose body hands over children
+    /// (``View/_handsOverChildren``), which a container takes apart into its body's
+    /// views (`compositeMembers(of:context:)`) — the same test, from the type.
+    @MainActor
+    package static var isCompositeHandingOverChildren: Bool {
+        _handsOverChildren && Body.self != Never.self && !(Self.self is any ChildViewProvider.Type)
+            && !(Self.self is any Renderable.Type)
+    }
+
+    /// Whether `Self` is a view of the app's own whose body hands over children
+    /// under wrappers that hand each member of their content a copy of themselves
+    /// — a modifier (`ModifiedView`), a ``ContentRewrapping`` — at any depth of
+    /// them: taken apart into its body's views as the view is, each member in a
+    /// copy of the wrappers (`compositeMembers(of:context:)`) — an effect's
+    /// (`.onAppear`) keyed so it fires once (``OnceAcrossMembers``).
+    @MainActor
+    package static var isWrapperOverComposite: Bool {
+        _handsOverChildren && !(Self.self is any ChildViewProvider.Type)
+            && (Self.self is any CompositeMembersModifying.Type || Self.self is any ContentRewrapping.Type)
+    }
+
+    /// Whether a container resolving a view of type `Self` takes it apart into
+    /// its body's views: a view of the app's own whose body hands over children
+    /// (``isCompositeHandingOverChildren``), bare or under wrappers that hand
+    /// those on (``isWrapperOverComposite``).
+    @MainActor
+    package static var isTakenApartAsComposite: Bool {
+        isCompositeHandingOverChildren || isWrapperOverComposite
+    }
 }
 
-/// Whether `type` is a view of the app's own whose body hands over children
-/// under wrappers that hand each member of their content a copy of themselves
-/// — a modifier (`ModifiedView`), a ``ContentRewrapping`` — at any depth of
-/// them: taken apart into its body's views as the view is, each member in a
-/// copy of the wrappers (`compositeMembers(of:context:)`) — an effect's
-/// (`.onAppear`) keyed so it fires once (``OnceAcrossMembers``).
-@MainActor
-package func isWrapperOverComposite<V: View>(_ type: V.Type) -> Bool {
-    V._handsOverChildren && !(type is any ChildViewProvider.Type)
-        && (type is any CompositeMembersModifying.Type || type is any ContentRewrapping.Type)
+extension View {
+    /// Whether `Self` is an `EmptyView` under nothing but single-content
+    /// wrappers — what `isEmptyMember` finds at run time, `throughWrappers`
+    /// answered from the type.
+    fileprivate static var wrapsOnlyEmptyView: Bool {
+        if Self.self == EmptyView.self { return true }
+        guard let wrapper = Self.self as? any SingleContentWrapper.Type else { return false }
+        return wrapper.wrappedIsOnlyEmptyView
+    }
 }
 
-/// Whether a container resolving a view of type `type` takes it apart into
-/// its body's views: a view of the app's own whose body hands over children
-/// (``isCompositeHandingOverChildren(_:)``), bare or under wrappers that hand
-/// those on (``isWrapperOverComposite(_:)``).
-@MainActor
-package func isTakenApartAsComposite<V: View>(_ type: V.Type) -> Bool {
-    isCompositeHandingOverChildren(type) || isWrapperOverComposite(type)
-}
+extension SingleContentWrapper {
+    /// ``View/typeMemberCount`` of the wrapper's content, the existential opened.
+    fileprivate static var wrappedMemberCount: Int? { WrappedContent.typeMemberCount }
 
-/// ``staticMemberCount(_:)`` of a single-content wrapper's content, the
-/// existential opened.
-@MainActor
-private func singleWrappedMemberCount<W: SingleContentWrapper>(_: W.Type) -> Int? {
-    staticMemberCount(W.WrappedContent.self)
-}
+    /// ``View/typeRowMemberCount`` of the wrapper's content, the existential opened.
+    fileprivate static var wrappedRowMemberCount: Int? { WrappedContent.typeRowMemberCount }
 
-/// ``staticRowMemberCount(_:)`` of a single-content wrapper's content, the
-/// existential opened.
-@MainActor
-private func singleWrappedRowMemberCount<W: SingleContentWrapper>(_: W.Type) -> Int? {
-    staticRowMemberCount(W.WrappedContent.self)
-}
-
-/// ``staticRowMemberCount(_:)`` of a wrapper's content, the existential opened.
-@MainActor
-private func wrappedRowMemberCount<W: ContentRewrapping>(_: W.Type) -> Int? {
-    staticRowMemberCount(W.WrappedContent.self)
-}
-
-/// ``staticMemberCount(_:)`` of a wrapper's content, the existential opened.
-@MainActor
-private func wrappedMemberCount<W: ContentRewrapping>(_: W.Type) -> Int? {
-    staticMemberCount(W.WrappedContent.self)
-}
-
-/// Whether `type` is an `EmptyView` under nothing but single-content
-/// wrappers — what `isEmptyMember` finds at run time, `throughWrappers`
-/// answered from the type.
-@MainActor
-private func wrapsOnlyEmptyView<V: View>(_ type: V.Type) -> Bool {
-    if type == EmptyView.self { return true }
-    guard let wrapper = type as? any SingleContentWrapper.Type else { return false }
-    return wrappedIsOnlyEmptyView(wrapper)
-}
-
-/// ``wrapsOnlyEmptyView(_:)`` of a wrapper's content, the existential opened.
-@MainActor
-private func wrappedIsOnlyEmptyView<W: SingleContentWrapper>(_: W.Type) -> Bool {
-    wrapsOnlyEmptyView(W.WrappedContent.self)
+    /// ``View/wrapsOnlyEmptyView`` of the wrapper's content, the existential opened.
+    fileprivate static var wrappedIsOnlyEmptyView: Bool { WrappedContent.wrapsOnlyEmptyView }
 }
 
 // MARK: - The Framework's Own Providers
@@ -210,7 +194,7 @@ private func wrappedIsOnlyEmptyView<W: SingleContentWrapper>(_: W.Type) -> Bool 
     package static var staticMemberCount: Int? {
         var total: Int? = 0
         func add<T: View>(_: T.Type) {
-            guard let sum = total, let count = TUIView.staticMemberCount(T.self) else {
+            guard let sum = total, let count = T.typeMemberCount else {
                 total = nil
                 return
             }
@@ -224,8 +208,8 @@ private func wrappedIsOnlyEmptyView<W: SingleContentWrapper>(_: W.Type) -> Bool 
 @MainActor extension ConditionalView: StaticMemberCounting {
     /// The arms' count when they agree; otherwise it depends on which is live.
     package static var staticMemberCount: Int? {
-        let whenTrue = TUIView.staticMemberCount(TrueContent.self)
-        return whenTrue == TUIView.staticMemberCount(FalseContent.self) ? whenTrue : nil
+        let whenTrue = TrueContent.typeMemberCount
+        return whenTrue == FalseContent.typeMemberCount ? whenTrue : nil
     }
 
     // `EmptyView` became no member in decisions B-LAYOUT-5.
@@ -248,8 +232,8 @@ private func wrappedIsOnlyEmptyView<W: SingleContentWrapper>(_: W.Type) -> Bool 
     /// stack of 3,000 of them evaluated every row's body to draw ten, since
     /// `EmptyView` became no member.
     package static var staticRowMemberCount: Int? {
-        let whenTrue = TUIView.staticRowMemberCount(TrueContent.self)
-        let whenFalse = TUIView.staticRowMemberCount(FalseContent.self)
+        let whenTrue = TrueContent.typeRowMemberCount
+        let whenFalse = FalseContent.typeRowMemberCount
         if whenTrue == whenFalse { return whenTrue }
         switch (whenTrue, whenFalse) {
         case (1, 0), (0, 1): return 1
@@ -269,16 +253,16 @@ extension Optional: StaticMemberCounting where Wrapped: View {
 
     /// One for an `if` that is a loop's whole row around what the loop places
     /// whole as one — one view, or a bordered or erased one: the loop places
-    /// it whole, as it always has (``staticRowMemberCount(_:)``).
+    /// it whole, as it always has (``View/typeRowMemberCount``).
     package static var staticRowMemberCount: Int? {
-        TUIView.staticRowMemberCount(Wrapped.self) == 1 ? 1 : nil
+        Wrapped.typeRowMemberCount == 1 ? 1 : nil
     }
 }
 
 @MainActor extension ModifiedView: StaticMemberCounting where Content: ChildViewProvider {
     /// The content's: a modifier on several views reaches each of them.
-    package static var staticMemberCount: Int? { TUIView.staticMemberCount(Content.self) }
+    package static var staticMemberCount: Int? { Content.typeMemberCount }
 
     /// The content's, as a loop's whole row.
-    package static var staticRowMemberCount: Int? { TUIView.staticRowMemberCount(Content.self) }
+    package static var staticRowMemberCount: Int? { Content.typeRowMemberCount }
 }

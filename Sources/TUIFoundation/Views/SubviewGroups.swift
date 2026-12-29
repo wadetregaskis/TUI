@@ -77,6 +77,6 @@ extension SubviewGroup {
     /// Whether this member is a ``Divider``, seen through any modifier on it —
     /// a rule between a picker's options, not one of them.
     package var isDivider: Bool {
-        throughWrappers(child.wrappedView, as: Divider.self) != nil
+        child.wrappedView.throughWrappers(as: Divider.self) != nil
     }
 }

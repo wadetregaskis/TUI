@@ -127,15 +127,15 @@ struct CompositeMembersUnderModifiersTests {
         #expect(appeared == 1)
     }
 
-    /// A loop counts its rows from their type (`staticMemberCount`), and lays
+    /// A loop counts its rows from their type (`typeMemberCount`), and lays
     /// out each row's members as the walk resolves them: the two must agree,
     /// or a row of a modified pair beside a view was counted two and drawn
     /// three.
     @Test("A loop whose row holds one counts each row's views as the walk draws them")
     func countedAsDrawn() {
-        #expect(staticMemberCount(type(of: Pair(tag: "r").padding(1))) == 2)
-        #expect(staticMemberCount(type(of: Pair(tag: "r").environment(\.pairLabel, "set"))) == 2)
-        #expect(staticMemberCount(type(of: Pair(tag: "r").onAppear {})) == 2)
+        #expect(type(of: Pair(tag: "r").padding(1)).typeMemberCount == 2)
+        #expect(type(of: Pair(tag: "r").environment(\.pairLabel, "set")).typeMemberCount == 2)
+        #expect(type(of: Pair(tag: "r").onAppear {}).typeMemberCount == 2)
         let rows = ForEach(0..<2, id: \.self) { index in
             Pair(tag: "f\(index)").padding(.leading, 1)
             Text("t")

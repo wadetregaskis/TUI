@@ -187,7 +187,7 @@ package func contentDrawnUnchanged(by view: any View) -> (any View)? {
 /// picture the transition did not leave.
 ///
 /// By type alone: the slot has no value of what it held. It terminates for the
-/// reason ``throughWrappers(_:as:)`` does — each step moves strictly inward
+/// reason ``View/throughWrappers(as:)`` does — each step moves strictly inward
 /// through a statically nested generic type.
 @MainActor
 package func departingPictureType(heldAs type: Any.Type) -> Any.Type {

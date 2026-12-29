@@ -67,12 +67,12 @@
     }
 
     /// The members of `erased`, a view of the app's own taken apart into its
-    /// body's views (``isTakenApartAsComposite(_:)``), resolved under the step
+    /// body's views (``View/isTakenApartAsComposite``), resolved under the step
     /// the walk gives this `AnyView`, as a provider's are; `nil` for any other
     /// view, or where it is drawn whole after all (no state storage, or the
     /// stack short).
     private func erasedCompositeMembers<E: View>(of erased: E, context: RenderContext) -> [ChildView]? {
-        guard isTakenApartAsComposite(E.self) else { return nil }
+        guard E.isTakenApartAsComposite else { return nil }
         return compositeMembers(
             of: erased, context: contentContext(noting: context, comparing: true, handsOverMembers: true))
     }
@@ -80,7 +80,7 @@
     /// Whether `erased` is a view of the app's own taken apart into its body's
     /// views, the existential opened.
     fileprivate static func erasesComposite<E: View>(_: E) -> Bool {
-        isTakenApartAsComposite(E.self)
+        E.isTakenApartAsComposite
     }
 }
 

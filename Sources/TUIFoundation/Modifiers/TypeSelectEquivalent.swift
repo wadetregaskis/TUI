@@ -62,7 +62,7 @@ extension TypeSelectReading {
     /// `nil` for one with no modifier at all.
     @MainActor
     package static func statedEquivalent(of row: any View) -> String?? {
-        guard let carrier = throughWrappers(row, as: (any _TypeSelectEquivalentCarrying).self) else { return nil }
+        guard let carrier = row.throughWrappers(as: (any _TypeSelectEquivalentCarrying).self) else { return nil }
         return .some(carrier.typeSelectEquivalent)
     }
 }
@@ -175,7 +175,7 @@ extension TypeSelectReading {
     /// for any other row, which is read as it draws.
     @MainActor
     package static func text(ofLabelledRow row: any View, context: RenderContext) -> String? {
-        guard let labelled = throughWrappers(row, as: (any TypeSelectLabelled).self) else { return nil }
+        guard let labelled = row.throughWrappers(as: (any TypeSelectLabelled).self) else { return nil }
         let label = labelled.typeSelectLabel
         if let plain = LazyListRowContent.typeSelectText(ofPlainText: label, context: context) { return plain }
         var probe = context.withChildIdentity(erasedType: type(of: label), index: 0)

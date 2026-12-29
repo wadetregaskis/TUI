@@ -215,7 +215,7 @@ extension View {
     /// modifier, in both styles). A body of
     /// any other one view is the view's own business, drawn as a row whole.
     fileprivate static func formReadsThroughBody(depth: Int = 0) -> Bool {
-        if isCompositeHandingOverChildren(self) { return true }
+        if isCompositeHandingOverChildren { return true }
         guard Body.self != Never.self, !(self is any ChildViewProvider.Type), !(self is any Renderable.Type)
         else { return false }
         return Body.isFormRow(depth: depth)

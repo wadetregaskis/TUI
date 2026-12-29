@@ -71,11 +71,11 @@ extension _MenuSectionedItems {
             insets: EdgeInsets(top: 0, leading: MenuMarkColumn.lead(column), bottom: 0, trailing: 0))
         var isHeading = isHeaded
         return rows.map { row in
-            if throughWrappers(row.wrappedView, as: Divider.self) != nil {
+            if row.wrappedView.throughWrappers(as: Divider.self) != nil {
                 isHeading = false
                 return row
             }
-            guard throughWrappers(row.wrappedView, as: Text.self) != nil else { return row.rewrapped(by: telling) }
+            guard row.wrappedView.throughWrappers(as: Text.self) != nil else { return row.rewrapped(by: telling) }
             return isHeading ? row : row.modified(by: setIn)
         }
     }

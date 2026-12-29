@@ -94,7 +94,7 @@ struct _ZStackCore<Content: View>: View, Renderable {
         // A container of its own, it takes its sections apart, whatever the
         // walk that drew it kept whole (`RenderContext.takingSectionsApart()`):
         // it publishes no axis, which is how every stack clears that.
-        let context = context.takingSectionsApart().offeringAWidth(unless: isStaticallyOneView(Content.self))
+        let context = context.takingSectionsApart().offeringAWidth(unless: Content.isStaticallyOneView)
         // A stack holding a pulled view draws the band a request asks for
         // (`ZStackPulledLayers.swift`).
         if let pulled = renderPulledLayers(context: context) { return pulled }
@@ -263,7 +263,7 @@ extension _ZStackCore: Layoutable {
     /// so the stack does too. Alignment and z-index affect placement/draw order,
     /// not size.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        let context = context.takingSectionsApart().offeringAWidth(unless: isStaticallyOneView(Content.self))
+        let context = context.takingSectionsApart().offeringAWidth(unless: Content.isStaticallyOneView)
         // A layer that has left takes no room (`StackGlide`).
         let children = StackChildren.children(of: content, context: context).laidOut
         guard !children.isEmpty else { return ViewSize.fixed(0, 0) }
@@ -388,7 +388,7 @@ extension _ZStackCore: AlignmentGuideQuerying {
         _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext
     ) -> Double? {
         guard !query.staysInside(contentOf: Content.self) else { return nil }
-        let context = context.takingSectionsApart().offeringAWidth(unless: isStaticallyOneView(Content.self))
+        let context = context.takingSectionsApart().offeringAWidth(unless: Content.isStaticallyOneView)
         let children = StackChildren.children(of: content, context: context).laidOut
         guard query.mayBeExplicit(in: children) else { return nil }
         let drawn = children.filter { !$0.isSpacer }
@@ -438,7 +438,7 @@ extension _ZStackCore {
 /// SwiftUI's does (measured: `HStack { ZStack { tight }; box }` keeps no gap).
 extension _ZStackCore: SpacingPreferenceProviding {
     func preferredSpacing(context: RenderContext) -> ViewSpacing {
-        let context = context.takingSectionsApart().offeringAWidth(unless: isStaticallyOneView(Content.self))
+        let context = context.takingSectionsApart().offeringAWidth(unless: Content.isStaticallyOneView)
         var merged = ViewSpacing()
         // A spacer's "none" is along a stack's axis, and a `ZStack` has none:
         // a spacer among its layers states nothing (measured: `HStack {

@@ -43,7 +43,7 @@ import TUIView
         _ query: AlignmentGuideQuery, in dimensions: ViewDimensions, context: RenderContext
     ) -> Double? {
         guard overflow == .clip, !query.staysInside(contentOf: Content.self) else { return nil }
-        let context = context.publishingContainerAxis(.vertical, passesNoWidthOn: isStaticallyOneView(Content.self))
+        let context = context.publishingContainerAxis(.vertical, passesNoWidthOn: Content.isStaticallyOneView)
         let children = StackChildren.children(of: content, context: context).laidOut
         guard query.mayBeExplicit(in: children) else { return nil }
 

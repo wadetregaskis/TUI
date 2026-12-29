@@ -109,12 +109,12 @@ struct _MenuSectionedItems<Items: View>: View, Renderable, Layoutable, ChildView
         guard let first = children.firstIndex(where: { SectionParts.parts(of: $0) != nil || $0.menuSectionDrawing(in: context) })
         else { return children }
         var entries: [Entry] = children[..<first].map {
-            throughWrappers($0.wrappedView, as: Divider.self) != nil ? .divider($0) : .row($0)
+            $0.wrappedView.throughWrappers(as: Divider.self) != nil ? .divider($0) : .row($0)
         }
         for child in children[first...] {
             guard let parts = SectionParts.parts(of: child) else {
                 if !appendSetOff(child, to: &entries, in: context) {
-                    entries.append(throughWrappers(child.wrappedView, as: Divider.self) != nil ? .divider(child) : .row(child))
+                    entries.append(child.wrappedView.throughWrappers(as: Divider.self) != nil ? .divider(child) : .row(child))
                 }
                 continue
             }

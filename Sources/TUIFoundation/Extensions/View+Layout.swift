@@ -205,7 +205,7 @@ extension View {
 /// A border's rings, erased, under a type that says they are ONE view.
 ///
 /// An `AnyView`'s type cannot say how many views it holds, so it counts as
-/// none known (`staticMemberCount` is `nil`): the rings alone were one child
+/// none known (`typeMemberCount` is `nil`): the rings alone were one child
 /// of their container at run time — a `ContainerView` — and unknown from
 /// their type. `.border()` is an `if`/`else` of the view it borders and its
 /// rings, so a row of several views with one of them bordered —

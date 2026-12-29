@@ -17,7 +17,7 @@ import Testing
 struct StatedMinimumLengthGateTests {
     /// The walk's own answer, ungated, beside the gated one.
     private func answers<V: View>(_ view: V) -> (walk: Int, gated: Int, gate: Bool) {
-        let walk = throughWrappers(view, as: (any StatesMinimumLength).self)?.statedMinimumLength(horizontally: true) ?? 0
+        let walk = view.throughWrappers(as: (any StatesMinimumLength).self)?.statedMinimumLength(horizontally: true) ?? 0
         return (walk, ChildView(view).statedMinimumLength(horizontally: true), V.statesMinimumLength)
     }
 

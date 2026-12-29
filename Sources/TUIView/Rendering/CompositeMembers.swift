@@ -33,7 +33,7 @@ extension Optional where Wrapped: View {
     /// framework's own controls (`TextField`'s is) — answers `false`, and is
     /// never evaluated to find out. One of one view and an `EmptyView` answers
     /// `true`, as an `if` does: it is one view or none, and a loop still
-    /// places it whole (``staticRowMemberCount(_:)``).
+    /// places it whole (``View/typeRowMemberCount``).
     public static var _handsOverChildren: Bool {
         TrueContent._handsOverChildren || FalseContent._handsOverChildren
     }
@@ -94,7 +94,7 @@ extension View where Self: ContentRewrapping {
 /// render's guard, which counts.
 ///
 /// Such a view under modifiers that hand each member a copy of themselves
-/// (``isWrapperOverComposite(_:)``) is its body's views too, each modified,
+/// (``View/isWrapperOverComposite``) is its body's views too, each modified,
 /// as SwiftUI's is (measured, `composite-bodies.out`: `Rows().padding(.leading,
 /// 5)` pads each): resolved where a modifier on a `Group` of them resolves
 /// its members, so a body that reads what an environment wrapper publishes

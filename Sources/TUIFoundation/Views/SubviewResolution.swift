@@ -190,7 +190,7 @@ extension SubviewMembers {
 }
 
 extension ChildView {
-    // The rows kept whole: decisions D1S, B-D1S-3 and B-D1S-5 (`staticRowMemberCount(_:)`).
+    // The rows kept whole: decisions D1S, B-D1S-3 and B-D1S-5 (`View.typeRowMemberCount`).
     /// The views this child holds, where it is a `ForEach` row that chooses what it
     /// is — an `if`, an `if`/`else`, a `switch` — or erases it in an `AnyView`, and
     /// `nil` where it is anything else.
@@ -236,7 +236,7 @@ extension View {
     /// of children, or a view of the app's own that hands over its body's. Not a
     /// section, which the walk takes apart, or keeps, itself.
     fileprivate static var rowTypeHoldsViews: Bool {
-        (self is any ChildViewProvider.Type || isTakenApartAsComposite(self)) && !isSectionType
+        (self is any ChildViewProvider.Type || isTakenApartAsComposite) && !isSectionType
     }
 }
 
@@ -253,7 +253,7 @@ extension ChildView {
     /// subview — `if false { … }` contributes nothing either, but that is already
     /// gone by the time a child exists.
     var isEmptyMember: Bool {
-        throughWrappers(wrappedView, as: EmptyView.self) != nil
+        wrappedView.throughWrappers(as: EmptyView.self) != nil
     }
 }
 

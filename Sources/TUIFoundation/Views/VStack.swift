@@ -150,7 +150,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         if let search = ScrollKeyLocate.search(in: context), !search.marksTarget {
             return locateSizeThatFits(search, proposal: proposal, context: context)
         }
-        let context = context.publishingContainerAxis(.vertical, passesNoWidthOn: isStaticallyOneView(Content.self))
+        let context = context.publishingContainerAxis(.vertical, passesNoWidthOn: Content.isStaticallyOneView)
         switch overflow {
         case .clip: return clipSizeThatFits(proposal: proposal, context: context)
         case .window: return windowSizeThatFits(proposal: proposal, context: withPinnedSectionScope(context))
@@ -518,7 +518,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             _ = locateSizeThatFits(search, proposal: ProposedViewSize(width: nil, height: nil), context: context)
             return FrameBuffer()
         }
-        let context = context.publishingContainerAxis(.vertical, passesNoWidthOn: isStaticallyOneView(Content.self))
+        let context = context.publishingContainerAxis(.vertical, passesNoWidthOn: Content.isStaticallyOneView)
         switch overflow {
         case .clip: return renderClip(context: context)
         case .window:

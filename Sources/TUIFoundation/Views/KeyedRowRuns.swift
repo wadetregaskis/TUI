@@ -120,7 +120,7 @@ extension KeyedRowRuns {
             // keeps whole (a body that is a `Section` of a loop, in a `List`): it
             // hands over none, and is no run at all. Counted as one, two of them
             // around a loop in one slot left the loop unplaced.
-            if isTakenApartAsComposite(V.self), ChildKind.keyedRow(sectionsWhole: sectionsWhole).mayBeHandedOver(by: V.self) {
+            if V.isTakenApartAsComposite, ChildKind.keyedRow(sectionsWhole: sectionsWhole).mayBeHandedOver(by: V.self) {
                 append(.opaque)
             }
             return
