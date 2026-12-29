@@ -1,0 +1,15 @@
+two columns of two, content down each column: focus went a c b d a
+uneven columns, the right one 11 lower: focus went a c b d a
+uneven columns, the right one 30 lower: focus went a c b d a
+a on the right, b on the left and 2 lower, c below: focus went a c b a
+a on the right, b on the left and 8 lower, c below: focus went a c b a
+a on the right, b on the left and 11 lower, c below: focus went a c b a
+a on the right, b on the left and 14 lower, c below: focus went a c b a
+a on the right, b on the left and 20 lower, c below: focus went a c b a
+a on the right, b on the left and 22 lower, c below: focus went a b c a
+a on the right, b on the left and 24 lower, c below: focus went a b c a
+steps up to the right, each 8 higher: focus went a b c a
+HStack of two VStacks: focus went a c b d a
+a custom layout of two VStacks side by side: focus went a c b d a
+the same, each VStack a focus section: focus went a b c d a
+LazyHGrid of two rows: focus went a c b d a

@@ -2651,7 +2651,8 @@ messages cite that path), and what cites it.
 - **Asks:** where a custom `Layout`'s subview is drawn, and at what size, when `placeSubviews` never places it; and
   in what order overlapping subviews are drawn when `place` is called in another order than the content's
   (`layoutplace.swift`, `layoutplace.out`). And in what order Tab visits a layout's subviews: the content's, the
-  order `place` was called in, or by where they are (`layoutfocus.swift`, `layoutfocus.out`). And what becomes of an
+  order `place` was called in, or by where they are (`layoutfocus.swift`, `layoutfocus.out`; in two dimensions,
+  `layoutfocus2d.swift`, `layoutfocus2d.out`). And what becomes of an
   unplaced subview when the layout answers a zero width, a zero height or both (`layoutplace.swift` again).
 - **Answers:** an unplaced subview is drawn, centred on the centre of the bounds (past their edges when it is the
   larger) and offered the proposal the layout itself was given, not its bounds. That holds for a layout with a side
@@ -2660,8 +2661,11 @@ messages cite that path), and what cites it.
   and so does a scroll view's edge. Overlapping subviews are drawn in
   content order whatever order they were placed in, re-sorted by `zIndex`. Tab goes by where the subviews are, left
   to right: three fields a, b, c laid out c, b, a are visited a, c, b from a, and the order of the `place` calls
-  changes nothing.
-- **Ran:** macOS 15.8.5, Xcode's Swift 6.2.4, 2026-12-27; the layouts of zero size 2026-12-28.
+  changes nothing. In two dimensions it goes along rows from the top, each from left to right: fields whose heights
+  overlap at all, by 2 points of 22, are in one row, and those that only touch are in two. So it goes across uneven
+  columns, and across stacks: `HStack { VStack { a; b }; VStack { c; d } }` and a custom layout of the two stacks
+  are both visited a, c, b, d. With `.focusSection()` on each stack it is a, b, c, d.
+- **Ran:** macOS 15.8.5, Xcode's Swift 6.2.4, 2026-12-27; the layouts of zero size and `layoutfocus2d` 2026-12-28.
 - **Cited by:** `Sources/TUIFoundation/Views/LayoutSubview.swift`,
   `Sources/TUIFoundation/Views/LayoutCore+Composite.swift`,
   `Sources/TUIFoundation/Views/LayoutCore+NoSize.swift`,
