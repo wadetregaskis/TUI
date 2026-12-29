@@ -49,6 +49,16 @@ extension TextEditorHandler {
         return request.cache.matches(of: request.query, options: request.options, in: layout().storage)
     }
 
+    /// Changes the find bar's matches with `change`, the editor's own hold on
+    /// them let go first, so they are changed in place rather than copied; and
+    /// takes them again, of `layout`'s text.
+    func changeFindMatches(in layout: EditorLayout, _ change: (FindMatchCache) -> Void) {
+        guard let findCache else { return }
+        marks.letGoOfFindMatches()
+        change(findCache)
+        marks.note(find: findCache.current, in: layout)
+    }
+
     /// The find bar's matches on `line`, as its columns, which its rows tint.
     func findColumns(ofLine line: Int) -> [Range<Int>] {
         guard marks.hasFindMatches else { return [] }

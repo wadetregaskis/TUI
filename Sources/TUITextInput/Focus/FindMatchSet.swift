@@ -35,21 +35,21 @@ struct FindMatchSet {
     let query: String
     let options: FindOptions
     /// The text the matches are of.
-    let text: EditorStorage
+    private(set) var text: EditorStorage
     /// The matches: those before ``searched``, while the search has not
     /// reached the end.
-    let matches: FindMatchList
+    private(set) var matches: FindMatchList
     /// Every match, as UTF-8 offsets into ``text``: made, for a buffer's,
     /// as long as they are many, so for Replace All, not for a key.
     var utf8: [Range<Int>] { matches.all }
     /// How far into ``text`` the search has reached, in bytes: the start of
     /// a line, or the end of a match that reaches past it (of a query with a
     /// line break, in a buffer), or the text's end once every match is found.
-    let searched: Int
-    /// Made for this set alone: two sets with one identity are the same set,
-    /// which is how the editor tells a set it has drawn from a new one
-    /// without comparing the matches or the texts.
-    let identity = Identity()
+    private(set) var searched: Int
+    /// Made for this set alone, and again whenever the set changes: two sets
+    /// with one identity are the same set, which is how the editor tells a set
+    /// it has drawn from a new one without comparing the matches or the texts.
+    private(set) var identity = Identity()
 
     /// What a set is told apart by (``identity``).
     final class Identity: Sendable {}
@@ -95,21 +95,46 @@ struct FindMatchSet {
     /// Whether the whole text is searched, and every match found.
     var isComplete: Bool { searched >= text.utf8Count }
 
-    /// These matches with the search gone on from ``searched`` through a
-    /// run of whole lines `bytes` long, or a little longer, to the end of the
-    /// line it ends in; to the end of a `String` where the query has a line
-    /// break in it, which a match may span.
+    /// These matches with the search gone on by a slice
+    /// (``searchOn(bytes:)``).
     func searchingOn(bytes: Int) -> Self {
-        guard !isComplete else { return self }
+        var found = self
+        found.searchOn(bytes: bytes)
+        return found
+    }
+
+    /// Goes on with the search from ``searched`` through a run of whole lines
+    /// `bytes` long, or a little longer, to the end of the line it ends in; to
+    /// the end of a `String` where the query has a line break in it, which a
+    /// match may span.
+    ///
+    /// A `String`'s matches are added to in place where nothing else holds
+    /// them: a one-letter query has millions in 10 MB, and each frame of the
+    /// search copied every one found so far.
+    mutating func searchOn(bytes: Int) {
+        guard !isComplete else { return }
         if case .buffer(let buffer) = text, case .tree(let tree) = matches {
-            return searchingOn(bytes: bytes, in: buffer, adding: tree)
+            self = searchingOn(bytes: bytes, in: buffer, adding: tree)
+            return
         }
         guard !query.contains(where: \.isNewline) else {
-            return Self(query: query, options: options, text: text)
+            self = Self(query: query, options: options, text: text)
+            return
         }
         let end = Self.lineStart(atOrAfter: searched + max(1, bytes), in: text)
-        let found = utf8 + Self.search(query, options: options, in: text, bytes: searched..<end)
-        return Self(query: query, options: options, text: text, utf8: found, searched: end)
+        let found = Self.search(query, options: options, in: text, bytes: searched..<end)
+        changeMatches { $0 += found }
+        searched = end
+    }
+
+    /// Changes a `String`'s matches in their own array, let go of here while
+    /// `change` has it, so it is copied only where another set holds it.
+    private mutating func changeMatches(_ change: (inout [Range<Int>]) -> Void) {
+        var utf8 = self.utf8
+        matches = .array([])
+        change(&utf8)
+        matches = .array(utf8)
+        identity = Identity()
     }
 
     /// These matches with the search gone on in slices of `sliceBytes` until
@@ -201,59 +226,59 @@ struct FindMatchSet {
         }
     }
 
-    /// These matches carried through `edit`, made to ``text``, which left
+    /// These matches carried through an edit (``carry(through:to:)``).
+    func carried(through edit: EditorMarkEdit, to layout: EditorLayout) -> Self {
+        var carried = self
+        carried.carry(through: edit, to: layout)
+        return carried
+    }
+
+    /// Carries the matches through `edit`, made to ``text``, which left
     /// `layout`'s text: the lines the edit put in are searched again and the
-    /// rest moved by it.
+    /// rest moved by it, in place for a `String`'s where nothing else holds
+    /// them, as ``searchOn(bytes:)`` adds to them.
     ///
     /// Matches still to find stay so: an edit past ``searched`` leaves the
     /// matches before it as they are, and one that reaches across it is
     /// searched as far as the lines it touched, where the search goes on.
-    func carried(through edit: EditorMarkEdit, to layout: EditorLayout) -> Self {
+    mutating func carry(through edit: EditorMarkEdit, to layout: EditorLayout) {
         let after = layout.storage
         if case .buffer(let buffer) = after, case .tree(let tree) = matches {
-            return carried(through: edit, to: layout, buffer, in: tree)
+            self = carried(through: edit, to: layout, buffer, in: tree)
+            return
         }
-        let utf8 = self.utf8
         guard !query.contains(where: \.isNewline) else {
-            return Self(query: query, options: options, text: after)
+            self = Self(query: query, options: options, text: after)
+            return
         }
-        guard isComplete else { return carriedPartly(through: edit, to: layout) }
-        let total = after.utf8Count
         // Every line the edit's new bytes touch, whole, breaks included.
         let region = Self.lines(touchedBy: edit, in: layout)
         let shift = edit.newEnd - edit.oldEnd
+        // Past the search: what it found stands, and it goes on from where it was.
+        let isPastTheSearch = !isComplete && region.lowerBound >= searched
+        text = after
+        guard !isPastTheSearch else {
+            identity = Identity()
+            return
+        }
+        let found = Self.search(query, options: options, in: after, bytes: region)
         // The same lines in the text before: they start where they did, and
         // end where they did, moved by what the edit put in.
         let oldEnd = region.upperBound - shift
-        var carried: [Range<Int>] = []
-        carried.reserveCapacity(utf8.count + 1)
-        let before = Self.firstIndex(in: utf8, endingAfter: region.lowerBound)
-        carried += utf8[..<before]
-        carried += Self.search(query, options: options, in: after, bytes: region)
-        let kept = Self.firstIndex(in: utf8, startingAtOrAfter: oldEnd)
-        for match in utf8[kept...] { carried.append((match.lowerBound + shift)..<(match.upperBound + shift)) }
-        return Self(query: query, options: options, text: after, utf8: carried, searched: total)
-    }
-
-    /// ``carried(through:to:)`` of matches not all found yet.
-    private func carriedPartly(through edit: EditorMarkEdit, to layout: EditorLayout) -> Self {
-        let after = layout.storage
-        let utf8 = self.utf8
-        let region = Self.lines(touchedBy: edit, in: layout)
-        let shift = edit.newEnd - edit.oldEnd
-        // Past the search: what it found stands, and it goes on from where it was.
-        guard region.lowerBound < searched else {
-            return Self(query: query, options: options, text: after, utf8: utf8, searched: searched)
+        let isInsideTheSearch = oldEnd <= searched
+        changeMatches { utf8 in
+            let before = Self.firstIndex(in: utf8, endingAfter: region.lowerBound)
+            // Where the search had not reached past them, nothing comes after.
+            let kept = isInsideTheSearch ? Self.firstIndex(in: utf8, startingAtOrAfter: oldEnd) : utf8.count
+            if shift != 0 {
+                for index in kept..<utf8.count {
+                    let match = utf8[index]
+                    utf8[index] = (match.lowerBound + shift)..<(match.upperBound + shift)
+                }
+            }
+            utf8.replaceSubrange(before..<kept, with: found)
         }
-        var carried = Array(utf8[..<Self.firstIndex(in: utf8, endingAfter: region.lowerBound)])
-        carried += Self.search(query, options: options, in: after, bytes: region)
-        // Inside the search: the matches after the lines touched move with them.
-        guard region.upperBound - shift <= searched else {
-            return Self(query: query, options: options, text: after, utf8: carried, searched: region.upperBound)
-        }
-        let kept = Self.firstIndex(in: utf8, startingAtOrAfter: region.upperBound - shift)
-        for match in utf8[kept...] { carried.append((match.lowerBound + shift)..<(match.upperBound + shift)) }
-        return Self(query: query, options: options, text: after, utf8: carried, searched: searched + shift)
+        searched = isInsideTheSearch ? searched + shift : region.upperBound
     }
 
     /// The bytes of every line `edit`'s new bytes touch in `layout`, the text
@@ -383,10 +408,10 @@ final class FindMatchCache {
     /// - Returns: Whether every match is found.
     @discardableResult
     func searchMore() -> Bool {
-        guard let current, !current.isComplete else { return true }
-        let more = current.searchingOn(bytes: Self.sliceBytes)
-        self.current = more
-        return more.isComplete
+        guard isSearching else { return true }
+        // Changed where it is kept, so its matches are added to in place.
+        current?.searchOn(bytes: Self.sliceBytes)
+        return !isSearching
     }
 
     /// Searches on until more than `count` matches are found, or the text's
@@ -413,6 +438,6 @@ final class FindMatchCache {
     /// Carries the matches kept through `edit`, which left `layout`'s text:
     /// the lines it touched searched again, the rest moved.
     func carry(_ edit: EditorMarkEdit, to layout: EditorLayout) {
-        current = current?.carried(through: edit, to: layout)
+        current?.carry(through: edit, to: layout)
     }
 }

@@ -207,12 +207,15 @@ struct _FindBar: View {
         .onChange(of: matches.isEmpty) { _, isEmpty in
             guard selectsFirstFound, !isEmpty else { return }
             selectsFirstFound = false
-            select(matches, 0)
+            // Asked for again, not `matches`, here and below: a set the view's
+            // actions kept would be copied at the next key or slice of the
+            // search, which change it in place (``FindMatchCache``).
+            select(found(query, options: options), 0)
         }
         // Over with nothing found: nothing will be. (With a match, the
         // change above selects it, whichever of the two is seen first.)
-        .onChange(of: matches.isComplete) { _, isComplete in
-            if isComplete, matches.isEmpty { selectsFirstFound = false }
+        .onChange(of: matches.isComplete) { [hasNone = matches.isEmpty] _, isComplete in
+            if isComplete, hasNone { selectsFirstFound = false }
         }
     }
 

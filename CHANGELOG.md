@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Typing in a `TextEditor` with its find bar up no longer copies every match.** With 2.6 million of them a key took 15 ms, and now takes 4.
+
 **Replace All in a `TextEditor` takes less than half the time.** It read every line between the first match and the last, matches or no.
 
 **Copying from a `TextEditor` no longer makes a string of every line.** With the change below, 200,000 lines take 30 ms where they took 380.

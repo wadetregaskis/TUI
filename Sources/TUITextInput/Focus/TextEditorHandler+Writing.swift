@@ -174,10 +174,7 @@ extension TextEditorHandler {
         if drawsLineStyles { lineStyleCache.replaceLines(edit.replaced, withCount: edit.replacement.count) }
         if let highlighted { sendHighlightEdit(highlighted, leaving: after) }
         if let marked { marks.carry(through: marked.edit, of: marked.text, from: before, to: after) }
-        if let found, let findCache {
-            findCache.carry(found, to: after)
-            marks.note(find: findCache.current, in: after)
-        }
+        if let found { changeFindMatches(in: after) { $0.carry(found, to: after) } }
         // The lines' rows a line moved with them, those of the lines it
         // put in to be read.
         keptLineGaps = nil

@@ -224,6 +224,15 @@ struct EditorMarkStore {
         forgetDrawn()
     }
 
+    /// Lets go of the find bar's matches, so that the bar's cache alone holds
+    /// them, and changes them in place, before it gives them again
+    /// (``note(find:in:)``).
+    mutating func letGoOfFindMatches() {
+        guard find != nil else { return }
+        (find, findLayout) = (nil, nil)
+        forgetDrawn()
+    }
+
     /// `statement`'s marks in `layout`'s text, or `nil` where `source` has
     /// them already. Where its text is one the editor wrote over its last
     /// few edits, they are carried through the edits since; where it is

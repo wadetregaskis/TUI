@@ -44,7 +44,9 @@ extension _TextEditorCore {
         let pass = context.stateStorage?.currentPass
         if pass == nil || handler.searchedPass != pass {
             handler.searchedPass = pass
-            handler.findCache?.searchMore()
+            if handler.findCache?.isSearching == true {
+                handler.changeFindMatches(in: handler.layout()) { $0.searchMore() }
+            }
         }
         guard !layout.isCounted || (handler.findCache?.isSearching ?? false) else { return }
         context.requestWake(token: "texteditor-slice-\(context.identity.path)", afterSeconds: 1.0 / 60)
