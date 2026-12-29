@@ -729,7 +729,28 @@ keycap base (Emoji_Component, E0.0). `A` U+FE0F is no variation sequence at all.
 - TUI: the text inputs draw a standalone zero-width character as U+FFFD, one cell everywhere measured
   (`TextFieldHandler.displayCharacter`); a mark merged into the previous character is drawn as is
   (`ZeroWidthCharacterTests`). Soft hyphen claims 1 (`SoftHyphenWidthTests`).
-- pyte's dropped run is a PTY-harness artefact. Not measured: iTerm2, Warp, tmux, WezTerm, kitty, Windows Terminal.
+- pyte's dropped run is a PTY-harness artefact. Not measured there: iTerm2, Warp, tmux, WezTerm, kitty, Windows Terminal.
+
+`zero_width_probe.py`, 2026-12-29 (`data/*-zero-width.json`): cells past TUI's claim of 0 that one such character
+takes, on its own or between two letters.
+
+| | Apple Terminal 455.1 | iTerm2 3.7.7 | Ghostty 1.4.0 | Warp 2026.12.16 | tmux 3.7c | GNU screen 4.00.03 |
+|---|---|---|---|---|---|---|
+| U+200B | **1** | **1** | 0 | 0 | 0 | 0 |
+| U+FEFF, U+2060, U+180E | **1** | 0 | 0 | 0 | 0 | 0 |
+| U+200E, U+200F | **1** | 0 | 0 | 0 | 0 | 0 |
+| U+061C | **1** | 0 | 0 | 0 | 0 | **1** |
+| U+2066, U+2069 | 0 | 0 | 0 | 0 | 0 | **1** |
+| U+200C, U+200D | **1** | 1 alone, 0 between letters | 0 | 0 | 0 | 0 |
+| Reorders `אב` | yes | yes | no | no | — | — |
+| Reorders `אב` with U+200E after each | no | yes | no | no | — | — |
+
+- Wherever a character takes a cell, a row TUI counts as exactly the window's width **wraps** with autowrap on, in
+  mid-screen and on the last row, where it scrolls the screen. With autowrap off it stays on its row. TUI leaves autowrap
+  on for Apple Terminal (`keepsAutowrap`), so there it happened to a view's text.
+- TUI leaves out of a row what shows nothing and takes a cell there: U+200B, U+2060 and U+FEFF on Apple Terminal, U+200B on
+  iTerm2 (`leavesOut(at:after:)`), unless the characters beside it would then join. U+180E shapes Mongolian and the
+  direction marks order text, so those are sent, and still take their cell on Apple Terminal.
 
 ### Right-to-left text
 
@@ -745,8 +766,9 @@ keycap base (Emoji_Component, E0.0). `A` U+FE0F is no variation sequence at all.
   content.
 - Widths: bidi controls (LRM, RLM, ALM, U+202A–202E, U+2066–2069), U+2060–2064, U+180E claim 0 (`BidiControlWidthTests`,
   `ZeroWidthScalarTests`; from Unicode properties). Apple Terminal, xterm.js and Windows Terminal advance LRM/RLM 1.
-- **Open:** whether each host reorders (bidi algorithm): row `digits_after_rtl` (`אב 123 ab`) shows `123 בא ab` if so.
-  Unread everywhere.
+- **Which hosts reorder** (2026-12-29, `zero_width_probe.py`, `אב` read from the window's pixels): Apple Terminal and
+  iTerm2 do, Ghostty and Warp don't. U+200E after each letter stops it on Apple Terminal, not on iTerm2. Mixed text
+  (`digits_after_rtl`) is still unread.
 
 ### RTL characters as image PIXELS — still OPEN
 

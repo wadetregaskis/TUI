@@ -110,6 +110,9 @@ extension Character {
         // and emit nothing.
         if isOverhangingChromeGlyph { return 1 }
 
+        // A cell each for these, which claim none: the walk leaves them out.
+        if isZeroWidthSpace || isInvisibleJoinerOrByteOrderMark { return 1 }
+
         guard scalars.count > 1, let first = scalars.first else { return terminalWidth }
 
         // A keycap — base + U+20E3, with or without VS-16 — advances 2
@@ -471,6 +474,8 @@ extension Character {
     /// text-presentation pair 🏋🏽 merges NARROW at 1 against its composed
     /// claim of 2, closed by ECH(2)+CUF(1).
     @usableFromInline package var iTerm2CursorAdvance: Int {
+        // A cell, where it claims none: the walk leaves it out.
+        if isZeroWidthSpace { return 1 }
         // A ZWJ sequence whose FIRST segment is a VS-16 cluster — ❤️‍🔥 🏳️‍🌈 —
         // advances 1 against a claim of 2: the leading segment carries this
         // host's VS-16 under-advance and the rest folds into it. Long
@@ -1060,4 +1065,18 @@ extension Character {
             return true
         }
     }
+}
+
+// MARK: - Characters that show nothing
+
+extension Character {
+    /// A zero-width space (U+200B): somewhere a line may break, and nothing to see.
+    var isZeroWidthSpace: Bool { self == "\u{200B}" }
+
+    /// A word joiner (U+2060) or a byte-order mark (U+FEFF): neither shows anything, nor changes what is beside it.
+    var isInvisibleJoinerOrByteOrderMark: Bool { self == "\u{2060}" || self == "\u{FEFF}" }
+
+    /// Whether this and `next`, written with nothing between them, would be one character: the halves of a flag, an
+    /// emoji and a joiner.
+    func joins(_ next: Character) -> Bool { (String(self) + String(next)).count == 1 }
 }

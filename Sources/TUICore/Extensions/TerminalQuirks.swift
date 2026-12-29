@@ -540,7 +540,8 @@ extension String {
     /// exploring a new terminal is exactly what that terminal would get once
     /// its model was written down. `TerminalQuirksTests` pins the Apple-shaped
     /// set to the real Apple walk, emission for emission, which is what keeps
-    /// the mirror from drifting.
+    /// the mirror from drifting. One thing has no switch here: the characters
+    /// that show nothing, which the Apple and iTerm2 walks leave out.
     ///
     /// Callers rendering with a claim-changing switch (``TerminalQuirks/zwjSequences``,
     /// ``TerminalQuirks/SkinTones/separate``) must have the matching

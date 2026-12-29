@@ -1,0 +1,125 @@
+{
+ "terminal": "tmux",
+ "version": "tmux 3.7c",
+ "settings": null,
+ "date": "2026-12-29",
+ "size": [
+  100,
+  30
+ ],
+ "verdicts": {
+  "characters": {
+   "U+200B zero-width space": {
+    "cells beyond the claim, alone": 0,
+    "between letters": 0,
+    "a full row": {
+     "mid-screen, autowrap on": "stays",
+     "mid-screen, autowrap off": "stays",
+     "last row, autowrap on": "stays",
+     "last row, autowrap off": "stays"
+    }
+   },
+   "U+FEFF byte-order mark": {
+    "cells beyond the claim, alone": 0,
+    "between letters": 0,
+    "a full row": {
+     "mid-screen, autowrap on": "stays",
+     "mid-screen, autowrap off": "stays",
+     "last row, autowrap on": "stays",
+     "last row, autowrap off": "stays"
+    }
+   },
+   "U+200E left-to-right mark": {
+    "cells beyond the claim, alone": 0,
+    "between letters": 0,
+    "a full row": {
+     "mid-screen, autowrap on": "stays",
+     "mid-screen, autowrap off": "stays",
+     "last row, autowrap on": "stays",
+     "last row, autowrap off": "stays"
+    }
+   },
+   "U+200F right-to-left mark": {
+    "cells beyond the claim, alone": 0,
+    "between letters": 0,
+    "a full row": {
+     "mid-screen, autowrap on": "stays",
+     "mid-screen, autowrap off": "stays",
+     "last row, autowrap on": "stays",
+     "last row, autowrap off": "stays"
+    }
+   },
+   "U+061C Arabic letter mark": {
+    "cells beyond the claim, alone": 0,
+    "between letters": 0,
+    "a full row": {
+     "mid-screen, autowrap on": "stays",
+     "mid-screen, autowrap off": "stays",
+     "last row, autowrap on": "stays",
+     "last row, autowrap off": "stays"
+    }
+   },
+   "U+2060 word joiner": {
+    "cells beyond the claim, alone": 0,
+    "between letters": 0,
+    "a full row": {
+     "mid-screen, autowrap on": "stays",
+     "mid-screen, autowrap off": "stays",
+     "last row, autowrap on": "stays",
+     "last row, autowrap off": "stays"
+    }
+   },
+   "U+200C non-joiner": {
+    "cells beyond the claim, alone": 0,
+    "between letters": 0,
+    "a full row": {
+     "mid-screen, autowrap on": "stays",
+     "mid-screen, autowrap off": "stays",
+     "last row, autowrap on": "stays",
+     "last row, autowrap off": "stays"
+    }
+   },
+   "U+200D joiner": {
+    "cells beyond the claim, alone": 0,
+    "between letters": 0,
+    "a full row": {
+     "mid-screen, autowrap on": "stays",
+     "mid-screen, autowrap off": "stays",
+     "last row, autowrap on": "stays",
+     "last row, autowrap off": "stays"
+    }
+   },
+   "U+2066 isolate": {
+    "cells beyond the claim, alone": 0,
+    "between letters": 0,
+    "a full row": {
+     "mid-screen, autowrap on": "stays",
+     "mid-screen, autowrap off": "stays",
+     "last row, autowrap on": "stays",
+     "last row, autowrap off": "stays"
+    }
+   },
+   "U+2069 end of isolate": {
+    "cells beyond the claim, alone": 0,
+    "between letters": 0,
+    "a full row": {
+     "mid-screen, autowrap on": "stays",
+     "mid-screen, autowrap off": "stays",
+     "last row, autowrap on": "stays",
+     "last row, autowrap off": "stays"
+    }
+   },
+   "U+180E Mongolian vowel separator": {
+    "cells beyond the claim, alone": 0,
+    "between letters": 0,
+    "a full row": {
+     "mid-screen, autowrap on": "stays",
+     "mid-screen, autowrap off": "stays",
+     "last row, autowrap on": "stays",
+     "last row, autowrap off": "stays"
+    }
+   }
+  }
+ },
+ "cursors": {}
+}

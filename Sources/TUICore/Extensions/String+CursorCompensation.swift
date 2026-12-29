@@ -58,10 +58,12 @@ extension String {
     /// Every scalar any model reads is either **above the BMP** (skin tones,
     /// regional indicators, bare pictographs, Plane-16 PUA, tag scalars, the
     /// Unicode 16.0 additions — all 4-byte UTF-8, lead `0xF0`–`0xF4`) or one
-    /// of exactly five BMP scalars: U+FE0E and U+FE0F (the variation
+    /// of exactly eight BMP scalars: U+FE0E and U+FE0F (the variation
     /// selectors, `EF B8 8E` and `EF B8 8F`), U+200C and U+200D (the joiners,
-    /// `E2 80 8C` and `E2 80 8D`) and U+20E3 (the keycap, `E2 83 A3`). So the
-    /// test is exact: any byte ≥ `0xF0`, or one of those five three-byte
+    /// `E2 80 8C` and `E2 80 8D`), U+20E3 (the keycap, `E2 83 A3`), and U+200B,
+    /// U+2060 and U+FEFF, which show nothing (`E2 80 8B`, `E2 81 A0` and
+    /// `EF BB BF`). So the
+    /// test is exact: any byte ≥ `0xF0`, or one of those eight three-byte
     /// sequences, or a chrome-overhang glyph (below). A sequence cut short by
     /// the end of the string counts as a match.
     ///
@@ -110,18 +112,24 @@ extension String {
                 if byte >= 0xF0 { return true }
                 if byte == 0xEF {
                     guard i + 2 < count else { return true }
+                    let next = unsafe base[i + 1]
+                    let third = unsafe base[i + 2]
                     // U+FE0E (VS15) and U+FE0F (VS16): EF B8 8E / EF B8 8F.
-                    if unsafe base[i + 1] == 0xB8 {
-                        let third = unsafe base[i + 2]
+                    if next == 0xB8 {
                         if third == 0x8E || third == 0x8F { return true }
+                    } else if next == 0xBB, third == 0xBF {
+                        return true  // U+FEFF, the byte-order mark.
                     }
                 } else if byte == 0xE2 {
                     guard i + 2 < count else { return true }
                     let next = unsafe base[i + 1]
                     let third = unsafe base[i + 2]
-                    // U+200C (ZWNJ) / U+200D (ZWJ): E2 80 8C / E2 80 8D.
+                    // U+200B (ZWSP) / U+200C (ZWNJ) / U+200D (ZWJ): E2 80 8B / E2 80 8C / E2 80 8D.
                     if next == 0x80 {
-                        if third == 0x8C || third == 0x8D { return true }
+                        if (0x8B...0x8D).contains(third) { return true }
+                    } else if next == 0x81 {
+                        // U+2060 (word joiner): E2 81 A0.
+                        if third == 0xA0 { return true }
                     } else if next == 0x83 {
                         // U+20E3 (combining enclosing keycap): E2 83 A3.
                         if third == 0xA3 { return true }
@@ -497,7 +505,9 @@ extension String {
                 continue
             }
 
-            if traits.zwjSequences == .decomposedDroppingJoiners,
+            if c.isZeroWidthSpace || c.isInvisibleJoinerOrByteOrderMark, leavesOut(at: index, after: result) {
+                // Nothing goes out for it.
+            } else if traits.zwjSequences == .decomposedDroppingJoiners,
                 let segments = c.emojiZWJSegments
             {
                 for segment in segments {
@@ -640,7 +650,19 @@ extension String {
     /// space) fills the hole. ANSI escape sequences are preserved.
     @usableFromInline
     package func withITerm2CursorCompensation() -> String {
-        withCursorForwardCompensation(erasingUnderGlyph: true) { $0.iTerm2CursorAdvance }
+        withCursorForwardCompensation(erasingUnderGlyph: true, droppingZeroWidthSpaces: true) { $0.iTerm2CursorAdvance }
+    }
+
+    /// Whether the character at `index`, one that shows nothing and claims no cell, can be left out of a row whose
+    /// `written` part comes before it.
+    ///
+    /// For a host that gives it a cell all the same. Everything after it would be drawn a cell too far along, and on
+    /// Apple Terminal, where autowrap stays on, a row as wide as the window would wrap: on the last row, that scrolls
+    /// the screen. It can't be left out where the characters on each side of it would then join into one.
+    private func leavesOut(at index: Index, after written: String) -> Bool {
+        let next = self.index(after: index)
+        guard next < endIndex, let last = written.last else { return true }
+        return !last.joins(self[next])
     }
 
     // The erase was measured 2026-08-28.
@@ -891,6 +913,8 @@ extension String {
     ///     rewrites a cluster the narrower gate already admits (tmux's, which
     ///     rewrites clusters carrying U+FE0F, whose UTF-8 lead byte `EF` the
     ///     gate takes), so a row of CJK or accented text stays off the walk.
+    ///   - droppingZeroWidthSpaces: Whether a zero-width space is left out, for
+    ///     a host that gives it a cell.
     ///   - advance: The host's cursor advance for a character.
     func withCursorForwardCompensation(
         erasingUnderGlyph: Bool = false,
@@ -899,6 +923,7 @@ extension String {
         admittingSpacingMarks: Bool = false,
         respelling: ((Character) -> Character?)? = nil,
         respellingWidensGate: Bool = true,
+        droppingZeroWidthSpaces: Bool = false,
         advance: (Character) -> Int
     ) -> String {
         // Fast path: every quirk cluster is non-ASCII (same reasoning and
@@ -973,7 +998,9 @@ extension String {
             // emitted and compensated on its own. Hosts whose traits compose
             // (iTerm2, Ghostty, tmux) never enter this branch — nor does the
             // chrome-overhang walk, which rewrites nothing.
-            if normalizing, traits.zwjSequences == .decomposedDroppingJoiners,
+            if droppingZeroWidthSpaces, c.isZeroWidthSpace, leavesOut(at: index, after: result) {
+                // Nothing goes out for it.
+            } else if normalizing, traits.zwjSequences == .decomposedDroppingJoiners,
                 let segments = c.emojiZWJSegments
             {
                 for segment in segments {

@@ -96,6 +96,8 @@ conditions. Twenty-five kinds of file live here:
   end on 2026-10-08: Ghostty 1.3.1 and iTerm2 3.7.3.
 - **`<terminal>-<version>-row-bytes.json`** — SHORTER SPELLINGS OF A ROW (`row_bytes_probe.py`): for each, whether it came
   out as the longer one beside it, and the cursor after each move. `-defbce` is GNU screen with `defbce on`.
+- **`<terminal>-<version>-zero-width.json`** — CHARACTERS THAT SHOW NOTHING (`zero_width_probe.py`): the cells each takes
+  past TUI's claim of none, whether a full row holding one wraps, and whether a right-to-left pair is reordered.
 - **`<terminal>-<version>-title.json`** — WINDOW-TITLE records
   (`title_probe.py`): the DSR column after each title sequence TUI sends
   (`OSC 2`, the push and the pop of the title stack, a pop with nothing

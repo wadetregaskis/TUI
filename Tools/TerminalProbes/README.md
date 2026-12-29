@@ -30,6 +30,9 @@ when unset), the visual/aspect probes print to the terminal.
   SGR 22 to 29 to turn an attribute off, and `CSI 2K` with a background set. Each is drawn beside the longer spelling
   it stands for and the two are compared: `drive` launches the terminal and compares its pixels; `keeper` compares
   tmux's own grid, and GNU screen's inside a tmux, with no window. The survey's "Shorter spellings of a row".
+- `zero_width_probe.py` — how far a character that shows nothing (U+200B, a byte-order mark, a direction mark) moves the
+  cursor, whether a full row holding one wraps, and whether the host reorders right-to-left text. `drive` and `keeper`
+  are `row_bytes_probe.py`'s. The survey's "Zero-width characters a text input holds".
 - `tmux_scroll_probe.py` — what tmux sends its CLIENT when an app in a pane scrolls, holds a
   frame, or changes one cell, per layout; `--app` for a real TUI app in the pane. No GUI. The survey's
   "tmux repaints a held pane".

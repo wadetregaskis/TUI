@@ -56,6 +56,47 @@ struct CursorAdvanceConservationTests {
         return "U+" + String(repeating: "0", count: max(0, 4 - hex.count)) + hex
     }
 
+    // MARK: - Characters that show nothing
+
+    @Test(
+        "A character that shows nothing leaves the rest of its row where the claim says",
+        arguments: TerminalClient.Program.allCases, ["\u{200B}", "\u{2060}", "\u{FEFF}"])
+    func invisibleCharacters(program: TerminalClient.Program, character: String) {
+        TerminalWidthTraits.withTraits(TerminalClient.widthTraits(of: program)) {
+            for row in [character, character + "ab", "a" + character + "b", "ab" + character, "🖥️" + character + character + "]"] {
+                let emitted = TerminalClient.compensating(row, for: program)
+                #expect(landing(emitted, on: program) == row.strippedLength, "\(row.debugDescription): \(emitted.debugDescription)")
+            }
+        }
+    }
+
+    /// What `zero_width_probe.py` measured: only Apple Terminal gives all three a cell, and iTerm2 the space.
+    @Test("Only a host that gives such a character a cell is sent the row without it")
+    func invisibleCharactersAreLeftOutWhereMeasured() {
+        let row = "a\u{200B}b\u{2060}c\u{FEFF}d"
+        func sent(_ program: TerminalClient.Program) -> String {
+            TerminalWidthTraits.withTraits(TerminalClient.widthTraits(of: program)) {
+                TerminalClient.compensating(row, for: program)
+            }
+        }
+        #expect(sent(.appleTerminal) == "abcd")
+        #expect(sent(.iTerm2) == "ab\u{2060}c\u{FEFF}d")
+        for program in TerminalClient.Program.allCases where program != .appleTerminal && program != .iTerm2 {
+            #expect(sent(program) == row, "\(program)")
+        }
+    }
+
+    @Test("One that keeps two characters apart is still sent")
+    func invisibleCharactersThatSeparate() {
+        for program in [TerminalClient.Program.appleTerminal, .iTerm2] {
+            // Without it, a woman and a laptop would be a technologist.
+            let sent = TerminalWidthTraits.withTraits(TerminalClient.widthTraits(of: program)) {
+                TerminalClient.compensating("👩\u{200B}\u{200D}💻", for: program)
+            }
+            #expect(sent.contains("\u{200B}"), "\(program): \(sent.debugDescription)")
+        }
+    }
+
     // MARK: - Every cluster, every host
 
     @Test(

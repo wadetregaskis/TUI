@@ -37,6 +37,11 @@ under `lineLimit(1)` takes half the time it did, and 100 KB a fifth.
 
 **A long `Text` with a dash, an accent or an escape sequence in it wraps nearly as quickly as plain ASCII.** One such character had the
 whole text wrapped a character at a time: a new 100 KB `Text` took 13 ms or more, and now takes 3.
+**A zero-width space no longer pushes the rest of its row along in Apple Terminal or iTerm2.** Both give one a cell,
+though it shows nothing, so what followed was drawn a cell too far to the right. In Apple Terminal, a row as wide as the
+window then wrapped onto the next, and on the last row it scrolled the whole screen. TUI now leaves the character out
+there. So it does with a word joiner and a byte-order mark in Apple Terminal, such as the one a file can begin with.
+
 **Less is sent to iTerm2, Ghostty, Warp and tmux, and no shortened cursor moves to a terminal TUI doesn't know.** On those four, a row's blank end is left to the
 erase that starts the row, now that each is measured to erase in the row's own background. On a terminal that isn't measured, places changed along one
 row are each found by their own column again, not counted from the one before.

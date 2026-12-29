@@ -19,11 +19,11 @@ import Testing
 struct AppleTerminalAdvanceModelTests {
     /// Characters nobody sees, which Terminal gives a cell each and the model
     /// none: the joiners, the direction marks and the mathematical invisibles.
+    /// (A zero-width space, a word joiner and a byte-order mark are modelled, and left out of what is sent.)
     /// No forward move can take a cell back; a text input shows one that
     /// stands alone as U+FFFD.
     private static let invisible: Set<Unicode.Scalar> = [
-        "\u{180E}", "\u{200B}", "\u{200C}", "\u{200D}", "\u{200E}", "\u{200F}", "\u{2060}", "\u{2061}", "\u{2062}",
-        "\u{2063}", "\u{2064}", "\u{FEFF}",
+        "\u{180E}", "\u{200C}", "\u{200D}", "\u{200E}", "\u{200F}", "\u{2061}", "\u{2062}", "\u{2063}", "\u{2064}",
     ]
 
     @Test("The model moves the cursor as far as the terminal did, for every cluster measured")
