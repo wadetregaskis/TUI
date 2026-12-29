@@ -10,16 +10,7 @@
 //  License: MIT
 
 import Foundation
-import Synchronization
 import Testing
-
-#if canImport(Darwin)
-    import Darwin
-#elseif canImport(Glibc)
-    import Glibc
-#elseif canImport(Musl)
-    import Musl
-#endif
 
 @testable import TUIApp
 @testable import TUIBitmaps
@@ -94,10 +85,10 @@ struct URLImageDrawnSizeDecodeTests {
     func remoteURLDecodesReducedAndReusesEncodedBytes() async throws {
         let fixture = try BitmapFixture(width: 256, height: 256, left: (220, 30, 30), right: (30, 30, 220))
         let body = try Data(contentsOf: URL(fileURLWithPath: fixture.path))
-        let server = try CountingImageServer(body: body, contentType: "image/bmp")
-        defer { server.close() }
+        let server = try LocalHTTPServer(body: body)
+        defer { server.stop() }
 
-        let urlString = "http://127.0.0.1:\(server.port)/photo.bmp"
+        let urlString = server.url("/photo.bmp")
         let cache = URLImageCache()
         let tui = TUIContext()
         let view = Image(.url(urlString)).imageCharacterSet(.ascii).imageSupersampling(1)
@@ -130,10 +121,10 @@ struct URLImageDrawnSizeDecodeTests {
     func remoteURLPixelLimitUsesFullSize() async throws {
         let fixture = try BitmapFixture(width: 256, height: 256, left: (220, 30, 30), right: (30, 30, 220))
         let body = try Data(contentsOf: URL(fileURLWithPath: fixture.path))
-        let server = try CountingImageServer(body: body, contentType: "image/bmp")
-        defer { server.close() }
+        let server = try LocalHTTPServer(body: body)
+        defer { server.stop() }
 
-        let url = try #require(URL(string: "http://127.0.0.1:\(server.port)/too-big.bmp"))
+        let url = try #require(URL(string: server.url("/too-big.bmp")))
         let cache = URLImageCache()
         let tui = TUIContext()
         let view = AsyncImage(url: url) { phase in
@@ -160,10 +151,10 @@ struct URLImageDrawnSizeDecodeTests {
     func asyncImageDecodesRemoteURLReduced() async throws {
         let fixture = try BitmapFixture(width: 256, height: 256, left: (220, 30, 30), right: (30, 30, 220))
         let body = try Data(contentsOf: URL(fileURLWithPath: fixture.path))
-        let server = try CountingImageServer(body: body, contentType: "image/bmp")
-        defer { server.close() }
+        let server = try LocalHTTPServer(body: body)
+        defer { server.stop() }
 
-        let url = try #require(URL(string: "http://127.0.0.1:\(server.port)/async.bmp"))
+        let url = try #require(URL(string: server.url("/async.bmp")))
         let cache = URLImageCache()
         let tui = TUIContext()
         let view = AsyncImage(url: url) { image in
@@ -184,103 +175,3 @@ struct URLImageDrawnSizeDecodeTests {
     }
     #endif
 }
-
-#if canImport(Darwin) || canImport(Glibc) || canImport(Musl)
-/// Minimal loopback HTTP server that serves `body` and counts completed requests.
-private final class CountingImageServer: Sendable {
-    let port: UInt16
-    private let listener: Int32
-    private let count = Mutex(0)
-    private let closed = Mutex(false)
-
-    var requestCount: Int { count.withLock { $0 } }
-
-    private static let ignoreSIGPIPE: Void = {
-        signal(SIGPIPE, SIG_IGN)
-    }()
-
-    init(body: Data, contentType: String) throws {
-        _ = Self.ignoreSIGPIPE
-        #if canImport(Darwin)
-            let streamType = SOCK_STREAM
-        #else
-            let streamType = Int32(SOCK_STREAM.rawValue)
-        #endif
-        let fd = socket(AF_INET, streamType, 0)
-        guard fd >= 0 else { throw POSIXError(.EIO) }
-        var yes: Int32 = 1
-        unsafe setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, socklen_t(MemoryLayout<Int32>.size))
-
-        var address = sockaddr_in()
-        address.sin_family = sa_family_t(AF_INET)
-        address.sin_port = 0
-        address.sin_addr.s_addr = UInt32(0x7F00_0001).bigEndian
-        #if canImport(Darwin)
-            address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-        #endif
-        let bound = withUnsafePointer(to: &address) { ptr in
-            unsafe ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                unsafe bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
-            }
-        }
-        guard bound == 0, listen(fd, 8) == 0 else {
-            Self.closeFD(fd)
-            throw POSIXError(.EIO)
-        }
-        var assigned = sockaddr_in()
-        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
-        _ = withUnsafeMutablePointer(to: &assigned) { ptr in
-            unsafe ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                unsafe getsockname(fd, $0, &length)
-            }
-        }
-        self.listener = fd
-        self.port = UInt16(bigEndian: assigned.sin_port)
-
-        let header =
-            "HTTP/1.1 200 OK\r\nContent-Type: \(contentType)\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n"
-        let response = Data(header.utf8) + body
-
-        Task.detached { [self] in
-            while !self.closed.withLock({ $0 }) {
-                let client = accept(fd, nil, nil)
-                if client < 0 { break }
-                self.count.withLock { $0 += 1 }
-                var scratch = [UInt8](repeating: 0, count: 1024)
-                _ = unsafe read(client, &scratch, scratch.count)
-                unsafe response.withUnsafeBytes { raw in
-                    guard let base = raw.baseAddress else { return }
-                    var sent = 0
-                    while sent < raw.count {
-                        let written = unsafe write(client, base.advanced(by: sent), raw.count - sent)
-                        if written <= 0 { break }
-                        sent += written
-                    }
-                }
-                Self.closeFD(client)
-            }
-        }
-    }
-
-    private static func closeFD(_ fd: Int32) {
-        #if canImport(Darwin)
-            Darwin.close(fd)
-        #elseif canImport(Glibc)
-            Glibc.close(fd)
-        #elseif canImport(Musl)
-            Musl.close(fd)
-        #endif
-    }
-
-    func close() {
-        let already = closed.withLock { flag -> Bool in
-            if flag { return true }
-            flag = true
-            return false
-        }
-        if !already {
-            Self.closeFD(listener)
-        }
-    }
-}
-#endif
