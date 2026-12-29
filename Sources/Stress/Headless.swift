@@ -621,7 +621,7 @@ enum Headless {
         // Timed twice, over the same region: the wall clock (what this always
         // reported) and the thread's CPU clock. Only the second is comparable
         // across runs on a machine that is doing anything else — see
-        // ``threadCPUNanoseconds()``. The CPU reads bracket the wall reads so
+        // ``MonotonicClock/threadCPUNanoseconds()``. The CPU reads bracket the wall reads so
         // the wall number still measures exactly the render.
         var ns: UInt64 = 0
         var cpuNs: UInt64 = 0
@@ -659,7 +659,7 @@ enum Headless {
                     nowNanos: Int64(clock.tick) * 16_666_667, step: clock.tick / 3, canAnimate: true)
             }
             let countsBefore = MemoCounts(warm.renderCache)
-            let cpuStart = threadCPUNanoseconds()
+            let cpuStart = MonotonicClock.threadCPUNanoseconds()
             let frameStart = MonotonicClock.nowNanoseconds
             // The live loop's per-pass lifecycle, timed as part of the frame
             // because it IS part of the frame: `RenderLoop` opens every pass
@@ -680,7 +680,7 @@ enum Headless {
             warm.stateStorage?.endRenderPass()
             warm.renderCache?.removeInactive()
             ns &+= MonotonicClock.nowNanoseconds - frameStart
-            if let cpuStart, let cpuEnd = threadCPUNanoseconds() {
+            if let cpuStart, let cpuEnd = MonotonicClock.threadCPUNanoseconds() {
                 cpuNs &+= cpuEnd &- cpuStart
                 cpuMeasured = true
             }

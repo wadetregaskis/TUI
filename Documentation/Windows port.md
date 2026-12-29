@@ -293,7 +293,7 @@ on a hand-made file of four frames, the test's), so playing one took no composit
 first image: playing it was set aside, as worth it only if it is little work (the owner, 2026-11-20), and whether
 WIC reads an APNG's frames at all has not been looked at.
 
-**No per-thread CPU clock on Windows** (owner, 2026-11-20: leave it on wall time). `threadCPUNanoseconds()` (TUICore)
+**No per-thread CPU clock on Windows** (owner, 2026-11-20: leave it on wall time). `MonotonicClock.threadCPUNanoseconds()` (TUICore)
 answers `nil` there, so the tests' cost bounds (`bestCPUSeconds`) and the Stress bench read the wall clock, and under
 `parallel_test.py`'s load two bounds failed on 6.4.2 that pass with their suites alone. Neither Windows clock serves:
 `GetThreadTimes` moves in whole ticks (15.625 ms, measured 2026-11-20), coarser than a batch, and

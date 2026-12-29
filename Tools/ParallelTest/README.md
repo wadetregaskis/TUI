@@ -406,7 +406,7 @@ closed:
   load-sensitive by construction and is not evidence about the partition.
 
 * **On Windows, every cost bound that reads `bestCPUSeconds`** reads the wall
-  clock, as `threadCPUNanoseconds()` has no Windows arm: `GetThreadTimes`
+  clock, as `MonotonicClock.threadCPUNanoseconds()` has no Windows arm: `GetThreadTimes`
   moves in whole scheduler ticks (15.625 ms on the VM, 2026-11-20), coarser
   than a batch, and `QueryThreadCycleTime` counts cycles (1.87–1.96 GHz
   against `QueryPerformanceCounter` there, by the span measured), which

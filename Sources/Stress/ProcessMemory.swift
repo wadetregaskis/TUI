@@ -16,7 +16,7 @@ import WinSDK
 
 // MARK: - What the process is costing in RAM
 
-/// The bench's memory counterpart to `threadCPUNanoseconds()`.
+/// The bench's memory counterpart to `MonotonicClock.threadCPUNanoseconds()`.
 ///
 /// CPU has had a careful number here for a while and memory has had none, which
 /// made "is this change cheaper?" a question about one resource out of two. A

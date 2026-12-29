@@ -229,11 +229,11 @@ enum SessionRunner {
                 step.action = "resize"
             }
             let bytesBefore = warm.bytesWritten()
-            let cpuStart = threadCPUNanoseconds()
+            let cpuStart = MonotonicClock.threadCPUNanoseconds()
             let wallStart = MonotonicClock.nowNanoseconds
             play(step, on: warm, at: index, stepNanos: descriptor.stepNanos)
             let wall = MonotonicClock.nowNanoseconds &- wallStart
-            let cpu = threadCPUNanoseconds().flatMap { end in cpuStart.map { end &- $0 } } ?? wall
+            let cpu = MonotonicClock.threadCPUNanoseconds().flatMap { end in cpuStart.map { end &- $0 } } ?? wall
             let bytes = warm.bytesWritten() &- bytesBefore
             if options.trace { trace(step, index, cpu: cpu, bytes: bytes) }
 

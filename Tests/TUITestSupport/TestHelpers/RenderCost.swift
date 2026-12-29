@@ -13,7 +13,7 @@
 //  running something else. Under the parallel harness at `-j 12`, or on a CI
 //  runner sharing a box, that turns a cost guard into a guard on the machine's
 //  mood: `FrameBufferCombineScalingTests` read 36.3x and 57.6x against a bound
-//  of 20 under load, and 8.7x alone. `threadCPUNanoseconds()` is the
+//  of 20 under load, and 8.7x alone. `MonotonicClock.threadCPUNanoseconds()` is the
 //  framework's own answer — it exists because render budgets measured in wall
 //  time failed on loaded runners with nothing changed — so this reuses it
 //  rather than hand-rolling a second clock.
@@ -40,7 +40,7 @@ import TUICore
 /// `block`.
 ///
 /// The wall clock is the fallback only where a platform has no per-thread CPU
-/// clock (`threadCPUNanoseconds()` answers `nil`), which of the three this
+/// clock (`MonotonicClock.threadCPUNanoseconds()` answers `nil`), which of the three this
 /// suite runs on is Windows: its `GetThreadTimes` moves in whole scheduler
 /// ticks (15.625 ms, measured 2026-11-20), coarser than a batch here, and
 /// `QueryThreadCycleTime` counts cycles, not time. So under load these bounds
@@ -48,11 +48,11 @@ import TUICore
 func bestCPUSeconds(batches: Int = 5, _ block: () -> Void) -> TimeInterval {
     var best = TimeInterval.infinity
     for _ in 0..<batches {
-        let startCPU = threadCPUNanoseconds()
+        let startCPU = MonotonicClock.threadCPUNanoseconds()
         let startWall = Date()
         block()
         let elapsed: TimeInterval
-        if let startCPU, let endCPU = threadCPUNanoseconds() {
+        if let startCPU, let endCPU = MonotonicClock.threadCPUNanoseconds() {
             elapsed = TimeInterval(endCPU &- startCPU) / 1_000_000_000
         } else {
             elapsed = Date().timeIntervalSince(startWall)
@@ -68,10 +68,10 @@ func bestCPUSeconds(batches: Int = 5, _ block: () -> Void) -> TimeInterval {
 /// from sequential CPU-frequency or host-load shifts between phases.
 func bestCPURatio(batches: Int = 6, small: () -> Void, large: () -> Void) -> Double {
     func measure(_ block: () -> Void) -> TimeInterval {
-        let startCPU = threadCPUNanoseconds()
+        let startCPU = MonotonicClock.threadCPUNanoseconds()
         let startWall = Date()
         block()
-        if let startCPU, let endCPU = threadCPUNanoseconds() {
+        if let startCPU, let endCPU = MonotonicClock.threadCPUNanoseconds() {
             return TimeInterval(endCPU &- startCPU) / 1_000_000_000
         }
         return Date().timeIntervalSince(startWall)
