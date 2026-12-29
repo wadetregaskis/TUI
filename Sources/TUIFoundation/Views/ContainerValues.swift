@@ -235,7 +235,7 @@ extension ContainerValues {
         if let implicitTag { appendTag(implicitTag, includeOptional: true) }
         // Only a keyed child — a `ForEach` row — can be behind the memo, so
         // a positional one does not pay the cast.
-        for writer in containerValueWriters(
+        for writer in Self.writers(
             of: child.wrappedView, lookingThroughMemo: child.identityChildKey != nil
         ).reversed() {
             writer.writeContainerValues(into: &self)
@@ -243,35 +243,37 @@ extension ContainerValues {
     }
 }
 
-/// The views writing container values on `view`, outermost first.
-@MainActor
-private func containerValueWriters(
-    of view: any View, lookingThroughMemo: Bool
-) -> [any ContainerValueWriting] {
-    var current = view
-    // A member that is an `AnyView` is what it erases, to the container
-    // reading its values, as SwiftUI takes an `AnyView` apart (the
-    // compatibility guide's Subviews row, measured): `AnyView(Text("a").tag(1))`
-    // is an option tagged 1. A metatype compare, so every other member pays
-    // one pointer comparison. An `AnyView` under a modifier is not looked
-    // into: its witness cannot say what it erases, and answering "may" for
-    // every `AnyView` would walk every erased row in every container.
-    while type(of: current) == AnyView.self, let erased = current as? AnyView {
-        current = erased.erasedView
+extension ContainerValues {
+    /// The views writing container values on `view`, outermost first.
+    @MainActor
+    private static func writers(
+        of view: any View, lookingThroughMemo: Bool
+    ) -> [any ContainerValueWriting] {
+        var current = view
+        // A member that is an `AnyView` is what it erases, to the container
+        // reading its values, as SwiftUI takes an `AnyView` apart (the
+        // compatibility guide's Subviews row, measured): `AnyView(Text("a").tag(1))`
+        // is an option tagged 1. A metatype compare, so every other member pays
+        // one pointer comparison. An `AnyView` under a modifier is not looked
+        // into: its witness cannot say what it erases, and answering "may" for
+        // every `AnyView` would walk every erased row in every container.
+        while type(of: current) == AnyView.self, let erased = current as? AnyView {
+            current = erased.erasedView
+        }
+        if !type(of: current)._providesContainerValues {
+            guard lookingThroughMemo, let memo = current as? any _ValueMemoWrapping,
+                memo.memoizedContentType._providesContainerValues
+            else { return [] }
+            current = memo.memoizedContent
+        }
+        var writers: [any ContainerValueWriting] = []
+        // The witness is asked at each step, so the walk stops at the innermost
+        // writer rather than descending through everything below it.
+        while type(of: current)._providesContainerValues {
+            if let writer = current as? any ContainerValueWriting { writers.append(writer) }
+            guard let wrapper = current as? any SingleContentWrapper else { break }
+            current = wrapper.wrappedContent
+        }
+        return writers
     }
-    if !type(of: current)._providesContainerValues {
-        guard lookingThroughMemo, let memo = current as? any _ValueMemoWrapping,
-            memo.memoizedContentType._providesContainerValues
-        else { return [] }
-        current = memo.memoizedContent
-    }
-    var writers: [any ContainerValueWriting] = []
-    // The witness is asked at each step, so the walk stops at the innermost
-    // writer rather than descending through everything below it.
-    while type(of: current)._providesContainerValues {
-        if let writer = current as? any ContainerValueWriting { writers.append(writer) }
-        guard let wrapper = current as? any SingleContentWrapper else { break }
-        current = wrapper.wrappedContent
-    }
-    return writers
 }

@@ -198,95 +198,94 @@ package struct ContainerStyle: Sendable, Equatable {
 
 // MARK: - Render Helper
 
-/// Renders a `ContainerView` from a `ContainerConfig` and content/footer views.
-///
-/// Eliminates the duplicated `if/else` footer pattern found in AlertPanel, Dialog,
-/// Panel, and Card.
-///
-/// - Parameters:
-///   - title: The container title (optional).
-///   - config: The shared visual configuration.
-///   - content: The body content view.
-///   - footer: The footer view (optional).
-///   - context: The current render context.
-/// - Returns: The rendered frame buffer.
-@MainActor
-package func renderContainer<Content: View, Footer: View>(
-    title: String?,
-    config: ContainerConfig,
-    content: Content,
-    footer: Footer?,
-    context: RenderContext
-) -> FrameBuffer {
-    TUIView.renderToBuffer(
-        makeContainer(title: title, config: config, content: content, footer: footer), context: context)
-}
+extension ContainerConfig {
+    /// Renders a `ContainerView` from a `ContainerConfig` and content/footer views.
+    ///
+    /// Eliminates the duplicated `if/else` footer pattern found in AlertPanel, Dialog,
+    /// Panel, and Card.
+    ///
+    /// - Parameters:
+    ///   - title: The container title (optional).
+    ///   - config: The shared visual configuration.
+    ///   - content: The body content view.
+    ///   - footer: The footer view (optional).
+    ///   - context: The current render context.
+    /// - Returns: The rendered frame buffer.
+    @MainActor
+    package func render<Content: View, Footer: View>(
+        title: String?,
+        content: Content,
+        footer: Footer?,
+        context: RenderContext
+    ) -> FrameBuffer {
+        TUIView.renderToBuffer(
+            makeContainer(title: title, content: content, footer: footer), context: context)
+    }
 
-/// Measures a `ContainerView` from a `ContainerConfig` and content/footer views.
-///
-/// The measure-side twin of ``renderContainer``: it builds the *identical*
-/// `ContainerView` and measures it (reaching the `Layoutable`
-/// `_ContainerViewCore.sizeThatFits`) instead of rendering it. Container cores
-/// (`_PanelCore`, `_CardCore`, `_AlertPanelCore`, `_DialogCore`) delegate their
-/// `sizeThatFits` here so a labelled container measures analytically instead of
-/// falling through `measureChild`'s render-to-measure fallback — the same win
-/// `.border()` got when `_ContainerViewCore` became `Layoutable`. Because both
-/// functions construct the same `ContainerView`, the two passes cannot disagree.
-///
-/// - Parameters:
-///   - title: The container title (optional).
-///   - config: The shared visual configuration.
-///   - content: The body content view.
-///   - footer: The footer view (optional).
-///   - proposal: The proposed size from the parent.
-///   - context: The current render context.
-/// - Returns: The size the container needs.
-@MainActor
-package func measureContainer<Content: View, Footer: View>(
-    title: String?,
-    config: ContainerConfig,
-    content: Content,
-    footer: Footer?,
-    proposal: ProposedViewSize,
-    context: RenderContext
-) -> ViewSize {
-    measureChild(
-        makeContainer(title: title, config: config, content: content, footer: footer),
-        proposal: proposal, context: context)
-}
+    /// Measures a `ContainerView` from a `ContainerConfig` and content/footer views.
+    ///
+    /// The measure-side twin of ``ContainerConfig/render``: it builds the *identical*
+    /// `ContainerView` and measures it (reaching the `Layoutable`
+    /// `_ContainerViewCore.sizeThatFits`) instead of rendering it. Container cores
+    /// (`_PanelCore`, `_CardCore`, `_AlertPanelCore`, `_DialogCore`) delegate their
+    /// `sizeThatFits` here so a labelled container measures analytically instead of
+    /// falling through `measureChild`'s render-to-measure fallback — the same win
+    /// `.border()` got when `_ContainerViewCore` became `Layoutable`. Because both
+    /// functions construct the same `ContainerView`, the two passes cannot disagree.
+    ///
+    /// - Parameters:
+    ///   - title: The container title (optional).
+    ///   - config: The shared visual configuration.
+    ///   - content: The body content view.
+    ///   - footer: The footer view (optional).
+    ///   - proposal: The proposed size from the parent.
+    ///   - context: The current render context.
+    /// - Returns: The size the container needs.
+    @MainActor
+    package func measure<Content: View, Footer: View>(
+        title: String?,
+        content: Content,
+        footer: Footer?,
+        proposal: ProposedViewSize,
+        context: RenderContext
+    ) -> ViewSize {
+        measureChild(
+            makeContainer(title: title, content: content, footer: footer),
+            proposal: proposal, context: context)
+    }
 
-/// The one `ContainerView` that `renderContainer`, `measureContainer` and
-/// `containerBodyHeight` build, so they cannot disagree about its style — or
-/// about its type, which every identity inside it descends from.
-@MainActor
-package func makeContainer<Content: View, Footer: View>(
-    title: String?,
-    config: ContainerConfig,
-    content: Content,
-    footer: Footer?
-) -> ContainerView<Content, Footer?> {
-    let hasFooter = footer != nil
-    let style = ContainerStyle(
-        showHeaderSeparator: true,
-        showFooterSeparator: hasFooter && config.showFooterSeparator,
-        borderStyle: config.borderStyle,
-        borderColor: config.borderColor.map(AnimatedColor.init),
-        footerAlignment: config.footerAlignment,
-        hasBorder: config.hasBorder,
-        scrollsOverflowingBody: config.scrollsOverflowingBody,
-        keepsSelectionInside: config.keepsSelectionInside
-    )
+    /// The one `ContainerView` that `ContainerConfig.render`, `ContainerConfig.measure` and
+    /// `containerBodyHeight` build, so they cannot disagree about its style — or
+    /// about its type, which every identity inside it descends from.
+    @MainActor
+    package func makeContainer<Content: View, Footer: View>(
+        title: String?,
+        content: Content,
+        footer: Footer?
+    ) -> ContainerView<Content, Footer?> {
+        let hasFooter = footer != nil
+        let style = ContainerStyle(
+            showHeaderSeparator: true,
+            showFooterSeparator: hasFooter && showFooterSeparator,
+            borderStyle: borderStyle,
+            borderColor: borderColor.map(AnimatedColor.init),
+            footerAlignment: footerAlignment,
+            hasBorder: hasBorder,
+            scrollsOverflowingBody: scrollsOverflowingBody,
+            keepsSelectionInside: keepsSelectionInside
+        )
 
-    return ContainerView(
-        title: title,
-        titleColor: config.titleColor,
-        style: style,
-        padding: config.padding
-    ) {
-        content
-    } footer: {
-        if let footerView = footer {
-            footerView
+        return ContainerView(
+            title: title,
+            titleColor: titleColor,
+            style: style,
+            padding: padding
+        ) {
+            content
+        } footer: {
+            if let footerView = footer {
+                footerView
+            }
         }
     }
 }

@@ -6,7 +6,7 @@
 
 import TUIFoundation
 
-/// The height a container built by `renderContainer` offers its body.
+/// The height a container built by `ContainerConfig.render` offers its body.
 ///
 /// For a view that decides how much content to make before handing it over. A
 /// `List` fills its body with exactly as many row lines as fit, and the
@@ -15,7 +15,7 @@ import TUIFoundation
 /// for "footer + separator", which hid the last row under a footer that wrapped
 /// and left the box a line short under `.listFooterSeparator(false)`.
 ///
-/// Built by `makeContainer`, like the render, so the footer is measured at the
+/// Built by `ContainerConfig.makeContainer`, like the render, so the footer is measured at the
 /// identity and in the environment it is drawn in. That costs one
 /// side-effect-free render of the footer; without a footer it is arithmetic.
 ///
@@ -35,12 +35,12 @@ internal func containerBodyHeight<Content: View, Footer: View>(
     footer: Footer?,
     context: RenderContext
 ) -> Int {
-    // No footer to measure, and `makeContainer` draws no separator without one,
+    // No footer to measure, and `ContainerConfig.makeContainer` draws no separator without one,
     // so the chrome is the border alone — `verticalBudget`'s answer, without
     // rendering an empty footer to learn that it is empty.
     guard footer != nil else {
         return RenderContext.extent(context.availableHeight, insideChrome: config.hasBorder ? 2 : 0)
     }
-    return makeContainer(title: title, config: config, content: content, footer: footer)
+    return config.makeContainer(title: title, content: content, footer: footer)
         .bodyHeight(in: context)
 }

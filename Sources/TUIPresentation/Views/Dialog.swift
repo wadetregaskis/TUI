@@ -207,9 +207,8 @@ struct _DialogCore<Content: View, Footer: View>: View, Renderable, Layoutable {
     /// Measures via the shared container path (analytical) instead of the
     /// render-to-measure fallback.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureContainer(
+        config.measure(
             title: resolvedTitle(in: context),
-            config: config,
             content: content,
             footer: footer,
             proposal: proposal,
@@ -220,9 +219,8 @@ struct _DialogCore<Content: View, Footer: View>: View, Renderable, Layoutable {
     /// Draws the dialog, marked as a box (``FrameBuffer/markDividerEdge(_:drawnIn:)``),
     /// so a split view's divider beside it is drawn into its edge.
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        var buffer = renderContainer(
+        var buffer = config.render(
             title: resolvedTitle(in: context),
-            config: config,
             content: content,
             footer: footer,
             context: context

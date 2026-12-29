@@ -239,8 +239,8 @@ private struct _MeasureAlertContainer<Content: View>: _AlertContainerCall {
     let context: RenderContext
 
     @MainActor func call<Footer: View>(footer: Footer?) -> ViewSize {
-        measureContainer(
-            title: title, config: config, content: content, footer: footer, proposal: proposal, context: context)
+        config.measure(
+            title: title, content: content, footer: footer, proposal: proposal, context: context)
     }
 }
 
@@ -251,7 +251,7 @@ private struct _RenderAlertContainer<Content: View>: _AlertContainerCall {
     let context: RenderContext
 
     @MainActor func call<Footer: View>(footer: Footer?) -> FrameBuffer {
-        renderContainer(title: title, config: config, content: content, footer: footer, context: context)
+        config.render(title: title, content: content, footer: footer, context: context)
     }
 }
 
@@ -310,8 +310,8 @@ struct _AlertPanelCore<Actions: View>: View, Renderable, Layoutable {
                 context: alertContext))
     }
 
-    /// Dispatches the concrete footer view directly to `measureContainer` or
-    /// `renderContainer` without introducing an intermediate composite `View`.
+    /// Dispatches the concrete footer view directly to `ContainerConfig.measure` or
+    /// `ContainerConfig.render` without introducing an intermediate composite `View`.
     private func withResolvedFooter<Call: _AlertContainerCall>(
         context: RenderContext, call: Call
     ) -> Call.Output {

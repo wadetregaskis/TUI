@@ -184,11 +184,10 @@ struct FilePanel: View {
     /// scrolls past the sheet's. What it holds is `folderWidth` cells wide.
     private func box(folderWidth: Int) -> some View {
         let showsPreview = previewVisibility.isShown(inWidth: folderWidth)
-        return makeContainer(
+        return ContainerConfig(
+            titleColor: .palette.accent, padding: EdgeInsets(horizontal: 1, vertical: 0), footerAlignment: .trailing
+        ).makeContainer(
             title: request.title,
-            config: ContainerConfig(
-                titleColor: .palette.accent, padding: EdgeInsets(horizontal: 1, vertical: 0),
-                footerAlignment: .trailing),
             content: FilePanelNewFolderPrompt(
                 content: replaceAlert(on: panelContent(showsPreview: showsPreview, width: folderWidth)),
                 isPresented: $askingNewFolder, browser: browser),

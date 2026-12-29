@@ -110,7 +110,7 @@ enum Trees {
 
     /// A Panel (with a button footer) beside a Card, each wrapping multi-line
     /// content. Exercises the labeled-container measure path: `_PanelCore` /
-    /// `_CardCore` wrap `renderContainer` → `ContainerView` → `_ContainerViewCore`.
+    /// `_CardCore` wrap `ContainerConfig.render` → `ContainerView` → `_ContainerViewCore`.
     /// Mirrors the container demos and the Panel/Card showcase pages.
     @MainActor
     static func paneled() -> some View {

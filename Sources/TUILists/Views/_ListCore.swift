@@ -1462,9 +1462,8 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // behavior: List is greedy).
         content.fill(toHeight: targetContentHeight)
 
-        var buffer = renderContainer(
+        var buffer = containerConfig.render(
             title: resolvedTitle,
-            config: containerConfig,
             content: content,
             footer: footer,
             context: context

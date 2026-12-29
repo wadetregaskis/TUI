@@ -284,9 +284,8 @@ private struct _CardCore<Content: View, Footer: View>: View, Renderable, Layouta
     /// Measures via the shared container path (analytical) instead of the
     /// render-to-measure fallback.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureContainer(
+        config.measure(
             title: resolvedTitle(in: context),
-            config: config,
             content: bodyContent,
             footer: footer,
             proposal: proposal,
@@ -297,9 +296,8 @@ private struct _CardCore<Content: View, Footer: View>: View, Renderable, Layouta
     /// Draws the card, marked as a box (``FrameBuffer/markDividerEdge(_:drawnIn:)``),
     /// so a split view's divider beside it is drawn into its edge.
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        var buffer = renderContainer(
+        var buffer = config.render(
             title: resolvedTitle(in: context),
-            config: config,
             content: bodyContent,
             footer: footer,
             context: context
