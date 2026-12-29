@@ -11,80 +11,85 @@
 import TUICore
 import TUIView
 
-// Found in review of decisions B-BITEMS1-3.
-/// Whether a view of `type` may state a spacing preference on its edges along
-/// `axis` — its leading and trailing edges for `.horizontal`, its top and
-/// bottom ones for `.vertical` — from its type alone.
-///
-/// ``View/_statesSpacingPreference`` says whether a view may state one on any
-/// edge, and a row reads only its children's leading and trailing ones. A
-/// column's leading and trailing edges are every one of its views' but a
-/// spacer's, whose "none" is about the column's own axis
-/// (`edgesFormed(by:along:context:)`), so a column whose only views that state
-/// one are spacers states nothing a row can read. Asked through the witness
-/// alone, a row beside `struct SideBar: View { var body: some View { VStack {
-/// Text("side"); Spacer() } } }` evaluated `SideBar`'s body again and
-/// resolved its column on every walk, to find nothing.
-///
-/// `true` wherever the type does not say otherwise — `false` skips a walk
-/// that would have found nothing, so a `true` too many costs only that walk.
-/// Kept per type and axis (``BodyWitnessMemo``), as the witness is: a row asks
-/// it of every child whose witness says "may".
-@MainActor
-func mayStateSpacing<V: View>(_ type: V.Type, along axis: Axis) -> Bool {
-    guard V._statesSpacingPreference else { return false }
-    let memo = unsafe axis == .horizontal ? BodyWitnessMemo.spacingAlongHorizontal : BodyWitnessMemo.spacingAlongVertical
-    return unsafe BodyWitnessMemo.answer(in: memo, for: type) { spacingReach(of: type, along: axis) }
-}
-
-/// ``mayStateSpacing(_:along:)`` of a child, its view opened.
-@MainActor
-func mayStateSpacing(_ child: ChildView, along axis: Axis) -> Bool {
-    func reach<V: View>(_: V) -> Bool { mayStateSpacing(V.self, along: axis) }
-    return reach(child.wrappedView)
-}
-
-/// ``mayStateSpacing(_:along:)`` worked out, past the witness — in the order
-/// `statedSpacing(ofView:context:)` asks: a type that says itself (a stack by
-/// the edges its views form), a view that is several by any of them, any
-/// other view that states one itself as "may", a wrapper by its content, a
-/// view of the app's own by its body.
-@MainActor
-private func spacingReach<V: View>(of type: V.Type, along axis: Axis) -> Bool {
-    if let reaching = type as? any SpacingReaching.Type { return reaching.mayStateSpacing(along: axis) }
-    if let several = type as? any SpacingMembers.Type {
-        return several.anyMemberMayStateSpacing(along: axis, countingSpacers: true)
+extension View {
+    // Found in review of decisions B-BITEMS1-3.
+    /// Whether a view of this type may state a spacing preference on its edges along
+    /// `axis` — its leading and trailing edges for `.horizontal`, its top and
+    /// bottom ones for `.vertical` — from its type alone.
+    ///
+    /// ``View/_statesSpacingPreference`` says whether a view may state one on any
+    /// edge, and a row reads only its children's leading and trailing ones. A
+    /// column's leading and trailing edges are every one of its views' but a
+    /// spacer's, whose "none" is about the column's own axis
+    /// (`edgesFormed(by:along:context:)`), so a column whose only views that state
+    /// one are spacers states nothing a row can read. Asked through the witness
+    /// alone, a row beside `struct SideBar: View { var body: some View { VStack {
+    /// Text("side"); Spacer() } } }` evaluated `SideBar`'s body again and
+    /// resolved its column on every walk, to find nothing.
+    ///
+    /// `true` wherever the type does not say otherwise — `false` skips a walk
+    /// that would have found nothing, so a `true` too many costs only that walk.
+    /// Kept per type and axis (``BodyWitnessMemo``), as the witness is: a row asks
+    /// it of every child whose witness says "may".
+    static func mayStateSpacingPreference(along axis: Axis) -> Bool {
+        guard Self._statesSpacingPreference else { return false }
+        let memo = unsafe axis == .horizontal ? BodyWitnessMemo.spacingAlongHorizontal : BodyWitnessMemo.spacingAlongVertical
+        return unsafe BodyWitnessMemo.answer(in: memo, for: self) { spacingReach(along: axis) }
     }
-    if type is any SpacingPreferenceProviding.Type { return true }
-    if let wrapper = type as? any SingleContentWrapper.Type { return wrappedMayStateSpacing(wrapper, along: axis) }
-    guard V.Body.self != Never.self, !(type is any Renderable.Type) else { return true }
-    return mayStateSpacing(V.Body.self, along: axis)
 }
 
-/// ``mayStateSpacing(_:along:)`` of a wrapper's content, the existential
-/// opened.
-@MainActor
-private func wrappedMayStateSpacing<W: SingleContentWrapper>(_: W.Type, along axis: Axis) -> Bool {
-    mayStateSpacing(W.WrappedContent.self, along: axis)
-}
-
-/// Whether a view of `type`, as a member of a stack, may state a spacing
-/// preference on the stack's edges along `axis`: a spacer only where
-/// `countingSpacers` — along the stack's own axis, not across it — and a view
-/// that is several by any of its members.
-@MainActor
-func memberMayStateSpacing<V: View>(_ type: V.Type, along axis: Axis, countingSpacers: Bool) -> Bool {
-    guard V._statesSpacingPreference else { return false }
-    if type == Spacer.self { return countingSpacers }
-    if let several = type as? any SpacingMembers.Type {
-        return several.anyMemberMayStateSpacing(along: axis, countingSpacers: countingSpacers)
+extension ChildView {
+    /// ``View/mayStateSpacingPreference(along:)`` of a child, its view opened.
+    func mayStateSpacing(along axis: Axis) -> Bool {
+        func reach<V: View>(_: V) -> Bool { V.mayStateSpacingPreference(along: axis) }
+        return reach(wrappedView)
     }
-    return mayStateSpacing(type, along: axis)
+}
+
+extension View {
+    /// ``View/mayStateSpacingPreference(along:)`` worked out, past the witness — in the order
+    /// `ViewSpacing.stated(ofView:context:)` asks: a type that says itself (a stack by
+    /// the edges its views form), a view that is several by any of them, any
+    /// other view that states one itself as "may", a wrapper by its content, a
+    /// view of the app's own by its body.
+    private static func spacingReach(along axis: Axis) -> Bool {
+        if let reaching = self as? any SpacingReaching.Type { return reaching.mayStateSpacing(along: axis) }
+        if let several = self as? any SpacingMembers.Type {
+            return several.anyMemberMayStateSpacing(along: axis, countingSpacers: true)
+        }
+        if self is any SpacingPreferenceProviding.Type { return true }
+        if let wrapper = self as? any SingleContentWrapper.Type { return wrapper.wrappedContentMayStateSpacing(along: axis) }
+        guard Body.self != Never.self, !(self is any Renderable.Type) else { return true }
+        return Body.mayStateSpacingPreference(along: axis)
+    }
+}
+
+extension SingleContentWrapper {
+    /// ``View/mayStateSpacingPreference(along:)`` of a wrapper's content, the existential
+    /// opened.
+    fileprivate static func wrappedContentMayStateSpacing(along axis: Axis) -> Bool {
+        WrappedContent.mayStateSpacingPreference(along: axis)
+    }
+}
+
+extension View {
+    /// Whether a view of this type, as a member of a stack, may state a spacing
+    /// preference on the stack's edges along `axis`: a spacer only where
+    /// `countingSpacers` — along the stack's own axis, not across it — and a view
+    /// that is several by any of its members.
+    static func memberMayStateSpacing(along axis: Axis, countingSpacers: Bool) -> Bool {
+        guard Self._statesSpacingPreference else { return false }
+        if self == Spacer.self { return countingSpacers }
+        if let several = self as? any SpacingMembers.Type {
+            return several.anyMemberMayStateSpacing(along: axis, countingSpacers: countingSpacers)
+        }
+        return mayStateSpacingPreference(along: axis)
+    }
 }
 
 // MARK: - The types that say
 
-/// A view type that answers ``mayStateSpacing(_:along:)`` itself, where the
+/// A view type that answers ``View/mayStateSpacingPreference(along:)`` itself, where the
 /// generic reading — "may" for any view that states a preference itself —
 /// says more than it can.
 @MainActor
@@ -96,7 +101,7 @@ protocol SpacingReaching {
 
 @MainActor extension _MemoizedRow: SpacingReaching {
     /// A memoised `ForEach` row's reach is its row's.
-    static func mayStateSpacing(along axis: Axis) -> Bool { TUIFoundation.mayStateSpacing(Content.self, along: axis) }
+    static func mayStateSpacing(along axis: Axis) -> Bool { Content.mayStateSpacingPreference(along: axis) }
 }
 
 // MARK: - The stacks
@@ -107,13 +112,13 @@ protocol SpacingReaching {
 
 @MainActor extension _VStackCore: SpacingReaching {
     static func mayStateSpacing(along axis: Axis) -> Bool {
-        memberMayStateSpacing(Content.self, along: axis, countingSpacers: axis == .vertical)
+        Content.memberMayStateSpacing(along: axis, countingSpacers: axis == .vertical)
     }
 }
 
 @MainActor extension _HStackCore: SpacingReaching {
     static func mayStateSpacing(along axis: Axis) -> Bool {
-        memberMayStateSpacing(Content.self, along: axis, countingSpacers: axis == .horizontal)
+        Content.memberMayStateSpacing(along: axis, countingSpacers: axis == .horizontal)
     }
 }
 
@@ -130,13 +135,13 @@ protocol SpacingReaching {
 
 @MainActor extension FlexibleFrameView: SpacingReaching {
     static func mayStateSpacing(along axis: Axis) -> Bool {
-        TUIFoundation.mayStateSpacing(Content.self, along: axis)
+        Content.mayStateSpacingPreference(along: axis)
     }
 }
 
 @MainActor extension ModifiedView: SpacingReaching where Modifier == PaddingModifier {
     static func mayStateSpacing(along axis: Axis) -> Bool {
-        TUIFoundation.mayStateSpacing(Content.self, along: axis)
+        Content.mayStateSpacingPreference(along: axis)
     }
 }
 
@@ -152,7 +157,7 @@ protocol SpacingReaching {
 @MainActor
 protocol SpacingMembers {
     /// Whether any member may state a preference on the stack's edges along
-    /// `axis` (``memberMayStateSpacing(_:along:countingSpacers:)``).
+    /// `axis` (``View/memberMayStateSpacing(along:countingSpacers:)``).
     static func anyMemberMayStateSpacing(along axis: Axis, countingSpacers: Bool) -> Bool
 }
 
@@ -160,7 +165,7 @@ protocol SpacingMembers {
     static func anyMemberMayStateSpacing(along axis: Axis, countingSpacers: Bool) -> Bool {
         var found = false
         func ask<T: View>(_: T.Type) {
-            if !found, memberMayStateSpacing(T.self, along: axis, countingSpacers: countingSpacers) { found = true }
+            if !found, T.memberMayStateSpacing(along: axis, countingSpacers: countingSpacers) { found = true }
         }
         repeat ask((each V).self)
         return found
@@ -169,25 +174,25 @@ protocol SpacingMembers {
 
 @MainActor extension ConditionalView: SpacingMembers {
     static func anyMemberMayStateSpacing(along axis: Axis, countingSpacers: Bool) -> Bool {
-        memberMayStateSpacing(TrueContent.self, along: axis, countingSpacers: countingSpacers)
-            || memberMayStateSpacing(FalseContent.self, along: axis, countingSpacers: countingSpacers)
+        TrueContent.memberMayStateSpacing(along: axis, countingSpacers: countingSpacers)
+            || FalseContent.memberMayStateSpacing(along: axis, countingSpacers: countingSpacers)
     }
 }
 
 extension Optional: SpacingMembers where Wrapped: View {
     static func anyMemberMayStateSpacing(along axis: Axis, countingSpacers: Bool) -> Bool {
-        memberMayStateSpacing(Wrapped.self, along: axis, countingSpacers: countingSpacers)
+        Wrapped.memberMayStateSpacing(along: axis, countingSpacers: countingSpacers)
     }
 }
 
 extension Group: SpacingMembers where Content: View {
     static func anyMemberMayStateSpacing(along axis: Axis, countingSpacers: Bool) -> Bool {
-        memberMayStateSpacing(Content.self, along: axis, countingSpacers: countingSpacers)
+        Content.memberMayStateSpacing(along: axis, countingSpacers: countingSpacers)
     }
 }
 
 @MainActor extension ForEach: SpacingMembers where Content: View {
     static func anyMemberMayStateSpacing(along axis: Axis, countingSpacers: Bool) -> Bool {
-        memberMayStateSpacing(Content.self, along: axis, countingSpacers: countingSpacers)
+        Content.memberMayStateSpacing(along: axis, countingSpacers: countingSpacers)
     }
 }

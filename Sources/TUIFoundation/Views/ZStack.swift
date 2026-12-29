@@ -444,17 +444,17 @@ extension _ZStackCore: SpacingPreferenceProviding {
         // a spacer among its layers states nothing (measured: `HStack {
         // ZStack { box; Spacer() }; box }` keeps the default gap).
         for child in StackChildren.children(of: content, context: context).laidOut where !child.isSpacer {
-            if let stated = statedSpacing(of: child, context: context) { merged.formUnion(stated) }
+            if let stated = ViewSpacing.stated(of: child, context: context) { merged.formUnion(stated) }
         }
         return merged
     }
 }
 
-/// On any edge, any layer's but a spacer's (`mayStateSpacing(_:along:)`): a
+/// On any edge, any layer's but a spacer's (`View.mayStateSpacingPreference(along:)`): a
 /// `ZStack` merges its layers' preferences, and a spacer's states nothing.
 extension _ZStackCore: SpacingReaching {
     static func mayStateSpacing(along axis: Axis) -> Bool {
-        memberMayStateSpacing(Content.self, along: axis, countingSpacers: false)
+        Content.memberMayStateSpacing(along: axis, countingSpacers: false)
     }
 }
 

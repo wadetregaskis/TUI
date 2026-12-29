@@ -222,7 +222,7 @@ public struct LayoutSubview: Equatable, Sendable {
     /// move none of its edges, and through padding on the edges it does not
     /// pad, as SwiftUI's is.
     public var spacing: ViewSpacing {
-        MainActor.assumeIsolated { statedSpacing(of: child, context: context) ?? ViewSpacing() }
+        MainActor.assumeIsolated { ViewSpacing.stated(of: child, context: context) ?? ViewSpacing() }
     }
 
     /// The container values associated with this subview.

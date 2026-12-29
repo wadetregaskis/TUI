@@ -54,7 +54,7 @@ import TUIView
         if insets.leading != 0 { padded.insert(.leading) }
         if insets.bottom != 0 { padded.insert(.bottom) }
         if insets.trailing != 0 { padded.insert(.trailing) }
-        return contentSpacing(of: content, context: context).defaulting(padded)
+        return content.contentSpacing(context: context).defaulting(padded)
     }
 }
 
@@ -74,7 +74,7 @@ import TUIView
         var framed: Edge.Set = []
         if minWidth != nil || idealWidth != nil || maxWidth != nil { framed.formUnion([.leading, .trailing]) }
         if minHeight != nil || idealHeight != nil || maxHeight != nil { framed.formUnion([.top, .bottom]) }
-        return contentSpacing(of: content, context: context).defaulting(framed)
+        return content.contentSpacing(context: context).defaulting(framed)
     }
 }
 
@@ -86,12 +86,13 @@ import TUIView
     func preferredSpacing(context: RenderContext) -> ViewSpacing { ViewSpacing() }
 }
 
-/// What `content` states, looking through its wrappers and into a view of the
-/// app's own, or the default where it states nothing — what a wrapper above
-/// says on the edges it leaves alone.
-@MainActor
-private func contentSpacing<Content: View>(of content: Content, context: RenderContext) -> ViewSpacing {
-    statedSpacing(ofView: content, context: context) ?? ViewSpacing()
+extension View {
+    /// What this content states, looking through its wrappers and into a view of the
+    /// app's own, or the default where it states nothing — what a wrapper above
+    /// says on the edges it leaves alone.
+    fileprivate func contentSpacing(context: RenderContext) -> ViewSpacing {
+        ViewSpacing.stated(ofView: self, context: context) ?? ViewSpacing()
+    }
 }
 
 // MARK: - The stacks: their children's, by the edges they form
@@ -107,7 +108,7 @@ private func contentSpacing<Content: View>(of content: Content, context: RenderC
     func preferredSpacing(context: RenderContext) -> ViewSpacing {
         guard overflow == .clip else { return ViewSpacing() }
         let children = StackChildren.children(of: content, context: context.publishingContainerAxis(.horizontal)).laidOut
-        return edgesFormed(by: children, along: .horizontal, context: context)
+        return ViewSpacing.edgesFormed(by: children, along: .horizontal, context: context)
     }
 }
 
@@ -119,31 +120,33 @@ private func contentSpacing<Content: View>(of content: Content, context: RenderC
     func preferredSpacing(context: RenderContext) -> ViewSpacing {
         guard overflow == .clip else { return ViewSpacing() }
         let children = StackChildren.children(of: content, context: context.publishingContainerAxis(.vertical)).laidOut
-        return edgesFormed(by: children, along: .vertical, context: context)
+        return ViewSpacing.edgesFormed(by: children, along: .vertical, context: context)
     }
 }
 
-// Measured: Tools/SwiftUIProbes/Stack spacing per pair/nested.out.
-/// The edges a stack of `children` forms along `axis`: the first child's
-/// leading (or top) edge, the last child's trailing (or bottom) edge, and every
-/// child's edges across but a spacer's, merged — each as the child states it,
-/// the default where it states nothing. A spacer's "none" is about the stack's
-/// own axis: across, it states nothing (measured: `HStack { VStack { box;
-/// Spacer() }; box }` keeps the default gap, `HStack { HStack { box; Spacer()
-/// }; box }` none).
-@MainActor
-private func edgesFormed(by children: [ChildView], along axis: Axis, context: RenderContext) -> ViewSpacing {
-    let (start, end, across): (Edge.Set, Edge.Set, Edge.Set) =
-        axis == .horizontal ? (.leading, .trailing, [.top, .bottom]) : (.top, .bottom, [.leading, .trailing])
-    var formed = ViewSpacing()
-    for (index, child) in children.enumerated() {
-        guard let stated = statedSpacing(of: child, context: context) else { continue }
-        var edges: Edge.Set = child.isSpacer ? [] : across
-        if index == 0 { edges.formUnion(start) }
-        if index == children.count - 1 { edges.formUnion(end) }
-        formed.formUnion(stated, edges: edges)
+extension ViewSpacing {
+    // Measured: Tools/SwiftUIProbes/Stack spacing per pair/nested.out.
+    /// The edges a stack of `children` forms along `axis`: the first child's
+    /// leading (or top) edge, the last child's trailing (or bottom) edge, and every
+    /// child's edges across but a spacer's, merged — each as the child states it,
+    /// the default where it states nothing. A spacer's "none" is about the stack's
+    /// own axis: across, it states nothing (measured: `HStack { VStack { box;
+    /// Spacer() }; box }` keeps the default gap, `HStack { HStack { box; Spacer()
+    /// }; box }` none).
+    @MainActor
+    fileprivate static func edgesFormed(by children: [ChildView], along axis: Axis, context: RenderContext) -> ViewSpacing {
+        let (start, end, across): (Edge.Set, Edge.Set, Edge.Set) =
+            axis == .horizontal ? (.leading, .trailing, [.top, .bottom]) : (.top, .bottom, [.leading, .trailing])
+        var formed = ViewSpacing()
+        for (index, child) in children.enumerated() {
+            guard let stated = stated(of: child, context: context) else { continue }
+            var edges: Edge.Set = child.isSpacer ? [] : across
+            if index == 0 { edges.formUnion(start) }
+            if index == children.count - 1 { edges.formUnion(end) }
+            formed.formUnion(stated, edges: edges)
+        }
+        return formed
     }
-    return formed
 }
 
 @MainActor extension VStack {
@@ -183,10 +186,10 @@ private func edgesFormed(by children: [ChildView], along axis: Axis, context: Re
 /// A memoised `ForEach` row states what its row states: the row, built to be
 /// asked, which a memo that serves its buffer does not do. Asked only by a
 /// stack that resolves its gaps by pair, of a row whose type may state one
-/// along its axis (`mayStateSpacing(_:along:)`).
+/// along its axis (`View.mayStateSpacingPreference(along:)`).
 @MainActor extension _MemoizedRow: SpacingPreferenceProviding {
     func preferredSpacing(context: RenderContext) -> ViewSpacing {
-        func open<Row: View>(_ row: Row) -> ViewSpacing { contentSpacing(of: row, context: context) }
+        func open<Row: View>(_ row: Row) -> ViewSpacing { row.contentSpacing(context: context) }
         return open(memoizedContent)
     }
 }
@@ -196,9 +199,9 @@ private func edgesFormed(by children: [ChildView], along axis: Axis, context: Re
     func preferredSpacing(context: RenderContext) -> ViewSpacing {
         switch self {
         case .trueContent(let content):
-            contentSpacing(of: content, context: context.withBranchIdentity("true"))
+            content.contentSpacing(context: context.withBranchIdentity("true"))
         case .falseContent(let content):
-            contentSpacing(of: content, context: context.withBranchIdentity("false"))
+            content.contentSpacing(context: context.withBranchIdentity("false"))
         }
     }
 }
@@ -207,69 +210,71 @@ private func edgesFormed(by children: [ChildView], along axis: Axis, context: Re
 extension Optional: SpacingPreferenceProviding where Wrapped: View {
     func preferredSpacing(context: RenderContext) -> ViewSpacing {
         guard case .some(let view) = self else { return ViewSpacing() }
-        return contentSpacing(of: view, context: context)
+        return view.contentSpacing(context: context)
     }
 }
 
 // MARK: - Where it is found
 
-/// The spacing `child` states: what the first view at or inside it that states
-/// one says, looking through the single-content wrappers (which move none of
-/// its edges) and into the body of a view of the app's own — or `nil` where it
-/// states none, and the default applies.
-///
-/// A sequence of runtime conformance casts, so a row asks it only where its
-/// content's type says a child may state one (``View/_statesSpacingPreference``).
-///
-/// - Parameters:
-///   - child: The child to ask.
-///   - context: The context of the container `child` is in.
-/// - Returns: The spacing `child` states, or `nil`.
-@MainActor
-func statedSpacing(of child: ChildView, context: RenderContext) -> ViewSpacing? {
-    statedSpacing(ofErased: child.wrappedView, context: child.renderContext(under: context))
-}
-
-/// The spacing `view` states, laid out in `context` (its own): its own, as a
-/// ``SpacingPreferenceProviding`` view says it, its content's through a
-/// single-content wrapper, or its body's for a view of the app's own — the
-/// body evaluated as the walk evaluates it, at the identity it renders at.
-/// `nil` where it states none.
-@MainActor
-private func statedSpacing<V: View>(ofView view: V, context: RenderContext) -> ViewSpacing? {
-    guard V._statesSpacingPreference else { return nil }
-    if let provider = view as? any SpacingPreferenceProviding { return provider.preferredSpacing(context: context) }
-    if let wrapper = view as? any SingleContentWrapper { return statedSpacing(ofContentOf: wrapper, context: context) }
-    // A view nested in itself states nothing at the end of this walk, which stops
-    // where the stack runs short and says it found nothing.
-    guard V.Body.self != Never.self, !(view is Renderable), StackGuard.hasHeadroomUncounted() else { return nil }
-    let bodyContext = context.withChildIdentity(type: V.Body.self)
-    guard let plan = propertyPlan(for: V.self) else {
-        return statedSpacing(ofView: view.body, context: bodyContext)
+extension ViewSpacing {
+    /// The spacing `child` states: what the first view at or inside it that states
+    /// one says, looking through the single-content wrappers (which move none of
+    /// its edges) and into the body of a view of the app's own — or `nil` where it
+    /// states none, and the default applies.
+    ///
+    /// A sequence of runtime conformance casts, so a row asks it only where its
+    /// content's type says a child may state one (``View/_statesSpacingPreference``).
+    ///
+    /// - Parameters:
+    ///   - child: The child to ask.
+    ///   - context: The context of the container `child` is in.
+    /// - Returns: The spacing `child` states, or `nil`.
+    @MainActor
+    static func stated(of child: ChildView, context: RenderContext) -> ViewSpacing? {
+        stated(ofErased: child.wrappedView, context: child.renderContext(under: context))
     }
-    return statedSpacing(
-        ofView: preparedBody(of: view, plan: plan, context: context, isMeasuring: true), context: bodyContext)
-}
 
-/// ``statedSpacing(ofView:context:)`` of `wrapper`'s content, the existential
-/// opened.
-@MainActor
-private func statedSpacing<W: SingleContentWrapper>(ofContentOf wrapper: W, context: RenderContext) -> ViewSpacing? {
-    statedSpacing(ofView: wrapper.wrappedContent, context: context)
-}
+    /// The spacing `view` states, laid out in `context` (its own): its own, as a
+    /// ``SpacingPreferenceProviding`` view says it, its content's through a
+    /// single-content wrapper, or its body's for a view of the app's own — the
+    /// body evaluated as the walk evaluates it, at the identity it renders at.
+    /// `nil` where it states none.
+    @MainActor
+    fileprivate static func stated<V: View>(ofView view: V, context: RenderContext) -> ViewSpacing? {
+        guard V._statesSpacingPreference else { return nil }
+        if let provider = view as? any SpacingPreferenceProviding { return provider.preferredSpacing(context: context) }
+        if let wrapper = view as? any SingleContentWrapper { return stated(ofContentOf: wrapper, context: context) }
+        // A view nested in itself states nothing at the end of this walk, which stops
+        // where the stack runs short and says it found nothing.
+        guard V.Body.self != Never.self, !(view is Renderable), StackGuard.hasHeadroomUncounted() else { return nil }
+        let bodyContext = context.withChildIdentity(type: V.Body.self)
+        guard let plan = propertyPlan(for: V.self) else {
+            return stated(ofView: view.body, context: bodyContext)
+        }
+        return stated(
+            ofView: preparedBody(of: view, plan: plan, context: context, isMeasuring: true), context: bodyContext)
+    }
 
-/// ``statedSpacing(ofView:context:)`` of a view held as an existential, opened.
-/// Named apart from it, not an overload: inside the opener, an overload taking
-/// `any View` would be chosen over the generic one and call itself for ever.
-@MainActor
-private func statedSpacing(ofErased view: any View, context: RenderContext) -> ViewSpacing? {
-    func open<V: View>(_ opened: V) -> ViewSpacing? { statedSpacing(ofView: opened, context: context) }
-    return open(view)
+    /// ``ViewSpacing/stated(ofView:context:)`` of `wrapper`'s content, the existential
+    /// opened.
+    @MainActor
+    private static func stated<W: SingleContentWrapper>(ofContentOf wrapper: W, context: RenderContext) -> ViewSpacing? {
+        stated(ofView: wrapper.wrappedContent, context: context)
+    }
+
+    /// ``ViewSpacing/stated(ofView:context:)`` of a view held as an existential, opened.
+    /// Named apart from it, not an overload: inside the opener, an overload taking
+    /// `any View` would be chosen over the generic one and call itself for ever.
+    @MainActor
+    private static func stated(ofErased view: any View, context: RenderContext) -> ViewSpacing? {
+        func open<V: View>(_ opened: V) -> ViewSpacing? { stated(ofView: opened, context: context) }
+        return open(view)
+    }
 }
 
 extension StackGaps {
     /// Gaps by pair over `children`: each child's stated spacing
-    /// (``statedSpacing(of:context:)``), and every gap `uniform` — no
+    /// (``ViewSpacing/stated(of:context:)``), and every gap `uniform` — no
     /// preferences carried — when none of them states one.
     ///
     /// - Parameters:
@@ -284,15 +289,15 @@ extension StackGaps {
         // none and every other is `uniform` — said by a mask, with no
         // conformance cast of any child and nothing allocated. A child that
         // may state one only on edges this row does not read — a column of
-        // a view and a spacer — is not one that can (`mayStateSpacing(_:along:)`).
+        // a view and a spacer — is not one that can (`View.mayStateSpacingPreference(along:)`).
         if let spacers = Self.spacerMask(of: children, along: axis) {
             self = StackGaps(uniform: uniform, besideSpacers: spacers)
             return
         }
         var anyStated = false
         let preferences = children.map { child -> ViewSpacing? in
-            guard child.isSpacer || mayStateSpacing(child, along: axis) else { return nil }
-            let stated = statedSpacing(of: child, context: context)
+            guard child.isSpacer || child.mayStateSpacing(along: axis) else { return nil }
+            let stated = ViewSpacing.stated(of: child, context: context)
             if stated != nil { anyStated = true }
             return stated
         }
@@ -316,7 +321,7 @@ extension StackGaps {
         for (index, child) in children.enumerated() {
             if child.isSpacer, index < UInt64.bitWidth {
                 spacers |= 1 << UInt64(index)
-            } else if child.isSpacer || mayStateSpacing(child, along: axis) {
+            } else if child.isSpacer || child.mayStateSpacing(along: axis) {
                 return nil
             }
         }

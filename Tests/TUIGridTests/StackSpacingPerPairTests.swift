@@ -370,10 +370,10 @@ struct StackSpacingPerPairTests {
     /// every walk, to find nothing (found in review).
     @Test("A row does not ask a child whose preference can only be on edges the row does not read")
     func rowSkipsAChildThatStatesNothingAcross() {
-        #expect(!mayStateSpacing(SideBar.self, along: .horizontal))
-        #expect(mayStateSpacing(SideBar.self, along: .vertical), "its spacer forms its bottom edge")
+        #expect(!SideBar.mayStateSpacingPreference(along: .horizontal))
+        #expect(SideBar.mayStateSpacingPreference(along: .vertical), "its spacer forms its bottom edge")
         #expect(
-            mayStateSpacing(HStack<TupleView<Text, Spacer>>.self, along: .horizontal),
+            HStack<TupleView<Text, Spacer>>.mayStateSpacingPreference(along: .horizontal),
             "a nested row's spacer forms its trailing edge")
         #expect(lines(HStack { SideBar(); Text("x") }).first == "side x")
         let read = Read()
@@ -405,10 +405,10 @@ struct StackSpacingPerPairTests {
 }
 
 /// Whether a view like `view` may state a spacing preference on its edges
-/// along `axis`, from its type (`mayStateSpacing(_:along:)`).
+/// along `axis`, from its type (`View.mayStateSpacingPreference(along:)`).
 @MainActor
 private func reach<V: View>(_ view: V, along axis: Axis) -> Bool {
-    mayStateSpacing(V.self, along: axis)
+    V.mayStateSpacingPreference(along: axis)
 }
 
 /// A view of the app's own whose body is a column of a text and a spacer.

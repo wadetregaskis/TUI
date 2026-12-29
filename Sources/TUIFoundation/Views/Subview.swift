@@ -122,7 +122,7 @@ nonisolated public struct Subview: View, @MainActor Identifiable {
 /// The member's preferred spacing, when it is a `Layout`.
 @MainActor extension Subview: SpacingPreferenceProviding {
     func preferredSpacing(context: RenderContext) -> ViewSpacing {
-        statedSpacing(of: child, context: context) ?? ViewSpacing()
+        ViewSpacing.stated(of: child, context: context) ?? ViewSpacing()
     }
 }
 
