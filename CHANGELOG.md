@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A gradient with no colours draws nothing, as in SwiftUI.** It drew solid black over what was behind it.
+
 **`StatusBarAlignment` is no longer public.** Nothing an app could write took one. The status bar still spreads its items over its width.
 
 **What the terminal can do is for the person running an app to say, so the nine other `TerminalClient.…Support` settings are gone too.**

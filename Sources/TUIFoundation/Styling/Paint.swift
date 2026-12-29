@@ -130,9 +130,16 @@ extension Paint {
     @usableFromInline
     package static func color(_ color: Color) -> Self { Self(kind: .color(color)) }
 
+    // Measured: `Tools/SwiftUIProbes/Small parity items (1228)/smallbits.out`, "gradient".
     /// A ramp, and the geometry that decides where each cell sits along it.
+    ///
+    /// A ramp of no stops paints nothing, as SwiftUI's does, so it is the
+    /// clear colour: asked for a colour it has only the black that
+    /// ``Gradient/color(at:)`` answers for arithmetic.
     @usableFromInline
-    package static func gradient(_ gradient: GradientPaint) -> Self { Self(kind: .gradient(gradient)) }
+    package static func gradient(_ gradient: GradientPaint) -> Self {
+        gradient.gradient.stops.isEmpty ? .color(.clear) : Self(kind: .gradient(gradient))
+    }
 
     /// A ``MeshGradient``.
     @usableFromInline

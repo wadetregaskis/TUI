@@ -2709,3 +2709,17 @@ messages cite that path), and what cites it.
 - **Cited by:** `Sources/TUINavigation/Views/Inspector.swift`, `Sources/TUINavigation/Views/SplitPaneMove.swift`,
   `Sources/TUINavigation/Modifiers/SplitViewPaneCollapsed.swift`,
   `Documentation/SwiftUI parity/SwiftUI compatibility guide.md`.
+
+### Small parity items (1228)
+
+- **Asks:** what a gradient of no colours draws; which of a label's alignment guides move a `DisclosureGroup`'s
+  triangle; whether a `ScrollViewReader`'s proxy reaches a scroll view in a reader inside it; and what a `Table` does
+  with a saved column width, or a saved hidden column, that the column's declaration no longer allows
+  (`smallbits.swift`, `smallbits.out`).
+- **Answers:** nothing: what is behind shows. The label's `VerticalAlignment.center`, and not its first text baseline;
+  with neither the triangle is centred. It does, and so does the inner one's. A fixed column has its declared width and
+  one with bounds is held to them, the saved width kept as it was; a column with `.resize` or `.visibility` disabled
+  keeps the width, or stays hidden, as it was saved.
+- **Ran:** macOS 15.8.5, Xcode's Swift 6.2.4, 2026-12-28.
+- **Cited by:** `Sources/TUITables/Views/TableColumnSpec.swift`,
+  `Documentation/Historical/Layout and geometry/Alignment guides that travel out of their view.md` (B-LAYOUT-2).

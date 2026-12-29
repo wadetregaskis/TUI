@@ -1,0 +1,22 @@
+gradient linear, no colours: rgb(255, 38, 0) alpha 255
+gradient linear, no stops: rgb(255, 38, 0) alpha 255
+gradient linear, one colour: rgb(37, 210, 82) alpha 255
+gradient radial, no colours: rgb(255, 38, 0) alpha 255
+gradient angular, no colours: rgb(255, 38, 0) alpha 255
+gradient elliptical, no colours: rgb(255, 38, 0) alpha 255
+gradient Rectangle().fill(linear, no colours): rgb(255, 38, 0) alpha 255
+gradient a block glyph in linear, no colours: rgb(255, 38, 0) alpha 255
+gradient Canvas fill, linear, no colours: rgb(255, 38, 0) alpha 255
+disclosure plain: label y 4...68, triangle ink y 31...39, buttons []
+disclosure label's centre guide at its top: label y 9...73, triangle ink y 4...12, buttons []
+disclosure label's first baseline guide at its bottom: label y 4...68, triangle ink y 31...39, buttons []
+reader alone: after the outer proxy's scrollTo(150, .top), the content is at 3000 (row 150 is at 3000)
+reader in a reader: after the outer proxy's scrollTo(150, .top), the content is at 3000 (row 150 is at 3000)
+reader in a reader: after the inner proxy's scrollTo(50, .top), at 1000
+columns at first: Name 225, Kind 225; {"perColumnState":[{"base":{"explicit":{"_0":"name"}}},{"currentWidth":225.5,"visibility":{"automatic":{}}},{"base":{"explicit":{"_0":"kind"}}},{"currentWidth":225.5,"visibility":{"automatic":{}}}]}
+columns, Kind resized to 300: Name 225, Kind 300; {"perColumnState":[{"base":{"explicit":{"_0":"name"}}},{"currentWidth":225.5,"visibility":{"automatic":{}}},{"base":{"explicit":{"_0":"kind"}}},{"currentWidth":300,"visibility":{"automatic":{}}}]}
+columns, saved 300, a new table declared width(60): Name 391, Kind 60; {"perColumnState":[{"base":{"explicit":{"_0":"name"}}},{"currentWidth":391,"visibility":{"automatic":{}}},{"base":{"explicit":{"_0":"kind"}}},{"currentWidth":300,"visibility":{"automatic":{}}}]}
+columns, saved 300, a new table declared width(min: 40, max: 90): Name 361, Kind 90; {"perColumnState":[{"base":{"explicit":{"_0":"name"}}},{"currentWidth":361,"visibility":{"automatic":{}}},{"base":{"explicit":{"_0":"kind"}}},{"currentWidth":300,"visibility":{"automatic":{}}}]}
+columns, saved 300, a new table declared disabled .resize: Name 225, Kind 300; {"perColumnState":[{"base":{"explicit":{"_0":"name"}}},{"currentWidth":225.5,"visibility":{"automatic":{}}},{"base":{"explicit":{"_0":"kind"}}},{"currentWidth":300,"visibility":{"automatic":{}}}]}
+columns, saved hidden, declared plain: Name 468, Kind 100 hidden; {"perColumnState":[{"base":{"explicit":{"_0":"kind"}}},{"visibility":{"hidden":{}}},{"base":{"explicit":{"_0":"name"}}},{"currentWidth":468,"visibility":{"automatic":{}}}]}
+columns, saved hidden, declared disabled .visibility: Name 468, Kind 100 hidden; {"perColumnState":[{"base":{"explicit":{"_0":"kind"}}},{"visibility":{"hidden":{}}},{"base":{"explicit":{"_0":"name"}}},{"currentWidth":468,"visibility":{"automatic":{}}}]}

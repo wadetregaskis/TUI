@@ -288,8 +288,10 @@ extension GraphicsContext {
     }
 
     /// The ramp at evenly spaced phases: the stops' colours as pixels once, not
-    /// once a pixel. As many as a channel has steps.
+    /// once a pixel. As many as a channel has steps, and the one clear pixel
+    /// for a ramp of no stops, which paints nothing.
     private func rampTable(_ gradient: Gradient, linear: Bool) -> [CanvasRGBA] {
+        guard !gradient.stops.isEmpty else { return [.clear] }
         let steps = 256
         return (0..<steps).map { step in
             let phase = Double(step) / Double(steps - 1)
