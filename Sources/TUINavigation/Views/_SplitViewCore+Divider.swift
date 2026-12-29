@@ -238,7 +238,9 @@ extension _SplitViewCore {
             let run = lower < upper ? lower..<upper : rawRun
             var count = min(size, run.count)
             if withArrow, count.isMultiple(of: 2) { count -= 1 }
-            let start = run.lowerBound + (run.count - count) / 2
+            // Of a run's two middles an arrow has the second, `length / 2` as
+            // on a rule of the divider's own.
+            let start = run.lowerBound + (run.count - count + (withArrow ? 1 : 0)) / 2
             return .handle(start..<(start + count))
         }
         if let ruleRun = Self.longestRun(in: line.cells, matching: \.isRule) {
