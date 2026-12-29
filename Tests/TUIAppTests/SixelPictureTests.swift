@@ -160,6 +160,17 @@ struct SixelEncoderTests {
         #expect(SixelEncoder.Palette(rgba: solid(1, 2, 3, count: 9), background: nil).count == 1)
     }
 
+    @Test("A see-through pixel is filled with the background as the terminal's colours show it", arguments: [
+        (ColorDepth.truecolor, [5, 10, 5] as [UInt8]), (.palette256, [0, 0, 0]), (.basic16, [0, 0, 0]), (.noColor, [30, 31, 32]),
+    ])
+    func backgroundAsDrawn(depth: ColorDepth, expected: [UInt8]) throws {
+        let terminal = TerminalColors(background: .init(red: 30, green: 31, blue: 32))
+        let filled = try #require(TerminalClient.sixelBackground(of: .rgb(5, 10, 5), depth: depth, terminal: terminal))
+        #expect([filled.red, filled.green, filled.blue] == expected)
+        let own = try #require(TerminalClient.sixelBackground(of: .default, depth: depth, terminal: terminal))
+        #expect([own.red, own.green, own.blue] == [30, 31, 32], "a page that states none")
+    }
+
     @Test("Translucent pixels: flattened where the background is known, on or off where not")
     func alpha() {
         // Half of white over black is mid grey, about 50%.

@@ -72,11 +72,9 @@ extension RenderLoop {
             sixelPictures.cell = cell
         }
         sixelPictures.colourLimit = TerminalClient.detectedSixelRegisters ?? 256
-        let stated = palette.background.rgbComponents
-        let known = TerminalColors.current.background
         let result = sixelPictures.draw(
             rows: diffWriter.imagePlaceholderRows, store: tuiContext.terminalImageStore,
-            background: stated ?? known.map { ($0.red, $0.green, $0.blue) },
+            background: TerminalClient.sixelBackground(of: palette.background, depth: .current, terminal: .current),
             screenRows: terminalHeight, nowNanos: nowNanos, on: terminal, startRow: 1)
         if result.styled { diffWriter.forgetTerminalStyling() }
         if let retry = result.retryNanos, !sixelRetryPending {

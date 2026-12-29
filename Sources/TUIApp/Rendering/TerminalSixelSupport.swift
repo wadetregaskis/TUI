@@ -22,6 +22,14 @@ extension TerminalClient {
     /// nothing: over some ssh connections, and on Windows.
     @MainActor static var detectedSixelCell: TerminalCellPixels?
 
+    /// What a picture's see-through pixels are filled with, there being no alpha in Sixel: the colour the cells beside
+    /// it show for `page`, the page's background. That is what is left of it at `depth`: xterm draws a near-black as
+    /// black in its sixteen colours. `terminal`'s own where the page states none, or no colour is drawn.
+    static func sixelBackground(of page: Color, depth: ColorDepth, terminal: TerminalColors) -> SixelEncoder.Background? {
+        let shown = depth == .noColor ? nil : page.downsampled(to: depth).estimatedRGB
+        return shown ?? terminal.background.map { ($0.red, $0.green, $0.blue) }
+    }
+
     /// Whether this terminal's pictures are drawn by Sixel: see
     /// ``sixelInUse(override:environment:detectedPictures:primaryAttributes:isTmux:)``.
     @MainActor static var sixelInUse: Bool {

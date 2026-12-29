@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A picture's empty parts match the page in a Sixel terminal of few colours.** In xterm's sixteen colours the page's background is drawn as the nearest of them,
+and a picture's was the exact shade, so a faint box showed around it.
+
 **A `Text` with a line limit wraps the same way every time.** One with two or more spaces at a line break, and a wide character past the lines it shows, could
 end that line with spaces or without them, depending on what had been drawn before.
 
