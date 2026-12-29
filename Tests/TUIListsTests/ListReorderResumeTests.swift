@@ -70,8 +70,14 @@ private final class ReorderPageFixture {
     func render(showsList: Bool) -> FrameBuffer {
         dispatcher.beginRenderPass()
         session?.beginFrame()
+        env.focusManager?.beginRenderPass()
         tui.stateStorage.beginRenderPass()
-        defer { tui.stateStorage.endRenderPass() }
+        // The focus's too: a frame's end is when it lets go of the handler of
+        // a control that has left the page.
+        defer {
+            env.focusManager?.endRenderPass()
+            tui.stateStorage.endRenderPass()
+        }
 
         let view: AnyView =
             showsList ? AnyView(ReorderPage(log: log)) : AnyView(Text("another page"))
