@@ -130,7 +130,7 @@ extension DragAndDropSession {
             // The gesture's own scrollable keeps its past-the-edge scroll: a
             // reorder can land nowhere else.
             if !(withinCols && withinRows), let aimedAt, !Self.overlap(aimedAt, rect),
-                autoScrollOwner != ObjectIdentifier(zone.vertical)
+                autoScrollOwner !== zone.vertical
             {
                 continue
             }
@@ -187,7 +187,7 @@ extension DragAndDropSession {
         // The gesture's own scrollable always qualifies: a reorder carries a
         // payload no destination can name (or none at all), and the list still
         // has to reach the rest of itself.
-        if let autoScrollOwner, ObjectIdentifier(zone.vertical) == autoScrollOwner { return true }
+        if autoScrollOwner === zone.vertical { return true }
         guard let payload = active?.payload else { return false }
         return targets.contains { target in
             guard target.accepts(payload),

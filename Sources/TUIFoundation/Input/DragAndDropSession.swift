@@ -504,7 +504,10 @@ package final class DragAndDropSession {
 
     /// The scrollable this gesture belongs to, when it named one — see
     /// ``armAutoScroll(owner:)``.
-    var autoScrollOwner: ObjectIdentifier?
+    ///
+    /// The object, not its address: a list that goes while a row of it is
+    /// dragged leaves its address to be another's.
+    weak var autoScrollOwner: AnyObject?
 
     /// The drag the keyboard carries, while it does (`DragAndDropSession+Carry`).
     var carry: Carry?
@@ -1208,7 +1211,7 @@ package final class DragAndDropSession {
     ///   off.
     func armAutoScroll(owner: (any ScrollableOffsetState)? = nil) {
         _autoScrollArmed = true
-        autoScrollOwner = owner.map(ObjectIdentifier.init)
+        autoScrollOwner = owner
     }
 
     /// Arms the edge auto-scroll for a reorder gesture ON ITS FIRST MOTION —
@@ -1230,8 +1233,8 @@ package final class DragAndDropSession {
     /// resumed gesture is over a list that refuses to auto-scroll, because the
     /// owner it is checked against no longer draws anything.
     func adoptAutoScrollOwner(from old: AnyObject, to new: AnyObject) {
-        guard autoScrollOwner == ObjectIdentifier(old) else { return }
-        autoScrollOwner = ObjectIdentifier(new)
+        guard autoScrollOwner === old else { return }
+        autoScrollOwner = new
     }
 
     /// Releases the arming when the gesture ends WITHOUT having been a drag —

@@ -21,10 +21,11 @@ struct _HeldSidebarSection: Equatable {
 
 /// What a dragged sidebar section carries: its id among the sidebar's
 /// sections (``_SidebarSection/id``), and the mover it belongs to, so a header
-/// takes only its own sidebar's sections.
+/// takes only its own sidebar's sections. It holds the mover, so that a drag
+/// that outlasts its sidebar isn't taken for one of a sidebar made since.
 struct _SidebarSectionDrag {
     let section: Int
-    let mover: ObjectIdentifier
+    let mover: _SidebarSectionMover
 }
 
 // Decisions B79: a sidebar's sections moved.
@@ -213,7 +214,6 @@ private struct _SectionHeaderHandle: View, Renderable, Layoutable {
         let identity = context.identity
         if isHeld || session.isDragSource(within: identity) { buffer = Self.faint(buffer) }
         let (section, mover) = (self.section, self.mover)
-        let own = ObjectIdentifier(mover)
         let title = buffer.lines.first.map { $0.stripped.trimmingCharacters(in: .whitespaces) } ?? ""
         let preview = FrameBuffer(lines: [" \(title) "])
         let anchor = context.environment.dragPreviewAnchor
@@ -221,14 +221,14 @@ private struct _SectionHeaderHandle: View, Renderable, Layoutable {
             on: &buffer, context: context, dispatcher: dispatcher,
             onDragBegin: { _, grab in
                 session.begin(
-                    payload: _SidebarSectionDrag(section: section, mover: own), preview: preview,
+                    payload: _SidebarSectionDrag(section: section, mover: mover), preview: preview,
                     grabX: grab.x, grabY: grab.y, anchor: anchor, source: identity, allowedOperations: [.move])
             },
             onDragMove: { _ in session.dragMoved() },
             onDragEnd: { _ in _ = session.performDrop() })
         DropZone.install(
             on: &buffer, context: context,
-            accepts: { ($0 as? _SidebarSectionDrag)?.mover == own },
+            accepts: { ($0 as? _SidebarSectionDrag)?.mover === mover },
             perform: { payload, _ in
                 guard let drag = payload as? _SidebarSectionDrag else { return false }
                 return mover.drop(drag.section, onto: section)

@@ -298,6 +298,16 @@ struct DragAutoScrollTests {
         #expect(page.scrollOffset == 30, "the page it sits in does not")
     }
 
+    @Test("A list that goes mid-reorder takes its leave to scroll with it, whatever is made at its address")
+    func aDepartedOwnerLeavesNothing() {
+        let session = DragAndDropSession()
+        var list: ScrollViewHandler? = scrollHandler(offset: 0, content: 100, viewport: 8)
+        session.armAutoScroll(owner: list)
+        #expect(session.autoScrollOwner === list)
+        list = nil
+        #expect(session.autoScrollOwner == nil)
+    }
+
     /// A control's chrome is not part of its scrollable band, and the hot margin
     /// is only two rows — so two rows of chrome at an edge swallow it whole and
     /// that edge stops responding. A Table's column header did exactly that to
