@@ -84,3 +84,47 @@ struct StackZeroExtentGapDistributionTests {
         #expect(rows.last == "B")
     }
 }
+
+@MainActor
+@Suite("A spacer of no minimum length gives way before a text is cut")
+struct SpacerGivesWayTests {
+    private func row(priority: Double) -> some View {
+        HStack(spacing: 2) {
+            HStack(spacing: 1) {
+                Text("CPU")
+                Text("35.0%")
+                Text("usr 30.0 sys 5.0")
+            }
+            .layoutPriority(priority)
+            Spacer(minLength: 0)
+            Text("peak 35.0%")
+        }
+        .lineLimit(1)
+    }
+
+    /// The words are 26 and 10 cells, and a gap between them 2.
+    @Test("A row draws its words whole at every width that holds them and a gap", arguments: [0.0, 1.0])
+    func wholeWhereItFits(priority: Double) {
+        let row = row(priority: priority)
+        for width in 38...46 {
+            let line = renderToBuffer(row, context: makeBareRenderContext(width: width, height: 3)).lines.first?.stripped ?? ""
+            #expect(line.hasPrefix("CPU 35.0% usr 30.0 sys 5.0  "), "\(width): \(line)")
+            #expect(line.hasSuffix("  peak 35.0%"), "\(width): \(line)")
+        }
+        let cut = renderToBuffer(row, context: makeBareRenderContext(width: 37, height: 3)).lines.first?.stripped ?? ""
+        #expect(cut.contains("…"), "with no room for both, one is cut: \(cut)")
+    }
+
+    @Test("ViewThatFits picks the row where it is drawn whole")
+    func viewThatFits() {
+        let view = ViewThatFits(in: .horizontal) {
+            row(priority: 0)
+            Text("none fits")
+        }
+        func line(_ width: Int) -> String {
+            renderToBuffer(view, context: makeBareRenderContext(width: width, height: 3)).lines.first?.stripped ?? ""
+        }
+        #expect(line(37).hasPrefix("none fits"))
+        #expect(line(38) == "CPU 35.0% usr 30.0 sys 5.0  peak 35.0%")
+    }
+}

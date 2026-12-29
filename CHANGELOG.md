@@ -72,6 +72,10 @@ such view, and not from the container.
 patches of solid background along it, where every dot of a cell was touched. An opaque canvas still has its ground.
 
 **A gradient with no colours draws nothing, as in SwiftUI.** It drew solid black over what was behind it.
+**A row with a `Spacer` in it draws its text whole at the width it says it needs.** `HStack(spacing: 2) { text; Spacer(minLength: 0); text }`
+measured itself without the gaps beside the spacer, and at that width then cut a text to keep them, so `ViewThatFits` picked a row that lost
+its end. A spacer of no minimum length now gives way, its gaps with it, before a text that otherwise fits is cut.
+
 **Text that is cut to fit shows the whole of itself as a tooltip.** Rest the pointer on a truncated `Text`, a table's cell or column title, or a
 button's title. For the focused control, press `?`; in a list or a table that shows the row the keyboard is on, where type select is off or
 `.helpKey(_:)` has moved the key, as `?` is otherwise a typed character there. Your own `.help(_:)` on the text or

@@ -287,8 +287,38 @@ func distributeOnePriority(
     // the children it was kept from — a toolbar item exactly as wide as its
     // bar, beside a `Spacer(minLength: 0)`, lost a column to it.
     let first = deal(after: nil)
+    // And one of no minimum length gives way, its gaps with it, before a child
+    // that fits beside the rest is cut: a row's ideal width counts neither, so
+    // dealt that width a row cut its text to keep the gaps beside a spacer.
+    if let whole = YieldingSpacers.keepingWhole(
+        first, count: count, natural: natural, isFixed: { !isSpacer($0) && !isFlexible[$0] }, isSpacer: isSpacer,
+        dealtWithout: { deal(after: $0) })
+    {
+        return whole
+    }
     let anyIdle = (0..<count).contains { isSpacer($0) && first[$0] == 0 }
     return anyIdle ? deal(after: first) : first
+}
+
+/// The spacers of no minimum length, which hold only what nothing else needs.
+private enum YieldingSpacers {
+    /// The deal that leaves out the spacers of no minimum length, where `first`,
+    /// which has them, cuts a fixed child and this one cuts none; `nil` otherwise.
+    ///
+    /// - Parameter dealtWithout: The space dealt again with the spacers that hold
+    ///   nothing in the deal it is handed left out.
+    static func keepingWhole(
+        _ first: [Int], count: Int, natural: (Int) -> Int, isFixed: (Int) -> Bool, isSpacer: (Int) -> Bool,
+        dealtWithout: ([Int]) -> [Int]
+    ) -> [Int]? {
+        func cuts(_ sizes: [Int]) -> Bool { (0..<count).contains { isFixed($0) && sizes[$0] < natural($0) } }
+        func givesWay(_ index: Int) -> Bool { isSpacer(index) && natural(index) == 0 }
+        guard (0..<count).contains(where: givesWay), cuts(first) else { return nil }
+        var without = first
+        for index in 0..<count where givesWay(index) { without[index] = 0 }
+        let second = dealtWithout(without)
+        return cuts(second) ? nil : second
+    }
 }
 
 // Decisions L14; columns came to share as rows do on 2026-10-15.
@@ -857,6 +887,15 @@ private func distributeLinearSpace(
     // beside it is drawn by nobody: dealt again without it, the space goes to
     // the children it was kept from.
     let first = deal(excluding: [])
+    // And one of no minimum length gives way before a child is cut, as in a
+    // group of one priority.
+    if let whole = YieldingSpacers.keepingWhole(
+        first, count: naturalSizes.count, natural: { max(0, naturalSizes[$0]) },
+        isFixed: { !isSpacer($0) && !isFlexible[$0] }, isSpacer: isSpacer,
+        dealtWithout: { sizes in deal(excluding: Set(sizes.indices.filter { isSpacer($0) && sizes[$0] == 0 })) })
+    {
+        return whole
+    }
     let zeroSpacers = Set(naturalSizes.indices.filter { isSpacer($0) && first[$0] == 0 })
     return zeroSpacers.isEmpty ? first : deal(excluding: zeroSpacers)
 }
