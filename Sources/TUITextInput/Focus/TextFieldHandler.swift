@@ -847,6 +847,25 @@ extension TextFieldHandler {
         !suggestionChoices.isEmpty && suggestionsOpen
     }
 
+    /// Takes a frame's suggestions, keeping the highlight on the one it is on
+    /// wherever that now stands: a list that arrives late, from a search, may
+    /// put others before it, and Return chooses what is highlighted. A
+    /// suggestion that has gone takes the highlight with it.
+    func adoptSuggestions(_ choices: [TextSuggestionChoice]) {
+        let highlighted = suggestionHighlight.flatMap { index in
+            suggestionChoices.indices.contains(index) ? (index: index, choice: suggestionChoices[index]) : nil
+        }
+        suggestionChoices = choices
+        // Where it was first: two may be the same, and the highlight stays on
+        // the one it was put on.
+        if let highlighted,
+            !choices.indices.contains(highlighted.index) || !choices[highlighted.index].isSame(as: highlighted.choice)
+        {
+            suggestionHighlighting.move(to: choices.firstIndex { $0.isSame(as: highlighted.choice) })
+        }
+        suggestionHighlighting.adopt(count: choices.count)
+    }
+
     /// Opens or closes the suggestions menu — the disclosure-click gesture.
     /// Opening highlights the row matching the field's current text (the ✓
     /// row), so the menu comes up "at" the field's value like NSComboBox.
@@ -952,7 +971,7 @@ extension TextFieldHandler {
         switch suggestionChoices[index] {
         case .completion(let completion):
             write(completion)
-        case .token(let choose):
+        case .token(_, let choose):
             write("")
             choose()
         }

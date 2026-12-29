@@ -212,13 +212,23 @@ enum TextSuggestionChoice {
     /// Fills the field with this text.
     case completion(String)
 
-    /// Empties the field and adds a search token, by calling `choose`.
-    case token(choose: () -> Void)
+    /// Empties the field and adds the search token whose identity is `id`, by
+    /// calling `choose`.
+    case token(id: AnyHashable, choose: () -> Void)
 
     /// The text a completion fills the field with; `nil` for a token.
     var completion: String? {
         if case .completion(let text) = self { return text }
         return nil
+    }
+
+    /// Whether choosing `other` does what choosing this does.
+    func isSame(as other: Self) -> Bool {
+        switch (self, other) {
+        case (.completion(let mine), .completion(let theirs)): mine == theirs
+        case (.token(let mine, _), .token(let theirs, _)): mine == theirs
+        case (.completion, .token), (.token, .completion): false
+        }
     }
 }
 
@@ -228,14 +238,27 @@ enum TextSuggestionChoice {
 /// `@usableFromInline`, for ``TextSuggestions``' inlinable members.
 @usableFromInline
 package struct SearchTokenSink {
-    /// For a token of the collection's element type, whether it is already
-    /// among the tokens, and how to add it; `nil` for a token of any other
-    /// type, which this searchable cannot take.
-    let choice: (Any) -> (isChosen: Bool, choose: () -> Void)?
+    /// For a token of the collection's element type, its id, whether it is
+    /// already among the tokens, and how to add it; `nil` for a token of any
+    /// other type, which this searchable cannot take.
+    let choice: (Any) -> Choice?
+
+    /// What a searchable says of a token it can take.
+    package struct Choice {
+        let id: AnyHashable
+        let isChosen: Bool
+        let choose: () -> Void
+
+        package init(id: AnyHashable, isChosen: Bool, choose: @escaping () -> Void) {
+            self.id = id
+            self.isChosen = isChosen
+            self.choose = choose
+        }
+    }
 
     /// The memberwise initialiser, spelled out because the synthesized one is
     /// internal and TUISearch makes these, for a searchable with tokens.
-    package init(choice: @escaping (Any) -> (isChosen: Bool, choose: () -> Void)?) {
+    package init(choice: @escaping (Any) -> Choice?) {
         self.choice = choice
     }
 }
@@ -602,7 +625,7 @@ enum TextFieldSuggestions {
                 // A token this field's searchable cannot take — it has none, or
                 // they are of another type — is no suggestion here at all.
                 guard let choice = suggestions.tokenSink?.choice(token) else { continue }
-                choices.append(.token(choose: choice.choose))
+                choices.append(.token(id: choice.id, choose: choice.choose))
                 // Drawn while the menu is closed too, unlike an option's row: a
                 // token's label is the app's `token` view, which has no words to
                 // read and keeps `@State` with its token, and a frame that drew
@@ -626,11 +649,10 @@ enum TextFieldSuggestions {
             return false
         }
 
-        handler.suggestionChoices = choices
         // The suggestions are rebuilt every frame (that is how filtering them
         // against the field's text works), so the highlight has to be told what
         // survived.
-        handler.suggestionHighlighting.adopt(count: choices.count)
+        handler.adoptSuggestions(choices)
         // Captured at render so a Shift-accelerated Up/Down in the open pop-up
         // can jump at event time, when the environment is out of reach.
         handler.shiftStepMultiplier = context.environment.shiftStepMultiplier

@@ -400,13 +400,10 @@ struct SearchTokenRow {
             guard let element = value as? C.Element else { return nil }
             let id = element.id
             let isChosen = tokens.wrappedValue.contains { $0.id == id }
-            return (
-                isChosen,
-                {
-                    guard !tokens.wrappedValue.contains(where: { $0.id == id }) else { return }
-                    tokens.wrappedValue.append(element)
-                }
-            )
+            return SearchTokenSink.Choice(id: AnyHashable(id), isChosen: isChosen) {
+                guard !tokens.wrappedValue.contains(where: { $0.id == id }) else { return }
+                tokens.wrappedValue.append(element)
+            }
         }
     }
 

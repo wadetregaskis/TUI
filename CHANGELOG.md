@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**The highlighted suggestion stays highlighted when a text field's suggestions change.** Results that arrived late could move the
+highlight to another one, and Return chose that.
+
 **A menu `Picker` is wide enough for its `currentValueLabel`.** One longer than every option was cut short.
 
 **A split view under a `ForEach` or `.id(_:)` of your own type keeps its sizes between launches.** With an `enum` as the id, for
