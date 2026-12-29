@@ -258,7 +258,7 @@ These keys do something by themselves, once nothing else has taken them. All but
 | ⌃Q | Quit application | Enabled by default; another key with ``Scene/quitShortcut(_:)`` |
 | Undo and redo | ``UndoCommand/defaultShortcuts``: ⌃Z, ⌃- and ⌃/ undo; ⌃Y, ⌃⇧Z, ⌃_ and ⌥_ redo | Always, after your shortcuts; set app-wide with ``Scene/undoShortcuts(_:)``. A bound key is taken whether or not there is a step, so ⌃Z with nothing to undo does nothing. A focused text field or editor takes ⌃Y first, as its yank |
 | ⌃Z | Suspend the app, as the shell's `^Z` would: the whole foreground process group stops, a wrapper the app runs under included (not on Windows, which has no suspending) | Only where the undo keys leave it out, and only once no view has claimed the key, so a focused text field's or editor's undo wins |
-| `?` | Show the focused view's `View.help(_:)` tooltip | Enabled by default; falls through when the focused view has no help text. Reachable behind a modal, unlike `t` and `a` |
+| `?` | Show the focused view's `View.help(_:)` tooltip, or the whole of any text cut to fit in it | Enabled by default; falls through when the focused view has no help text and nothing in it is cut. Reachable behind a modal, unlike `t` and `a` |
 | F1 (fn-F1 on a Mac keyboard) | Show the list of the shortcuts in force, or take it down | Enabled by default; see "The List of Shortcuts" below |
 | F2 (fn-F2 on a Mac keyboard), or ⌃, | Open the settings panel, or close it | Enabled by default. ⌃, is the `Settings` scene's ⌘, through the command key, and arrives only under the kitty keyboard protocol, and never on Windows Terminal, which keeps it for its own settings; see <doc:BuiltInSettings#The-Settings-Panel> |
 | F5 (fn-F5 on a Mac keyboard) | Redraw the whole screen (View ▸ Redraw), for a screen something else wrote over | Enabled by default; anything of yours on F5 comes first, and the menu item then names no key. See "Redrawing the Screen" below |
@@ -271,7 +271,11 @@ One more key quits, after asking, where nothing takes it first: ⌃\\ (see "Quit
 
 ### The help key, and the one place it cannot reach
 
-`?` toggles the tooltip for whatever holds the focus. Move it with
+`?` toggles the tooltip for whatever holds the focus: its help or, if it has none, the
+whole of any text that was cut to fit in it. In a list or a table that's the row the
+keyboard is on, and the tooltip follows you from row to row. There, though, `?` is a
+typed character like any other and goes to type select, so move the help key, or turn
+type select off with ``View/typeSelectDisabled(_:)``. Move the key with
 ``Scene/helpKey(_:)`` — `.helpKey(.f1)`, or `nil` to claim no key at all. Like the quit key, an
 app beats it at any earlier layer: a status-bar item with shortcut `"?"`, an
 `.onKeyEvent`, or a `.keyboardShortcut(KeyboardShortcut("?", modifiers: []))`.

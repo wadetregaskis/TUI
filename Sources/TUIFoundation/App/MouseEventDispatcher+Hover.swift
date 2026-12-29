@@ -280,6 +280,11 @@ extension MouseEventDispatcher {
     /// the candidate (`TooltipState.observersHovered(_:)`).
     private func syncHoveredHelp(renamed: [HitTestRegion.HandlerID: HitTestRegion.HandlerID] = [:]) {
         tooltipState?.observersHovered(observedHovers.compactMap(\.handlerID), renamed: renamed)
+        // A text cut in the place of the one the pointer was on, as a value
+        // that changes under it is, takes over its tooltip where it stands.
+        if let cut = cutTexts.hovered, let id = observedHovers.last?.handlerID, id.isHoveredCutText {
+            tooltipState?.hoveredCutTextDrew(cut.text, owner: cut.owner, handlerID: id)
+        }
     }
 
     // Re-resolving a lane resting on nothing: decisions-HELP A-HELP-1, "Left open".
@@ -388,6 +393,10 @@ extension MouseEventDispatcher {
         guard let a else { return false }
         if let fa = a.focusID, let fb = b.focusID { return fa == fb }
         if a.handlerID == b.handlerID { return true }
+        // A cut text in the place of another, which may be shorter: at one end of it.
+        if a.handlerID.isHoveredCutText, b.handlerID.isHoveredCutText, a.offsetY == b.offsetY {
+            return a.offsetX == b.offsetX || a.offsetX + a.width == b.offsetX + b.width
+        }
         return a.offsetX == b.offsetX && a.offsetY == b.offsetY
             && a.width == b.width && a.height == b.height
     }
@@ -418,18 +427,20 @@ extension MouseEventDispatcher {
     /// and nor did one inside `.onScrollWheel`, which is built on it.
     private func resolveHover(at x: Int, y: Int) -> (target: HitTestRegion?, observers: [HitTestRegion]) {
         let matching = matchingRegions(at: x, y: y)
+        // The innermost, a cut text being inside every view with help round it.
+        let cutText = hoveredCutText(at: x, y: y).map { [$0] } ?? []
         // The common frame has no observer, and is the control's lane alone —
         // but for a bordered box's interior, which the pointer sees through.
         guard !hoverObserverIDs.isEmpty || !applicationHandlerIDs.isEmpty else {
-            return (matching.first { $0.handlerID != .selectionInterior }, [])
+            return (matching.first { $0.handlerID != .selectionInterior }, cutText)
         }
         var observers: [HitTestRegion] = []
         for region in matching where region.handlerID != .selectionInterior {
             guard hoverObserverIDs.contains(region.handlerID) || applicationHandlerIDs.contains(region.handlerID)
-            else { return (region, observers) }
+            else { return (region, observers + cutText) }
             observers.append(region)
         }
-        return (nil, observers)
+        return (nil, observers + cutText)
     }
 
     // Every cell, not the first alone: decisions-HELP A-HELP-1, "Left open".
@@ -449,6 +460,7 @@ extension MouseEventDispatcher {
     /// Asked once a frame, and only
     /// while a help is held.
     package func reachesHoverObserver(_ id: HitTestRegion.HandlerID) -> Bool {
+        if id.isHoveredCutText { return region(ofHoveredCutText: id) != nil }
         guard id != .selectionInterior,
             hoverObserverIDs.contains(id) || applicationHandlerIDs.contains(id),
             pointerStyleRegions[id] == nil,

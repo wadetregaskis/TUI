@@ -67,9 +67,11 @@ extension InputHandler {
             add(.f6, .shortcutsNotifications)
         }
         if let label = statusBar.escapeLabelInForce { add([KeyEvent(key: .escape)], label.capitalizingFirstLetter) }
-        if let tooltipState, tooltipState.hasHelpOnScreen, tooltipState.showsTooltips {
-            if let helpKey = tooltipState.helpKey { add(helpKey, .shortcutsShowTooltip) }
-            add(.f1, .showAllTooltips, shift: true)
+        if let tooltipState, tooltipState.showsTooltips {
+            if let helpKey = tooltipState.helpKey, tooltipState.hasHelpOnScreen || tooltipState.hasCutTextOnScreen {
+                add(helpKey, .shortcutsShowTooltip)
+            }
+            if tooltipState.hasHelpOnScreen { add(.f1, .showAllTooltips, shift: true) }
         }
         addUndoAndSuspend(to: &listing, under: general)
         if statusBar.isQuitAllowed {

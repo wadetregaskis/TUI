@@ -4780,6 +4780,80 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         }
     }
 
+    /// Answers for the texts the table cuts to its columns, whose tooltips
+    /// show the whole of them (`CutText.swift`): the cells of strings and
+    /// `Text`s, and the titles of the columns with no help. A view cell's
+    /// `Text`s answer for themselves.
+    ///
+    /// One region for the table, whose cut cells are found when a tooltip
+    /// wants them, from the rows and columns this frame drew: a table can cut
+    /// hundreds of cells a frame, and serves most of its rows as it drew them
+    /// before.
+    private func fileCutTexts(in buffer: inout FrameBuffer, state: PopulatedRenderState, context: RenderContext) {
+        guard !context.isMeasuring, !state.columnWidths.isEmpty,
+            let dispatcher = context.environment.mouseEventDispatcher,
+            let region = dispatcher.registerCutTexts(
+                { cutTexts(touching: $0, state: state, context: context) },
+                over: CellRect(x: 0, y: 0, width: buffer.width, height: buffer.height), in: context)
+        else { return }
+        buffer.hitTestRegions.insert(region, at: 0)
+    }
+
+    /// The titles and cells `state` drew cut that touch `part`, in the
+    /// table's own cells, a line at a time.
+    private func cutTexts(
+        touching part: CellRect, state: PopulatedRenderState, context: RenderContext
+    ) -> [(text: String, frame: CellRect)] {
+        let environment = context.environment
+        let titlesY = borderWidth(environment)
+        let rowsY = titlesY + headerLines(environment)
+        let lines = part.y..<(part.y + part.height)
+        let touched = headerColumnRanges(
+            columnWidths: state.columnWidths, originX: titlesY + Self.containerPadding.leading,
+            gutter: selectionGutter(environment)
+        ).filter { $0.0 < columns.count && $0.1.overlaps(part.x..<(part.x + part.width)) }
+        var cuts: [(text: String, frame: CellRect)] = []
+        if rowsY > titlesY, lines.contains(titlesY) {
+            for (index, x) in touched where columns[index].help == nil {
+                let title = columns[index].title
+                // A table that sorts nothing leaves the cutting to the cell.
+                let drawn = headerTitle(for: columns[index], fittingWidth: x.count)
+                guard drawn.strippedLength > x.count || !drawn.hasPrefix(title) else { continue }
+                cuts.append((title, CellRect(x: x.lowerBound, y: titlesY, width: x.count, height: 1)))
+            }
+        }
+        let probe = Self.probing(context)
+        for band in state.drawnBands {
+            guard case .row(let row) = band.entry, data.indices.contains(row), band.height > 0,
+                lines.overlaps((rowsY + band.yStart)..<(rowsY + band.yStart + band.height))
+            else { continue }
+            for (index, x) in touched {
+                guard let whole = cutCell(row: row, column: index, width: x.count, probe: probe) else { continue }
+                cuts.append(
+                    (whole, CellRect(x: x.lowerBound, y: rowsY + band.yStart, width: x.count, height: band.height)))
+            }
+        }
+        return cuts
+    }
+
+    /// The whole of a cell's text, as Copy reads it, where the column cuts
+    /// it; `nil` where it is shown whole, and for a view cell.
+    private func cutCell(row: Int, column index: Int, width: Int, probe: RenderContext) -> String? {
+        let (column, item) = (columns[index], data[row])
+        let text: Text
+        switch column.cell {
+        case .string(let extract): text = Text(verbatim: extract(item))
+        case .text(let make): text = make(item, probe)
+        case .view: return nil
+        }
+        var place: RenderContext?
+        guard text.isCut(in: cellContext(column, for: item, width: width, context: probe, in: &place)) else { return nil }
+        let first = (uncompactedColumns ?? allColumns).first?.declarationIndex
+        return copiedCell(
+            of: item, rowIndex: row, in: column, isOutlineColumn: column.declarationIndex == first, probe: probe,
+            width: width)
+    }
+
     // Decisions O12, B-O12-6 (controls set their own pointer shapes);
     // decisions LISTSPERF, B-LISTSPERF-1 (the table's handler takes the press).
     /// A column's resize arrow over the gap after it, where TUI's controls
@@ -5435,6 +5509,7 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
         // registration first, and that one is the cursor row's own.
         registerCopyKey(state: state, context: context)
         attachColumnHelp(to: &buffer, state: state, context: context)
+        fileCutTexts(in: &buffer, state: state, context: context)
         guard !isDisabled(in: context), !context.isMeasuring,
             let mouseDispatcher = context.environment.mouseEventDispatcher
         else { return }

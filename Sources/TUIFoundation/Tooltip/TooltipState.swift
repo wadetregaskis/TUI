@@ -97,6 +97,10 @@ package final class TooltipState {
         /// bar is answered by the panel; the run loop has only the root
         /// environment and could not tell.
         var style: TooltipStyle
+        /// Whether the text is one that was cut to fit where it is drawn
+        /// (`CutText.swift`), and not help: it gives way to help of the view's
+        /// own or of one round it, whichever the pointer reached first.
+        var isCutText = false
         /// Deferred cache invalidation for a hover candidate waiting out its
         /// delay; invoked once when `showAtNanos` arrives and cleared on fire
         /// or removal.
@@ -145,7 +149,18 @@ package final class TooltipState {
     /// The pointer's candidate: of the views with help it is over, the
     /// innermost — the most specific, as AppKit shows the tooltip of the
     /// deepest view under the pointer.
-    var hovered: Candidate? { hoveredViews.last }
+    ///
+    /// But a text that was cut to fit, which is inside them all, only where
+    /// none says anything: help an app wrote says more than the text does.
+    var hovered: Candidate? { hoveredIndex.map { hoveredViews[$0] } }
+
+    /// Which of ``hoveredViews`` is ``hovered``.
+    private var hoveredIndex: Int? {
+        guard let cut = hoveredViews.lastIndex(where: \.isCutText) else { return hoveredViews.indices.last }
+        guard let help = hoveredViews.lastIndex(where: { !$0.isCutText }), !hoveredViews[help].text.isEmpty
+        else { return cut }
+        return help
+    }
 
     // Decisions-HELP A-HELP-1.
     /// A hover candidate kept through the status bar's own reflow, and shown
@@ -242,7 +257,7 @@ package final class TooltipState {
     ///
     /// Cleared when the focused view changes, so the reveal does not follow the
     /// cursor around the page.
-    private(set) var keyboardRevealed = false
+    package private(set) var keyboardRevealed = false
 
     /// The focus identity `keyboardRevealed` was granted for.
     private var revealedFocusID: String?
@@ -287,7 +302,20 @@ package final class TooltipState {
         didSet { if helpDrawnThisWalk > 0 { hasShownHelp = true } }
     }
 
-    /// Whether any `help(_:)` view has been drawn since the app started: once
+    /// What knows where the frame on screen cut a text to fit
+    /// (`CutText.swift`).
+    weak var cutTextFinder: MouseEventDispatcher?
+
+    /// Whether the frame on screen has a text cut to fit, which the help key
+    /// shows whole in the focused control: looked for each time it is asked.
+    package var hasCutTextOnScreen: Bool { cutTextFinder?.hasCutTextOnScreen ?? false }
+
+    /// Notes that a cut text's tooltip is on screen: an app that shows one
+    /// has a tooltip, and the Help menu the item that turns them off.
+    package func noteCutTextShown() { hasShownHelp = true }
+
+    /// Whether any `help(_:)` view has been drawn since the app started, or
+    /// any cut text's tooltip shown: once
     /// one has, the Help menu keeps its tooltip items (``offersMenuItems``).
     private(set) var hasShownHelp = false
 
@@ -311,7 +339,7 @@ package final class TooltipState {
     @discardableResult
     package func hovering(
         _ text: String, owner: String? = nil, handlerID: HitTestRegion.HandlerID?, nowNanos: Int64,
-        style: TooltipStyle = .popover, delaySeconds: Double = 0,
+        style: TooltipStyle = .popover, delaySeconds: Double = 0, isCutText: Bool = false,
         pendingInvalidation: (() -> Void)? = nil
     ) -> Bool {
         // Re-entering the SAME region must not restart the delay: the
@@ -358,14 +386,14 @@ package final class TooltipState {
             }
             return false
         }
-        let displacedShowing = hoveredViews.last.map { !$0.text.isEmpty && nowNanos >= $0.showAtNanos } ?? false
+        let wasShowing = hovered.map { !$0.text.isEmpty && nowNanos >= $0.showAtNanos } ?? false
         let showAt = Self.showAt(nowNanos: nowNanos, delaySeconds: delaySeconds)
         let deferred = (showAt > nowNanos && showAt != .max && !text.isEmpty) ? pendingInvalidation : nil
         hoveredViews.append(
             Candidate(
                 text: text, handlerID: handlerID, owner: owner, sinceNanos: nowNanos,
-                showAtNanos: showAt, style: style, pendingInvalidation: deferred))
-        return displacedShowing
+                showAtNanos: showAt, style: style, isCutText: isCutText, pendingInvalidation: deferred))
+        return wasShowing && hoveredIndex == hoveredViews.indices.last
     }
 
     /// Whether the hover candidate published by `owner` / `text` is already due
@@ -464,7 +492,7 @@ package final class TooltipState {
         else { return false }
         let removed = hoveredViews[index]
         var movedToHeld = false
-        if reshapeIsTooltipReflow, held == nil, index == hoveredViews.count - 1 {
+        if reshapeIsTooltipReflow, held == nil, index == hoveredIndex {
             held = removed
             heldPresentations = reshapePresentations
             heldRegion = nil
@@ -490,6 +518,17 @@ package final class TooltipState {
             hoveredViews[index].text = text
         }
         if held?.owner == owner, held?.text != text { held?.text = text }
+    }
+
+    /// Notes that the text under the pointer, cut to fit, which it is known
+    /// to by `handlerID`, is now `text`: one drawn in the place of the last.
+    func hoveredCutTextDrew(_ text: String, owner: String, handlerID: HitTestRegion.HandlerID) {
+        for index in hoveredViews.indices
+        where hoveredViews[index].isCutText && hoveredViews[index].handlerID == handlerID && hoveredViews[index].text != text
+        {
+            hoveredViews[index].text = text
+            hoveredViews[index].owner = owner
+        }
     }
 
     // MARK: - A page moving under a resting pointer
@@ -644,7 +683,7 @@ package final class TooltipState {
     func focusing(
         _ text: String, owner: String? = nil, focusID: String, handlerID: HitTestRegion.HandlerID?,
         nowNanos: Int64, style: TooltipStyle = .popover, delaySeconds: Double = 0,
-        revealsItself: Bool = false
+        revealsItself: Bool = false, isCutText: Bool = false
     ) {
         // Continuing to hold the focus keeps the ORIGINAL deadline; taking it
         // starts a new one. A candidate a moved focus left behind is already
@@ -655,7 +694,7 @@ package final class TooltipState {
         if let focused, focused.text == text { deadline = focused.showAtNanos }
         focused = Candidate(
             text: text, handlerID: handlerID, focusID: focusID, owner: owner, sinceNanos: nowNanos,
-            showAtNanos: deadline, revealsItself: revealsItself, style: style)
+            showAtNanos: deadline, revealsItself: revealsItself, style: style, isCutText: isCutText)
         focusRepublished = true
     }
 
@@ -728,7 +767,7 @@ package final class TooltipState {
             guard nowNanos >= pointer.showAtNanos else { return nil }
             return Resolved(
                 text: pointer.text, source: .hover, handlerID: pointer.handlerID,
-                owner: pointer.owner, style: pointer.style)
+                owner: pointer.owner, style: pointer.style, isCutText: pointer.isCutText)
         }
         guard let focused, !focused.text.isEmpty, keyboardRevealed || focused.revealsItself else { return nil }
         // The help key IS the wait — a press has already taken longer than any
@@ -736,7 +775,7 @@ package final class TooltipState {
         guard keyboardRevealed || nowNanos >= focused.showAtNanos else { return nil }
         return Resolved(
             text: focused.text, source: .focus, handlerID: focused.handlerID,
-            owner: focused.owner, style: focused.style)
+            owner: focused.owner, style: focused.style, isCutText: focused.isCutText)
     }
 
     /// Where the panel for `text`, of the view `owner` names, comes in the
@@ -765,6 +804,12 @@ package final class TooltipState {
         /// focus slot, which is published with none.
         package var owner: String?
         package var style: TooltipStyle
+        /// Whether it is a text that was cut to fit rather than help, which
+        /// the root draws (`RenderLoop+CutText.swift`).
+        package var isCutText = false
+
+        /// Whether the pointer asked for it, and not the focus.
+        package var isUnderPointer: Bool { source == .hover }
 
         /// Whether this is the tooltip of the view `owner` names, whose help
         /// is `text`: the view a popover is attached at

@@ -747,6 +747,11 @@ extension RenderLoop {
             : walk.frame
         let environment = walk.environment
         let tooltipMovedThePage = walk.tooltipMovedThePage
+        // A text that was cut to fit, shown whole over the frame. Its hit-test
+        // regions stay the page's, so a panel that has to cover the text it is
+        // for does not take the pointer from it.
+        let shown = showingCutText(
+            over: buffer, environment: environment, size: (terminalWidth, terminalHeight), nowNanos: frameNowNanos)
 
         focusManager.endRenderPass()
         // Where the focus recovery left a focus a modifier-key alternate took.
@@ -773,7 +778,7 @@ extension RenderLoop {
 
         if writesFrame {
             writeFrame(
-                buffer: buffer,
+                buffer: shown,
                 environment: environment,
                 terminalWidth: terminalWidth,
                 terminalHeight: terminalHeight,

@@ -38,6 +38,9 @@ package enum TextWrapping {
         /// line could hold it: all of it is shown, but not whole. Set by the
         /// wrap only; a fit's result leaves it `false`.
         var brokeAWord = false
+        /// Whether some of the text is left out, for want of width or of
+        /// lines. Set by a fit only; a wrap leaves nothing out.
+        var isCut = false
     }
 
     /// Splits `text` on explicit line breaks (`\n`, `\r\n`, `\r`) and soft-wraps
@@ -406,7 +409,7 @@ package enum TextWrapping {
         // no re-measure. Otherwise recompute the widths from the final lines (a
         // truncated/folded line's width is its post-truncation visible width).
         let widths = changed ? lines.map(\.strippedLength) : wrapped.widths
-        return Wrapped(lines: lines, widths: widths)
+        return Wrapped(lines: lines, widths: widths, isCut: changed)
     }
 
     /// Wraps a single paragraph (no embedded line breaks) on word boundaries so

@@ -3403,6 +3403,29 @@ taken to be 8 points wide and 16 tall (the figure decisions B-D2C-3 uses).
   cannot take the focus have help too, and the owner's 2026-12-10 decision
   making `.popover` the default presentation. **Owner**.
 
+### W6a. A text cut to fit shows the whole of itself as a tooltip
+
+- **SwiftUI:** a truncated `Text` ends in an ellipsis, and an app that wants
+  the rest readable adds `help(_:)`. Whether macOS shows an expansion tooltip
+  of its own for one, as AppKit's `allowsExpansionToolTips` does for a text
+  field, is not documented for `Text`, and not measured.
+- **TUI:** the pointer resting on a text that was cut, for want of width, of
+  lines or of height, shows all of it, sanitised as the text is, after the
+  same delay and in the same style as help; and the help key shows what the
+  focused control cut, or the row of a list or a table the keyboard is on (where
+  type select does not take the key, B77-KEYTIME). Help
+  on the text or round it that has words is shown instead. `.tooltips(.never)`
+  turns it off, and redacted text has none. A table's string and `Text` cells and
+  its column titles do it too, and a button's plain title. Under
+  `.tooltips(.always)` a cut text still waits to be asked: a panel for each cut
+  cell of a table would cover the table. Pinned by `CutTextTooltipTests` and
+  `TableCutTextTests`.
+- **Why:** a terminal's columns are few, so far more text is cut than in a
+  window, and each app was adding help that repeated the text.
+- **Decided:** the owner, 2026-12-28 ("Any field that truncates text should have
+  a tooltip that shows the untruncated version. This might belong in TUI as a
+  default behaviour?"). **Owner**.
+
 ### W7. The page's own shortcut on a command's key is asked first
 
 - **SwiftUI:** on macOS a key equivalent goes to the key window's views first

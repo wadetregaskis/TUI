@@ -61,7 +61,13 @@ package struct HitTestRegion: Sendable, Equatable {
     /// buffer's regions for one whose `focusID` matches
     /// `FocusManager.focusedID` and read its bounds directly,
     /// without any side-channel mapping.
-    @usableFromInline package let focusID: String?
+    @usableFromInline package var focusID: String? { handlerID.isWrittenCutText ? nil : name }
+
+    /// What the region is named by: the ``focusID``, or, for the region of a
+    /// text that was cut to fit, the whole of the text (``cutText``). One
+    /// field for both, as no region has the two, and a frame carries
+    /// thousands of regions.
+    @usableFromInline let name: String?
 
     /// Rows of chrome an ANCESTOR drew immediately above this region — a
     /// border rule, typically — that belong to the control for the purpose of
@@ -139,7 +145,7 @@ package struct HitTestRegion: Sendable, Equatable {
         self.width = width
         self.height = height
         self.handlerID = handlerID
-        self.focusID = focusID
+        name = focusID
     }
 
     /// Whether the region contains the given absolute screen position.
@@ -204,7 +210,7 @@ package struct HitTestRegion: Sendable, Equatable {
         else { return self }
         var trimmed = Self(
             offsetX: left, offsetY: top, width: right - left, height: bottom - top,
-            handlerID: handlerID, focusID: focusID)
+            handlerID: handlerID, focusID: name)
         trimmed.revealOutsetTop = revealOutsetTop
         trimmed.revealOutsetBottom = revealOutsetBottom
         trimmed.topClip = topClip + (top - offsetY)
@@ -366,7 +372,7 @@ extension HitTestRegion {
     /// dispatcher offers it no event.
     package var namesNoHandler: Bool {
         isGeometryMarker || isTextFrame || isClickShield || isClickPassage || isDividerEdgeMark
-            || handlerID == .presentedSurface || handlerID == .notificationText
+            || isCutText || handlerID == .presentedSurface || handlerID == .notificationText
     }
 
     /// Whether this region is a control's, one a click can land on: a region

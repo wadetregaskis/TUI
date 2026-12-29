@@ -72,6 +72,12 @@ such view, and not from the container.
 patches of solid background along it, where every dot of a cell was touched. An opaque canvas still has its ground.
 
 **A gradient with no colours draws nothing, as in SwiftUI.** It drew solid black over what was behind it.
+**Text that is cut to fit shows the whole of itself as a tooltip.** Rest the pointer on a truncated `Text`, a table's cell or column title, or a
+button's title. For the focused control, press `?`; in a list or a table that shows the row the keyboard is on, where type select is off or
+`.helpKey(_:)` has moved the key, as `?` is otherwise a typed character there. Your own `.help(_:)` on the text or
+round it is shown instead, `.tooltips(.never)` turns it off for a view and everything in it, and `.tooltipStyle(_:)` and `.tooltipDelay(_:)`
+apply as they do to help. The pointer's moves are now reported to an app wherever clicks are and a text is cut, or a table is shown.
+
 **Tab goes through a custom `Layout`'s views by where they are.** It goes along each row, from the top row down, instead of in the order
 `placeSubviews` happens to call `place` in. Views that share a line are one row, and all of a view's own controls come before the next view's.
 A `LazyHGrid` is gone along its rows too, as in SwiftUI. If you ordered your `place` calls to get the Tab order you wanted, you no longer

@@ -328,6 +328,38 @@ Panels under `.always` avoid one another and the views they describe (§5, "Many
 panels at once"). On a page too dense for all of them some are left out; the
 hovered and the focused view's panels are placed first.
 
+### The whole of a text that was cut (built 2026-12-29)
+
+A text cut to fit is a tooltip by default (the owner, 2026-12-28; Deliberate
+deviations W6a). `CutText.swift` has it, and `RenderLoop+CutText.swift` draws it.
+
+- **A cut `Text` costs a hit-test region, and nothing else.** The region names no
+  handler, carries the string by reference in the field a control's region has
+  its focus identifier in, and packs the subtree's trigger, style and delay into
+  its identifier. So a memoised or kept buffer carries it as it carries every
+  region, and a click, the wheel, a selection and a link never see it.
+- **A table costs one region.** Its cells are drawn by a path of their own and
+  most rows are served from a memo, so the table registers a function that finds
+  the cut cells in a rectangle when a tooltip wants them.
+- **Hover** goes through the lanes help goes through: the dispatcher makes an
+  innermost observer of the cut text under the pointer as it resolves the hover.
+  `TooltipState.hovered` prefers any help with words to it.
+- **The run loop draws the popover**, over the finished frame: the text may be in
+  a buffer no walk visits, and only the frame says where it is. The panel does
+  not take the pointer, so one that has to cover its own text does not flicker.
+- **A layer drawn over a cut text takes its cells from it**
+  (`FrameBuffer.cutTexts(coveredIn:rows:where:)`): a later layer of a `ZStack`
+  where it draws, a floating surface everywhere it is.
+- **Motion reporting** is asked for while a cut text, or a table, is on screen and
+  clicks are reported. An app that leaves the mouse off keeps it off.
+- **`?` in a list or a table** is type select's (the owner's ruling B77-KEYTIME,
+  2026-10-23), so a row's cut texts show from the keyboard only where type select
+  is off or the help key moved. Whether `?` should come first there when the row
+  has something to show is the owner's to say.
+- Not covered: text drawn by neither a `Text`, a table nor a button's plain title
+  (a box's title in its border, a navigation bar's title and crumbs, the status
+  bar, a tab's title).
+
 ## 7. Open questions for the owner
 
 1. **A view with help AND a status-bar verb.** The bar already carries a verb

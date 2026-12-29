@@ -118,6 +118,13 @@ TableColumn("Path", value: \.path)
     .truncationMode(.head)   // Keep the end, drop the start
 ```
 
+The rest of a cut cell is a tooltip away: rest the pointer on it. From the
+keyboard, the help key shows every cut cell of the row you are on, once it's a key the table
+doesn't take for type select: `.helpKey(.f4)` on the scene, say, or `.typeSelectDisabled()` on
+the table. A cut column title shows the whole of
+itself too, unless the column has help. To turn this off, put `.tooltips(.never)` on the
+table.
+
 To let composite view cells grow their rows automatically without specifying `.lineLimit(_:)` on every column, set ``View/tableRowHeights(_:)`` with ``TableRowHeights``:
 
 - **`.lineLimited`** (the default) — every cell stays one line unless its column's `lineLimit(_:)` allows more, so single-line tables size themselves without building every row.

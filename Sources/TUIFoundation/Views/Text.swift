@@ -536,6 +536,10 @@ extension Text {
     /// whatever ``View/truncationMode(_:)`` cascaded from above — this one,
     /// being about this `Text` specifically, wins over that.
     ///
+    /// Resting the pointer on a truncated text shows the whole of it as a
+    /// tooltip, unless a ``View/help(_:)-(LocalizedStringKey)`` on it or round it
+    /// says something else. `.tooltips(.never)` turns that off.
+    ///
     /// ```swift
     /// Text("/very/long/path/to/file.txt")
     ///     .truncationMode(.head)   // "…/to/file.txt"
@@ -958,7 +962,7 @@ package struct TextStyle: Sendable, Equatable {
     /// cascaded ``View/lineLimit(_:)-(Int?)`` fills in otherwise. Measure and render
     /// must agree — a divergence here reserves rows nothing draws into, or
     /// clips text the parent left no room for.
-    private func resolvedLineLimit(context: RenderContext) -> Int? {
+    func resolvedLineLimit(context: RenderContext) -> Int? {
         resolvedLineLimitPolicy(context: context).rowCount
     }
 
@@ -980,7 +984,7 @@ package struct TextStyle: Sendable, Equatable {
     /// draws them and subtracts them from the lines it is allowed to lay out.
     /// If the two disagreed, spacing would either reserve rows nothing fills or
     /// push the last line past the space the parent granted.
-    private func resolvedLineSpacing(context: RenderContext) -> Int {
+    func resolvedLineSpacing(context: RenderContext) -> Int {
         context.environment.lineSpacing
     }
 
@@ -1202,14 +1206,10 @@ package struct TextStyle: Sendable, Equatable {
 
         // Word-wrap text to fit available width.
         let maxWidth = context.availableWidth
-        let mode = style.truncationMode ?? context.environment.truncationMode
-        let atWordBoundary = style.truncatesAtWordBoundary
         // Lay the (cased) content into the available width and height: wrap on
         // word boundaries, honour an explicit line limit, and clip an over-long
         // run with an ellipsis. Shared with multi-line Table cells via
         // `TextWrapping` so text lays out the same way wherever it's shown.
-        let lineLimit = resolvedLineLimit(context: context)
-        let spacing = resolvedLineSpacing(context: context)
         // Read once for the content and every run of a concatenation, which
         // each used to read it again — see `displayString`.
         let redaction = context.environment.effectiveRedactionReasons
@@ -1217,17 +1217,7 @@ package struct TextStyle: Sendable, Equatable {
         // `.linkDisplay` asks for it, as the measure counted it.
         let shown = shownWords(in: context.environment)
         let displayed = Self.displayString(shown.content, textCase: effectiveCase, redaction: redaction, context: context)
-        // The blank rows a paragraph's `lineHeight` puts after its lines
-        // (`Text+ParagraphStyle.swift`), `nil` for a text that states none.
-        let gaps = Self.lineGaps(of: shown.runs, in: displayed, width: maxWidth)
-        // The height budget is in ROWS, but the wrap counts LINES — and with
-        // spacing those differ. Convert first, or a spaced text lays out as many
-        // lines as there are rows and then overflows by the gaps between them.
-        let linesThatFit = LineSpacingRows.lines(
-            fittingRows: context.availableHeight, spacing: spacing, gaps: gaps)
-        let maxHeight = min(linesThatFit, lineLimit ?? linesThatFit)
-        let wrapped = TextWrapping.fitMeasured(
-            displayed, width: maxWidth, maxLines: maxHeight, mode: mode, atWordBoundary: atWordBoundary)
+        let (wrapped, spacing, gaps, linesThatFit) = fitted(displayed, runs: shown.runs, context: context)
 
         let knownWidth = wrapped.widths.max() ?? 0
 
@@ -1313,6 +1303,7 @@ package struct TextStyle: Sendable, Equatable {
             var buffer = FrameBuffer(
                 lines: paddedLines, width: knownWidth, lineWidths: paddedWidths)
             buffer.opacityRegions += Self.rowed(perLineClaims, spacing: 0, gaps: nil)
+            if wrapped.isCut { buffer.fileCutText(displayed, context: context) }
             return buffer
         }
         let spacedWidths = LineSpacingRows.interleaved(paddedWidths, spacing: spacing, gaps: gaps, blank: 0)
@@ -1321,6 +1312,7 @@ package struct TextStyle: Sendable, Equatable {
             width: knownWidth,
             lineWidths: spacedWidths)
         buffer.opacityRegions += Self.rowed(perLineClaims, spacing: spacing, gaps: gaps)
+        if wrapped.isCut { buffer.fileCutText(displayed, context: context) }
         return buffer
     }
 

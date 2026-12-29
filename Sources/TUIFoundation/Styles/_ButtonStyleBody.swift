@@ -32,7 +32,13 @@ struct _ButtonStyleBody: View, Renderable {
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let sized = sized(in: context)
-        return sized.statingStateWithoutColor(sized.draw(context: context), context: context)
+        var buffer = sized.statingStateWithoutColor(sized.draw(context: context), context: context)
+        // A title cut to fit shows the whole of itself as a tooltip; a label
+        // view's `Text`s do so themselves.
+        if !context.isMeasuring, configuration.labelView == nil, let title = sized.cutTitle(in: context) {
+            buffer.fileCutText(title, context: context)
+        }
+        return buffer
     }
 
     /// This body with its appearance at the ``ControlSize`` and
@@ -555,5 +561,15 @@ struct _ButtonStyleBody: View, Renderable {
         // truncatedToWidth places the ellipsis itself; with a tiny budget it
         // returns just `…` which still keeps the chrome aligned.
         return label.truncatedToWidth(labelBudget)
+    }
+
+    /// The title, where ``fitLabel(_:into:chrome:)`` cuts it to the width
+    /// `context` offers; `nil` where it is shown whole.
+    private func cutTitle(in context: RenderContext) -> String? {
+        let title = configuration.title
+        let room = context.availableWidth - Self.chromeWidth(for: appearance)
+        // No text is wider than its bytes are many, which spares most titles a second measure.
+        guard title.utf8.count > max(0, room), title.strippedLength > max(0, room) else { return nil }
+        return title
     }
 }

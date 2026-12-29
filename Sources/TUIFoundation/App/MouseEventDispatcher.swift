@@ -55,7 +55,10 @@ package final class MouseEventDispatcher {
     /// The app's tooltips (``TooltipState``), when wired: told when the
     /// pointer moves to another cell, which is what ends a tooltip held while
     /// the status bar's own rows moved the page under a resting pointer.
-    weak var tooltipState: TooltipState?
+    weak var tooltipState: TooltipState? { didSet { tooltipState?.cutTextFinder = self } }
+
+    /// The texts on screen that were cut to fit (`CutText.swift`).
+    var cutTexts = CutTexts()
 
     /// The focus manager a bare pointer move offers the focus to, while the
     /// focus follows the pointer (`Scene.focusFollowsPointer(_:)`,
@@ -599,6 +602,8 @@ extension MouseEventDispatcher {
         _enabledSelectionScopeCount = 0
         gestureFilingsUnread = true
         regions.removeAll(keepingCapacity: true)
+        cutTexts.sources.removeAll(keepingCapacity: true)
+        cutTexts.onScreen = false
         // The interned ids survive this: only the per-identity slot counters
         // restart, because this runs once per WALK of the scene.
         handlerIDs.beginWalk()
@@ -674,7 +679,8 @@ extension MouseEventDispatcher {
         var support = base.union(with: requestedFeatures)
         // The focus following the pointer hears every move, but never turns
         // reporting on where the app left the clicks to the terminal.
-        if pointerFocusManager != nil, support.clicks { support.motion = true }
+        // Nor does a text cut to fit, whose tooltip the pointer asks for.
+        if pointerFocusManager != nil || cutTexts.onScreen, support.clicks { support.motion = true }
         return support
     }
 
@@ -1596,7 +1602,8 @@ extension MouseEventDispatcher {
     /// which armed auto-scroll from the middle of a list whose cursor was still
     /// at its top.
     package func regionRect(for id: HitTestRegion.HandlerID) -> HitTestRegion? {
-        regions.filter { $0.handlerID == id }.max { $0.width * $0.height < $1.width * $1.height }
+        if id.isHoveredCutText { return region(ofHoveredCutText: id) }
+        return regions.filter { $0.handlerID == id }.max { $0.width * $0.height < $1.width * $1.height }
     }
 
     /// Ends the multi-click sequence in flight, so the next press starts

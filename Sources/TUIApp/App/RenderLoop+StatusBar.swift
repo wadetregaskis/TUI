@@ -137,7 +137,12 @@ extension RenderLoop {
         statusBar.lineShowsItems = false
         statusBarTooltipText = statusBarTooltip(nowNanos: nowNanos)
         if let text = statusBarTooltipText {
-            statusBar.tooltipLines = TextWrapping.wrap(TextTransliteration.spelled(text, as: textSpelling), width: width)
+            // A text that was cut to fit may be of any length, so it has a
+            // third of the screen at most, and an ellipsis past that.
+            let isCutText = tuiContext.tooltipState.resolved(nowNanos: nowNanos)?.isCutText == true
+            statusBar.tooltipLines = TextWrapping.fit(
+                TextTransliteration.spelled(text, as: textSpelling), width: width,
+                maxLines: isCutText ? max(1, terminal.getSize().height / 3) : nil)
             return
         }
         // The copy's line yields to a tooltip, which the user asked for, and

@@ -206,6 +206,11 @@ extension FrameBuffer {
                         palette: palette)
                     content.opacityRegions = layer.claimsFromOutside + content.opacityRegions
                     content.markPresentedSurface(of: layer)
+                    // The page's cut texts under it are out of the pointer's
+                    // reach, as they are out of sight.
+                    result.cutTexts(
+                        coveredIn: placed.x..<(placed.x + content.width),
+                        rows: placed.y..<(placed.y + content.height), where: { _, _ in true })
                 }
                 // Painted, a surface states every cell's field, so it is composited
                 // as it is. Asked what it lands on, its own `ESC[49m` — the surface

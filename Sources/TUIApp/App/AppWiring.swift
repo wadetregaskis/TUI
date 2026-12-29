@@ -89,6 +89,7 @@ internal struct AppWiring {
             keyboardShortcuts: tuiContext.keyboardShortcuts,
             dragAndDropSession: tuiContext.dragAndDropSession,
             tooltipState: tuiContext.tooltipState,
+            mouseEventDispatcher: tuiContext.mouseEventDispatcher,
             unhandledKeyBell: tuiContext.terminalBell,
             shortcutOverlay: shortcutOverlay,
             settingsPanel: settingsPanel,

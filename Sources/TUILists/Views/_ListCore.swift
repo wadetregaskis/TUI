@@ -4003,10 +4003,11 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             // A list that registered nothing still merges its rows' geometry
             // markers and text frames: they name no handler, and a disabled
             // row is still drawn where it is (`HitTestRegion.geometryMarker(_:)`,
-            // `HitTestRegion.HandlerID.textFrame`).
+            // `HitTestRegion.HandlerID.textFrame`). And their cut texts, which
+            // can be read there too (`HitTestRegion.cutText`).
             if !visible.row.buffer.hitTestRegions.isEmpty {
                 for region in visible.row.buffer.hitTestRegions
-                where mergesHitRegions || region.isGeometryMarker || region.isTextFrame {
+                where mergesHitRegions || region.isGeometryMarker || region.isTextFrame || region.isCutText {
                     // Rows can be partially visible — the top row clipped above
                     // (line granularity), the last row clipped below: intersect
                     // each region with the row-local window of lines actually

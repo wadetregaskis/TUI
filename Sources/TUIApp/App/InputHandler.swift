@@ -112,6 +112,11 @@ internal struct InputHandler {
     /// harness driving the chain need not wire a service it is not exercising.
     var tooltipState: TooltipState?
 
+    /// The mouse dispatcher, which knows where the frame on screen cut a text
+    /// to fit, for the help key. Optional and defaulted, as ``tooltipState``
+    /// is.
+    var mouseEventDispatcher: MouseEventDispatcher?
+
     /// The bell rung for a key press nothing took — the app's, set by the
     /// runner. `nil` (a test harness) rings nothing.
     var unhandledKeyBell: TerminalBell?
@@ -844,6 +849,8 @@ extension InputHandler {
         // Bool: this is the last layer, so a `true` here would swallow the key
         // and report that something happened when nothing did.
         if let tooltipState, let helpKey = tooltipState.helpKey, event.key == helpKey {
+            // Where the focused control has no help, what it cut to fit.
+            mouseEventDispatcher?.claimCutTextsOnScreen(focusID: focusManager.currentFocusedID)
             return tooltipState.toggleKeyboardReveal(focusID: focusManager.currentFocusedID)
         }
         switch event.key {

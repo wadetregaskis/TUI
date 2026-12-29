@@ -319,6 +319,13 @@ What isn't here:
 - **Why:** `?` lets the keyboard ask too, and an app that prefers never covering the page can spend a row of chrome instead.
 - **When porting:** nothing to change. For a row in the status bar instead of a floating panel, write `.tooltipStyle(.statusBar)`.
 
+### Text cut to fit shows the whole of itself as a tooltip
+
+- **In SwiftUI:** a `Text` too long for its space ends in an ellipsis, and the app adds `.help(_:)` if it wants the rest to be readable.
+- **In TUI:** resting the pointer on it shows all of it, wherever it was cut: a line, a table's cell or column title, a button's title. `?` does the same for the focused control.
+- **Why:** a terminal is short of room, so far more text is cut.
+- **When porting:** nothing to change. Your own `.help(_:)`, on the text or on anything round it, is shown instead. `.tooltips(.never)` turns it off, for as much of the app as you put it on.
+
 ### File panels are drawn by TUI
 
 - **In SwiftUI:** `fileImporter` and its relatives open the system's file panel.

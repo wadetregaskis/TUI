@@ -28,6 +28,10 @@ package struct ClickShielding {
     /// Every click passage the composite carries, re-cut, or `nil` when
     /// neither side carried one.
     let passages: [HitTestRegion]?
+
+    /// Every cut text the composite carries, the base's re-cut, or `nil` when
+    /// the layer is over none (`HitTestRegion.cutText`).
+    let cutTexts: [HitTestRegion]?
 }
 
 extension FrameBuffer {
@@ -82,7 +86,9 @@ extension FrameBuffer {
     /// clicks — a passage says nothing here takes a click, which a layer
     /// drawn over it, or a base drawn under it, can make untrue. `nil` when
     /// it does nothing, which is a base with no control under the layer and
-    /// no passage on either side: nearly every composite.
+    /// no passage on either side: nearly every composite. And the base's cut
+    /// texts, each less the cells the layer takes: the pointer there is on the
+    /// layer, not on the text.
     ///
     /// - Parameters:
     ///   - layer: The layer about to be composited, as it was drawn.
@@ -122,8 +128,23 @@ extension FrameBuffer {
                         handlerID: .clickShield(over: target.handlerID)))
             }
         }
+        var cutTexts: [HitTestRegion]?
+        if hitTestRegions.contains(where: \.isCutText) {
+            var uncovered = FrameBuffer()
+            uncovered.hitTestRegions = hitTestRegions.filter(\.isCutText)
+            let before = uncovered.hitTestRegions
+            uncovered.cutTexts(coveredIn: columns, rows: rows, where: layerTakes)
+            if uncovered.hitTestRegions != before {
+                cutTexts =
+                    uncovered.hitTestRegions
+                    + layer.hitTestRegions.filter(\.isCutText).map { $0.shifted(byX: position.x, y: position.y) }
+            }
+        }
         guard hitTestRegions.contains(where: \.isClickPassage) || layer.hitTestRegions.contains(where: \.isClickPassage)
-        else { return shields.isEmpty ? nil : ClickShielding(shields: shields, passages: nil) }
+        else {
+            return shields.isEmpty && cutTexts == nil
+                ? nil : ClickShielding(shields: shields, passages: nil, cutTexts: cutTexts)
+        }
         var baseMasks: [Int: [Bool]] = [:]
         // Whether this buffer takes a click at one of its cells.
         func baseTakes(_ row: Int, _ column: Int) -> Bool {
@@ -149,7 +170,7 @@ extension FrameBuffer {
         for passage in layer.hitTestRegions where passage.isClickPassage {
             cut(passage.shifted(byX: position.x, y: position.y)) { !baseTakes($0, $1) }
         }
-        return ClickShielding(shields: shields, passages: passages)
+        return ClickShielding(shields: shields, passages: passages, cutTexts: cutTexts)
     }
 
     /// Files `shielding` (``clickShielding(under:at:)``) on this buffer, the
@@ -157,6 +178,10 @@ extension FrameBuffer {
     /// in place of the ones the composite carried.
     package mutating func fileClickShielding(_ shielding: ClickShielding?) {
         guard let shielding else { return }
+        if let cutTexts = shielding.cutTexts {
+            hitTestRegions.removeAll(where: \.isCutText)
+            hitTestRegions.append(contentsOf: cutTexts)
+        }
         if let passages = shielding.passages {
             hitTestRegions.removeAll(where: \.isClickPassage)
             hitTestRegions.append(contentsOf: passages)

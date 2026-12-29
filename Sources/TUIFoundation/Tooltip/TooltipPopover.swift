@@ -108,10 +108,24 @@ package enum TooltipPopover {
     ///
     /// Opaque matters — a tooltip floats over content, and a transparent one
     /// would leave the page's own glyphs showing through its box.
-    package static func panel(text: String, maxWidth: Int, context: RenderContext) -> FrameBuffer {
+    ///
+    /// - Parameters:
+    ///   - text: What it says.
+    ///   - maxWidth: The widest the panel may be, in cells.
+    ///   - maxHeight: The most rows it may take, for a text of any length; it
+    ///     is then as wide as it needs to be to fit, past ``maxTextWidth``,
+    ///     and ends in an ellipsis where even that is too little.
+    ///   - context: The render context.
+    package static func panel(
+        text: String, maxWidth: Int, maxHeight: Int? = nil, context: RenderContext
+    ) -> FrameBuffer {
         let chrome = BorderRenderer.borderWidthOverhead + 2  // walls + a space each side
-        let textWidth = max(1, min(maxTextWidth, maxWidth - chrome))
-        let wrapped = TextWrapping.wrap(context.spelled(text), width: textWidth)
+        let room = max(1, maxWidth - chrome)
+        let text = context.spelled(text)
+        var wrapped = TextWrapping.wrap(text, width: min(maxTextWidth, room))
+        if let lines = maxHeight.map({ max(1, $0 - 2) }), wrapped.count > lines {
+            wrapped = TextWrapping.fit(text, width: room, maxLines: lines)
+        }
         guard !wrapped.isEmpty else { return FrameBuffer() }
 
         // Boxed at the WIDEST line rather than at `textWidth`, so a short
