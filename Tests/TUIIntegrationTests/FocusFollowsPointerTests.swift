@@ -248,7 +248,8 @@ struct FocusFollowsPointerTests {
         #expect(app.focusedID == "flavour")
         #expect(app.screen.lines.contains { $0.contains("Mint") }, "open again")
 
-        app.hover(at: chocolate)
+        // From another cell: a report from the one the pointer is on moves nothing.
+        app.hover(at: CellPoint(x: chocolate.x + 1, y: chocolate.y))
         app.advance(by: .milliseconds(20))
         #expect(app.focusedID == "flavour")
         #expect(app.screen.lines.contains { $0.contains("Mint") }, "and still open under the pointer")

@@ -503,6 +503,7 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
                 scroll: handler.menuScroll,
                 followHighlight: handler.highlight.consumeFollowPending(),
                 autoRepeatToken: "picker-menu-scrollbar-\(context.identity.path)",
+                ownerFocusID: persistedFocusID,
                 isEnabled: !isDisabled,
                 pointerStillSince: handler.highlight.pointerStillSince(
                     in: context.environment.mouseEventDispatcher)),

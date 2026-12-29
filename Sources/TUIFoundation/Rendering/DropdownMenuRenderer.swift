@@ -177,6 +177,14 @@ package enum DropdownMenu {
         /// (`MenuHighlight.pointerStillSince(in:)`); `nil` for one they
         /// answer at once.
         var pointerStillSince: Int?
+
+        /// The focus id of the control whose keys drive the menu, for one
+        /// with no focus section of its own: where the focus follows the
+        /// pointer, a move anywhere while the menu is open is a move onto that
+        /// control, and none reaches what the menu covers
+        /// (``MouseEventDispatcher/filePointerFocusName(_:for:in:)``). `nil`
+        /// for a menu whose section says as much.
+        var ownerFocusID: String?
     }
 
     /// How this frame's rows are windowed — one answer, worked out once and
@@ -351,7 +359,8 @@ package enum DropdownMenu {
         // clips it to the buffer). Wheel events fall through — the page can
         // still scroll behind an open menu.
         if !context.isMeasuring, config.attachesBackdrop {
-            attachDismissBackdrop(to: &buffer, context: context, onDismiss: onDismiss)
+            attachDismissBackdrop(
+                to: &buffer, context: context, ownerFocusID: config.ownerFocusID, onDismiss: onDismiss)
         }
         return buffer
     }
@@ -384,10 +393,12 @@ package enum DropdownMenu {
     /// compositor put the menu), and keeps the event if it answers `true`: a
     /// menu bar's menu is how the bar's titles, under the backdrop, still
     /// follow the pointer (``MenuBackdropPassThrough``).
+    ///
+    /// `ownerFocusID` is ``Configuration/ownerFocusID``.
     @MainActor
     package static func attachDismissBackdrop(
         to buffer: inout FrameBuffer, context: RenderContext, spendsClicksInside: Bool = false,
-        passThrough: MenuBackdropPassThrough? = nil, onDismiss: @escaping () -> Void
+        ownerFocusID: String? = nil, passThrough: MenuBackdropPassThrough? = nil, onDismiss: @escaping () -> Void
     ) {
         guard let dispatcher = context.environment.mouseEventDispatcher else { return }
         if spendsClicksInside { attachSurfaceCatcher(to: &buffer, dispatcher: dispatcher, context: context) }
@@ -441,6 +452,7 @@ package enum DropdownMenu {
             }
         }
         ownID.id = dismissID
+        if let ownerFocusID { dispatcher.filePointerFocusName(ownerFocusID, for: dismissID, in: context) }
         let screenWidth = max(1, context.environment.terminalWidth)
         let screenHeight = max(1, context.environment.terminalHeight)
         buffer.hitTestRegions.insert(

@@ -323,7 +323,7 @@ struct FadedPaletteRenderTests {
                     .option(label: "gamma", isSelected: false),
                 ],
                 highlightedOption: 0, scroll: ScrollAxis(), followHighlight: false,
-                autoRepeatToken: "faded-marker", isEnabled: true),
+                autoRepeatToken: "faded-marker", ownerFocusID: "faded-marker", isEnabled: true),
             to: &buffer,
             context: context(palette: palette, width: 24, height: 10),
             onHover: { _ in }, onActivate: { _ in }, onDismiss: {})

@@ -65,6 +65,10 @@ extension DropdownMenu {
         /// A stable identity for the scrollbar's held-button auto-repeat.
         package let autoRepeatToken: String
 
+        /// The focus id of the control the menu belongs to
+        /// (``Configuration/ownerFocusID``).
+        package let ownerFocusID: String
+
         /// Whether the menu answers the pointer at all. A disabled control
         /// should never have an open menu in the first place; this is the belt
         /// to that pair of braces.
@@ -79,13 +83,14 @@ extension DropdownMenu {
         /// and TUITextInput, for a text field's suggestions.
         package init(
             entries: [Entry], highlightedOption: Int?, scroll: ScrollAxis, followHighlight: Bool,
-            autoRepeatToken: String, isEnabled: Bool = true, pointerStillSince: Int? = nil
+            autoRepeatToken: String, ownerFocusID: String, isEnabled: Bool = true, pointerStillSince: Int? = nil
         ) {
             self.entries = entries
             self.highlightedOption = highlightedOption
             self.scroll = scroll
             self.followHighlight = followHighlight
             self.autoRepeatToken = autoRepeatToken
+            self.ownerFocusID = ownerFocusID
             self.isEnabled = isEnabled
             self.pointerStillSince = pointerStillSince
         }
@@ -188,6 +193,7 @@ extension DropdownMenu {
             followHighlight: menu.followHighlight,
             autoRepeatToken: menu.autoRepeatToken)
         configuration.pointerStillSince = menu.pointerStillSince
+        configuration.ownerFocusID = menu.ownerFocusID
         var popup = popup(
             configuration,
             context: context,

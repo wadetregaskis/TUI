@@ -687,6 +687,7 @@ enum TextFieldSuggestions {
                 scroll: handler.suggestionScroll,
                 followHighlight: handler.suggestionHighlighting.consumeFollowPending(),
                 autoRepeatToken: "textfield-suggestions-\(context.identity.path)",
+                ownerFocusID: handler.focusID,
                 pointerStillSince: handler.suggestionHighlighting.pointerStillSince(
                     in: context.environment.mouseEventDispatcher)),
             to: &buffer,

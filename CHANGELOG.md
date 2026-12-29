@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**With the focus following the pointer, a `Picker`'s open drop-down stays open.** Moving the pointer over it gave the focus to the control
+underneath, which closed it, and the click went there too.
+
 **Dragging past the end of a text field selects on into the text out of sight.** Hold the pointer past either end and the field
 scrolls. The selection used to stop at the edge.
 
