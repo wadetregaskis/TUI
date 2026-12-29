@@ -69,11 +69,11 @@ struct ErasedInsettableShape: Equatable, Sendable {
     }
 }
 
-private struct ContainerShapeContextKey: EnvironmentKey {
-    static let defaultValue: ContainerShapeContext? = nil
-}
-
 extension EnvironmentValues {
+    private struct ContainerShapeContextKey: EnvironmentKey {
+        static let defaultValue: ContainerShapeContext? = nil
+    }
+
     /// The nearest `containerShape(_:)` above, or `nil` outside every one.
     var containerShapeContext: ContainerShapeContext? {
         get { self[ContainerShapeContextKey.self] }

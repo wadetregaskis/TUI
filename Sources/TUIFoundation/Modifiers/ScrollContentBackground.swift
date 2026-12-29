@@ -11,11 +11,11 @@ import TUICore
 
 // MARK: - Environment
 
-private struct ScrollContentBackgroundKey: EnvironmentKey {
-    static let defaultValue: Visibility = .automatic
-}
-
 extension EnvironmentValues {
+    private struct ScrollContentBackgroundKey: EnvironmentKey {
+        static let defaultValue: Visibility = .automatic
+    }
+
     /// Whether the scrollable views in this subtree paint a background of their
     /// own — see ``TUI/View/scrollContentBackground(_:)``.
     ///

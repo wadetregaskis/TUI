@@ -353,22 +353,17 @@ public struct TabBarPlacement: Hashable, Sendable {
     public static let pageIndicator = Self(name: "pageIndicator")
 }
 
-/// The tab view's placement of its tabs, for its content.
-private struct TabBarPlacementKey: EnvironmentKey {
-    static let defaultValue: TabBarPlacement? = nil
-}
-
-/// Whether the tab view shows its sections, for its content.
-private struct TabBarShowingSectionsKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
     // Matches macOS 15.8's reported values.
     /// Where the enclosing tab view draws its tabs: ``TabBarPlacement/topBar``
     /// inside a tab view that draws a strip, ``TabBarPlacement/sidebar``
     /// inside a `.sidebarAdaptable` one, and `nil` outside any.
     public var tabBarPlacement: TabBarPlacement? { tabBarPlacementValue }
+
+    /// The tab view's placement of its tabs, for its content.
+    private struct TabBarPlacementKey: EnvironmentKey {
+        static let defaultValue: TabBarPlacement? = nil
+    }
 
     /// ``tabBarPlacement``, as the tab view writes it.
     var tabBarPlacementValue: TabBarPlacement? {
@@ -382,6 +377,11 @@ extension EnvironmentValues {
     /// under its header, and `false` in a strip, which lists a section's tabs
     /// among the others.
     public var isTabBarShowingSections: Bool { tabBarShowingSections }
+
+    /// Whether the tab view shows its sections, for its content.
+    private struct TabBarShowingSectionsKey: EnvironmentKey {
+        static let defaultValue = false
+    }
 
     /// ``isTabBarShowingSections``, as the tab view writes it.
     var tabBarShowingSections: Bool {

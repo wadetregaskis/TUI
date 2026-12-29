@@ -198,12 +198,12 @@ struct _ToolbarDeclaration: Hashable {
     let depth: Int
 }
 
-/// Environment key for the innermost `.toolbar` declaring around a view.
-private struct EnclosingToolbarDeclarationKey: EnvironmentKey {
-    static let defaultValue: _ToolbarDeclaration? = nil
-}
-
 extension EnvironmentValues {
+    /// Environment key for the innermost `.toolbar` declaring around a view.
+    private struct EnclosingToolbarDeclarationKey: EnvironmentKey {
+        static let defaultValue: _ToolbarDeclaration? = nil
+    }
+
     /// The innermost `.toolbar` whose content this is: how the next one in
     /// tells whether it declares at the same identity, and how deep.
     var enclosingToolbarDeclaration: _ToolbarDeclaration? {

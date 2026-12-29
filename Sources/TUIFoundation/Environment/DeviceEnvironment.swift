@@ -112,41 +112,13 @@ public enum DynamicTypeSize: Hashable, Comparable, CaseIterable, Sendable {
 
 // MARK: - Keys
 
-private struct DisplayScaleKey: EnvironmentKey {
-    static let defaultValue: CGFloat = 1
-}
-
-private struct DynamicTypeSizeKey: EnvironmentKey {
-    static let defaultValue = DynamicTypeSize.large
-}
-
-private struct HorizontalSizeClassKey: EnvironmentKey {
-    static let defaultValue: UserInterfaceSizeClass? = .regular
-}
-
-// Made `@usableFromInline` in module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct VerticalSizeClassKey: EnvironmentKey {
-    @usableFromInline static let defaultValue: UserInterfaceSizeClass? = .regular
-}
-
-private struct ColorSchemeContrastKey: EnvironmentKey {
-    static let defaultValue = ColorSchemeContrast.standard
-}
-
-private struct LuminanceReducedKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-private struct LegibilityWeightKey: EnvironmentKey {
-    static let defaultValue: LegibilityWeight? = nil
-}
-
 // MARK: - The values
 
 extension EnvironmentValues {
+    private struct ColorSchemeContrastKey: EnvironmentKey {
+        static let defaultValue = ColorSchemeContrast.standard
+    }
+
     // Owner's ruling P5 (c): Increase contrast read as Reduce Motion is.
     /// The contrast of the colour scheme: ``ColorSchemeContrast/increased``
     /// where the user asked for more, ``ColorSchemeContrast/standard`` — macOS's
@@ -172,6 +144,10 @@ extension EnvironmentValues {
         set { colorSchemeContrast = newValue }
     }
 
+    private struct DisplayScaleKey: EnvironmentKey {
+        static let defaultValue: CGFloat = 1
+    }
+
     /// The display scale, `1` unless something sets it.
     ///
     /// A cell is TUI's unit and there are no points to scale, so nothing
@@ -191,6 +167,10 @@ extension EnvironmentValues {
     /// hairline idiom, draws a one-row line. Read-only, as in SwiftUI.
     public var pixelLength: Int { 1 }
 
+    private struct DynamicTypeSizeKey: EnvironmentKey {
+        static let defaultValue = DynamicTypeSize.large
+    }
+
     // Measured on macOS: a `.body` text under `.accessibility5` is the same
     // width it is under `.xSmall`.
     /// The Dynamic Type size, ``DynamicTypeSize/large`` unless something sets it.
@@ -202,6 +182,10 @@ extension EnvironmentValues {
     public var dynamicTypeSize: DynamicTypeSize {
         get { self[DynamicTypeSizeKey.self] }
         set { self[DynamicTypeSizeKey.self] = newValue }
+    }
+
+    private struct HorizontalSizeClassKey: EnvironmentKey {
+        static let defaultValue: UserInterfaceSizeClass? = .regular
     }
 
     // A deliberate deviation, E6 in `Documentation/SwiftUI parity/Deliberate
@@ -223,6 +207,14 @@ extension EnvironmentValues {
         set { self[HorizontalSizeClassKey.self] = newValue }
     }
 
+    // Made `@usableFromInline` in module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct VerticalSizeClassKey: EnvironmentKey {
+        @usableFromInline static let defaultValue: UserInterfaceSizeClass? = .regular
+    }
+
     // A deliberate deviation, E6 (owner, 2026-12-07), as for
     // `horizontalSizeClass`.
     /// The vertical size class: ``UserInterfaceSizeClass/compact`` in a
@@ -240,6 +232,10 @@ extension EnvironmentValues {
     public var verticalSizeClass: UserInterfaceSizeClass? {
         get { self[VerticalSizeClassKey.self] }
         set { self[VerticalSizeClassKey.self] = newValue }
+    }
+
+    private struct LuminanceReducedKey: EnvironmentKey {
+        static let defaultValue = false
     }
 
     /// Whether the display is dimmed to save power, as an always-on display is.
@@ -264,6 +260,10 @@ extension EnvironmentValues {
     /// so a write would be accepted and ignored. Leaving the setter out makes it
     /// a compile error instead.
     public var layoutDirection: LayoutDirection { .leftToRight }
+
+    private struct LegibilityWeightKey: EnvironmentKey {
+        static let defaultValue: LegibilityWeight? = nil
+    }
 
     // Bold drawn brighter: Terminal compatibility survey.
     // Measured on macOS: light → regular, regular → bold, bold stays bold.

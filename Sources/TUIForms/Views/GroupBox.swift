@@ -166,11 +166,11 @@ extension GroupBoxStyle where Self == DefaultGroupBoxStyle {
 
 // MARK: - Environment
 
-private struct GroupBoxStyleKey: EnvironmentKey {
-    static var defaultValue: StyleChain<any GroupBoxStyle> { StyleChain(DefaultGroupBoxStyle()) }
-}
-
 extension EnvironmentValues {
+    private struct GroupBoxStyleKey: EnvironmentKey {
+        static var defaultValue: StyleChain<any GroupBoxStyle> { StyleChain(DefaultGroupBoxStyle()) }
+    }
+
     /// The group box style in force, and the ones outside it.
     var groupBoxStyleChain: StyleChain<any GroupBoxStyle> {
         get { self[GroupBoxStyleKey.self] }

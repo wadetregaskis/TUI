@@ -122,23 +122,11 @@ private func applying<V>(_ transform: (inout V) -> Void, to value: inout V) -> V
 
 // MARK: - Uncomparable Environment Values
 
-private struct UncomparableEnvironmentKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-private struct FocusSuppressedKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-private struct KeepsHiddenStateKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-private struct DeclinesFocusKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct DeclinesFocusKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether `.focusable(false)` above took this subtree out of focus, so
     /// nothing in it can ever hold the focus and nothing needs room to show it:
     /// a plain button here keeps no cells for the focus bullet it would never
@@ -154,6 +142,10 @@ extension EnvironmentValues {
 }
 
 extension EnvironmentValues {
+    private struct KeepsHiddenStateKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether the state of a branch a conditional turns away from is kept
     /// rather than dropped — set by `View.keepsStateWhileHidden(_:)` for its
     /// content, and read by ``ConditionalView``, which otherwise drops the
@@ -166,6 +158,10 @@ extension EnvironmentValues {
 }
 
 extension EnvironmentValues {
+    private struct FocusSuppressedKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     // Module split step A3.
     /// Whether a control rendered here should stay OUT of the focus ring while
     /// everything else about it goes on working.
@@ -194,6 +190,10 @@ extension EnvironmentValues {
 }
 
 extension EnvironmentValues {
+    private struct UncomparableEnvironmentKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether some ancestor injected an environment value that nothing can
     /// compare: not `Equatable`, and not an object or an `Optional`'s `nil`,
     /// which compare as an environment stamp compares them.

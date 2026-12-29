@@ -957,24 +957,12 @@ package final class WindowChromeState {
 
 // MARK: - Environment Key
 
-/// Environment key for the window's chrome state.
-///
-/// What is drawn below it depends on whether there is a chrome to hand its
-/// bars and search field to, and on nothing else in the environment: a walk
-/// that draws a row nobody sees hands them to a throwaway one, and the row is
-/// the one the screen draws.
-private struct WindowChromeKey: EnvironmentKey, _RenderProjectingEnvironmentKey {
-    static var defaultValue: WindowChromeState? { nil }
-
-    static func renderProjection(of value: Any) -> (any Equatable)? { value is WindowChromeState }
-}
-
-/// Environment key for the first frame's seeding walk.
-private struct SeedsWindowChromeKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    /// Environment key for the first frame's seeding walk.
+    private struct SeedsWindowChromeKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether this walk is the first frame's measuring walk, which seeds the
     /// window's chrome: a `.toolbar` declares its items there although the walk
     /// measures, and nowhere else that measures. Read by the chrome host, which
@@ -985,6 +973,18 @@ extension EnvironmentValues {
     package var seedsWindowChrome: Bool {
         get { self[SeedsWindowChromeKey.self] }
         set { self[SeedsWindowChromeKey.self] = newValue }
+    }
+
+    /// Environment key for the window's chrome state.
+    ///
+    /// What is drawn below it depends on whether there is a chrome to hand its
+    /// bars and search field to, and on nothing else in the environment: a walk
+    /// that draws a row nobody sees hands them to a throwaway one, and the row is
+    /// the one the screen draws.
+    private struct WindowChromeKey: EnvironmentKey, _RenderProjectingEnvironmentKey {
+        static var defaultValue: WindowChromeState? { nil }
+
+        static func renderProjection(of value: Any) -> (any Equatable)? { value is WindowChromeState }
     }
 
     /// The window's chrome state: the rows each bar holds this frame.

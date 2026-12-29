@@ -8,12 +8,12 @@ import TUICore
 
 // MARK: - Badge Environment Key
 
-/// Environment key for badge values.
-private struct BadgeKey: EnvironmentKey {
-    static let defaultValue: BadgeValue? = nil
-}
-
 extension EnvironmentValues {
+    /// Environment key for badge values.
+    private struct BadgeKey: EnvironmentKey {
+        static let defaultValue: BadgeValue? = nil
+    }
+
     /// The current badge value.
     ///
     /// Used to display decorative badges on list rows or other views.
@@ -26,28 +26,12 @@ extension EnvironmentValues {
 
 // MARK: - Terminal Height Environment Key
 
-/// Environment key for the terminal's total height in rows.
-private struct TerminalHeightKey: EnvironmentKey {
-    static let defaultValue: Int = 24
-}
-
-// Made `@usableFromInline` in module split step A3.
-/// Environment key for the terminal's total width in columns.
-///
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct TerminalWidthKey: EnvironmentKey {
-    @usableFromInline static let defaultValue: Int = 80
-}
-
-/// Environment key for the height of the content area available to overlays —
-/// the screen minus the app header and the status bar.
-private struct OverlayContentHeightKey: EnvironmentKey {
-    static let defaultValue: Int = 24
-}
-
 extension EnvironmentValues {
+    /// Environment key for the terminal's total height in rows.
+    private struct TerminalHeightKey: EnvironmentKey {
+        static let defaultValue: Int = 24
+    }
+
     /// The terminal's total height in rows, published once at the render root.
     ///
     /// Unlike a context's `availableHeight` — which a ``ScrollView`` inflates to a
@@ -63,6 +47,16 @@ extension EnvironmentValues {
     public var terminalHeight: Int {
         get { self[TerminalHeightKey.self] }
         set { self[TerminalHeightKey.self] = newValue }
+    }
+
+    // Made `@usableFromInline` in module split step A3.
+    /// Environment key for the terminal's total width in columns.
+    ///
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct TerminalWidthKey: EnvironmentKey {
+        @usableFromInline static let defaultValue: Int = 80
     }
 
     /// The terminal's total width in columns, published once at the render root.
@@ -83,6 +77,12 @@ extension EnvironmentValues {
         set { self[TerminalWidthKey.self] = newValue }
     }
 
+    /// Environment key for the height of the content area available to overlays —
+    /// the screen minus the app header and the status bar.
+    private struct OverlayContentHeightKey: EnvironmentKey {
+        static let defaultValue: Int = 24
+    }
+
     /// The height (in rows) of the content area that overlays composite into —
     /// the screen height minus the app header and status bar. Published once at
     /// the render root, alongside ``terminalHeight``.
@@ -101,17 +101,17 @@ extension EnvironmentValues {
 
 // MARK: - List Style Environment Key
 
-// Made `@usableFromInline` in module split step A3.
-/// Environment key for list styles.
-///
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct ListStyleKey: EnvironmentKey {
-    @usableFromInline static var defaultValue: any ListStyle { DefaultListStyle() }
-}
-
 extension EnvironmentValues {
+    // Made `@usableFromInline` in module split step A3.
+    /// Environment key for list styles.
+    ///
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct ListStyleKey: EnvironmentKey {
+        @usableFromInline static var defaultValue: any ListStyle { DefaultListStyle() }
+    }
+
     /// The current list style.
     ///
     /// Controls how lists render, including borders, padding, and row backgrounds.

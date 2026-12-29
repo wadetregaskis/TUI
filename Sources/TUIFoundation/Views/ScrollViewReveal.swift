@@ -549,11 +549,11 @@ extension _ScrollViewCore {
 
 // MARK: - Overriding what gets revealed
 
-private struct RevealTargetIDKey: EnvironmentKey {
-    static let defaultValue: String? = nil
-}
-
 extension EnvironmentValues {
+    private struct RevealTargetIDKey: EnvironmentKey {
+        static let defaultValue: String? = nil
+    }
+
     /// The hit-test region a scroller in this subtree should keep on screen,
     /// instead of whatever holds the focus.
     ///

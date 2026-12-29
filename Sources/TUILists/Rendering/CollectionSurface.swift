@@ -163,11 +163,11 @@ extension RenderContext {
     }
 }
 
-private struct CollectionHeaderSurfaceKey: EnvironmentKey {
-    static let defaultValue: Color? = nil
-}
-
 extension EnvironmentValues {
+    private struct CollectionHeaderSurfaceKey: EnvironmentKey {
+        static let defaultValue: Color? = nil
+    }
+
     /// The header tone of the surface-style collection this is drawn in
     /// (``CollectionSurface/header``), or `nil` outside one. Read by a list's
     /// section header rows.

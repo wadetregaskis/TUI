@@ -57,11 +57,11 @@ extension View {
 
 // MARK: - The environment's value
 
-private struct TextEditorHighlightingKey: EnvironmentKey {
-    static var defaultValue: EditorHighlighting? { nil }
-}
-
 extension EnvironmentValues {
+    private struct TextEditorHighlightingKey: EnvironmentKey {
+        static var defaultValue: EditorHighlighting? { nil }
+    }
+
     /// The highlighter the editors below draw with, or `nil` for none.
     var textEditorHighlighting: EditorHighlighting? {
         get { self[TextEditorHighlightingKey.self] }

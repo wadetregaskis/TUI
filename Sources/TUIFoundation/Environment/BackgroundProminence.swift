@@ -56,17 +56,17 @@ public struct BackgroundProminence: Hashable, Sendable {
     public static let increased = Self(isIncreased: true)
 }
 
-// Made `@usableFromInline` in module split step A3.
-/// Environment key for ``EnvironmentValues/backgroundProminence``.
-///
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct BackgroundProminenceKey: EnvironmentKey {
-    @usableFromInline static let defaultValue: BackgroundProminence = .standard
-}
-
 extension EnvironmentValues {
+    // Made `@usableFromInline` in module split step A3.
+    /// Environment key for ``EnvironmentValues/backgroundProminence``.
+    ///
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct BackgroundProminenceKey: EnvironmentKey {
+        @usableFromInline static let defaultValue: BackgroundProminence = .standard
+    }
+
     /// How prominent the background is behind the views that read this
     /// environment.
     ///

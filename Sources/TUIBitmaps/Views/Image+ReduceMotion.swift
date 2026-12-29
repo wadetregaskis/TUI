@@ -10,11 +10,11 @@
 import TUICore
 import TUIFoundation
 
-private struct ImageAnimationRespectsReduceMotionKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
 extension EnvironmentValues {
+    private struct ImageAnimationRespectsReduceMotionKey: EnvironmentKey {
+        static let defaultValue = true
+    }
+
     /// Whether an animated ``Image`` shows its first frame, still, under Reduce
     /// Motion. Set via ``View/imageAnimationRespectsReduceMotion(_:)``. Default:
     /// `true`.

@@ -368,12 +368,12 @@ package final class ViewPreferenceOverrides {
 
 // MARK: - Environment
 
-/// Environment key for the app's View menu choices.
-private struct ViewPreferenceOverridesKey: EnvironmentKey {
-    static var defaultValue: ViewPreferenceOverrides? { nil }
-}
-
 extension EnvironmentValues {
+    /// Environment key for the app's View menu choices.
+    private struct ViewPreferenceOverridesKey: EnvironmentKey {
+        static var defaultValue: ViewPreferenceOverrides? { nil }
+    }
+
     /// What the person chose in the View menu for this run, or `nil` outside
     /// a running app. The render loop writes it at the root of every frame,
     /// through ``ViewPreferenceOverrides/publish(into:)``.

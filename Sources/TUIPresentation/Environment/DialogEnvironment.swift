@@ -53,18 +53,6 @@ public struct DialogSeverity: Equatable, Sendable {
 
 // MARK: - Environment
 
-private struct DialogSeverityKey: EnvironmentKey {
-    static let defaultValue = DialogSeverity.automatic
-}
-
-private struct DialogIconKey: EnvironmentKey {
-    static let defaultValue: Image? = nil
-}
-
-private struct DialogBorderKey: EnvironmentKey {
-    static let defaultValue = DialogBorder()
-}
-
 /// The border ``View/dialogBorder(_:style:titleColor:)`` gives the dialogs
 /// presented in a view: each part `nil` where the dialog keeps its default.
 package struct DialogBorder: Equatable, Sendable {
@@ -82,15 +70,11 @@ package struct DialogBorder: Equatable, Sendable {
     }
 }
 
-private struct DialogButtonAxisKey: EnvironmentKey {
-    static let defaultValue: Axis? = nil
-}
-
-private struct DialogPresentsErrorKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct DialogSeverityKey: EnvironmentKey {
+        static let defaultValue = DialogSeverity.automatic
+    }
+
     /// The severity of the dialogs presented in this environment — set by
     /// ``View/dialogSeverity(_:)``.
     package var dialogSeverity: DialogSeverity {
@@ -98,11 +82,19 @@ extension EnvironmentValues {
         set { self[DialogSeverityKey.self] = newValue }
     }
 
+    private struct DialogIconKey: EnvironmentKey {
+        static let defaultValue: Image? = nil
+    }
+
     /// The icon the dialogs presented in this environment show — set by
     /// ``View/dialogIcon(_:)``.
     package var dialogIcon: Image? {
         get { self[DialogIconKey.self] }
         set { self[DialogIconKey.self] = newValue }
+    }
+
+    private struct DialogButtonAxisKey: EnvironmentKey {
+        static let defaultValue: Axis? = nil
     }
 
     /// How the dialogs presented in this environment lay out their buttons —
@@ -113,11 +105,19 @@ extension EnvironmentValues {
         set { self[DialogButtonAxisKey.self] = newValue }
     }
 
+    private struct DialogBorderKey: EnvironmentKey {
+        static let defaultValue = DialogBorder()
+    }
+
     /// The border the dialogs presented in this environment are drawn with —
     /// set by ``View/dialogBorder(_:style:titleColor:)``.
     package var dialogBorder: DialogBorder {
         get { self[DialogBorderKey.self] }
         set { self[DialogBorderKey.self] = newValue }
+    }
+
+    private struct DialogPresentsErrorKey: EnvironmentKey {
+        static let defaultValue = false
     }
 
     /// Whether the alert being drawn describes an error — set on the alert's

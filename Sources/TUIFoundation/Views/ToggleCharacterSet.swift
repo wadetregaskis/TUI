@@ -170,33 +170,13 @@ public struct ToggleCharacterSet: Sendable, Hashable {
 
 // MARK: - Environment
 
-private struct ToggleCharacterSetKey: EnvironmentKey {
-    /// The terminal-independent ``ToggleCharacterSet/unicode``, NOT
-    /// ``ToggleCharacterSet/automatic``: a bare `EnvironmentValues` (headless
-    /// renders, the test suite) must resolve identically whatever terminal
-    /// hosts the process. The app run loop injects `.automatic` at the root
-    /// (see `RenderLoop.buildEnvironment`), so real apps are terminal-adaptive.
-    static let defaultValue: ToggleCharacterSet = .unicode
-}
-
-/// What ``ToggleCharacterSet/automatic`` resolves to for the terminal in front of the
-/// user right now — supplied per frame by `RenderLoop.buildEnvironment`.
-///
-/// Its own default is ``ToggleCharacterSet/unicode`` so that a bare
-/// `EnvironmentValues` (headless renders, the test suite) resolves `.automatic`
-/// deterministically, with no dependence on whichever terminal happens to be
-/// running the process.
-private struct ResolvedAutomaticToggleCharacterSetKey: EnvironmentKey {
-    static let defaultValue: ToggleCharacterSet = .unicode
-}
-
-/// Whether this frame's terminal(s) can render emoji chrome glyphs. Universally
-/// safe `false` default (headless / tests / unlisted terminals).
-private struct SupportsEmojiChromeKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    /// Whether this frame's terminal(s) can render emoji chrome glyphs. Universally
+    /// safe `false` default (headless / tests / unlisted terminals).
+    private struct SupportsEmojiChromeKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether the current terminal renders emoji chrome glyphs legibly (the same
     /// `supportsEmojiChrome` capability the toggle glyph adaptation uses).
     ///
@@ -209,6 +189,15 @@ extension EnvironmentValues {
 }
 
 extension EnvironmentValues {
+    private struct ToggleCharacterSetKey: EnvironmentKey {
+        /// The terminal-independent ``ToggleCharacterSet/unicode``, NOT
+        /// ``ToggleCharacterSet/automatic``: a bare `EnvironmentValues` (headless
+        /// renders, the test suite) must resolve identically whatever terminal
+        /// hosts the process. The app run loop injects `.automatic` at the root
+        /// (see `RenderLoop.buildEnvironment`), so real apps are terminal-adaptive.
+        static let defaultValue: ToggleCharacterSet = .unicode
+    }
+
     /// The glyph repertoire for ``Toggle``s in this environment.
     ///
     /// May be ``ToggleCharacterSet/automatic``, which is a marker rather than a
@@ -216,6 +205,17 @@ extension EnvironmentValues {
     public var toggleCharacterSet: ToggleCharacterSet {
         get { self[ToggleCharacterSetKey.self] }
         set { self[ToggleCharacterSetKey.self] = newValue }
+    }
+
+    /// What ``ToggleCharacterSet/automatic`` resolves to for the terminal in front of the
+    /// user right now — supplied per frame by `RenderLoop.buildEnvironment`.
+    ///
+    /// Its own default is ``ToggleCharacterSet/unicode`` so that a bare
+    /// `EnvironmentValues` (headless renders, the test suite) resolves `.automatic`
+    /// deterministically, with no dependence on whichever terminal happens to be
+    /// running the process.
+    private struct ResolvedAutomaticToggleCharacterSetKey: EnvironmentKey {
+        static let defaultValue: ToggleCharacterSet = .unicode
     }
 
     /// The concrete style ``ToggleCharacterSet/automatic`` stands for this

@@ -412,10 +412,6 @@ struct OuterFocusStop: Equatable {
     let identity: ViewIdentity
 }
 
-private struct OuterFocusStopKey: EnvironmentKey {
-    static let defaultValue: OuterFocusStop? = nil
-}
-
 /// Box passed down by an enclosing `ContextMenuModifier` so an inner
 /// `.focusable()` can share its focus stop with the context menu instead of
 /// creating a second Tab stop.
@@ -457,11 +453,11 @@ extension RenderContext {
     }
 }
 
-private struct EnclosingContextMenuFocusCaptureKey: EnvironmentKey {
-    static let defaultValue: FocusableStopCapture? = nil
-}
-
 extension EnvironmentValues {
+    private struct OuterFocusStopKey: EnvironmentKey {
+        static let defaultValue: OuterFocusStop? = nil
+    }
+
     /// The focus stop of an immediately enclosing `.focusable()` modifier
     /// (matched by `ViewIdentity` so it never leaks across container children),
     /// allowing a `.contextMenu` inside `.focusable()` to share that stop
@@ -469,6 +465,10 @@ extension EnvironmentValues {
     var outerFocusStop: OuterFocusStop? {
         get { self[OuterFocusStopKey.self] }
         set { self[OuterFocusStopKey.self] = newValue }
+    }
+
+    private struct EnclosingContextMenuFocusCaptureKey: EnvironmentKey {
+        static let defaultValue: FocusableStopCapture? = nil
     }
 
     var enclosingContextMenuFocusCapture: FocusableStopCapture? {

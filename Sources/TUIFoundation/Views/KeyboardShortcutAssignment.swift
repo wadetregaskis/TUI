@@ -119,14 +119,6 @@ private struct KeyboardShortcutRegistryKey: EnvironmentKey, _RenderNeutralEnviro
     static var defaultValue: KeyboardShortcutRegistry? { nil }
 }
 
-private struct AssignedKeyboardShortcutKey: EnvironmentKey {
-    static var defaultValue: KeyboardShortcutAssignment? { nil }
-}
-
-private struct AssignedKeyboardShortcutFallbackKey: EnvironmentKey {
-    static var defaultValue: KeyboardShortcutAssignment? { nil }
-}
-
 extension EnvironmentValues {
     /// The app's semantic-shortcut registry (nil outside a running app).
     package var keyboardShortcutRegistry: KeyboardShortcutRegistry? {
@@ -146,11 +138,19 @@ extension EnvironmentValues {
         return keyboardShortcutRegistry.hasAppShortcut(for: event, whereFocusIs: focusManager)
     }
 
+    private struct AssignedKeyboardShortcutKey: EnvironmentKey {
+        static var defaultValue: KeyboardShortcutAssignment? { nil }
+    }
+
     /// The shortcut assignment awaiting a control, planted by
     /// ``View/keyboardShortcut(_:)-(KeyboardShortcut)``.
     var assignedKeyboardShortcut: KeyboardShortcutAssignment? {
         get { self[AssignedKeyboardShortcutKey.self] }
         set { self[AssignedKeyboardShortcutKey.self] = newValue }
+    }
+
+    private struct AssignedKeyboardShortcutFallbackKey: EnvironmentKey {
+        static var defaultValue: KeyboardShortcutAssignment? { nil }
     }
 
     /// The fallback assignment awaiting a control, planted by
@@ -194,11 +194,11 @@ extension EnvironmentValues {
 
 // MARK: - A measure that only asks
 
-private struct ClaimsKeyboardShortcutsKey: EnvironmentKey {
-    static var defaultValue: Bool { true }
-}
-
 extension EnvironmentValues {
+    private struct ClaimsKeyboardShortcutsKey: EnvironmentKey {
+        static var defaultValue: Bool { true }
+    }
+
     /// Whether a control measured or drawn here claims the shortcut a
     /// `.keyboardShortcut` above it offers: `true` but under a measure that
     /// only asks a question of views drawn elsewhere — whether a row menu's

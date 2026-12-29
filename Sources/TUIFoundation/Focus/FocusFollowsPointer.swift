@@ -11,12 +11,12 @@ import Foundation
 import TUICore
 import TUITerminalHost
 
-private struct FocusFollowsPointerKey: EnvironmentKey {
-    // `nil`: the app said nothing, and the user's variable decides.
-    static let defaultValue: Bool? = nil
-}
-
 extension EnvironmentValues {
+    private struct FocusFollowsPointerKey: EnvironmentKey {
+        // `nil`: the app said nothing, and the user's variable decides.
+        static let defaultValue: Bool? = nil
+    }
+
     /// Whether the focus follows the pointer: the user's
     /// ``TerminalClient/focusFollowsPointerRequested``, written at the root of
     /// each frame, replaced by what the app says with the TUI-specific

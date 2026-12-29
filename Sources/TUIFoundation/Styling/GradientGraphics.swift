@@ -9,11 +9,11 @@ import TUIStyling
 
 // MARK: - Whether a ramp may be a picture
 
-private struct GradientGraphicsKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
 extension EnvironmentValues {
+    private struct GradientGraphicsKey: EnvironmentKey {
+        static let defaultValue = true
+    }
+
     /// Whether a gradient that fills cells with nothing else in them is drawn
     /// as a picture, where the terminal draws pictures. See
     /// ``View/gradientGraphics(_:)``.

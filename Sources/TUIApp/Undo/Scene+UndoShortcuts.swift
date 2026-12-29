@@ -10,11 +10,11 @@ import TUIFoundation
 
 // MARK: - Environment and the scene modifier
 
-private struct UndoShortcutsKey: EnvironmentKey {
-    static let defaultValue = UndoShortcuts.default
-}
-
 extension EnvironmentValues {
+    private struct UndoShortcutsKey: EnvironmentKey {
+        static let defaultValue = UndoShortcuts.default
+    }
+
     /// The app's undo and redo keys, as a scene set them — see
     /// ``Scene/undoShortcuts(_:)``. Read by the run loop from the root
     /// environment; the keys are app-wide, so a view setting it changes

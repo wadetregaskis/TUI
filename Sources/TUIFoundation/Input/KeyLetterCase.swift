@@ -98,12 +98,12 @@ public enum KeyLetterCase: Hashable, Sendable, CaseIterable {
 
 // MARK: - Environment
 
-/// `\.keyLetterCase`'s key.
-private struct KeyLetterCaseKey: EnvironmentKey {
-    static let defaultValue = KeyLetterCase.capital
-}
-
 extension EnvironmentValues {
+    /// `\.keyLetterCase`'s key.
+    private struct KeyLetterCaseKey: EnvironmentKey {
+        static let defaultValue = KeyLetterCase.capital
+    }
+
     /// How a key that is a letter pressed alone is drawn — see
     /// ``KeyLetterCase``. ``KeyLetterCase/capital`` by default.
     public var keyLetterCase: KeyLetterCase {

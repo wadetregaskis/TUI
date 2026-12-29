@@ -263,17 +263,17 @@ package struct SearchTokenSink {
     }
 }
 
-/// Environment key carrying the extracted suggestion entries down to the
-/// text fields in the modified subtree.
-///
-/// `@usableFromInline package` rather than `private`, with its default
-/// `@inlinable`: the `@inlinable` accessor names it.
-@usableFromInline
-package struct TextInputSuggestionsKey: EnvironmentKey {
-    @inlinable package static var defaultValue: TextSuggestions { .none }
-}
-
 extension EnvironmentValues {
+    /// Environment key carrying the extracted suggestion entries down to the
+    /// text fields in the modified subtree.
+    ///
+    /// `@usableFromInline package` rather than `private`, with its default
+    /// `@inlinable`: the `@inlinable` accessor names it.
+    @usableFromInline
+    package struct TextInputSuggestionsKey: EnvironmentKey {
+        @inlinable package static var defaultValue: TextSuggestions { .none }
+    }
+
     /// The input suggestions available to text fields in this subtree.
     /// Set via ``View/textInputSuggestions(_:)``.
     ///

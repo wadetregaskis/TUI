@@ -44,12 +44,12 @@ package struct SectionHeaderDecoration: Equatable, Sendable {
     }
 }
 
-/// Environment key for ``EnvironmentValues/sectionHeaderDecoration``.
-private struct SectionHeaderDecorationKey: EnvironmentKey {
-    static let defaultValue: SectionHeaderDecoration? = nil
-}
-
 extension EnvironmentValues {
+    /// Environment key for ``EnvironmentValues/sectionHeaderDecoration``.
+    private struct SectionHeaderDecorationKey: EnvironmentKey {
+        static let defaultValue: SectionHeaderDecoration? = nil
+    }
+
     /// What a list draws around the header of the section this is written on
     /// (``SectionHeaderDecoration``), or `nil` — every section but a tab view
     /// sidebar's that a customisation can reorder.

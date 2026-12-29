@@ -265,15 +265,6 @@ extension OpenURLAction: _LatestHandlerEnvironmentValue {
 
 // MARK: - Environment Key
 
-/// Environment key for the open-URL action.
-private struct OpenURLActionKey: EnvironmentKey {
-    // `.systemAction`, not a handler that calls `systemOpen` itself: the
-    // default IS "let the system open it", and saying so means the fallback
-    // lives in exactly one place — `callAsFunction` — rather than in the
-    // default handler and in every `.systemAction` a custom one returns.
-    static let defaultValue = OpenURLAction { _ in .systemAction }
-}
-
 /// Environment key for this machine's URL opener — `nil` where no context's
 /// services reached the environment.
 /// Render neutral: what opens a URL is asked when a URL is opened, and no picture
@@ -282,12 +273,16 @@ private struct URLOpenerKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
     static let defaultValue: GatedURLOpener? = nil
 }
 
-/// Environment key for whether links may open on this computer.
-private struct URLOpeningChoiceKey: EnvironmentKey {
-    static let defaultValue = URLOpeningChoice()
-}
-
 extension EnvironmentValues {
+    /// Environment key for the open-URL action.
+    private struct OpenURLActionKey: EnvironmentKey {
+        // `.systemAction`, not a handler that calls `systemOpen` itself: the
+        // default IS "let the system open it", and saying so means the fallback
+        // lives in exactly one place — `callAsFunction` — rather than in the
+        // default handler and in every `.systemAction` a custom one returns.
+        static let defaultValue = OpenURLAction { _ in .systemAction }
+    }
+
     /// An action that opens a URL (see ``OpenURLAction``).
     ///
     /// Read it with `@Environment(\.openURL)` and call it like a function.
@@ -330,6 +325,11 @@ extension EnvironmentValues {
     ///
     /// In a test it's what the app says, and nothing opens whatever it is.
     public var opensURLs: Bool { urlOpening.opens }
+
+    /// Environment key for whether links may open on this computer.
+    private struct URLOpeningChoiceKey: EnvironmentKey {
+        static let defaultValue = URLOpeningChoice()
+    }
 
     /// What the app and the person each say about opening links, which
     /// ``opensURLs`` puts together. The render loop writes the person's half at

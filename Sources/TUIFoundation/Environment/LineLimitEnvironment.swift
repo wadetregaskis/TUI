@@ -134,15 +134,6 @@ package struct LineRange: Sendable, Equatable {
 
 // MARK: - Environment key
 
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it, from every table cell in another module.
-@usableFromInline
-struct LineLimitKey: EnvironmentKey {
-    /// Unlimited by default, as in SwiftUI: text wraps until something else
-    /// stops it.
-    @usableFromInline static let defaultValue: LineLimit = .unlimited
-}
-
 extension EnvironmentValues {
     // Read back as stated, 0 and a negative count included, as SwiftUI's is
     // (`Tools/SwiftUIProbes/Line limit read back (API-LINELIMIT)`).
@@ -157,6 +148,15 @@ extension EnvironmentValues {
     public var lineLimit: Int? {
         get { lineLimitPolicy.count }
         set { lineLimitPolicy = LineLimit(newValue) }
+    }
+
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it, from every table cell in another module.
+    @usableFromInline
+    struct LineLimitKey: EnvironmentKey {
+        /// Unlimited by default, as in SwiftUI: text wraps until something else
+        /// stops it.
+        @usableFromInline static let defaultValue: LineLimit = .unlimited
     }
 
     /// The whole of the limit ``lineLimit`` reads the cap of: the lines it

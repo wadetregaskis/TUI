@@ -214,21 +214,21 @@ public struct MaterialActiveAppearance: Sendable, Equatable, Hashable {
     }
 }
 
-private struct MaterialActiveAppearanceKey: EnvironmentKey {
-    static let defaultValue = MaterialActiveAppearance.automatic
-}
-
-private struct BackgroundMaterialKey: EnvironmentKey {
-    static let defaultValue: Material? = nil
-}
-
 extension EnvironmentValues {
+    private struct MaterialActiveAppearanceKey: EnvironmentKey {
+        static let defaultValue = MaterialActiveAppearance.automatic
+    }
+
     /// The active appearance materials in this subtree take — mirrors
     /// SwiftUI's property of the same name. ``MaterialActiveAppearance/automatic``
     /// by default, which follows ``appearsActive``.
     public var materialActiveAppearance: MaterialActiveAppearance {
         get { self[MaterialActiveAppearanceKey.self] }
         set { self[MaterialActiveAppearanceKey.self] = newValue }
+    }
+
+    private struct BackgroundMaterialKey: EnvironmentKey {
+        static let defaultValue: Material? = nil
     }
 
     /// The material views in this subtree sit on, where something says so —

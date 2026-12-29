@@ -15,11 +15,11 @@ import TUIFoundation
     import UniformTypeIdentifiers
 #endif
 
-private struct FileDialogIconKey: EnvironmentKey {
-    static var defaultValue: FileDialogItemViews? { nil }
-}
-
 extension EnvironmentValues {
+    private struct FileDialogIconKey: EnvironmentKey {
+        static var defaultValue: FileDialogItemViews? { nil }
+    }
+
     /// The icons an app draws for the items of the file panels beneath
     /// (`fileDialogIcon(_:)`), or `nil` for TUI's own (``FilePanelIcon``).
     var fileDialogIcon: FileDialogItemViews? {

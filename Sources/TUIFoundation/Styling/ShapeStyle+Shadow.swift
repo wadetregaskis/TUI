@@ -88,11 +88,11 @@ struct _ImplicitShapeStyle: ShapeStyle {
     }
 }
 
-private struct ImplicitStyleIsBackgroundKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct ImplicitStyleIsBackgroundKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether the current style (``ShapeStyle/shadow(_:)``'s static form) is
     /// the background style: true only while ``View/backgroundStyle(_:)-(S)``
     /// resolves the style it publishes.

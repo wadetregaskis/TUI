@@ -41,6 +41,10 @@ extension EnvironmentValues {
         set { self[ForegroundStyleKey.self] = newValue }
     }
 
+    private struct ForegroundStyleIsDefaultKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     // Probe: Tools/SwiftUIProbes/Foreground style on controls (FGSWEEP)/fgsweep.out.
     /// Whether ``foregroundStyle`` is a container's default for the text it
     /// holds rather than a style the app stated: a form value's secondary tier
@@ -59,10 +63,6 @@ extension EnvironmentValues {
     package var statedForegroundStyle: Paint? {
         foregroundStyleIsDefault ? nil : foregroundStyle
     }
-}
-
-private struct ForegroundStyleIsDefaultKey: EnvironmentKey {
-    static let defaultValue = false
 }
 
 // MARK: - View Extension for foregroundStyle

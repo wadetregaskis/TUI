@@ -14,15 +14,15 @@ import TUICore
 
 // MARK: - The environment value
 
-private struct DrawsSFSymbolsKey: EnvironmentKey {
-    /// The font's word alone: a headless render or a test, which no launch
-    /// decided for, draws what its host's font can, as every view did before
-    /// the launch decision. The app runner writes its decision over this
-    /// (``TerminalClient/drawsSFSymbolsAtLaunch(environment:fontAvailable:isLocal:)``).
-    static let defaultValue = SFSymbol.isFontAvailable
-}
-
 extension EnvironmentValues {
+    private struct DrawsSFSymbolsKey: EnvironmentKey {
+        /// The font's word alone: a headless render or a test, which no launch
+        /// decided for, draws what its host's font can, as every view did before
+        /// the launch decision. The app runner writes its decision over this
+        /// (``TerminalClient/drawsSFSymbolsAtLaunch(environment:fontAvailable:isLocal:)``).
+        static let defaultValue = SFSymbol.isFontAvailable
+    }
+
     // None drawn over ssh, mosh or a session keeper: owner ruling O-16,
     // 2026-11-21.
     /// Whether SF Symbols are drawn here — a TUI-specific value with no SwiftUI

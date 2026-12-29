@@ -83,13 +83,13 @@ extension View {
 
 // MARK: - Environment
 
-/// Environment key for the toolbar a tab view's sidebar draws at its foot.
-private struct TabViewSidebarToolbarKey: EnvironmentKey {
-    // Computed: a stored view is not `Sendable`, and this is `nil`.
-    static var defaultValue: AnyView? { nil }
-}
-
 extension EnvironmentValues {
+    /// Environment key for the toolbar a tab view's sidebar draws at its foot.
+    private struct TabViewSidebarToolbarKey: EnvironmentKey {
+        // Computed: a stored view is not `Sendable`, and this is `nil`.
+        static var defaultValue: AnyView? { nil }
+    }
+
     // Hunt H-91: left in place, it kept every memo in every tab's content from serving.
     /// The toolbar a `.sidebarAdaptable` tab view's sidebar draws at its foot
     /// (``View/contentToolbar(for:content:)``), or `nil` for none.

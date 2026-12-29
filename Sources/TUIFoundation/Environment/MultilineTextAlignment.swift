@@ -21,13 +21,13 @@ private struct MultilineTextAlignmentSetting: Equatable {
     var unstated: TextAlignment = .leading
 }
 
-private struct MultilineTextAlignmentKey: EnvironmentKey {
-    // Leading by default — a terminal reads from the top-left, and unaligned
-    // wrapped text is flush-left; matches SwiftUI's default.
-    static let defaultValue = MultilineTextAlignmentSetting()
-}
-
 extension EnvironmentValues {
+    private struct MultilineTextAlignmentKey: EnvironmentKey {
+        // Leading by default — a terminal reads from the top-left, and unaligned
+        // wrapped text is flush-left; matches SwiftUI's default.
+        static let defaultValue = MultilineTextAlignmentSetting()
+    }
+
     /// How the lines of a multi-line ``Text`` align relative to one another
     /// within the text block, set by ``View/multilineTextAlignment(_:)``.
     ///

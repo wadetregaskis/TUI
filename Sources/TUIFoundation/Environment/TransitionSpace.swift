@@ -25,11 +25,11 @@ public enum TransitionSpace: Hashable, Sendable {
     case held
 }
 
-private struct TransitionSpaceKey: EnvironmentKey {
-    static let defaultValue = TransitionSpace.released
-}
-
 extension EnvironmentValues {
+    private struct TransitionSpaceKey: EnvironmentKey {
+        static let defaultValue = TransitionSpace.released
+    }
+
     /// What happens to the room a view took in a stack while its removal
     /// plays — see ``TransitionSpace``.
     package var transitionSpace: TransitionSpace {

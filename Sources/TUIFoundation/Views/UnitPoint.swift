@@ -130,15 +130,11 @@ struct ScrollAnchorRoleAnchors: Equatable, Sendable {
     }
 }
 
-private struct DefaultScrollAnchorKey: EnvironmentKey {
-    static let defaultValue: UnitPoint? = nil
-}
-
-private struct ScrollAnchorRolesKey: EnvironmentKey {
-    static let defaultValue = ScrollAnchorRoleAnchors()
-}
-
 extension EnvironmentValues {
+    private struct DefaultScrollAnchorKey: EnvironmentKey {
+        static let defaultValue: UnitPoint? = nil
+    }
+
     /// The anchor the unlabelled ``TUI/View/defaultScrollAnchor(_:)``
     /// states: every role's, except where
     /// ``TUI/View/defaultScrollAnchor(_:for:)`` states one of its own.
@@ -147,6 +143,10 @@ extension EnvironmentValues {
     public var defaultScrollAnchor: UnitPoint? {
         get { self[DefaultScrollAnchorKey.self] }
         set { self[DefaultScrollAnchorKey.self] = newValue }
+    }
+
+    private struct ScrollAnchorRolesKey: EnvironmentKey {
+        static let defaultValue = ScrollAnchorRoleAnchors()
     }
 
     /// The anchors stated for one role each — see ``ScrollAnchorRoleAnchors``.

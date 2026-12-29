@@ -9,20 +9,20 @@ import TUIStyling
 
 // MARK: - Palette Environment Key
 
-/// Environment key for the current palette.
-private struct PaletteKey: EnvironmentKey, _RenderProjectingEnvironmentKey {
-    static let defaultValue: any Palette = SystemPalette(.green)
-
-    /// Compared as the cache compares palettes everywhere else
-    /// (``ComparablePalette``): an app's own palette need not be `Equatable`,
-    /// and one that is not would make every environment under it
-    /// uncomparable.
-    static func renderProjection(of value: Any) -> (any Equatable)? {
-        (value as? any Palette).map(ComparablePalette.init)
-    }
-}
-
 extension EnvironmentValues {
+    /// Environment key for the current palette.
+    private struct PaletteKey: EnvironmentKey, _RenderProjectingEnvironmentKey {
+        static let defaultValue: any Palette = SystemPalette(.green)
+
+        /// Compared as the cache compares palettes everywhere else
+        /// (``ComparablePalette``): an app's own palette need not be `Equatable`,
+        /// and one that is not would make every environment under it
+        /// uncomparable.
+        static func renderProjection(of value: Any) -> (any Equatable)? {
+            (value as? any Palette).map(ComparablePalette.init)
+        }
+    }
+
     /// The current palette.
     ///
     /// Set a palette at the app level and it propagates to all child views:
@@ -301,12 +301,12 @@ package struct GroundedPalette: DerivedPalette {
 
 // MARK: - PaletteManager Environment Key
 
-/// Environment key for the palette manager.
-private struct PaletteManagerKey: EnvironmentKey {
-    static var defaultValue: ThemeManager<any Palette>? { nil }
-}
-
 extension EnvironmentValues {
+    /// Environment key for the palette manager.
+    private struct PaletteManagerKey: EnvironmentKey {
+        static var defaultValue: ThemeManager<any Palette>? { nil }
+    }
+
     // Created by `AppRunner` and published by `RenderLoop.buildEnvironment()`.
     // Historically this returned a shared singleton, which caused parallel
     // headless renders / tests to cross-contaminate. Following `focusManager`
@@ -322,12 +322,12 @@ extension EnvironmentValues {
 
 // MARK: - Enclosing Surface
 
-/// Environment key for the surface a subtree is drawn on.
-private struct SurfaceBackgroundKey: EnvironmentKey {
-    static let defaultValue: Color? = nil
-}
-
 extension EnvironmentValues {
+    /// Environment key for the surface a subtree is drawn on.
+    private struct SurfaceBackgroundKey: EnvironmentKey {
+        static let defaultValue: Color? = nil
+    }
+
     /// The colour of the surface the current subtree is painted on, when a
     /// container painted one — `nil` when that is just the page.
     ///

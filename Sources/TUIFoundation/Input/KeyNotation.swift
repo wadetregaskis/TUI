@@ -152,14 +152,14 @@ public enum KeyNotation: Hashable, Sendable, CaseIterable {
 
 // MARK: - The environment value
 
-private struct KeyNotationKey: EnvironmentKey {
-    // `.symbols`, and not read from the process environment: a key's default
-    // must not depend on where a test runs. The render loop writes the
-    // user's answer at the root.
-    static let defaultValue = KeyNotation.symbols
-}
-
 extension EnvironmentValues {
+    private struct KeyNotationKey: EnvironmentKey {
+        // `.symbols`, and not read from the process environment: a key's default
+        // must not depend on where a test runs. The render loop writes the
+        // user's answer at the root.
+        static let defaultValue = KeyNotation.symbols
+    }
+
     /// How the status bar and a menu's shortcut column write keys — see
     /// ``KeyNotation``.
     ///

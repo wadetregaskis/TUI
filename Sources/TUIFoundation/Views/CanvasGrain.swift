@@ -158,11 +158,11 @@ public struct CanvasGrain: Equatable, Sendable {
     }
 }
 
-private struct CanvasGrainKey: EnvironmentKey {
-    static let defaultValue = CanvasGrain.automatic
-}
-
 extension EnvironmentValues {
+    private struct CanvasGrainKey: EnvironmentKey {
+        static let defaultValue = CanvasGrain.automatic
+    }
+
     /// How finely the ``Canvas`` views beneath draw. See
     /// ``View/canvasGrain(_:)``.
     public var canvasGrain: CanvasGrain {

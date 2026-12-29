@@ -8,17 +8,17 @@ import TUIStyling
 
 // MARK: - Appearance Environment Key
 
-// Made `@usableFromInline` in module split step A3.
-/// Environment key for the current appearance.
-///
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct AppearanceKey: EnvironmentKey {
-    @usableFromInline static let defaultValue: Appearance = .default
-}
-
 extension EnvironmentValues {
+    // Made `@usableFromInline` in module split step A3.
+    /// Environment key for the current appearance.
+    ///
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct AppearanceKey: EnvironmentKey {
+        @usableFromInline static let defaultValue: Appearance = .default
+    }
+
     /// The current appearance.
     ///
     /// Set an appearance at the app level and it propagates to all child views:
@@ -45,12 +45,12 @@ extension EnvironmentValues {
 
 // MARK: - AppearanceManager Environment Key
 
-/// Environment key for the appearance manager.
-private struct AppearanceManagerKey: EnvironmentKey {
-    static var defaultValue: ThemeManager<Appearance>? { nil }
-}
-
 extension EnvironmentValues {
+    /// Environment key for the appearance manager.
+    private struct AppearanceManagerKey: EnvironmentKey {
+        static var defaultValue: ThemeManager<Appearance>? { nil }
+    }
+
     /// The running app's appearance manager: what the `a` key and an app's
     /// ``chooseAppearance`` choose through.
     ///

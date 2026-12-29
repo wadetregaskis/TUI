@@ -32,17 +32,12 @@ package struct ComparableQuitShortcut: Equatable, Sendable {
 
 // MARK: - Environment
 
-/// Environment key for the app's quit key.
-private struct QuitShortcutKey: EnvironmentKey {
-    static let defaultValue = ComparableQuitShortcut(.ctrlQ)
-}
-
-/// Environment key for the app's help key.
-private struct HelpKeyKey: EnvironmentKey {
-    static let defaultValue: Key? = .character("?")
-}
-
 extension EnvironmentValues {
+    /// Environment key for the app's quit key.
+    private struct QuitShortcutKey: EnvironmentKey {
+        static let defaultValue = ComparableQuitShortcut(.ctrlQ)
+    }
+
     /// The key that quits the app: Control-Q, unless the scene moves it with
     /// `Scene.quitShortcut(_:)`.
     ///
@@ -56,6 +51,11 @@ extension EnvironmentValues {
     public package(set) var quitShortcut: QuitShortcut {
         get { self[QuitShortcutKey.self].shortcut }
         set { self[QuitShortcutKey.self] = ComparableQuitShortcut(newValue) }
+    }
+
+    /// Environment key for the app's help key.
+    private struct HelpKeyKey: EnvironmentKey {
+        static let defaultValue: Key? = .character("?")
     }
 
     /// The key that shows the focused view's tooltip: `?`, unless the scene

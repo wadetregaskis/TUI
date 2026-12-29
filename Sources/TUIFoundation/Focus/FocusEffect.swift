@@ -9,19 +9,19 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
-/// Environment key for the cascading focus-effect switch (SwiftUI's
-/// `\.isFocusEffectEnabled`).
-///
-/// `.focusEffectDisabled(true)` turns it off for a whole subtree. That is
-/// **additive** — a descendant's `.focusEffectDisabled(false)` cannot restore
-/// an indication an ancestor suppressed — exactly as ``EnvironmentValues/isEnabled``
-/// is, and for the same reason: both modifiers speak for a subtree rather than
-/// for a node.
-private struct FocusEffectEnabledKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
 extension EnvironmentValues {
+    /// Environment key for the cascading focus-effect switch (SwiftUI's
+    /// `\.isFocusEffectEnabled`).
+    ///
+    /// `.focusEffectDisabled(true)` turns it off for a whole subtree. That is
+    /// **additive** — a descendant's `.focusEffectDisabled(false)` cannot restore
+    /// an indication an ancestor suppressed — exactly as ``EnvironmentValues/isEnabled``
+    /// is, and for the same reason: both modifiers speak for a subtree rather than
+    /// for a node.
+    private struct FocusEffectEnabledKey: EnvironmentKey {
+        static let defaultValue = true
+    }
+
     // Framework controls should read this through `RenderContext.indicatesFocus(_:)`
     // rather than directly so focus-effect suppression is combined consistently.
     /// Whether controls in this subtree may show that they are focused.

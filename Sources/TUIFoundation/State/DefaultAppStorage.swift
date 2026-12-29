@@ -50,11 +50,11 @@ package struct DefaultAppStorage: Equatable, Sendable {
     }
 }
 
-private struct DefaultAppStorageKey: EnvironmentKey {
-    static let defaultValue: DefaultAppStorage? = nil
-}
-
 extension EnvironmentValues {
+    private struct DefaultAppStorageKey: EnvironmentKey {
+        static let defaultValue: DefaultAppStorage? = nil
+    }
+
     /// The store an ``AppStorage`` that names none reads and writes, or `nil`
     /// for ``StorageDefaults/backend``.
     package var defaultAppStorage: DefaultAppStorage? {

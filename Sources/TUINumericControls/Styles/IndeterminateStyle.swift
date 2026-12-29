@@ -113,12 +113,12 @@ extension IndeterminateStyle {
 
 // MARK: - Environment Key
 
-/// Environment key for the default indeterminate progress animation.
-private struct IndeterminateStyleKey: EnvironmentKey {
-    static let defaultValue: IndeterminateStyle = .sweep
-}
-
 extension EnvironmentValues {
+    /// Environment key for the default indeterminate progress animation.
+    private struct IndeterminateStyleKey: EnvironmentKey {
+        static let defaultValue: IndeterminateStyle = .sweep
+    }
+
     /// The default indeterminate-progress animation used by ``ProgressView``.
     ///
     /// Read at draw time by ``ProgressView`` whenever it lacks a known

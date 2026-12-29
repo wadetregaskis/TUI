@@ -395,11 +395,11 @@ extension IndicatorAnimationSpeeds {
     }
 }
 
-private struct IndicatorAnimationSpeedsKey: EnvironmentKey {
-    static let defaultValue = IndicatorAnimationSpeeds()
-}
-
 extension EnvironmentValues {
+    private struct IndicatorAnimationSpeedsKey: EnvironmentKey {
+        static let defaultValue = IndicatorAnimationSpeeds()
+    }
+
     /// How fast each kind of ambient indicator in this subtree animates.
     ///
     /// Set it with ``View/indicatorAnimationSpeed(_:for:)``, which changes only

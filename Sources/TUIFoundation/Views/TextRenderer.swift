@@ -134,11 +134,11 @@ extension Equatable {
     }
 }
 
-private struct TextRendererKey: EnvironmentKey {
-    static var defaultValue: AnyTextRenderer? { nil }
-}
-
 extension EnvironmentValues {
+    private struct TextRendererKey: EnvironmentKey {
+        static var defaultValue: AnyTextRenderer? { nil }
+    }
+
     /// The renderer the texts beneath draw with (``View/textRenderer(_:)``),
     /// or `nil` for their own drawing.
     package var textRenderer: AnyTextRenderer? {

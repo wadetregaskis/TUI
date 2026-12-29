@@ -250,15 +250,11 @@ public struct DismissWindowAction: Sendable, Equatable {
 
 // MARK: - Environment
 
-private struct OpenWindowActionKey: EnvironmentKey {
-    static let defaultValue = OpenWindowAction(handler: nil)
-}
-
-private struct DismissWindowActionKey: EnvironmentKey {
-    static let defaultValue = DismissWindowAction(handler: nil, window: nil)
-}
-
 extension EnvironmentValues {
+    private struct OpenWindowActionKey: EnvironmentKey {
+        static let defaultValue = OpenWindowAction(handler: nil)
+    }
+
     /// A window presentation action stored in a view's environment — mirrors
     /// SwiftUI's `openWindow`.
     ///
@@ -266,6 +262,10 @@ extension EnvironmentValues {
     public package(set) var openWindow: OpenWindowAction {
         get { self[OpenWindowActionKey.self] }
         set { self[OpenWindowActionKey.self] = newValue }
+    }
+
+    private struct DismissWindowActionKey: EnvironmentKey {
+        static let defaultValue = DismissWindowAction(handler: nil, window: nil)
     }
 
     /// A window dismissal action stored in a view's environment — mirrors

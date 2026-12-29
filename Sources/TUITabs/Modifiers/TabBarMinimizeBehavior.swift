@@ -40,12 +40,12 @@ public struct TabBarMinimizeBehavior: Hashable, Sendable {
 
 // MARK: - Environment
 
-/// Environment key for the tab bar minimise behaviour.
-private struct TabBarMinimizeBehaviorKey: EnvironmentKey {
-    static let defaultValue = TabBarMinimizeBehavior.automatic
-}
-
 extension EnvironmentValues {
+    /// Environment key for the tab bar minimise behaviour.
+    private struct TabBarMinimizeBehaviorKey: EnvironmentKey {
+        static let defaultValue = TabBarMinimizeBehavior.automatic
+    }
+
     /// How the tab views here minimise their bar, set with
     /// ``View/tabBarMinimizeBehavior(_:)``. Internal, as SwiftUI publishes no
     /// such value.

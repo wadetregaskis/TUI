@@ -152,13 +152,13 @@ package struct MenuBarStep {
     }
 }
 
-private struct MenuBarStepKey: EnvironmentKey {
-    // Computed: the step is a closure, not `Sendable`, so it cannot be a stored
-    // global, and no menu is a menu bar's by default anyway.
-    static var defaultValue: MenuBarStep? { nil }
-}
-
 extension EnvironmentValues {
+    private struct MenuBarStepKey: EnvironmentKey {
+        // Computed: the step is a closure, not `Sendable`, so it cannot be a stored
+        // global, and no menu is a menu bar's by default anyway.
+        static var defaultValue: MenuBarStep? { nil }
+    }
+
     /// Where an open menu's Left and Right go: the menu bar presenting it
     /// (TUICommands) sets it; `nil` for any other menu, whose arrows across
     /// do nothing.

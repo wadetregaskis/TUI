@@ -39,11 +39,11 @@ extension Scene {
 
 // MARK: - Environment
 
-private struct TextSelectionCopiesOnReleaseKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct TextSelectionCopiesOnReleaseKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether a selection made with the mouse is copied at the release — the
     /// scene's ``Scene/textSelectionCopiesOnRelease(_:)``, read by the run
     /// loop from the scene's root environment.

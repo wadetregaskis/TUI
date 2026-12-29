@@ -35,11 +35,11 @@ public struct ButtonSizing: Sendable, Hashable {
     var fills: Bool { kind == .flexible }
 }
 
-private struct ButtonSizingKey: EnvironmentKey {
-    static let defaultValue = ButtonSizing.automatic
-}
-
 extension EnvironmentValues {
+    private struct ButtonSizingKey: EnvironmentKey {
+        static let defaultValue = ButtonSizing.automatic
+    }
+
     /// The preferred sizing behaviour of buttons in this environment — set
     /// with ``View/buttonSizing(_:)``. A custom style can read it and apply a
     /// frame of its own.

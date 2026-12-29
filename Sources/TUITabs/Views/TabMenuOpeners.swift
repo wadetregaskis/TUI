@@ -167,11 +167,11 @@ struct _TabSidebarMenuKeys<Content: View>: View, Renderable, Layoutable {
     }
 }
 
-private struct TabMenuOpenersKey: EnvironmentKey {
-    static let defaultValue: _TabMenuOpeners? = nil
-}
-
 extension EnvironmentValues {
+    private struct TabMenuOpenersKey: EnvironmentKey {
+        static let defaultValue: _TabMenuOpeners? = nil
+    }
+
     /// Where a sidebar's rows file their tabs' context menus, for its
     /// Shift+F10 (``_TabSidebarMenuKeys``).
     var tabMenuOpeners: _TabMenuOpeners? {

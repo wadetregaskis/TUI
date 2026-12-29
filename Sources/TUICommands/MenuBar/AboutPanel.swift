@@ -137,6 +137,10 @@ struct ResolvedAboutPanel: Equatable {
 }
 
 extension EnvironmentValues {
+    private struct AboutPanelKey: EnvironmentKey {
+        static let defaultValue: AboutPanelInfo? = nil
+    }
+
     /// What the scene states for the About alert; `nil` where it states
     /// nothing.
     var aboutPanel: AboutPanelInfo? {
@@ -150,8 +154,4 @@ extension EnvironmentValues {
         (aboutPanel ?? AboutPanelInfo()).resolved(
             bundle: Bundle.main.infoDictionary, processName: programName)
     }
-}
-
-private struct AboutPanelKey: EnvironmentKey {
-    static let defaultValue: AboutPanelInfo? = nil
 }

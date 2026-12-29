@@ -46,13 +46,13 @@ struct FindNavigatorState: Equatable {
     }
 }
 
-private struct FindNavigatorStateKey: EnvironmentKey {
-    // Computed: a `Binding` is not `Sendable`, so the state cannot be a stored
-    // global, and nothing is presented by default anyway.
-    static var defaultValue: FindNavigatorState { FindNavigatorState() }
-}
-
 extension EnvironmentValues {
+    private struct FindNavigatorStateKey: EnvironmentKey {
+        // Computed: a `Binding` is not `Sendable`, so the state cannot be a stored
+        // global, and nothing is presented by default anyway.
+        static var defaultValue: FindNavigatorState { FindNavigatorState() }
+    }
+
     /// The find modifiers' statements for the text editors below.
     var findNavigator: FindNavigatorState {
         get { self[FindNavigatorStateKey.self] }

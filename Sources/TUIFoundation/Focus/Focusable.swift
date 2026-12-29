@@ -217,11 +217,11 @@ extension Focusable {
     }
 }
 
-private struct DeclinesAutomaticFocusKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct DeclinesAutomaticFocusKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether a text field in this subtree is left alone when the focus
     /// manager chooses the focus by itself (``AutomaticFocusDeclining``).
     /// A `.searchable` sets it on its own field, and on nothing else.

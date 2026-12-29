@@ -51,12 +51,12 @@ extension ControlStyle {
 
 // MARK: - The App's Choice
 
-/// Environment key for the control style manager.
-private struct ControlStyleManagerKey: EnvironmentKey {
-    static var defaultValue: ThemeManager<ControlStyle>? { nil }
-}
-
 extension EnvironmentValues {
+    /// Environment key for the control style manager.
+    private struct ControlStyleManagerKey: EnvironmentKey {
+        static var defaultValue: ThemeManager<ControlStyle>? { nil }
+    }
+
     /// The control style manager: the app's choice of ``controlStyle`` at the
     /// root of every frame, as the palette and appearance managers hold its
     /// palette and border appearance.

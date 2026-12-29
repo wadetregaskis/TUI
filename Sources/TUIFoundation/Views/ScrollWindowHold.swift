@@ -65,15 +65,15 @@ public enum ScrollWindowHold: Hashable, Sendable {
 
 // MARK: - Environment
 
-// Module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct ScrollWindowHoldKey: EnvironmentKey {
-    @usableFromInline static let defaultValue: ScrollWindowHold = .topRow
-}
-
 extension EnvironmentValues {
+    // Module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct ScrollWindowHoldKey: EnvironmentKey {
+        @usableFromInline static let defaultValue: ScrollWindowHold = .topRow
+    }
+
     // Module split step A3.
     /// What the scrollables in this subtree keep in place when the content
     /// above the rows they show changes — see ``ScrollWindowHold``. Defaults to

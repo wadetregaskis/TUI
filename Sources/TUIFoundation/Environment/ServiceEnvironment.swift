@@ -6,11 +6,6 @@
 
 // MARK: - Localization Service
 
-/// EnvironmentKey for the localisation service.
-private struct LocalizationServiceKey: EnvironmentKey {
-    static let defaultValue = LocalizationService.shared
-}
-
 // MARK: - Lifecycle Manager
 
 /// EnvironmentKey for view lifecycle tracking (appear/disappear/task).
@@ -100,52 +95,16 @@ private struct CursorTimerKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
 
 // MARK: - Focus Indicator
 
-/// EnvironmentKey for the active section's breathing ● in the current subtree.
-private struct FocusIndicatorKey: EnvironmentKey {
-    static let defaultValue: AnimatedColor? = nil
-}
-
-/// EnvironmentKey for the depth of the identity that handed down the ●.
-private struct FocusIndicatorOriginDepthKey: EnvironmentKey {
-    static let defaultValue = 0
-}
-
-// Made `@usableFromInline` in module split step A3.
-/// EnvironmentKey for the drag-and-drop session.
-///
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct DragAndDropSessionKey: EnvironmentKey {
-    @usableFromInline static var defaultValue: DragAndDropSession? { nil }
-}
-
-private struct TypedClipboardKey: EnvironmentKey {
-    static var defaultValue: TypedClipboard? { nil }
-}
-
-private struct ScreenSelectionKey: EnvironmentKey {
-    static var defaultValue: ScreenSelection? { nil }
-}
-
-private struct FilesTextFramesKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 // MARK: - Terminal image store
-
-/// EnvironmentKey for the images this app has put in the terminal.
-private struct TerminalImageStoreKey: EnvironmentKey {
-    static var defaultValue: TerminalImageStore? { nil }
-}
-
-private struct AppScopedObjectsKey: EnvironmentKey {
-    static let defaultValue: AppScopedObjects? = nil
-}
 
 // MARK: - EnvironmentValues Extensions
 
 extension EnvironmentValues {
+
+    /// EnvironmentKey for the localisation service.
+    private struct LocalizationServiceKey: EnvironmentKey {
+        static let defaultValue = LocalizationService.shared
+    }
 
     /// The localisation service for retrieving translated strings.
     package var localizationService: LocalizationService {
@@ -213,6 +172,11 @@ extension EnvironmentValues {
         set { self[MouseEventDispatcherKey.self] = newValue }
     }
 
+    /// EnvironmentKey for the images this app has put in the terminal.
+    private struct TerminalImageStoreKey: EnvironmentKey {
+        static var defaultValue: TerminalImageStore? { nil }
+    }
+
     /// The images this app has transmitted to the terminal, or `nil` where
     /// there is no terminal to transmit to — a headless ``ViewRenderer``, a
     /// snapshot test. `nil` is not a degraded mode: an ``Image`` with nowhere
@@ -223,12 +187,20 @@ extension EnvironmentValues {
         set { self[TerminalImageStoreKey.self] = newValue }
     }
 
+    private struct AppScopedObjectsKey: EnvironmentKey {
+        static let defaultValue: AppScopedObjects? = nil
+    }
+
     /// The objects this app's optional modules keep for it
     /// (``AppScopedObjects``), or `nil` outside a live app — where a module
     /// keeps nothing across renders.
     package var appScopedObjects: AppScopedObjects? {
         get { self[AppScopedObjectsKey.self] }
         set { self[AppScopedObjectsKey.self] = newValue }
+    }
+
+    private struct TypedClipboardKey: EnvironmentKey {
+        static var defaultValue: TypedClipboard? { nil }
     }
 
     /// The values this app last copied, or `nil` outside a live app — where a
@@ -238,11 +210,19 @@ extension EnvironmentValues {
         set { self[TypedClipboardKey.self] = newValue }
     }
 
+    private struct ScreenSelectionKey: EnvironmentKey {
+        static var defaultValue: ScreenSelection? { nil }
+    }
+
     /// TUI's selection of what is drawn, whose context menu the window
     /// presents; `nil` outside a live app.
     package var screenSelection: ScreenSelection? {
         get { self[ScreenSelectionKey.self] }
         set { self[ScreenSelectionKey.self] = newValue }
+    }
+
+    private struct FilesTextFramesKey: EnvironmentKey {
+        static let defaultValue = false
     }
 
     /// Whether each drawn `Text` files its frame for the screen selection
@@ -253,6 +233,16 @@ extension EnvironmentValues {
     package var filesTextFrames: Bool {
         get { self[FilesTextFramesKey.self] }
         set { self[FilesTextFramesKey.self] = newValue }
+    }
+
+    // Made `@usableFromInline` in module split step A3.
+    /// EnvironmentKey for the drag-and-drop session.
+    ///
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct DragAndDropSessionKey: EnvironmentKey {
+        @usableFromInline static var defaultValue: DragAndDropSession? { nil }
     }
 
     /// The app-wide drag-and-drop session, or `nil` outside a live app.
@@ -301,12 +291,22 @@ extension EnvironmentValues {
         set { self[CursorTimerKey.self] = newValue }
     }
 
+    /// EnvironmentKey for the active section's breathing ● in the current subtree.
+    private struct FocusIndicatorKey: EnvironmentKey {
+        static let defaultValue: AnimatedColor? = nil
+    }
+
     /// The breathing ● the first border encountered in this subtree should
     /// draw — and every frame of it, so that border can hand the run loop a
     /// run rather than have the whole page re-render per tick.
     package var focusIndicator: AnimatedColor? {
         get { self[FocusIndicatorKey.self] }
         set { self[FocusIndicatorKey.self] = newValue }
+    }
+
+    /// EnvironmentKey for the depth of the identity that handed down the ●.
+    private struct FocusIndicatorOriginDepthKey: EnvironmentKey {
+        static let defaultValue = 0
     }
 
     /// The depth of the identity whose content ``focusIndicator`` was handed

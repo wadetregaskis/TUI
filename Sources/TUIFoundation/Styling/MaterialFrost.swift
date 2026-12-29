@@ -151,11 +151,11 @@ public struct MaterialFrostResolution: Sendable, Hashable {
     }
 }
 
-private struct MaterialFrostResolutionKey: EnvironmentKey {
-    static let defaultValue = MaterialFrostResolution.automatic
-}
-
 extension EnvironmentValues {
+    private struct MaterialFrostResolutionKey: EnvironmentKey {
+        static let defaultValue = MaterialFrostResolution.automatic
+    }
+
     /// How finely the materials and glass in this subtree frost a picture the
     /// terminal draws behind them — TUI-specific. ``MaterialFrostResolution/automatic``
     /// by default.
@@ -173,11 +173,11 @@ extension EnvironmentValues {
     }
 }
 
-private struct MaterialFrostKey: EnvironmentKey {
-    static let defaultValue = MaterialFrost.automatic
-}
-
 extension EnvironmentValues {
+    private struct MaterialFrostKey: EnvironmentKey {
+        static let defaultValue = MaterialFrost.automatic
+    }
+
     /// How much the materials and glass in this subtree frost what is behind
     /// them — TUI-specific. ``MaterialFrost/automatic`` by default: each
     /// material's thickness decides.

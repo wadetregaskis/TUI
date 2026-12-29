@@ -37,11 +37,11 @@ package enum ArrowFocus: Sendable, Equatable {
     }
 }
 
-private struct ArrowFocusKey: EnvironmentKey {
-    static let defaultValue = ArrowFocus.tabOrder
-}
-
 extension EnvironmentValues {
+    private struct ArrowFocusKey: EnvironmentKey {
+        static let defaultValue = ArrowFocus.tabOrder
+    }
+
     /// How the arrow keys move the focus: the user's `TUI_ARROW_FOCUS`,
     /// written at the root of each frame, replaced by the person's choice in
     /// the View menu or the settings panel (`ViewPreferenceOverrides`), which

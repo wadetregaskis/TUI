@@ -11,12 +11,12 @@ import TUIFoundation
 
 // MARK: - Environment
 
-/// EnvironmentKey for the empty lists' placeholder in force for a subtree.
-private struct ListEmptyPlaceholderKey: EnvironmentKey {
-    static let defaultValue: _LocalizedPlainText? = nil
-}
-
 extension EnvironmentValues {
+    /// EnvironmentKey for the empty lists' placeholder in force for a subtree.
+    private struct ListEmptyPlaceholderKey: EnvironmentKey {
+        static let defaultValue: _LocalizedPlainText? = nil
+    }
+
     /// What the lists in this subtree draw when they have no rows, or `nil`
     /// for the localised "No items".
     var listEmptyPlaceholder: _LocalizedPlainText? {

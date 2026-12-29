@@ -14,37 +14,27 @@ import Foundation
 //  an app that wants an Islamic calendar in a French UI showing UTC times has
 //  to be able to say all three.
 
-// Made `@usableFromInline` in module split step A3.
-/// EnvironmentKey for the current locale.
-///
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct LocaleKey: EnvironmentKey {
-    @usableFromInline static let defaultValue = Locale.autoupdatingCurrent
-}
-
-/// EnvironmentKey for the language a subtree's own strings are read in, where
-/// its `\.locale` was set for it.
-///
-/// `@usableFromInline` for the `@inlinable` ``EnvironmentValues/locale`` setter,
-/// which writes it.
-@usableFromInline
-struct StringLanguageKey: EnvironmentKey {
-    @usableFromInline static let defaultValue: String? = nil
-}
-
-/// EnvironmentKey for the current calendar.
-private struct CalendarKey: EnvironmentKey {
-    static let defaultValue = Calendar.autoupdatingCurrent
-}
-
-/// EnvironmentKey for the current time zone.
-private struct TimeZoneKey: EnvironmentKey {
-    static let defaultValue = TimeZone.autoupdatingCurrent
-}
-
 extension EnvironmentValues {
+    // Made `@usableFromInline` in module split step A3.
+    /// EnvironmentKey for the current locale.
+    ///
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct LocaleKey: EnvironmentKey {
+        @usableFromInline static let defaultValue = Locale.autoupdatingCurrent
+    }
+
+    /// EnvironmentKey for the language a subtree's own strings are read in, where
+    /// its `\.locale` was set for it.
+    ///
+    /// `@usableFromInline` for the `@inlinable` ``EnvironmentValues/locale`` setter,
+    /// which writes it.
+    @usableFromInline
+    struct StringLanguageKey: EnvironmentKey {
+        @usableFromInline static let defaultValue: String? = nil
+    }
+
     // Measured 2026-10-18 (an override picks the strings' language) and 2026-11-23
     // (Tools/SwiftUIProbes/Small parity items (PARITYMISC)/locale-scripts/); owner's O-06 (a),
     // 2026-11-21: script and region count.
@@ -113,6 +103,11 @@ extension EnvironmentValues {
         self[LocaleKey.self] = locale
     }
 
+    /// EnvironmentKey for the current calendar.
+    private struct CalendarKey: EnvironmentKey {
+        static let defaultValue = Calendar.autoupdatingCurrent
+    }
+
     /// The calendar for the view subtree — SwiftUI's `\.calendar`.
     ///
     /// The *calendrical system* date arithmetic happens in: which months a year
@@ -130,6 +125,11 @@ extension EnvironmentValues {
     public var calendar: Calendar {
         get { self[CalendarKey.self] }
         set { self[CalendarKey.self] = newValue }
+    }
+
+    /// EnvironmentKey for the current time zone.
+    private struct TimeZoneKey: EnvironmentKey {
+        static let defaultValue = TimeZone.autoupdatingCurrent
     }
 
     /// The time zone for the view subtree — SwiftUI's `\.timeZone`.

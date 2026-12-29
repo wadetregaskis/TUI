@@ -21,11 +21,11 @@ public enum DragPreviewAnchor: Sendable, Equatable {
     case offset(x: Int, y: Int)
 }
 
-private struct DragPreviewAnchorKey: EnvironmentKey {
-    static let defaultValue: DragPreviewAnchor = .grabPoint
-}
-
 extension EnvironmentValues {
+    private struct DragPreviewAnchorKey: EnvironmentKey {
+        static let defaultValue: DragPreviewAnchor = .grabPoint
+    }
+
     /// How drag previews started in this scope anchor to the cursor.
     package var dragPreviewAnchor: DragPreviewAnchor {
         get { self[DragPreviewAnchorKey.self] }
@@ -33,11 +33,11 @@ extension EnvironmentValues {
     }
 }
 
-private struct DragPreviewRowLimitKey: EnvironmentKey {
-    static let defaultValue: Int? = 1
-}
-
 extension EnvironmentValues {
+    private struct DragPreviewRowLimitKey: EnvironmentKey {
+        static let defaultValue: Int? = 1
+    }
+
     /// How many carried rows the preview of a selection's drag shows before it
     /// sums up the rest in a "+N more" line; `nil` for every row. Already
     /// clamped to at least 1 (``View/dragPreviewRowLimit(_:)``).
@@ -47,11 +47,11 @@ extension EnvironmentValues {
     }
 }
 
-private struct AllowedDragOperationsKey: EnvironmentKey {
-    static let defaultValue: DropOperation.Set = [.copy]
-}
-
 extension EnvironmentValues {
+    private struct AllowedDragOperationsKey: EnvironmentKey {
+        static let defaultValue: DropOperation.Set = [.copy]
+    }
+
     /// The operations a drag beginning here allows within the app: a copy,
     /// unless ``View/dragConfiguration(_:)`` said otherwise.
     package var allowedDragOperations: DropOperation.Set {

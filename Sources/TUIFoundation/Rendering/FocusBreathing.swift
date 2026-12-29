@@ -14,14 +14,14 @@ import Foundation
 import TUICore
 import TUITerminalHost
 
-private struct FocusBreathesKey: EnvironmentKey {
-    // `true`, and not read from the process environment: a key's default must
-    // not depend on where a test runs. The render loop writes the user's
-    // answer at the root.
-    static let defaultValue = true
-}
-
 extension EnvironmentValues {
+    private struct FocusBreathesKey: EnvironmentKey {
+        // `true`, and not read from the process environment: a key's default must
+        // not depend on where a test runs. The render loop writes the user's
+        // answer at the root.
+        static let defaultValue = true
+    }
+
     /// Whether focus indications animate: a focused control's breath, or its
     /// blink under `.selectionIndicatorStyle(.blink)`.
     ///

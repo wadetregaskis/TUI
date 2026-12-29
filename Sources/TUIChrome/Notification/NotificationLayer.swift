@@ -67,11 +67,11 @@ package struct NotificationOwner: Hashable, Sendable {
     }
 }
 
-private struct NotificationOwnerKey: EnvironmentKey {
-    static let defaultValue: NotificationOwner? = nil
-}
-
 extension EnvironmentValues {
+    private struct NotificationOwnerKey: EnvironmentKey {
+        static let defaultValue: NotificationOwner? = nil
+    }
+
     /// Whose a post through this environment's ``notificationService`` is: set
     /// by the scene presenter for a window's views and by a sheet, alert or
     /// dialog for its content.

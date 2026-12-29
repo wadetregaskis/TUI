@@ -61,11 +61,11 @@ package struct FilePanelSession: Equatable, Sendable {
     }
 }
 
-private struct FilePanelSessionKey: EnvironmentKey {
-    static let defaultValue: FilePanelSession? = nil
-}
-
 extension EnvironmentValues {
+    private struct FilePanelSessionKey: EnvironmentKey {
+        static let defaultValue: FilePanelSession? = nil
+    }
+
     /// The session a file panel's notice is judged on, where something pins
     /// it: `nil`, as in an app, for this process's (``FilePanelSession/current()``).
     /// A test pins it, as what a test shows must not depend on how its

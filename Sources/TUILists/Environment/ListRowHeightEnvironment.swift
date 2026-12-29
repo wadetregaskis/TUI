@@ -9,15 +9,11 @@
 import TUIFoundation
 import TUIView
 
-private struct DefaultMinListRowHeightKey: EnvironmentKey {
-    static let defaultValue = 1
-}
-
-private struct DefaultMinListHeaderHeightKey: EnvironmentKey {
-    static let defaultValue: Int? = nil
-}
-
 extension EnvironmentValues {
+    private struct DefaultMinListRowHeightKey: EnvironmentKey {
+        static let defaultValue = 1
+    }
+
     /// The default minimum height of rows in a list, in lines.
     ///
     /// The height of list rows is bounded below by this value, and is
@@ -33,6 +29,10 @@ extension EnvironmentValues {
     public var defaultMinListRowHeight: Int {
         get { self[DefaultMinListRowHeightKey.self] }
         set { self[DefaultMinListRowHeightKey.self] = newValue }
+    }
+
+    private struct DefaultMinListHeaderHeightKey: EnvironmentKey {
+        static let defaultValue: Int? = nil
     }
 
     /// The default minimum height of a header in a list, in lines.

@@ -115,11 +115,11 @@ extension View {
 
 // MARK: - Radio group layout
 
-private struct HorizontalRadioGroupLayoutKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct HorizontalRadioGroupLayoutKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether radio-group pickers below lay their options out in a row —
     /// what ``View/horizontalRadioGroupLayout()`` sets.
     var horizontalRadioGroupLayout: Bool {

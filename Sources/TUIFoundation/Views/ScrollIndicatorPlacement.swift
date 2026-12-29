@@ -69,19 +69,11 @@ public enum ScrollIndicatorPlacement: Sendable, Equatable, CaseIterable {
     case overContent
 }
 
-private struct ScrollIndicatorPlacementKey: EnvironmentKey {
-    static let defaultValue = ScrollIndicatorPlacement.besideContent
-}
-
-private struct ScrollIndicatorsBesideForFocusKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-private struct ScrollIndicatorsBesideForNoFocusStopKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct ScrollIndicatorPlacementKey: EnvironmentKey {
+        static let defaultValue = ScrollIndicatorPlacement.besideContent
+    }
+
     /// Where this subtree's scrolling views draw their indicators —
     /// ``ScrollIndicatorPlacement/besideContent`` unless set; see
     /// ``View/scrollIndicatorPlacement(_:)``.
@@ -112,6 +104,10 @@ extension EnvironmentValues {
         scrollIndicatorPlacement == .overContent && !scrollIndicatorsBesideForNoFocusStop
     }
 
+    private struct ScrollIndicatorsBesideForFocusKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether a scrolling view placed ``ScrollIndicatorPlacement/overContent``
     /// holds the focus, and so draws its indicators beside its content. Set
     /// for the view's own reads by
@@ -122,6 +118,10 @@ extension EnvironmentValues {
     @usableFromInline package var scrollIndicatorsBesideForFocus: Bool {
         get { self[ScrollIndicatorsBesideForFocusKey.self] }
         set { self[ScrollIndicatorsBesideForFocusKey.self] = newValue }
+    }
+
+    private struct ScrollIndicatorsBesideForNoFocusStopKey: EnvironmentKey {
+        static let defaultValue = false
     }
 
     /// Whether a scrolling view placed ``ScrollIndicatorPlacement/overContent``

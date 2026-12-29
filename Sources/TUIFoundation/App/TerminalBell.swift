@@ -106,11 +106,11 @@ package final class TerminalBell {
     }
 }
 
-private struct TerminalBellKey: EnvironmentKey {
-    static var defaultValue: TerminalBell? { nil }
-}
-
 extension EnvironmentValues {
+    private struct TerminalBellKey: EnvironmentKey {
+        static var defaultValue: TerminalBell? { nil }
+    }
+
     /// The running app's terminal bell — its context's, handed down each
     /// frame (`applyRuntimeServices(from:)`) — or `nil` where no context's
     /// services reached, and nothing could hear it.

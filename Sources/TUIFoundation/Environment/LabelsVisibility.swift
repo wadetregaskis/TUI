@@ -9,12 +9,12 @@
 import TUICore
 import TUIView
 
-/// Environment key for ``View/labelsVisibility(_:)`` and ``View/labelsHidden()``.
-private struct LabelsVisibilityKey: EnvironmentKey {
-    static let defaultValue: Visibility = .automatic
-}
-
 extension EnvironmentValues {
+    /// Environment key for ``View/labelsVisibility(_:)`` and ``View/labelsHidden()``.
+    private struct LabelsVisibilityKey: EnvironmentKey {
+        static let defaultValue: Visibility = .automatic
+    }
+
     /// Whether the controls in this subtree draw the labels they were given.
     ///
     /// Read by every control that draws a label of its OWN — the text a

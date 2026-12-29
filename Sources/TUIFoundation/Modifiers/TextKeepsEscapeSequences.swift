@@ -14,11 +14,11 @@
 import TUICore
 import TUIView
 
-private struct TextKeepsEscapeSequencesKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct TextKeepsEscapeSequencesKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether the words drawn below keep the escape sequences and control
     /// characters written into them: set by
     /// ``View/textKeepsEscapeSequences(_:)``, `false` by default.

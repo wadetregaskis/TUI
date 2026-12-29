@@ -275,11 +275,11 @@ extension GlassEffectGathering: _EnvironmentRenderComparing {
     }
 }
 
-private struct GlassEffectGatheringKey: EnvironmentKey {
-    static let defaultValue: GlassEffectGathering? = nil
-}
-
 extension EnvironmentValues {
+    private struct GlassEffectGatheringKey: EnvironmentKey {
+        static let defaultValue: GlassEffectGathering? = nil
+    }
+
     /// The ``GlassEffectContainer`` the glass in this subtree tells where it
     /// is, or `nil` outside one — and inside a view that leaves it
     /// (``leaveGlassEffectContainer()``).

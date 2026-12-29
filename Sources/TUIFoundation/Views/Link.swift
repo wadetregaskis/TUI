@@ -120,11 +120,11 @@ extension Link where Label == Text {
 
 // MARK: - Underline styling
 
-private struct LinkUnderlineKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
 extension EnvironmentValues {
+    private struct LinkUnderlineKey: EnvironmentKey {
+        static let defaultValue = true
+    }
+
     /// Whether ``Link`` labels are underlined. Set via
     /// ``View/linkUnderline(_:)``. Default: `true` — an intentional
     /// deviation from SwiftUI (whose links are accent-coloured only) so links
@@ -173,15 +173,11 @@ public enum LinkFocusIndicator: Sendable, Equatable, CaseIterable {
     case bullet
 }
 
-private struct LinkFocusIndicatorKey: EnvironmentKey {
-    static let defaultValue = LinkFocusIndicator.text
-}
-
-private struct TerminalHyperlinksKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
 extension EnvironmentValues {
+    private struct TerminalHyperlinksKey: EnvironmentKey {
+        static let defaultValue = true
+    }
+
     /// Whether ``Link`` also emits an OSC 8 terminal hyperlink. Set via
     /// ``View/terminalHyperlinks(_:)``. Default: `true` — which still emits
     /// nothing on a host not measured to honour them, because the two
@@ -189,6 +185,10 @@ extension EnvironmentValues {
     public var terminalHyperlinks: Bool {
         get { self[TerminalHyperlinksKey.self] }
         set { self[TerminalHyperlinksKey.self] = newValue }
+    }
+
+    private struct LinkFocusIndicatorKey: EnvironmentKey {
+        static let defaultValue = LinkFocusIndicator.text
     }
 
     /// How a focused ``Link`` says so — see

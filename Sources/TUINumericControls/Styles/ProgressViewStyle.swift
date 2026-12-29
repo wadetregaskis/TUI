@@ -163,11 +163,11 @@ extension ProgressViewStyle where Self == CircularProgressViewStyle {
 
 // MARK: - Environment
 
-private struct ProgressViewStyleKey: EnvironmentKey {
-    static var defaultValue: StyleChain<any ProgressViewStyle> { StyleChain(DefaultProgressViewStyle()) }
-}
-
 extension EnvironmentValues {
+    private struct ProgressViewStyleKey: EnvironmentKey {
+        static var defaultValue: StyleChain<any ProgressViewStyle> { StyleChain(DefaultProgressViewStyle()) }
+    }
+
     /// The style progress views in this environment draw with, and the ones
     /// outside it. See ``StyleChain``.
     var progressViewStyleChain: StyleChain<any ProgressViewStyle> {

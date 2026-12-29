@@ -75,11 +75,11 @@ public enum LinkDisplay: Sendable, Equatable, CaseIterable {
 
 // MARK: - Environment
 
-private struct LinkDisplayKey: EnvironmentKey {
-    static let defaultValue = LinkDisplay.popover
-}
-
 extension EnvironmentValues {
+    private struct LinkDisplayKey: EnvironmentKey {
+        static let defaultValue = LinkDisplay.popover
+    }
+
     /// How a ``Link``, or a link inside a ``Text``, reveals its destination —
     /// see ``View/linkDisplay(_:)``.
     public var linkDisplay: LinkDisplay {

@@ -9,12 +9,12 @@ import TUIFoundation
 
 // MARK: - Row Selection Indicator Environment Key
 
-/// Environment key for the selected row's `●` marker.
-private struct RowSelectionIndicatorKey: EnvironmentKey {
-    static let defaultValue: Visibility = .automatic
-}
-
 extension EnvironmentValues {
+    /// Environment key for the selected row's `●` marker.
+    private struct RowSelectionIndicatorKey: EnvironmentKey {
+        static let defaultValue: Visibility = .automatic
+    }
+
     /// Whether a `List` or `Table` marks its selected row with a `●` in the
     /// gutter, in addition to the background highlight.
     ///
@@ -43,12 +43,12 @@ extension EnvironmentValues {
 
 // MARK: - Unfocused Selection Visibility Environment Key
 
-/// Environment key for unfocused-selection-visibility configuration.
-private struct UnfocusedSelectionVisibilityKey: EnvironmentKey {
-    static let defaultValue: Visibility = .automatic
-}
-
 extension EnvironmentValues {
+    /// Environment key for unfocused-selection-visibility configuration.
+    private struct UnfocusedSelectionVisibilityKey: EnvironmentKey {
+        static let defaultValue: Visibility = .automatic
+    }
+
     /// Whether a List or Table renders its selection highlight
     /// when the list itself does not have focus.
     ///

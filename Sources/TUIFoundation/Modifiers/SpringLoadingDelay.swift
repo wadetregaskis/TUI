@@ -12,13 +12,13 @@
 import Foundation
 import TUICore
 
-private struct SpringLoadingDelayKey: EnvironmentKey {
-    // Not the user's: what a view draws and a test sees must not depend on
-    // the machine it runs on. The render loop writes the user's at the root.
-    static let defaultValue = Duration.milliseconds(500)
-}
-
 extension EnvironmentValues {
+    private struct SpringLoadingDelayKey: EnvironmentKey {
+        // Not the user's: what a view draws and a test sees must not depend on
+        // the machine it runs on. The render loop writes the user's at the root.
+        static let defaultValue = Duration.milliseconds(500)
+    }
+
     /// How long a paused drag must rest on a spring-loaded control before it
     /// activates it — a TUI-specific value, set with
     /// ``View/springLoadingDelay(_:)``.

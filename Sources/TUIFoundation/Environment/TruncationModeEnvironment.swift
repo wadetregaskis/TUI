@@ -8,16 +8,16 @@ import TUICore
 
 // MARK: - Environment key
 
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it, from every table cell in another module.
-@usableFromInline
-struct TruncationModeKey: EnvironmentKey {
-    /// Tail by default, as in SwiftUI: the start of a string is the part that
-    /// identifies it, so it is the part worth keeping.
-    @usableFromInline static let defaultValue: TruncationMode = .tail
-}
-
 extension EnvironmentValues {
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it, from every table cell in another module.
+    @usableFromInline
+    struct TruncationModeKey: EnvironmentKey {
+        /// Tail by default, as in SwiftUI: the start of a string is the part that
+        /// identifies it, so it is the part worth keeping.
+        @usableFromInline static let defaultValue: TruncationMode = .tail
+    }
+
     /// Where text that does not fit loses its middle — set by
     /// ``View/truncationMode(_:)``.
     ///

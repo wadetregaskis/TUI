@@ -68,15 +68,15 @@ public enum ScrollExtentPrecision: Sendable, Hashable, CaseIterable {
 
 // MARK: - Environment
 
-// Module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct ScrollExtentPrecisionKey: EnvironmentKey {
-    @usableFromInline static let defaultValue: ScrollExtentPrecision = .approximate
-}
-
 extension EnvironmentValues {
+    // Module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct ScrollExtentPrecisionKey: EnvironmentKey {
+        @usableFromInline static let defaultValue: ScrollExtentPrecision = .approximate
+    }
+
     /// How precisely scrollables in this subtree measure their off-screen rows
     /// — see ``ScrollExtentPrecision``. Defaults to
     /// ``ScrollExtentPrecision/approximate``.

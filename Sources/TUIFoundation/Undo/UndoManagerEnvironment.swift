@@ -9,14 +9,14 @@ import TUICore
 
 // MARK: - The environment value
 
-private struct UndoManagerKey: EnvironmentKey {
-    /// No undo outside a running app — a snapshot render, a test — as
-    /// SwiftUI's is `nil` "when the environment represents a context that
-    /// doesn't support undo and redo operations".
-    static var defaultValue: UndoManager? { nil }
-}
-
 extension EnvironmentValues {
+    private struct UndoManagerKey: EnvironmentKey {
+        /// No undo outside a running app — a snapshot render, a test — as
+        /// SwiftUI's is `nil` "when the environment represents a context that
+        /// doesn't support undo and redo operations".
+        static var defaultValue: UndoManager? { nil }
+    }
+
     // See `Documentation/Terminals/Terminal compatibility survey.md`, "Undo and redo".
     /// Where views record how to take back what they did, so that it can be
     /// undone and redone.
@@ -81,6 +81,10 @@ extension EnvironmentValues {
         set { self[UndoManagerKey.self] = newValue }
     }
 
+    private struct DepartedUndoStepsKey: EnvironmentKey {
+        static var defaultValue: DepartedUndoSteps? { nil }
+    }
+
     /// Where a text control leaves its steps in ``undoManager`` when it goes
     /// away, for the next frame to take out: published with the manager, and
     /// `nil` where there is none.
@@ -88,8 +92,4 @@ extension EnvironmentValues {
         get { self[DepartedUndoStepsKey.self] }
         set { self[DepartedUndoStepsKey.self] = newValue }
     }
-}
-
-private struct DepartedUndoStepsKey: EnvironmentKey {
-    static var defaultValue: DepartedUndoSteps? { nil }
 }

@@ -75,11 +75,11 @@ extension TextEditorStyle where Self == PlainTextEditorStyle {
     public static var plain: PlainTextEditorStyle { PlainTextEditorStyle() }
 }
 
-private struct TextEditorStyleKey: EnvironmentKey {
-    static var defaultValue: any TextEditorStyle { AutomaticTextEditorStyle() }
-}
-
 extension EnvironmentValues {
+    private struct TextEditorStyleKey: EnvironmentKey {
+        static var defaultValue: any TextEditorStyle { AutomaticTextEditorStyle() }
+    }
+
     /// The style text editors in this environment draw with.
     var textEditorStyle: any TextEditorStyle {
         get { self[TextEditorStyleKey.self] }

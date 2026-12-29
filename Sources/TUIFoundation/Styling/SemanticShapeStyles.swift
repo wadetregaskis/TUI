@@ -83,6 +83,10 @@ extension EnvironmentValues {
         set { self[TertiaryForegroundStyleKey.self] = newValue }
     }
 
+    private struct ForegroundLevelKey: EnvironmentKey {
+        static let defaultValue: ForegroundLevelMark? = nil
+    }
+
     /// The mark a content level leaves where a view publishes it as the
     /// foreground style — `View.foregroundStyle(.secondary)`, or a style's own
     /// level such as `.red.secondary` — saying what it is a level of. It
@@ -151,10 +155,6 @@ struct ForegroundLevelMark: Equatable, Sendable {
     /// (``HierarchicalShapeStyle/isBare(in:)``): a `Text`'s own level below
     /// it is then the palette's tier.
     let isBare: Bool
-}
-
-private struct ForegroundLevelKey: EnvironmentKey {
-    static let defaultValue: ForegroundLevelMark? = nil
 }
 
 /// A shape style that maps to one of the numbered content styles: the levels

@@ -241,31 +241,23 @@ extension IndicatorAnimationSpeed {
 
 // MARK: - What Only the Run Loop Reads
 
-private struct DoubleClickIntervalKey: EnvironmentKey {
-    static let defaultValue: Duration? = nil
-}
-
-private struct TextCursorFollowsFocusKey: EnvironmentKey {
-    static let defaultValue: TextCursorFollowsFocus? = nil
-}
-
-private struct PlaysAlertSoundKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
-private struct PostsDesktopNotificationsKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
 // Written at the root of a frame by TUI's settings, and read from it there by
 // the run loop (`RenderLoop.applyRunLoopSettings(from:)`): in the environment
 // so that they are resolved, shown and overridden as every other setting is.
 extension EnvironmentValues {
+    private struct DoubleClickIntervalKey: EnvironmentKey {
+        static let defaultValue: Duration? = nil
+    }
+
     /// The longest a second click may wait and still make a double-click;
     /// `nil` leaves TUI's own.
     var doubleClickInterval: Duration? {
         get { self[DoubleClickIntervalKey.self] }
         set { self[DoubleClickIntervalKey.self] = newValue }
+    }
+
+    private struct TextCursorFollowsFocusKey: EnvironmentKey {
+        static let defaultValue: TextCursorFollowsFocus? = nil
     }
 
     /// Whether the terminal's own cursor follows the focus.
@@ -274,10 +266,18 @@ extension EnvironmentValues {
         set { self[TextCursorFollowsFocusKey.self] = newValue }
     }
 
+    private struct PlaysAlertSoundKey: EnvironmentKey {
+        static let defaultValue = true
+    }
+
     /// Whether the terminal's bell rings at all.
     var playsAlertSound: Bool {
         get { self[PlaysAlertSoundKey.self] }
         set { self[PlaysAlertSoundKey.self] = newValue }
+    }
+
+    private struct PostsDesktopNotificationsKey: EnvironmentKey {
+        static let defaultValue = true
     }
 
     /// Whether a notification is posted to the desktop at all.

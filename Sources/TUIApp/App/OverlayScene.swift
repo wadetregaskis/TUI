@@ -85,11 +85,11 @@ final class SceneOverlayList: Equatable {
     }
 }
 
-private struct SceneOverlaysKey: EnvironmentKey {
-    static let defaultValue: SceneOverlayList? = nil
-}
-
 extension EnvironmentValues {
+    private struct SceneOverlaysKey: EnvironmentKey {
+        static let defaultValue: SceneOverlayList? = nil
+    }
+
     /// The overlay scenes the window being drawn presents — the window in
     /// front's — or `nil`.
     var sceneOverlays: SceneOverlayList? {

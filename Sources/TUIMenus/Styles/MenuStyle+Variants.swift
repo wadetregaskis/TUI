@@ -115,11 +115,11 @@ extension MenuStyle where Self == InlineMenuStyle {
 
 // MARK: - Environment
 
-private struct MenuStyleKey: EnvironmentKey {
-    static var defaultValue: StyleChain<any MenuStyle> { StyleChain(DefaultMenuStyle()) }
-}
-
 extension EnvironmentValues {
+    private struct MenuStyleKey: EnvironmentKey {
+        static var defaultValue: StyleChain<any MenuStyle> { StyleChain(DefaultMenuStyle()) }
+    }
+
     /// The menu style for this environment — see ``MenuStyle``. Set via
     /// ``View/menuStyle(_:)``. Default: ``DefaultMenuStyle``.
     ///

@@ -201,6 +201,10 @@ extension FrameBuffer {
 // MARK: - Vertical scroll content
 
 extension EnvironmentValues {
+    private struct FitsVerticalScrollContentKey: EnvironmentKey {
+        static var defaultValue: Bool { false }
+    }
+
     // SCROLL-FIT design P4 (a grouped `Form`) and P7 (a vertical `ScrollView`).
     // SCROLL-FIT's switch (`scrollFitsContent`, B-SCROLLFIT-10), behind which P3
     // to P7 built the pull, was turned on and deleted in P7, as the design rules
@@ -215,8 +219,4 @@ extension EnvironmentValues {
         get { self[FitsVerticalScrollContentKey.self] }
         set { self[FitsVerticalScrollContentKey.self] = newValue }
     }
-}
-
-private struct FitsVerticalScrollContentKey: EnvironmentKey {
-    static var defaultValue: Bool { false }
 }

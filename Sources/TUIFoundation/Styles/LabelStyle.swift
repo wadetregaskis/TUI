@@ -274,12 +274,12 @@ extension LabelStyle where Self == TitleAndIconLabelStyle {
 
 // MARK: - Environment
 
-/// Environment key for the label style.
-private struct LabelStyleKey: EnvironmentKey {
-    static var defaultValue: StyleChain<any LabelStyle> { StyleChain(DefaultLabelStyle()) }
-}
-
 extension EnvironmentValues {
+    /// Environment key for the label style.
+    private struct LabelStyleKey: EnvironmentKey {
+        static var defaultValue: StyleChain<any LabelStyle> { StyleChain(DefaultLabelStyle()) }
+    }
+
     /// The style ``Label`` views render with. Set via ``View/labelStyle(_:)``.
     /// Default: ``DefaultLabelStyle``.
     ///
@@ -321,20 +321,20 @@ extension View {
 
 // MARK: - Spacing
 
-private struct LabelIconToTitleSpacingKey: EnvironmentKey {
-    static let defaultValue = 1
-}
-
-private struct LabelReservedIconWidthKey: EnvironmentKey {
-    static let defaultValue: Int? = nil
-}
-
 extension EnvironmentValues {
+    private struct LabelIconToTitleSpacingKey: EnvironmentKey {
+        static let defaultValue = 1
+    }
+
     /// The gap, in cells, between a label's icon and its title — one unless
     /// something sets it.
     public var labelIconToTitleSpacing: Int {
         get { self[LabelIconToTitleSpacingKey.self] }
         set { self[LabelIconToTitleSpacingKey.self] = newValue }
+    }
+
+    private struct LabelReservedIconWidthKey: EnvironmentKey {
+        static let defaultValue: Int? = nil
     }
 
     /// The width, in cells, reserved for a label's icon, or `nil` for the

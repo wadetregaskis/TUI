@@ -82,11 +82,11 @@ private enum MenuPaletteRowChildIndex {
 
 // MARK: - Environment
 
-private struct MenuPaletteRowKey: EnvironmentKey {
-    static let defaultValue: ViewIdentity? = nil
-}
-
 extension EnvironmentValues {
+    private struct MenuPaletteRowKey: EnvironmentKey {
+        static let defaultValue: ViewIdentity? = nil
+    }
+
     /// The row of choices side by side that the menu rows below are cells of
     /// (``_MenuPaletteRow``), named by its identity; `nil` outside one.
     var menuPaletteRow: ViewIdentity? {

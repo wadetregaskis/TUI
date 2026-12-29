@@ -31,12 +31,12 @@ import TUIView
 /// writes nothing into the environment its whole subtree would carry.
 package protocol WindowsItsImplicitColumn {}
 
-/// EnvironmentKey for ``EnvironmentValues/drawsContainerRowsWhole``.
-private struct DrawsContainerRowsWholeKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    /// EnvironmentKey for ``EnvironmentValues/drawsContainerRowsWhole``.
+    private struct DrawsContainerRowsWholeKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     // SCROLL-FIT P8 windowed these containers' rows.
     /// Whether the containers with no lazy counterpart draw every row however
     /// many there are, as they did before rows were windowed: the eager twin a
@@ -383,12 +383,12 @@ package struct ImplicitColumnRowLayout: Equatable, Sendable {
     var takesFewApart = false
 }
 
-/// EnvironmentKey for ``EnvironmentValues/implicitColumnRowLayout``.
-private struct ImplicitColumnRowLayoutKey: EnvironmentKey {
-    static let defaultValue: ImplicitColumnRowLayout? = nil
-}
-
 extension EnvironmentValues {
+    /// EnvironmentKey for ``EnvironmentValues/implicitColumnRowLayout``.
+    private struct ImplicitColumnRowLayoutKey: EnvironmentKey {
+        static let defaultValue: ImplicitColumnRowLayout? = nil
+    }
+
     /// See ``ImplicitColumnRowLayout``. Set on a lazy stack's column of
     /// several, and cleared under the loop drawn there and under a windowing
     /// container's column, so no column further down reads it.
@@ -398,12 +398,12 @@ extension EnvironmentValues {
     }
 }
 
-/// EnvironmentKey for ``EnvironmentValues/implicitColumnDrawnAt``.
-private struct ImplicitColumnDrawnAtKey: EnvironmentKey {
-    static let defaultValue: ViewIdentity? = nil
-}
-
 extension EnvironmentValues {
+    /// EnvironmentKey for ``EnvironmentValues/implicitColumnDrawnAt``.
+    private struct ImplicitColumnDrawnAtKey: EnvironmentKey {
+        static let defaultValue: ViewIdentity? = nil
+    }
+
     /// The identity a column nothing lays out is being drawn at as a lazy
     /// stack (``_VStackCore/renderAsImplicitColumn(context:)``): the loop's
     /// own, so the stack resolving its rows there asks the loop at the step

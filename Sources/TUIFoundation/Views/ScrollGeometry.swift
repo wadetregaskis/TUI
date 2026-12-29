@@ -226,11 +226,11 @@ nonisolated final class ScrollGeometryObserver {
     }
 }
 
-private struct ScrollObserversKey: EnvironmentKey {
-    static var defaultValue: ScrollObservers { ScrollObservers() }
-}
-
 extension EnvironmentValues {
+    private struct ScrollObserversKey: EnvironmentKey {
+        static var defaultValue: ScrollObservers { ScrollObservers() }
+    }
+
     /// The scroll observers stated above this view — see ``ScrollObservers``.
     var scrollObservers: ScrollObservers {
         get { self[ScrollObserversKey.self] }

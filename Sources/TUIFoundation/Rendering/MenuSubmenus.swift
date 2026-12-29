@@ -260,24 +260,16 @@ extension _VStackCore {
 
 // MARK: - Environment
 
-private struct MenuRowOpensSubmenuKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-private struct MenuSubmenuKey: EnvironmentKey {
-    static let defaultValue: MenuSubmenu? = nil
-}
-
-private struct RendersForRegistrationsOnlyKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
     /// Whether this view draws inside an open pop-up menu's column — a pop-up
     /// `Menu`, a `.contextMenu`, a menu bar's menu — where a `Menu` or a
     /// `Picker` is a submenu row (``_MenuSubmenuRow``). Not inside an INLINE
     /// menu, whose rows are the page's.
     package var isInPopUpMenu: Bool { menuRowSink != nil }
+
+    private struct MenuRowOpensSubmenuKey: EnvironmentKey {
+        static let defaultValue = false
+    }
 
     /// Whether the menu row below draws the submenu caret where its key
     /// equivalent would go: set by ``_MenuSubmenuRow`` on its button, read by
@@ -287,6 +279,10 @@ extension EnvironmentValues {
         set { self[MenuRowOpensSubmenuKey.self] = newValue }
     }
 
+    private struct MenuSubmenuKey: EnvironmentKey {
+        static let defaultValue: MenuSubmenu? = nil
+    }
+
     /// The submenu the button below opens, which it publishes with its
     /// ordinal: set by ``_MenuSubmenuRow`` on a render, directly on the
     /// context it hands its button, so it reaches that button and nothing
@@ -294,6 +290,10 @@ extension EnvironmentValues {
     var menuSubmenu: MenuSubmenu? {
         get { self[MenuSubmenuKey.self] }
         set { self[MenuSubmenuKey.self] = newValue }
+    }
+
+    private struct RendersForRegistrationsOnlyKey: EnvironmentKey {
+        static let defaultValue = false
     }
 
     /// Whether this render is for the keyboard shortcuts it registers alone

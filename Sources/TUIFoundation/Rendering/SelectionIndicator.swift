@@ -10,11 +10,11 @@ import TUIStyling
 
 // MARK: - Style
 
-private struct SelectionIndicatorStyleKey: EnvironmentKey {
-    static let defaultValue: TextCursorStyle.Animation = .pulse
-}
-
 extension EnvironmentValues {
+    private struct SelectionIndicatorStyleKey: EnvironmentKey {
+        static let defaultValue: TextCursorStyle.Animation = .pulse
+    }
+
     /// How focused selection indicators animate within this view: `.none`,
     /// `.blink` or `.pulse` (the default).
     ///

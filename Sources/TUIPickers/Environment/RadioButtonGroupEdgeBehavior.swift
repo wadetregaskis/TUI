@@ -40,11 +40,11 @@ public enum RadioButtonGroupEdgeBehavior: Sendable, Hashable {
     case wrap
 }
 
-private struct RadioButtonGroupEdgeBehaviorKey: EnvironmentKey {
-    static let defaultValue = RadioButtonGroupEdgeBehavior.contain
-}
-
 extension EnvironmentValues {
+    private struct RadioButtonGroupEdgeBehaviorKey: EnvironmentKey {
+        static let defaultValue = RadioButtonGroupEdgeBehavior.contain
+    }
+
     /// How arrowing past a ``RadioButtonGroup``'s first/last item behaves — see
     /// ``RadioButtonGroupEdgeBehavior``. Defaults to
     /// ``RadioButtonGroupEdgeBehavior/contain``.

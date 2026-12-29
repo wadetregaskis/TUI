@@ -287,17 +287,17 @@ struct _FreeScrollTargetBehavior: ScrollTargetBehavior, Equatable {
     func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {}
 }
 
-// Module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct ScrollTargetBehaviorKey: EnvironmentKey {
-    // Computed: a behaviour is not `Sendable` (SwiftUI's protocol is not), so a
-    // stored default is refused.
-    @usableFromInline static var defaultValue: any ScrollTargetBehavior { _FreeScrollTargetBehavior() }
-}
-
 extension EnvironmentValues {
+    // Module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct ScrollTargetBehaviorKey: EnvironmentKey {
+        // Computed: a behaviour is not `Sendable` (SwiftUI's protocol is not), so a
+        // stored default is refused.
+        @usableFromInline static var defaultValue: any ScrollTargetBehavior { _FreeScrollTargetBehavior() }
+    }
+
     /// The scroll target behaviour of the scrollables in this subtree — see
     /// ``TUI/View/scrollTargetBehavior(_:)``.
     ///
@@ -348,11 +348,11 @@ extension View {
 
 // MARK: - The target layout
 
-private struct ScrollTargetLayoutKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct ScrollTargetLayoutKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether the stack this reaches is a scroll target layout — see
     /// ``TUI/View/scrollTargetLayout(isEnabled:)``. Read by the stack that
     /// consumes a scroll view's window, when the window asks for its rows.

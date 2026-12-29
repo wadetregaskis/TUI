@@ -12,12 +12,12 @@ import TUICore
 
 // MARK: - Environment key
 
-/// `\.selectionFollowsCursor`'s key.
-private struct SelectionFollowsCursorKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    /// `\.selectionFollowsCursor`'s key.
+    private struct SelectionFollowsCursorKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether a key that moves the cursor of a control with a selection
     /// selects what the cursor lands on — see
     /// ``View/selectionFollowsCursor(_:)``. `false` by default: the keys move

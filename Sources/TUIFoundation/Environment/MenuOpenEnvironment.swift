@@ -39,15 +39,15 @@ package final class MenuOpenAction: Equatable {
     nonisolated package static func == (lhs: MenuOpenAction, rhs: MenuOpenAction) -> Bool { lhs === rhs }
 }
 
-// Made `@usableFromInline` in module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct MenuOpenKey: EnvironmentKey {
-    @usableFromInline static var defaultValue: MenuOpenAction? { nil }
-}
-
 extension EnvironmentValues {
+    // Made `@usableFromInline` in module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct MenuOpenKey: EnvironmentKey {
+        @usableFromInline static var defaultValue: MenuOpenAction? { nil }
+    }
+
     /// What to run when a pop-up menu in this subtree opens. `nil` — do
     /// nothing — everywhere it has not been set.
     @inlinable

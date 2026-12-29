@@ -12,11 +12,11 @@
 
 import TUICore
 
-private struct ContainerRelativeSizeKey: EnvironmentKey {
-    static let defaultValue: CellSize? = nil
-}
-
 extension EnvironmentValues {
+    private struct ContainerRelativeSizeKey: EnvironmentKey {
+        static let defaultValue: CellSize? = nil
+    }
+
     // Decisions B6: no safe area. `@usableFromInline` since module split step A3.
     /// The size of the nearest container — the window's content area, a scroll
     /// view's or a list's viewport — or `nil` outside every one.
@@ -197,11 +197,11 @@ package final class ContainerReadNote: Equatable {
     package nonisolated static func == (lhs: ContainerReadNote, rhs: ContainerReadNote) -> Bool { lhs === rhs }
 }
 
-private struct ContainerReadNoteKey: EnvironmentKey {
-    static let defaultValue: ContainerReadNote? = nil
-}
-
 extension EnvironmentValues {
+    private struct ContainerReadNoteKey: EnvironmentKey {
+        static let defaultValue: ContainerReadNote? = nil
+    }
+
     /// The note a scroll view's content reports a container read on
     /// (``ContainerReadNote``), or `nil` outside a scroll view's content.
     package var containerReadNote: ContainerReadNote? {

@@ -97,19 +97,19 @@ public struct OpenDocumentAction: Sendable, Equatable {
     }
 }
 
-private struct NewDocumentKey: EnvironmentKey {
-    static let defaultValue = NewDocumentAction(session: nil)
-}
-
-private struct OpenDocumentKey: EnvironmentKey {
-    static let defaultValue = OpenDocumentAction(session: nil)
-}
-
 extension EnvironmentValues {
+    private struct NewDocumentKey: EnvironmentKey {
+        static let defaultValue = NewDocumentAction(session: nil)
+    }
+
     /// Starts a new document in the app's ``DocumentGroup``.
     public internal(set) var newDocument: NewDocumentAction {
         get { self[NewDocumentKey.self] }
         set { self[NewDocumentKey.self] = newValue }
+    }
+
+    private struct OpenDocumentKey: EnvironmentKey {
+        static let defaultValue = OpenDocumentAction(session: nil)
     }
 
     /// Opens a saved document in the app's ``DocumentGroup``.

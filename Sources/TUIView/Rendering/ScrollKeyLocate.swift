@@ -67,11 +67,11 @@ extension ScrollKeyLocate: Equatable {
     nonisolated package static func == (lhs: ScrollKeyLocate, rhs: ScrollKeyLocate) -> Bool { lhs === rhs }
 }
 
-private struct ScrollKeyLocateKey: EnvironmentKey {
-    static var defaultValue: ScrollKeyLocate? { nil }
-}
-
 extension EnvironmentValues {
+    private struct ScrollKeyLocateKey: EnvironmentKey {
+        static var defaultValue: ScrollKeyLocate? { nil }
+    }
+
     /// The `scrollTo` search the measures or the drawing below are made for,
     /// or `nil` — always, but in a search's own context
     /// (``ScrollKeyLocate/search(in:)``).

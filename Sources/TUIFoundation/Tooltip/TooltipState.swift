@@ -906,12 +906,12 @@ package final class TooltipState {
 
 // MARK: - Environment
 
-/// Environment key for the app's tooltip state.
-private struct TooltipStateKey: EnvironmentKey {
-    static var defaultValue: TooltipState? { nil }
-}
-
 extension EnvironmentValues {
+    /// Environment key for the app's tooltip state.
+    private struct TooltipStateKey: EnvironmentKey {
+        static var defaultValue: TooltipState? { nil }
+    }
+
     /// The app's tooltip state, or `nil` outside a running application.
     ///
     /// Optional for the reason every runtime service here is: these are the

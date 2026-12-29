@@ -10,12 +10,12 @@
 import TUICore
 import TUIFoundation
 
-/// Environment key for ``EnvironmentValues/listRowsHug``.
-private struct ListRowsHugKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    /// Environment key for ``EnvironmentValues/listRowsHug``.
+    private struct ListRowsHugKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether the `List` drawing these rows hugs them — under
     /// `.fixedSize(horizontal:)`, as a tab view's sidebar does — rather than
     /// filling the width it is offered.

@@ -61,11 +61,11 @@ package final class TabBarVisibilityStatements {
 
 // MARK: - Environment
 
-private struct TabBarVisibilityStatementsKey: EnvironmentKey {
-    static var defaultValue: TabBarVisibilityStatements? { nil }
-}
-
 extension EnvironmentValues {
+    private struct TabBarVisibilityStatementsKey: EnvironmentKey {
+        static var defaultValue: TabBarVisibilityStatements? { nil }
+    }
+
     /// Where the views in the selected tab of the nearest tab view state the
     /// visibility of its strip, or `nil` outside a tab view's tab.
     package var tabBarVisibilityStatements: TabBarVisibilityStatements? {

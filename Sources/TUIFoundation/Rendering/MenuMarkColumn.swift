@@ -120,15 +120,11 @@ package enum MenuMarkColumn {
     }
 }
 
-private struct MenuMarkColumnKey: EnvironmentKey {
-    static let defaultValue = 0
-}
-
-private struct MenuRowHasMarkKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct MenuMarkColumnKey: EnvironmentKey {
+        static let defaultValue = 0
+    }
+
     /// The cells of the widest mark among the items of the menu this row is
     /// in, the blank after it apart: 0 in a menu with no marks, whose labels
     /// start at its rows' leading edge.
@@ -138,6 +134,10 @@ extension EnvironmentValues {
     package var menuMarkColumn: Int {
         get { self[MenuMarkColumnKey.self] }
         set { self[MenuMarkColumnKey.self] = newValue }
+    }
+
+    private struct MenuRowHasMarkKey: EnvironmentKey {
+        static let defaultValue = false
     }
 
     /// Whether the menu row below draws a mark of its own at the start of its

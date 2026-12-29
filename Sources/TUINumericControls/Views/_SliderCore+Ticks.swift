@@ -145,11 +145,11 @@ extension _SliderCore {
 
 // MARK: - Thumb visibility
 
-private struct SliderThumbVisibilityKey: EnvironmentKey {
-    static let defaultValue = Visibility.automatic
-}
-
 extension EnvironmentValues {
+    private struct SliderThumbVisibilityKey: EnvironmentKey {
+        static let defaultValue = Visibility.automatic
+    }
+
     /// Whether sliders draw their thumb — see ``View/sliderThumbVisibility(_:)``.
     var sliderThumbVisibility: Visibility {
         get { self[SliderThumbVisibilityKey.self] }

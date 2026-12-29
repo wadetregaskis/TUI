@@ -90,19 +90,19 @@ extension View {
     }
 }
 
-private struct GlassEffectTransitionKey: EnvironmentKey {
-    static let defaultValue = GlassEffectTransition.matchedGeometry
-}
-
-private struct GlassEffectIDKey: EnvironmentKey {
-    static var defaultValue: GlassNamespacedID? { nil }
-}
-
 extension EnvironmentValues {
+    private struct GlassEffectTransitionKey: EnvironmentKey {
+        static let defaultValue = GlassEffectTransition.matchedGeometry
+    }
+
     /// How the glass in this subtree arrives in a container.
     var glassEffectTransition: GlassEffectTransition {
         get { self[GlassEffectTransitionKey.self] }
         set { self[GlassEffectTransitionKey.self] = newValue }
+    }
+
+    private struct GlassEffectIDKey: EnvironmentKey {
+        static var defaultValue: GlassNamespacedID? { nil }
     }
 
     /// The identity of the glass in this subtree, or `nil`.

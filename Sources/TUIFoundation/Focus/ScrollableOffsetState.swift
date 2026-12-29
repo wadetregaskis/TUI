@@ -941,18 +941,6 @@ struct ScrollChainingDelayKey: EnvironmentKey {
     @usableFromInline static let defaultValue: Duration = .seconds(2)
 }
 
-// Made `@usableFromInline` in module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct DragAutoScrollDelayKey: EnvironmentKey {
-    // One second. 300 ms read as trigger-happy in use: crossing the edge region
-    // on the way to a drop target that is already visible would start scrolling
-    // before the user arrived, so the target moved out from under them. Dwell is
-    // a deliberate gesture — it should take deliberately long.
-    @usableFromInline static let defaultValue: Duration = .seconds(1)
-}
-
 extension EnvironmentValues {
     // Not public. The value behind the modifier of the same name, and public when that is.
     /// How long a nested scroller holds blocked wheel ticks at its edge
@@ -961,6 +949,18 @@ extension EnvironmentValues {
     package var scrollChainingDelay: Duration {
         get { self[ScrollChainingDelayKey.self] }
         set { self[ScrollChainingDelayKey.self] = newValue }
+    }
+
+    // Made `@usableFromInline` in module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct DragAutoScrollDelayKey: EnvironmentKey {
+        // One second. 300 ms read as trigger-happy in use: crossing the edge region
+        // on the way to a drop target that is already visible would start scrolling
+        // before the user arrived, so the target moved out from under them. Dwell is
+        // a deliberate gesture — it should take deliberately long.
+        @usableFromInline static let defaultValue: Duration = .seconds(1)
     }
 
     /// How long the drag cursor must dwell near a scrollable's edge before it

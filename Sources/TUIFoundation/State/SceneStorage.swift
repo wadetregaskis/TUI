@@ -346,11 +346,11 @@ private struct SceneStorageLocation {
     var sessionKey: String?
 }
 
-private struct SceneStorageNamespaceKey: EnvironmentKey {
-    static let defaultValue = ""
-}
-
 extension EnvironmentValues {
+    private struct SceneStorageNamespaceKey: EnvironmentKey {
+        static let defaultValue = ""
+    }
+
     /// Where the `@SceneStorage` of the window being drawn keeps its values,
     /// in front of the declared key: empty for the window opened at launch,
     /// and for any other window its scene's and, past its group's first, its
@@ -361,11 +361,11 @@ extension EnvironmentValues {
     }
 }
 
-private struct KeepsViewStateKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct KeepsViewStateKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether TUI's own views keep what the reader set in them — a split
     /// view's divider positions — in the window's scene storage, as an
     /// `@SceneStorage` keeps its value, so that the next launch puts it back.

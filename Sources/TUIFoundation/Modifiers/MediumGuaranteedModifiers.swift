@@ -161,11 +161,11 @@ extension View {
 
 // MARK: - Autocorrection, as an environment value
 
-private struct AutocorrectionDisabledKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct AutocorrectionDisabledKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether autocorrection has been disabled for this subtree — what
     /// ``View/autocorrectionDisabled(_:)`` last said, `false` by default.
     ///

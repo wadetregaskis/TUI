@@ -56,32 +56,32 @@ public struct ListItemTint: Equatable, Sendable {
     }
 }
 
-// `@usableFromInline` since module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct ListItemTintKey: EnvironmentKey {
-    @usableFromInline static let defaultValue: ListItemTint? = nil
-}
-
-// `@usableFromInline` since module split step A3.
-/// Whether a view is in a row of a ``SidebarListStyle`` list, which draws its
-/// `Label` icons in the list item tint. Set by the list for its rows.
-///
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct SidebarListRowKey: EnvironmentKey {
-    @usableFromInline static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    // `@usableFromInline` since module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct ListItemTintKey: EnvironmentKey {
+        @usableFromInline static let defaultValue: ListItemTint? = nil
+    }
+
     /// The list item tint in force (``View/listItemTint(_:)-(ListItemTint?)``),
     /// or `nil` for the accent.
     @inlinable
     package var listItemTint: ListItemTint? {
         get { self[ListItemTintKey.self] }
         set { self[ListItemTintKey.self] = newValue }
+    }
+
+    // `@usableFromInline` since module split step A3.
+    /// Whether a view is in a row of a ``SidebarListStyle`` list, which draws its
+    /// `Label` icons in the list item tint. Set by the list for its rows.
+    ///
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct SidebarListRowKey: EnvironmentKey {
+        @usableFromInline static let defaultValue = false
     }
 
     /// Whether this is a row of a sidebar-style list (``SidebarListStyle``).

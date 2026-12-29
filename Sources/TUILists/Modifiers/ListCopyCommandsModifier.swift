@@ -11,12 +11,12 @@ import TUIFoundation
 
 // MARK: - Environment
 
-/// EnvironmentKey for whether the lists in a subtree offer Copy.
-private struct ListCopyCommandsKey: EnvironmentKey {
-    static let defaultValue: Visibility = .automatic
-}
-
 extension EnvironmentValues {
+    /// EnvironmentKey for whether the lists in a subtree offer Copy.
+    private struct ListCopyCommandsKey: EnvironmentKey {
+        static let defaultValue: Visibility = .automatic
+    }
+
     /// Whether the lists in this subtree offer Copy: only `.visible` turns it
     /// on.
     var listCopyCommands: Visibility {

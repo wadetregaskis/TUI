@@ -47,11 +47,11 @@ package struct ListRowForwardAction: Equatable {
     }
 }
 
-private struct ListRowForwardActionKey: EnvironmentKey {
-    static var defaultValue: ListRowForwardAction? { nil }
-}
-
 extension EnvironmentValues {
+    private struct ListRowForwardActionKey: EnvironmentKey {
+        static var defaultValue: ListRowForwardAction? { nil }
+    }
+
     /// What → does on the row under the cursor of a list below that is not a
     /// tree, or `nil` for nothing: the key then leaves the list.
     package var listRowForwardAction: ListRowForwardAction? {

@@ -60,11 +60,11 @@ extension View {
     }
 }
 
-private struct BlendsInLinearLightKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct BlendsInLinearLightKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether the composites in this subtree spend the alphas that land in
     /// them in linear light: inside a `drawingGroup(colorMode: .linear)` or
     /// `.extendedLinear` (``OpacityRegion/blendsInLinearLight``).

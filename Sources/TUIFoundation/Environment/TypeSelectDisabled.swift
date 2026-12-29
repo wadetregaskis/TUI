@@ -12,12 +12,12 @@ import TUICore
 
 // MARK: - Environment key
 
-/// `\.isTypeSelectEnabled`'s key.
-private struct TypeSelectEnabledKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
 extension EnvironmentValues {
+    /// `\.isTypeSelectEnabled`'s key.
+    private struct TypeSelectEnabledKey: EnvironmentKey {
+        static let defaultValue = true
+    }
+
     /// Whether the lists, tables, `Picker` drop-downs and pop-up menus in this
     /// subtree move to a row when the user types its first characters — see
     /// ``View/typeSelectDisabled(_:)``. `true` by default.

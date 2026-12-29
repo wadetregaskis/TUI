@@ -17,15 +17,15 @@ public enum ScrollbarClickBehavior: Sendable, Hashable, CaseIterable {
     case jump
 }
 
-// Module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct ScrollbarClickBehaviorKey: EnvironmentKey {
-    @usableFromInline static let defaultValue: ScrollbarClickBehavior = .page
-}
-
 extension EnvironmentValues {
+    // Module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct ScrollbarClickBehaviorKey: EnvironmentKey {
+        @usableFromInline static let defaultValue: ScrollbarClickBehavior = .page
+    }
+
     /// How a click on a scrollbar's track behaves. Defaults to
     /// ``ScrollbarClickBehavior/page``.
     @inlinable

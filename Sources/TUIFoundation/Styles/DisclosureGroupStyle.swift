@@ -179,11 +179,11 @@ extension DisclosureGroupStyle where Self == AutomaticDisclosureGroupStyle {
 
 // MARK: - Environment
 
-private struct DisclosureGroupStyleKey: EnvironmentKey {
-    static var defaultValue: any DisclosureGroupStyle { AutomaticDisclosureGroupStyle() }
-}
-
 extension EnvironmentValues {
+    private struct DisclosureGroupStyleKey: EnvironmentKey {
+        static var defaultValue: any DisclosureGroupStyle { AutomaticDisclosureGroupStyle() }
+    }
+
     /// The style disclosure groups in this environment draw with.
     var disclosureGroupStyle: any DisclosureGroupStyle {
         get { self[DisclosureGroupStyleKey.self] }

@@ -281,16 +281,16 @@ extension SearchDismissal: SearchActivating {
 
 // MARK: - Environment Keys
 
-/// Environment key for ``EnvironmentValues/isSearching``.
-private struct IsSearchingKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 // ``EnvironmentValues/dismissSearch`` keeps the search it ends, comparable by
 // identity, rather than the action itself — in the substrate's
 // `.searchDismissal` slot (``FeatureObjectSlot``), not a key of its own.
 
 extension EnvironmentValues {
+    /// Environment key for ``EnvironmentValues/isSearching``.
+    private struct IsSearchingKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether the user is currently searching — SwiftUI's `\.isSearching`.
     ///
     /// True while the search of an enclosing

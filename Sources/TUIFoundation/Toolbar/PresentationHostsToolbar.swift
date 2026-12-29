@@ -6,12 +6,12 @@
 
 // MARK: - Environment
 
-/// Environment key for presented content, whose toolbars host themselves.
-private struct PresentationHostsToolbarKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    /// Environment key for presented content, whose toolbars host themselves.
+    private struct PresentationHostsToolbarKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether this subtree is presented content — a sheet's, a full-screen
     /// cover's, a popover's — whose `.toolbar`s draw their items themselves,
     /// round the view they are attached to, rather than putting them in the

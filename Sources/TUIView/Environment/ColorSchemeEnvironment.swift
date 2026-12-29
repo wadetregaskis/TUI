@@ -11,17 +11,17 @@ import TUIStyling
 
 // MARK: - The Pin
 
-/// Environment key for a scheme a view PINNED, as opposed to the one the palette
-/// in force reads.
-///
-/// Kept beside the palette rather than in it: the palette a subtree draws with is
-/// rewritten from under a pin by every `.palette(_:)`, `.tint(_:)` and theme
-/// below it, and the pin has to outlive each of those.
-private struct ColorSchemePinKey: EnvironmentKey {
-    static let defaultValue: ColorScheme? = nil
-}
-
 extension EnvironmentValues {
+    /// Environment key for a scheme a view PINNED, as opposed to the one the palette
+    /// in force reads.
+    ///
+    /// Kept beside the palette rather than in it: the palette a subtree draws with is
+    /// rewritten from under a pin by every `.palette(_:)`, `.tint(_:)` and theme
+    /// below it, and the pin has to outlive each of those.
+    private struct ColorSchemePinKey: EnvironmentKey {
+        static let defaultValue: ColorScheme? = nil
+    }
+
     /// Whether this subtree is drawn light or dark.
     ///
     /// ```swift

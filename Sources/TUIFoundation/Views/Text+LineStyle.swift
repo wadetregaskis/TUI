@@ -143,13 +143,13 @@
     }
 }
 
-/// The line styles the terminal draws as asked; every underline shape and
-/// colour where nothing has said otherwise (headless, tests).
-private struct LineStyleSupportKey: EnvironmentKey {
-    static let defaultValue = LineStyleSupport.underlines
-}
-
 extension EnvironmentValues {
+    /// The line styles the terminal draws as asked; every underline shape and
+    /// colour where nothing has said otherwise (headless, tests).
+    private struct LineStyleSupportKey: EnvironmentKey {
+        static let defaultValue = LineStyleSupport.underlines
+    }
+
     /// The line styles the terminal draws as asked: set by the run loop from
     /// `TerminalHost.lineStyles`, and read by text as it spells its lines
     /// (``TextStyle/fittingLines(to:)``).

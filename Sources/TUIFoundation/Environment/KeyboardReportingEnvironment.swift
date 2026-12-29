@@ -154,13 +154,13 @@ package struct KeyboardReporting: Hashable, Sendable {
 
 // MARK: - Environment key
 
-private struct KeyboardReportingKey: EnvironmentKey {
-    /// A view rendered outside a running app (a test, a snapshot) has no
-    /// terminal behind it to report anything.
-    static let defaultValue = KeyboardReporting.legacy
-}
-
 extension EnvironmentValues {
+    private struct KeyboardReportingKey: EnvironmentKey {
+        /// A view rendered outside a running app (a test, a snapshot) has no
+        /// terminal behind it to report anything.
+        static let defaultValue = KeyboardReporting.legacy
+    }
+
     /// What the terminal reports about the keyboard beyond the keys — see
     /// ``KeyboardReporting``. An app reads `\.terminalCapabilities`.
     ///

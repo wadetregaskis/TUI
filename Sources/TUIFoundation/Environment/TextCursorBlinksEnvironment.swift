@@ -7,11 +7,11 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
-private struct TextCursorBlinksKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
 extension EnvironmentValues {
+    private struct TextCursorBlinksKey: EnvironmentKey {
+        static let defaultValue = true
+    }
+
     /// Whether the text cursor may animate: `false` where the user turned its
     /// blinking off in the host's own settings (Windows's text cursor blink
     /// rate set to "None"), read where they are at the machine and written at

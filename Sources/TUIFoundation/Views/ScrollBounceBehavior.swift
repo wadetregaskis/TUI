@@ -82,15 +82,11 @@ public struct ScrollBounceBehavior: Hashable, Sendable {
 
 // MARK: - Environment
 
-private struct HorizontalScrollBounceBehaviorKey: EnvironmentKey {
-    static let defaultValue = ScrollBounceBehavior.automatic
-}
-
-private struct VerticalScrollBounceBehaviorKey: EnvironmentKey {
-    static let defaultValue = ScrollBounceBehavior.automatic
-}
-
 extension EnvironmentValues {
+    private struct HorizontalScrollBounceBehaviorKey: EnvironmentKey {
+        static let defaultValue = ScrollBounceBehavior.automatic
+    }
+
     // Deliberate deviation V6 records why overscroll is vertical only.
     /// When the scrollable views in this subtree may be pushed past their
     /// leading and trailing edges. Matches SwiftUI's value of the same name.
@@ -102,6 +98,10 @@ extension EnvironmentValues {
     public var horizontalScrollBounceBehavior: ScrollBounceBehavior {
         get { self[HorizontalScrollBounceBehaviorKey.self] }
         set { self[HorizontalScrollBounceBehaviorKey.self] = newValue }
+    }
+
+    private struct VerticalScrollBounceBehaviorKey: EnvironmentKey {
+        static let defaultValue = ScrollBounceBehavior.automatic
     }
 
     /// When the scrollable views in this subtree may be pushed past their top

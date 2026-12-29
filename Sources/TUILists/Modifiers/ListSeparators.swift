@@ -27,11 +27,11 @@ struct ListSeparatorDefaults: Equatable, Sendable {
     var sections = ListSeparatorPreference()
 }
 
-private struct ListSeparatorDefaultsKey: EnvironmentKey {
-    static let defaultValue = ListSeparatorDefaults()
-}
-
 extension EnvironmentValues {
+    private struct ListSeparatorDefaultsKey: EnvironmentKey {
+        static let defaultValue = ListSeparatorDefaults()
+    }
+
     /// The separator preferences written above the lists in this subtree.
     var listSeparatorDefaults: ListSeparatorDefaults {
         get { self[ListSeparatorDefaultsKey.self] }

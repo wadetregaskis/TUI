@@ -48,11 +48,11 @@ extension View {
 
 // MARK: - Environment
 
-private struct TextEditorWrapsLinesKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
 extension EnvironmentValues {
+    private struct TextEditorWrapsLinesKey: EnvironmentKey {
+        static let defaultValue = true
+    }
+
     /// Whether a ``TextEditor`` wraps its long lines — see
     /// ``View/textEditorWrapsLines(_:)``.
     var textEditorWrapsLines: Bool {

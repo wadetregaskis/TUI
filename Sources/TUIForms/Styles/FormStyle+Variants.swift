@@ -126,12 +126,12 @@ extension FormStyle where Self == GroupedFormStyle {
 
 // MARK: - Environment
 
-/// Environment key for the form style.
-private struct FormStyleKey: EnvironmentKey {
-    static var defaultValue: StyleChain<any FormStyle> { StyleChain(AutomaticFormStyle()) }
-}
-
 extension EnvironmentValues {
+    /// Environment key for the form style.
+    private struct FormStyleKey: EnvironmentKey {
+        static var defaultValue: StyleChain<any FormStyle> { StyleChain(AutomaticFormStyle()) }
+    }
+
     // The built-in styles are Equatable so the render cache can memoise subtrees beneath them.
     /// The form style for this environment.
     ///

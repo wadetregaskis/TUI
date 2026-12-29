@@ -61,11 +61,11 @@ package final class ButtonKeyExtras: Equatable {
     nonisolated package static func == (lhs: ButtonKeyExtras, rhs: ButtonKeyExtras) -> Bool { lhs === rhs }
 }
 
-private struct ButtonKeyExtrasKey: EnvironmentKey {
-    static var defaultValue: ButtonKeyExtras? { nil }
-}
-
 extension EnvironmentValues {
+    private struct ButtonKeyExtrasKey: EnvironmentKey {
+        static var defaultValue: ButtonKeyExtras? { nil }
+    }
+
     /// Extra keys the button below this write should answer. See
     /// ``ButtonKeyExtras``.
     var buttonKeyExtras: ButtonKeyExtras? {

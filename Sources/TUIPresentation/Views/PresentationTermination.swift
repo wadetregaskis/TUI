@@ -139,11 +139,11 @@ nonisolated struct _AppTerminationView<Content: View>: View, AppTerminationPreve
 
 // MARK: - The dialogs' environment value
 
-private struct DialogPreventsAppTerminationKey: EnvironmentKey {
-    static let defaultValue: Bool? = nil
-}
-
 extension EnvironmentValues {
+    private struct DialogPreventsAppTerminationKey: EnvironmentKey {
+        static let defaultValue: Bool? = nil
+    }
+
     /// Whether the dialogs presented in this environment prevent quitting —
     /// set by ``View/dialogPreventsAppTermination(_:)``.
     var dialogPreventsAppTermination: Bool? {

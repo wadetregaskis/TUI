@@ -76,13 +76,13 @@ public enum ScenePhase: Comparable, Hashable, Sendable {
 
 // MARK: - Environment key
 
-private struct ScenePhaseKey: EnvironmentKey {
-    /// A view rendered outside a running app (a test, a snapshot) is being
-    /// looked at, so `.active` is the truthful default.
-    static let defaultValue: ScenePhase = .active
-}
-
 extension EnvironmentValues {
+    private struct ScenePhaseKey: EnvironmentKey {
+        /// A view rendered outside a running app (a test, a snapshot) is being
+        /// looked at, so `.active` is the truthful default.
+        static let defaultValue: ScenePhase = .active
+    }
+
     /// The current phase of the app's scene.
     ///
     /// Published each frame from the run loop's own state, so it is one source
@@ -101,13 +101,13 @@ extension EnvironmentValues {
 
 // MARK: - appearsActive
 
-private struct AppearsActiveKey: EnvironmentKey {
-    /// A view rendered outside a running app is being looked at, the same
-    /// reasoning as `ScenePhaseKey`.
-    static let defaultValue = true
-}
-
 extension EnvironmentValues {
+    private struct AppearsActiveKey: EnvironmentKey {
+        /// A view rendered outside a running app is being looked at, the same
+        /// reasoning as `ScenePhaseKey`.
+        static let defaultValue = true
+    }
+
     /// Whether views and styles in this environment should prefer an active
     /// appearance over an inactive one. Matches SwiftUI's property of the same
     /// name.

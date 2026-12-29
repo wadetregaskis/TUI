@@ -186,15 +186,15 @@ nonisolated struct _TextSelectionScope<Content: View>: View, Renderable, Layouta
 
 // MARK: - Environment
 
-// Module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct TextSelectionAllowedKey: EnvironmentKey {
-    @usableFromInline static let defaultValue: Bool? = nil
-}
-
 extension EnvironmentValues {
+    // Module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct TextSelectionAllowedKey: EnvironmentKey {
+        @usableFromInline static let defaultValue: Bool? = nil
+    }
+
     /// The innermost ``View/textSelection(_:)`` around this view: `true`
     /// enabled, `false` disabled, `nil` none — TUI's default.
     @inlinable

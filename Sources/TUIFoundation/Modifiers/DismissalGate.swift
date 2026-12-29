@@ -130,11 +130,11 @@ package final class DismissalGate: Equatable {
     package nonisolated static func == (lhs: DismissalGate, rhs: DismissalGate) -> Bool { lhs === rhs }
 }
 
-private struct DismissalGateKey: EnvironmentKey {
-    static let defaultValue: DismissalGate? = nil
-}
-
 extension EnvironmentValues {
+    private struct DismissalGateKey: EnvironmentKey {
+        static let defaultValue: DismissalGate? = nil
+    }
+
     /// The gate the nearest presentation's ways out go through — `nil` at the
     /// top level, where the quit key is the way out.
     package var dismissalGate: DismissalGate? {

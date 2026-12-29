@@ -15,21 +15,21 @@ import TUIFoundation
 
 // MARK: - Asking for them
 
-private struct DatePickerDistinguishesWeekendsKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
-private struct DatePickerDistinguishesPastDaysKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct DatePickerDistinguishesWeekendsKey: EnvironmentKey {
+        static let defaultValue = true
+    }
+
     /// Whether a `.graphical` ``DatePicker``'s calendar draws the weekend's
     /// days in a tone of their own (default `true`). Set with
     /// ``View/datePickerDistinguishesWeekends(_:)``.
     public var datePickerDistinguishesWeekends: Bool {
         get { self[DatePickerDistinguishesWeekendsKey.self] }
         set { self[DatePickerDistinguishesWeekendsKey.self] = newValue }
+    }
+
+    private struct DatePickerDistinguishesPastDaysKey: EnvironmentKey {
+        static let defaultValue = false
     }
 
     /// Whether a `.graphical` ``DatePicker``'s calendar draws the days before

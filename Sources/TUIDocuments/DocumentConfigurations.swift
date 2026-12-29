@@ -162,11 +162,11 @@ public struct DocumentConfiguration: Sendable, Equatable {
     public let contentType: UTType
 }
 
-private struct DocumentConfigurationKey: EnvironmentKey {
-    static let defaultValue: DocumentConfiguration? = nil
-}
-
 extension EnvironmentValues {
+    private struct DocumentConfigurationKey: EnvironmentKey {
+        static let defaultValue: DocumentConfiguration? = nil
+    }
+
     /// The configuration of the document this view is in, or `nil` outside a
     /// ``DocumentGroup``, and while one shows no document.
     public internal(set) var documentConfiguration: DocumentConfiguration? {

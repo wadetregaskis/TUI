@@ -92,11 +92,11 @@ extension View {
 
 // MARK: - The environment's value
 
-private struct TextEditorMarksKey: EnvironmentKey {
-    static var defaultValue: EditorMarkStatement? { nil }
-}
-
 extension EnvironmentValues {
+    private struct TextEditorMarksKey: EnvironmentKey {
+        static var defaultValue: EditorMarkStatement? { nil }
+    }
+
     /// The app's marks the editors below draw, with their text, or `nil`
     /// for none.
     var textEditorMarks: EditorMarkStatement? {

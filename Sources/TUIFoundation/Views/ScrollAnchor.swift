@@ -90,16 +90,16 @@ package struct AnchorPositionBinding: Equatable {
     package static func == (lhs: Self, rhs: Self) -> Bool { lhs.snapshot == rhs.snapshot }
 }
 
-// Module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct AnchorPositionKey: EnvironmentKey {
-    // Computed: `Binding` is not `Sendable`, so a stored default is refused.
-    @usableFromInline static var defaultValue: AnchorPositionBinding? { nil }
-}
-
 extension EnvironmentValues {
+    // Module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct AnchorPositionKey: EnvironmentKey {
+        // Computed: `Binding` is not `Sendable`, so a stored default is refused.
+        @usableFromInline static var defaultValue: AnchorPositionBinding? { nil }
+    }
+
     /// The bound anchor override for scrollables in this subtree, or `nil` when
     /// none was supplied. See ``TUI/View/anchorPosition(_:)``.
     @inlinable

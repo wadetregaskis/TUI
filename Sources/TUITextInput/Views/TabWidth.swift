@@ -158,11 +158,11 @@ enum TabLayout {
 
 // MARK: - Environment
 
-private struct TabWidthKey: EnvironmentKey {
-    static let defaultValue: TabWidth = .periodic(4)
-}
-
 extension EnvironmentValues {
+    private struct TabWidthKey: EnvironmentKey {
+        static let defaultValue: TabWidth = .periodic(4)
+    }
+
     /// How literal tab characters advance the column in text-editing views.
     public var tabWidth: TabWidth {
         get { self[TabWidthKey.self] }

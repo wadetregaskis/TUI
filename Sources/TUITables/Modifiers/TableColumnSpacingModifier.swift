@@ -12,12 +12,12 @@ import TUIFoundation
 
 // MARK: - Environment
 
-/// EnvironmentKey for the column spacing in force for a subtree.
-private struct TableColumnSpacingKey: EnvironmentKey {
-    static let defaultValue = 2
-}
-
 extension EnvironmentValues {
+    /// EnvironmentKey for the column spacing in force for a subtree.
+    private struct TableColumnSpacingKey: EnvironmentKey {
+        static let defaultValue = 2
+    }
+
     /// The cells between adjacent columns of the tables in this subtree:
     /// 2 by default, never negative.
     var tableColumnSpacing: Int {

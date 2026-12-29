@@ -73,11 +73,11 @@ struct TableColumnMenuReference: Equatable, Sendable {
     static func == (lhs: Self, rhs: Self) -> Bool { lhs.menu === rhs.menu }
 }
 
-private struct TableColumnMenuKey: EnvironmentKey {
-    static let defaultValue: TableColumnMenuReference? = nil
-}
-
 extension EnvironmentValues {
+    private struct TableColumnMenuKey: EnvironmentKey {
+        static let defaultValue: TableColumnMenuReference? = nil
+    }
+
     /// The items a table beneath this point adds to its menus. The table
     /// clears them for its cells, so a table in a cell doesn't take its
     /// parent's.

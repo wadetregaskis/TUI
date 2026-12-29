@@ -367,15 +367,15 @@ func sectionBufferIsBlank(_ buffer: FrameBuffer) -> Bool {
 
 // MARK: - A List's Section Styling
 
-// Module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct ListSectionChromeKey: EnvironmentKey {
-    @usableFromInline static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    // Module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct ListSectionChromeKey: EnvironmentKey {
+        @usableFromInline static let defaultValue = false
+    }
+
     // Decisions B16.
     /// Whether a section drawn as one view here is drawn as a `List` draws its
     /// sections — header bold and dimmed, footer dimmed, a blank one dropped, a

@@ -8,17 +8,12 @@ import TUICore
 
 // MARK: - Help Text Environment
 
-/// EnvironmentKey for the help text in force for a subtree.
-private struct HelpTextKey: EnvironmentKey {
-    static let defaultValue: String? = nil
-}
-
-/// EnvironmentKey for the identity of the `HelpModifier` that set `helpText`.
-private struct HelpOwnerKey: EnvironmentKey {
-    static let defaultValue: String? = nil
-}
-
 extension EnvironmentValues {
+    /// EnvironmentKey for the help text in force for a subtree.
+    private struct HelpTextKey: EnvironmentKey {
+        static let defaultValue: String? = nil
+    }
+
     /// The help text a focusable control inside this subtree should claim as its
     /// own, or `nil`.
     ///
@@ -35,6 +30,11 @@ extension EnvironmentValues {
     package var helpText: String? {
         get { self[HelpTextKey.self] }
         set { self[HelpTextKey.self] = newValue }
+    }
+
+    /// EnvironmentKey for the identity of the `HelpModifier` that set `helpText`.
+    private struct HelpOwnerKey: EnvironmentKey {
+        static let defaultValue: String? = nil
     }
 
     /// The view identity of the `HelpModifier` that wrote ``helpText``, so a

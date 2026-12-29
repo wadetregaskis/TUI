@@ -220,18 +220,18 @@ extension View {
     }
 }
 
-/// Environment key carrying suggestions down to the enclosed search field.
-///
-/// Separate from ``EnvironmentValues/textInputSuggestions`` because the two
-/// differ in WHO they are for: that one reaches every ``TextField`` in the
-/// subtree, this one only the field ``SearchableModifier`` draws. Sharing the
-/// key would make `.searchSuggestions` silently arm any text field the caller
-/// happens to have in their content.
-private struct SearchSuggestionsKey: EnvironmentKey {
-    static var defaultValue: TextSuggestions { .none }
-}
-
 extension EnvironmentValues {
+    /// Environment key carrying suggestions down to the enclosed search field.
+    ///
+    /// Separate from ``EnvironmentValues/textInputSuggestions`` because the two
+    /// differ in WHO they are for: that one reaches every ``TextField`` in the
+    /// subtree, this one only the field ``SearchableModifier`` draws. Sharing the
+    /// key would make `.searchSuggestions` silently arm any text field the caller
+    /// happens to have in their content.
+    private struct SearchSuggestionsKey: EnvironmentKey {
+        static var defaultValue: TextSuggestions { .none }
+    }
+
     /// Suggestions for the enclosing search field. Set via
     /// ``View/searchSuggestions(_:)``.
     var searchSuggestions: TextSuggestions {

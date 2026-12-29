@@ -41,12 +41,12 @@ extension View {
 
 // MARK: - Where a View Is Drawn
 
-/// Environment key for whether a view is drawn as part of a toolbar item.
-private struct DrawsToolbarItemKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    /// Environment key for whether a view is drawn as part of a toolbar item.
+    private struct DrawsToolbarItemKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether this view is drawn as part of a toolbar item — in one of the
     /// window's bars or a presentation's rows (`_ToolbarEntryView`) — which is
     /// where `.toolbarItemHidden(_:)` hides it.

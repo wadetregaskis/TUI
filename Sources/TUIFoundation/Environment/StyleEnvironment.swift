@@ -6,15 +6,15 @@
 
 // MARK: - Style cascade environment
 
-/// Environment key carrying the scoped style cascade (see ``StyleCascade``).
-///
-/// Container-level style modifiers (`.bold()`, `.style(_:_:)`, …) append to it;
-/// views resolve their effective attributes from `context.environment.styleCascade`.
-private struct StyleCascadeKey: EnvironmentKey {
-    static let defaultValue = StyleCascade()
-}
-
 extension EnvironmentValues {
+    /// Environment key carrying the scoped style cascade (see ``StyleCascade``).
+    ///
+    /// Container-level style modifiers (`.bold()`, `.style(_:_:)`, …) append to it;
+    /// views resolve their effective attributes from `context.environment.styleCascade`.
+    private struct StyleCascadeKey: EnvironmentKey {
+        static let defaultValue = StyleCascade()
+    }
+
     /// The scoped style cascade contributed by ancestor style modifiers.
     @usableFromInline package var styleCascade: StyleCascade {
         get { self[StyleCascadeKey.self] }
@@ -35,14 +35,14 @@ extension EnvironmentValues {
 
 // MARK: - Chrome role
 
-/// Environment key marking the structural chrome role a subtree renders (e.g. a
-/// `Section` header). `Text` reads it to apply the role's default attributes and
-/// to match `.chrome(role)` style-cascade entries.
-private struct ChromeRoleKey: EnvironmentKey {
-    static let defaultValue: ChromeRole? = nil
-}
-
 extension EnvironmentValues {
+    /// Environment key marking the structural chrome role a subtree renders (e.g. a
+    /// `Section` header). `Text` reads it to apply the role's default attributes and
+    /// to match `.chrome(role)` style-cascade entries.
+    private struct ChromeRoleKey: EnvironmentKey {
+        static let defaultValue: ChromeRole? = nil
+    }
+
     // Not public. Could be public if a custom control wants its text to answer to `.style(.control(_:))`.
     /// The chrome role of the current subtree, if any (set by `Section` around
     /// its header/footer). Drives chrome text styling (see ``ChromeRole``).
@@ -54,16 +54,16 @@ extension EnvironmentValues {
 
 // MARK: - Control identity
 
-/// The environment key marking that a subtree renders a control's label, so
-/// its `Text` resolves `.control(kind)` style entries. Controls whose labels
-/// are rendered via `Text` (Toggle, Picker, …) set it around the label;
-/// controls that render their label procedurally (Button) resolve the same
-/// scopes directly.
-private struct ControlKindKey: EnvironmentKey {
-    static let defaultValue: ControlKind? = nil
-}
-
 extension EnvironmentValues {
+    /// The environment key marking that a subtree renders a control's label, so
+    /// its `Text` resolves `.control(kind)` style entries. Controls whose labels
+    /// are rendered via `Text` (Toggle, Picker, …) set it around the label;
+    /// controls that render their label procedurally (Button) resolve the same
+    /// scopes directly.
+    private struct ControlKindKey: EnvironmentKey {
+        static let defaultValue: ControlKind? = nil
+    }
+
     /// The control kind whose label the current subtree renders, if any.
     @usableFromInline package var controlKind: ControlKind? {
         get { self[ControlKindKey.self] }

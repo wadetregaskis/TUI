@@ -9,23 +9,23 @@ import TUIView
 
 // MARK: - Fixed-Size Environment
 
-// `@usableFromInline` since module split step A3.
-/// EnvironmentKey: the immediately-enclosing view should size its width to its
-/// content (its "ideal" width) rather than fill the width it is offered.
-///
-/// Set by ``View/fixedSize(horizontal:vertical:)`` and consumed by views that
-/// are otherwise width-greedy — currently `List`, which then sizes to the widest
-/// of *all* its rows instead of filling its container. The view that honours it
-/// clears it for its own children so the request does not leak down the subtree.
-///
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct FixedSizeWidthKey: EnvironmentKey {
-    @usableFromInline static let defaultValue: Bool = false
-}
-
 extension EnvironmentValues {
+    // `@usableFromInline` since module split step A3.
+    /// EnvironmentKey: the immediately-enclosing view should size its width to its
+    /// content (its "ideal" width) rather than fill the width it is offered.
+    ///
+    /// Set by ``View/fixedSize(horizontal:vertical:)`` and consumed by views that
+    /// are otherwise width-greedy — currently `List`, which then sizes to the widest
+    /// of *all* its rows instead of filling its container. The view that honours it
+    /// clears it for its own children so the request does not leak down the subtree.
+    ///
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct FixedSizeWidthKey: EnvironmentKey {
+        @usableFromInline static let defaultValue: Bool = false
+    }
+
     /// Whether the enclosing view should hug its content width (see
     /// ``FixedSizeWidthKey``).
     @inlinable

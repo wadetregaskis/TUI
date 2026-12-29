@@ -14,11 +14,11 @@ import TUIView
 
 // MARK: - Carrying the corner radius to the sheet's box
 
-private struct SheetCornerRadiusKey: EnvironmentKey {
-    static let defaultValue: CGFloat? = nil
-}
-
 extension EnvironmentValues {
+    private struct SheetCornerRadiusKey: EnvironmentKey {
+        static let defaultValue: CGFloat? = nil
+    }
+
     // The shapes' B-W1-2.
     /// The corner radius the presented sheet's box takes, set by the modal host
     /// when the content named one with `presentationCornerRadius(_:)` — `nil`

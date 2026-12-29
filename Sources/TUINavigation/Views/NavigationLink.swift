@@ -427,11 +427,11 @@ private struct _NavigationLinkCore<Label: View, Destination: View>: View, Render
 
 // MARK: - The disclosure indicator
 
-private struct NavigationLinkIndicatorVisibilityKey: EnvironmentKey {
-    static let defaultValue = Visibility.automatic
-}
-
 extension EnvironmentValues {
+    private struct NavigationLinkIndicatorVisibilityKey: EnvironmentKey {
+        static let defaultValue = Visibility.automatic
+    }
+
     /// Whether navigation links show a disclosure indicator. Mirrors SwiftUI's
     /// `\.navigationLinkIndicatorVisibility`; set it with
     /// ``View/navigationLinkIndicatorVisibility(_:)``.

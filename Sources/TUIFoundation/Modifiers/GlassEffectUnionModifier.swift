@@ -51,11 +51,11 @@ struct GlassNamespacedID: Hashable {
     let id: AnyHashable
 }
 
-private struct GlassEffectUnionKey: EnvironmentKey {
-    static var defaultValue: GlassNamespacedID? { nil }
-}
-
 extension EnvironmentValues {
+    private struct GlassEffectUnionKey: EnvironmentKey {
+        static var defaultValue: GlassNamespacedID? { nil }
+    }
+
     /// The union the glass in this subtree belongs to, or `nil`.
     var glassEffectUnion: GlassNamespacedID? {
         get { self[GlassEffectUnionKey.self] }

@@ -31,11 +31,11 @@ package struct CompactColumnAdvance: Equatable {
     }
 }
 
-private struct CompactColumnAdvanceKey: EnvironmentKey {
-    static let defaultValue: CompactColumnAdvance? = nil
-}
-
 extension EnvironmentValues {
+    private struct CompactColumnAdvanceKey: EnvironmentKey {
+        static let defaultValue: CompactColumnAdvance? = nil
+    }
+
     /// The way to the next column of the collapsed `NavigationSplitView` whose
     /// column on top this is, or `nil` anywhere else — a split that is not
     /// collapsed, its last column, or outside any split.

@@ -19,11 +19,11 @@ public enum LinkActivation: Sendable, Equatable, CaseIterable {
     case copy
 }
 
-private struct LinkActivationKey: EnvironmentKey {
-    static let defaultValue = LinkActivation.open
-}
-
 extension EnvironmentValues {
+    private struct LinkActivationKey: EnvironmentKey {
+        static let defaultValue = LinkActivation.open
+    }
+
     /// What activating a ``Link`` does — see ``View/linkActivation(_:)``.
     public var linkActivation: LinkActivation {
         get { self[LinkActivationKey.self] }

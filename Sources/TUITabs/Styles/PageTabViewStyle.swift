@@ -182,12 +182,12 @@ extension IndexViewStyle where Self == PageIndexViewStyle {
 
 // MARK: - Environment
 
-/// Environment key for the index view style.
-private struct IndexViewStyleKey: EnvironmentKey {
-    static var defaultValue: PageIndexViewStyle { PageIndexViewStyle() }
-}
-
 extension EnvironmentValues {
+    /// Environment key for the index view style.
+    private struct IndexViewStyleKey: EnvironmentKey {
+        static var defaultValue: PageIndexViewStyle { PageIndexViewStyle() }
+    }
+
     /// How the paging tab views here draw their index: a ``PageIndexViewStyle``,
     /// the only one TUI draws, which a style of the app's own reads as.
     var pageIndexViewStyle: PageIndexViewStyle {

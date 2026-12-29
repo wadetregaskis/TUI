@@ -45,11 +45,11 @@ public struct SpringLoadingBehavior: Hashable, Sendable {
     }
 }
 
-private struct SpringLoadingBehaviorKey: EnvironmentKey {
-    static let defaultValue = SpringLoadingBehavior.automatic
-}
-
 extension EnvironmentValues {
+    private struct SpringLoadingBehaviorKey: EnvironmentKey {
+        static let defaultValue = SpringLoadingBehavior.automatic
+    }
+
     /// Whether the views here spring-load — set with
     /// ``View/springLoadingBehavior(_:)``.
     ///

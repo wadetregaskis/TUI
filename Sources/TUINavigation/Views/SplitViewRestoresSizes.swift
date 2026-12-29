@@ -10,11 +10,11 @@
 import TUICore
 import TUIFoundation
 
-private struct SplitViewRestoresSizesKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
 extension EnvironmentValues {
+    private struct SplitViewRestoresSizesKey: EnvironmentKey {
+        static let defaultValue = true
+    }
+
     /// Whether a split view or an inspector here keeps the sizes the reader
     /// chose from one launch to the next. `true` unless an app says otherwise
     /// with ``View/splitViewRestoresSizes(_:)``.

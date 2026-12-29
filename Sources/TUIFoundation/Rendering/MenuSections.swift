@@ -300,11 +300,11 @@ private func typeMayDrawAsMenuSection<V: View>(_ view: V) -> Bool {
     mayHandOver(.menuSection, in: view)
 }
 
-private struct MenuPlacesSectionSeparatorsKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct MenuPlacesSectionSeparatorsKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether the menu draws this view's separators, having set it off as a
     /// section (``MenuSectionDrawing``): set round such a view alone, by the
     /// menu that places them, so a view it could not find draws its own.

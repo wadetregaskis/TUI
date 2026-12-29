@@ -74,11 +74,11 @@ extension View {
     }
 }
 
-private struct TextEditorScrollPositionKey: EnvironmentKey {
-    static let defaultValue: Binding<TextEditorScrollPosition>? = nil
-}
-
 extension EnvironmentValues {
+    private struct TextEditorScrollPositionKey: EnvironmentKey {
+        static let defaultValue: Binding<TextEditorScrollPosition>? = nil
+    }
+
     /// The scroll position binding attached to a ``TextEditor`` via
     /// ``View/textEditorScrollPosition(_:)``.
     var textEditorScrollPosition: Binding<TextEditorScrollPosition>? {

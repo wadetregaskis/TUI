@@ -36,11 +36,11 @@ extension Scene {
 
 // MARK: - Environment
 
-private struct KeyboardShortcutOverlayDisabledKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct KeyboardShortcutOverlayDisabledKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether the scene turned the list of shortcuts off
     /// (``Scene/keyboardShortcutOverlayDisabled(_:)``): read by the run loop from
     /// the scene's root environment, and by the Help menu.

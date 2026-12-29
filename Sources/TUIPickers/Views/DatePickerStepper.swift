@@ -12,11 +12,11 @@ import TUIFoundation
 
 // MARK: - Asking for it
 
-private struct DatePickerShowsStepperKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct DatePickerShowsStepperKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether a `.stepperField` ``DatePicker`` draws its stepper — the `▲▼`
     /// pair after the field (default `false`). Set with
     /// ``View/datePickerShowsStepper(_:)``.

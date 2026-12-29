@@ -12,12 +12,12 @@ import TUIFoundation
 
 // MARK: - Environment
 
-/// EnvironmentKey for the column headers' visibility in force for a subtree.
-private struct TableColumnHeadersVisibilityKey: EnvironmentKey {
-    static let defaultValue: Visibility = .automatic
-}
-
 extension EnvironmentValues {
+    /// EnvironmentKey for the column headers' visibility in force for a subtree.
+    private struct TableColumnHeadersVisibilityKey: EnvironmentKey {
+        static let defaultValue: Visibility = .automatic
+    }
+
     /// Whether the tables in this subtree draw their column headers: only
     /// `.hidden` takes the header line away.
     var tableColumnHeadersVisibility: Visibility {

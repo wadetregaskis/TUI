@@ -7,19 +7,13 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
-/// Whether the terminal draws Block Elements glyphs the full height of the
-/// line; `true` where nothing has said otherwise (headless, tests).
-private struct BlockElementsFillTheLineKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
-/// Whether the terminal's font has the quadrants; `true` where nothing has
-/// said otherwise (headless, tests).
-private struct FontHasQuadrantsKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
 extension EnvironmentValues {
+    /// Whether the terminal draws Block Elements glyphs the full height of the
+    /// line; `true` where nothing has said otherwise (headless, tests).
+    private struct BlockElementsFillTheLineKey: EnvironmentKey {
+        static let defaultValue = true
+    }
+
     /// Whether the terminal draws a Block Elements glyph (U+2580–259F) the
     /// full height of its line, so that a half block meets the row above or
     /// below it. Set by the run loop from `TerminalHost`, per tmux client
@@ -28,6 +22,12 @@ extension EnvironmentValues {
     package var blockElementsFillTheLine: Bool {
         get { self[BlockElementsFillTheLineKey.self] }
         set { self[BlockElementsFillTheLineKey.self] = newValue }
+    }
+
+    /// Whether the terminal's font has the quadrants; `true` where nothing has
+    /// said otherwise (headless, tests).
+    private struct FontHasQuadrantsKey: EnvironmentKey {
+        static let defaultValue = true
     }
 
     // Measured 2026-11-18.

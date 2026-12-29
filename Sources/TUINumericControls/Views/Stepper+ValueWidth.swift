@@ -9,12 +9,12 @@
 
 import TUIFoundation
 
-private struct StepperValueWidthKey: EnvironmentKey {
-    /// Fit the bounds: see ``TUI/View/stepperValueWidth(_:)``.
-    static let defaultValue: Int? = nil
-}
-
 extension EnvironmentValues {
+    private struct StepperValueWidthKey: EnvironmentKey {
+        /// Fit the bounds: see ``TUI/View/stepperValueWidth(_:)``.
+        static let defaultValue: Int? = nil
+    }
+
     /// How many cells a ``Stepper``'s read-out reserves, or `nil` to fit its
     /// bounds. See ``TUI/View/stepperValueWidth(_:)``.
     public var stepperValueWidth: Int? {

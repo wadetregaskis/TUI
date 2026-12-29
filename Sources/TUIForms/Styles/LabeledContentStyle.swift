@@ -155,11 +155,11 @@ extension LabeledContentStyle where Self == AutomaticLabeledContentStyle {
 
 // MARK: - Environment
 
-private struct LabeledContentStyleKey: EnvironmentKey {
-    static var defaultValue: StyleChain<any LabeledContentStyle> { StyleChain(AutomaticLabeledContentStyle()) }
-}
-
 extension EnvironmentValues {
+    private struct LabeledContentStyleKey: EnvironmentKey {
+        static var defaultValue: StyleChain<any LabeledContentStyle> { StyleChain(AutomaticLabeledContentStyle()) }
+    }
+
     /// The style labelled content in this environment draws with, and the ones
     /// outside it. See ``StyleChain``.
     var labeledContentStyleChain: StyleChain<any LabeledContentStyle> {

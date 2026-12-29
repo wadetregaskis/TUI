@@ -22,15 +22,11 @@ public struct MenuOrder: Equatable, Hashable, Sendable {
     public static let fixed = Self(rawValue: 1)
 }
 
-private struct MenuOrderKey: EnvironmentKey {
-    static let defaultValue = MenuOrder.automatic
-}
-
-private struct MenuIndicatorVisibilityKey: EnvironmentKey {
-    static let defaultValue = Visibility.automatic
-}
-
 extension EnvironmentValues {
+    private struct MenuOrderKey: EnvironmentKey {
+        static let defaultValue = MenuOrder.automatic
+    }
+
     /// How the menus this view opens order their items.
     ///
     /// Both orders draw the items as written: ``MenuOrder/automatic`` resolves
@@ -39,6 +35,10 @@ extension EnvironmentValues {
     public var menuOrder: MenuOrder {
         get { self[MenuOrderKey.self] }
         set { self[MenuOrderKey.self] = newValue }
+    }
+
+    private struct MenuIndicatorVisibilityKey: EnvironmentKey {
+        static let defaultValue = Visibility.automatic
     }
 
     /// Whether menus in this view show the caret beside their label.

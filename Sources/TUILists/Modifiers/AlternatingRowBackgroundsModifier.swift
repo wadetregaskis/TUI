@@ -46,12 +46,12 @@ public struct AlternatingRowBackgroundBehavior: Hashable, Sendable {
 
 // MARK: - Environment
 
-/// EnvironmentKey for the alternating row background behaviour of a subtree.
-private struct AlternatingRowBackgroundsKey: EnvironmentKey {
-    static let defaultValue: AlternatingRowBackgroundBehavior = .automatic
-}
-
 extension EnvironmentValues {
+    /// EnvironmentKey for the alternating row background behaviour of a subtree.
+    private struct AlternatingRowBackgroundsKey: EnvironmentKey {
+        static let defaultValue: AlternatingRowBackgroundBehavior = .automatic
+    }
+
     /// Whether the lists and tables in this subtree stripe their rows.
     package var alternatingRowBackgrounds: AlternatingRowBackgroundBehavior {
         get { self[AlternatingRowBackgroundsKey.self] }

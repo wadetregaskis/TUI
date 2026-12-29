@@ -25,11 +25,11 @@ package final class UndoStepOwner {
     }
 }
 
-private struct UndoStepOwnerKey: EnvironmentKey {
-    static var defaultValue: UndoStepOwner? { nil }
-}
-
 extension EnvironmentValues {
+    private struct UndoStepOwnerKey: EnvironmentKey {
+        static var defaultValue: UndoStepOwner? { nil }
+    }
+
     /// Who the steps the controls here register belong to; `nil`, each its
     /// own, outside a view that may take them all back.
     package var undoStepOwner: UndoStepOwner? {

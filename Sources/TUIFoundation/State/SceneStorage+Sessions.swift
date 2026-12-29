@@ -97,11 +97,11 @@ enum SceneStorageSessions {
 
 // MARK: - The Environment Value
 
-private struct SceneStorageSessionKey: EnvironmentKey {
-    static let defaultValue: String? = nil
-}
-
 extension EnvironmentValues {
+    private struct SceneStorageSessionKey: EnvironmentKey {
+        static let defaultValue: String? = nil
+    }
+
     /// The terminal session the app runs in (`TerminalSession`), whose own
     /// copies a ``SceneStorage`` reads first and writes beside the last
     /// saved, or `nil` for none: only the last saved, as over a plain ssh

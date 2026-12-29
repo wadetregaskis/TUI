@@ -96,15 +96,11 @@ public struct ContentTransition: Equatable, Sendable {
     }
 }
 
-private struct ContentTransitionKey: EnvironmentKey {
-    static let defaultValue = ContentTransition(storage: .unspecified)
-}
-
-private struct ContentTransitionAddsDrawingGroupKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct ContentTransitionKey: EnvironmentKey {
+        static let defaultValue = ContentTransition(storage: .unspecified)
+    }
+
     /// How views here show a change to their content, set by
     /// ``View/contentTransition(_:)``.
     ///
@@ -124,6 +120,10 @@ extension EnvironmentValues {
             // by the one setter, so the two always agree.
             contentDissolves = newValue.dissolves
         }
+    }
+
+    private struct ContentTransitionAddsDrawingGroupKey: EnvironmentKey {
+        static let defaultValue = false
     }
 
     /// Whether a content transition is drawn offscreen as one picture, which

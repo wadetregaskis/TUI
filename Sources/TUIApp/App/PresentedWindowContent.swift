@@ -140,11 +140,11 @@ final class PresentedWindowSlot: Equatable {
     }
 }
 
-private struct PresentedWindowKey: EnvironmentKey {
-    static let defaultValue: PresentedWindowSlot? = nil
-}
-
 extension EnvironmentValues {
+    private struct PresentedWindowKey: EnvironmentKey {
+        static let defaultValue: PresentedWindowSlot? = nil
+    }
+
     /// The window being drawn's value, for a window group that presents data;
     /// `nil` elsewhere.
     var presentedWindow: PresentedWindowSlot? {

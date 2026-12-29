@@ -70,11 +70,11 @@ public struct OpenSettingsAction: Sendable, Equatable {
     }
 }
 
-private struct OpenSettingsActionKey: EnvironmentKey {
-    static let defaultValue = OpenSettingsAction(handler: nil)
-}
-
 extension EnvironmentValues {
+    private struct OpenSettingsActionKey: EnvironmentKey {
+        static let defaultValue = OpenSettingsAction(handler: nil)
+    }
+
     /// A Settings presentation action stored in a view's environment — mirrors
     /// SwiftUI's `openSettings`.
     ///

@@ -49,11 +49,11 @@ package struct IndicatorCycleTiming: Equatable, Sendable {
     }
 }
 
-private struct IndicatorCycleTimingKey: EnvironmentKey {
-    static let defaultValue: IndicatorCycleTiming? = nil
-}
-
 extension EnvironmentValues {
+    private struct IndicatorCycleTimingKey: EnvironmentKey {
+        static let defaultValue: IndicatorCycleTiming? = nil
+    }
+
     /// A timing to build every focus-emphasis and caret cycle on, in place of the
     /// one its animation is laid out on (`CursorTimer.cycleLayout(of:speed:)`).
     ///

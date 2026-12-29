@@ -310,15 +310,11 @@ private struct _MenuItemRow: View {
 
 // MARK: - Environment
 
-private struct MenuRowInsetKey: EnvironmentKey {
-    static let defaultValue = 0
-}
-
-private struct MenuRowWidthKey: EnvironmentKey {
-    static let defaultValue: Int? = nil
-}
-
 extension EnvironmentValues {
+    private struct MenuRowInsetKey: EnvironmentKey {
+        static let defaultValue = 0
+    }
+
     /// The width a menu row's highlight bar should span, or `nil` while the menu
     /// is still measuring itself (rows hug then, so the measure yields the
     /// menu's natural width rather than whatever it was offered).
@@ -333,6 +329,10 @@ extension EnvironmentValues {
     var menuRowInset: Int {
         get { self[MenuRowInsetKey.self] }
         set { self[MenuRowInsetKey.self] = newValue }
+    }
+
+    private struct MenuRowWidthKey: EnvironmentKey {
+        static let defaultValue: Int? = nil
     }
 
     var menuRowWidth: Int? {

@@ -78,14 +78,14 @@ package enum TextReading: UInt8, Hashable, Sendable {
     }
 }
 
-private struct TextSpellingKey: EnvironmentKey {
-    // As written, and never read from the process environment: a key's default
-    // must not depend on where a test runs. The render loop writes the user's
-    // answer at the root.
-    static let defaultValue = TextSpelling.asWritten
-}
-
 extension EnvironmentValues {
+    private struct TextSpellingKey: EnvironmentKey {
+        // As written, and never read from the process environment: a key's default
+        // must not depend on where a test runs. The render loop writes the user's
+        // answer at the root.
+        static let defaultValue = TextSpelling.asWritten
+    }
+
     /// How the words below are spelled: what a ``RenderContext`` made from
     /// this environment carries as its ``RenderContext/textSpelling``.
     ///

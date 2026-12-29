@@ -252,11 +252,11 @@ extension EventModifiers {
 
 // MARK: - Environment
 
-private struct ModifierKeyMonitorKey: EnvironmentKey {
-    static var defaultValue: ModifierKeyMonitor? { nil }
-}
-
 extension EnvironmentValues {
+    private struct ModifierKeyMonitorKey: EnvironmentKey {
+        static var defaultValue: ModifierKeyMonitor? { nil }
+    }
+
     /// The app's modifier-key state, published only where the terminal reports
     /// modifier keys on their own; `nil` everywhere else, which is the answer
     /// "no modifier key is held, and none ever will be reported".

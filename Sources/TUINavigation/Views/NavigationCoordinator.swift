@@ -570,6 +570,10 @@ extension EnvironmentValues {
         set { self[featureObject: .navigationCoordinator] = newValue }
     }
 
+    private struct NavigationScreenDepthKey: EnvironmentKey {
+        static let defaultValue: Int? = nil
+    }
+
     /// Which screen of the enclosing ``NavigationStack`` this is: `0` on its
     /// root, the screen's place on the path above it. `nil` outside a stack's
     /// screens. A view destination written here puts its screen over this one
@@ -578,8 +582,4 @@ extension EnvironmentValues {
         get { self[NavigationScreenDepthKey.self] }
         set { self[NavigationScreenDepthKey.self] = newValue }
     }
-}
-
-private struct NavigationScreenDepthKey: EnvironmentKey {
-    static let defaultValue: Int? = nil
 }

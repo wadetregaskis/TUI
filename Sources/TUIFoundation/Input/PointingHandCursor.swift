@@ -27,11 +27,11 @@ public enum PointingHandCursorScope: Sendable, Equatable, CaseIterable {
 
 // MARK: - Environment
 
-private struct PointingHandCursorScopeKey: EnvironmentKey {
-    static let defaultValue = PointingHandCursorScope.links
-}
-
 extension EnvironmentValues {
+    private struct PointingHandCursorScopeKey: EnvironmentKey {
+        static let defaultValue = PointingHandCursorScope.links
+    }
+
     /// Over which views the pointer becomes a pointing hand — see
     /// ``View/pointingHandCursor(over:)``.
     public var pointingHandCursorScope: PointingHandCursorScope {

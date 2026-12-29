@@ -489,11 +489,11 @@ extension ScrollPositionBinding: Equatable {
     }
 }
 
-private struct ScrollPositionBindingKey: EnvironmentKey {
-    static var defaultValue: ScrollPositionBinding? { nil }
-}
-
 extension EnvironmentValues {
+    private struct ScrollPositionBindingKey: EnvironmentKey {
+        static var defaultValue: ScrollPositionBinding? { nil }
+    }
+
     /// The enclosing ``View/scrollPosition(_:anchor:)`` binding, if any.
     package var scrollPositionBinding: ScrollPositionBinding? {
         get { self[ScrollPositionBindingKey.self] }

@@ -8,12 +8,12 @@ import TUICore
 
 // MARK: - Inside a modal presentation
 
-/// Environment key for the content of a presentation that holds the keyboard.
-private struct InModalPresentationKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    /// Environment key for the content of a presentation that holds the keyboard.
+    private struct InModalPresentationKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether this subtree is the content of a presentation that holds the
     /// keyboard — a modal sheet, a full-screen cover, a popover — so that a
     /// sheet presented from it is a modal too, whatever its background

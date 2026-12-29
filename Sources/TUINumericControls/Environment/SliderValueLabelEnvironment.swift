@@ -8,12 +8,12 @@ import TUIFoundation
 
 // MARK: - Environment Key
 
-/// Environment key for whether a ``Slider`` draws its trailing value read-out.
-private struct SliderShowsValueKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
 extension EnvironmentValues {
+    /// Environment key for whether a ``Slider`` draws its trailing value read-out.
+    private struct SliderShowsValueKey: EnvironmentKey {
+        static let defaultValue = true
+    }
+
     /// Whether ``Slider`` draws its trailing `NN%` value read-out (default
     /// `true`). Set with `.sliderShowsValue(_:)` — useful when a surrounding
     /// control already shows (or lets you edit) the value, so the slider is just

@@ -31,11 +31,11 @@ public struct RenameAction {
     }
 }
 
-private struct RenameActionKey: EnvironmentKey {
-    static var defaultValue: RenameAction? { nil }
-}
-
 extension EnvironmentValues {
+    private struct RenameActionKey: EnvironmentKey {
+        static var defaultValue: RenameAction? { nil }
+    }
+
     /// What renaming means here, or `nil` where no
     /// ``View/renameAction(_:)-(()->Void)`` has said.
     public var rename: RenameAction? {

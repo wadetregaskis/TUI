@@ -109,11 +109,11 @@ package struct ContentMargins: Equatable, Sendable {
     }
 }
 
-private struct ContentMarginsKey: EnvironmentKey {
-    static let defaultValue = ContentMargins()
-}
-
 extension EnvironmentValues {
+    private struct ContentMarginsKey: EnvironmentKey {
+        static let defaultValue = ContentMargins()
+    }
+
     /// The content margins stated above this view — see ``ContentMargins``.
     ///
     /// A scroll view consumes them: its content does not inherit them, so a

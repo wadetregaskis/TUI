@@ -347,13 +347,13 @@ extension ColorPicker: View {}
 
 // MARK: - Label Width
 
-private struct ColorPickerLabelWidthKey: EnvironmentKey {
-    /// Wide enough for the names a single picker usually carries ("Accent",
-    /// "Background"), which is what the control was written against.
-    static let defaultValue = 18
-}
-
 extension EnvironmentValues {
+    private struct ColorPickerLabelWidthKey: EnvironmentKey {
+        /// Wide enough for the names a single picker usually carries ("Accent",
+        /// "Background"), which is what the control was written against.
+        static let defaultValue = 18
+    }
+
     /// The width of a ``ColorPicker``'s label column. See
     /// ``TUI/View/colorPickerLabelWidth(_:)``.
     public var colorPickerLabelWidth: Int {
@@ -388,13 +388,13 @@ extension View {
 
 // MARK: - Inline Channels
 
-private struct ColorPickerChannelsKey: EnvironmentKey {
-    /// Shown. A terminal row usually has the space, and editing in place beats
-    /// opening a panel for a five-unit nudge.
-    static let defaultValue: Visibility = .automatic
-}
-
 extension EnvironmentValues {
+    private struct ColorPickerChannelsKey: EnvironmentKey {
+        /// Shown. A terminal row usually has the space, and editing in place beats
+        /// opening a panel for a five-unit nudge.
+        static let defaultValue: Visibility = .automatic
+    }
+
     /// Whether ``ColorPicker`` draws its inline channel sliders. See
     /// ``TUI/View/colorPickerChannels(_:)``.
     public var colorPickerChannels: Visibility {

@@ -49,16 +49,20 @@ public enum ControlStyle: Hashable, Sendable {
 
 // MARK: - Environment
 
-private struct ControlStyleKey: EnvironmentKey {
-    static let defaultValue = ControlStyle.automatic
-}
-
 extension EnvironmentValues {
+    private struct ControlStyleKey: EnvironmentKey {
+        static let defaultValue = ControlStyle.automatic
+    }
+
     /// How controls' chrome is drawn in this subtree — see
     /// ``View/controlStyle(_:)``.
     public var controlStyle: ControlStyle {
         get { self[ControlStyleKey.self] }
         set { self[ControlStyleKey.self] = newValue }
+    }
+
+    private struct GlassIsAControlKey: EnvironmentKey {
+        static let defaultValue = false
     }
 
     /// Whether the glass drawn here is a control's — a glass button's — whose
@@ -68,10 +72,6 @@ extension EnvironmentValues {
         get { self[GlassIsAControlKey.self] }
         set { self[GlassIsAControlKey.self] = newValue }
     }
-}
-
-private struct GlassIsAControlKey: EnvironmentKey {
-    static let defaultValue = false
 }
 
 extension View {

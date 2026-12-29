@@ -216,16 +216,6 @@ package enum PanelToggleOffer {
 
 // MARK: - Environment
 
-/// Environment key for where a sidebar button finds its toggle.
-private struct SidebarToggleScopeKey: EnvironmentKey {
-    static var defaultValue: PanelToggle.Scope { .window }
-}
-
-/// Environment key for where a content-column button finds its toggle.
-private struct ContentColumnToggleScopeKey: EnvironmentKey {
-    static var defaultValue: PanelToggle.Scope { .window }
-}
-
 extension EnvironmentValues {
     /// Where a toolbar's button for `panel` declared here finds its toggle.
     package func panelToggleScope(_ panel: PanelToggle.Panel) -> PanelToggle.Scope {
@@ -236,11 +226,21 @@ extension EnvironmentValues {
         }
     }
 
+    /// Environment key for where a content-column button finds its toggle.
+    private struct ContentColumnToggleScopeKey: EnvironmentKey {
+        static var defaultValue: PanelToggle.Scope { .window }
+    }
+
     /// Where a toolbar's content-column button declared here finds the toggle
     /// it works, as ``sidebarToggleScope`` does for the sidebar's.
     package var contentColumnToggleScope: PanelToggle.Scope {
         get { self[ContentColumnToggleScopeKey.self] }
         set { self[ContentColumnToggleScopeKey.self] = newValue }
+    }
+
+    /// Environment key for where a sidebar button finds its toggle.
+    private struct SidebarToggleScopeKey: EnvironmentKey {
+        static var defaultValue: PanelToggle.Scope { .window }
     }
 
     /// Where a toolbar's sidebar button declared here finds the toggle it
@@ -253,18 +253,12 @@ extension EnvironmentValues {
     }
 }
 
-/// Environment key for where an inspector button finds its toggle.
-private struct InspectorToggleScopeKey: EnvironmentKey {
-    static var defaultValue: PanelToggle.Scope { .window }
-}
-
-/// Environment key for the toggle of the pane at one end of a split view,
-/// which the divider beside it hides: an inspector's.
-private struct EdgePaneToggleKey: EnvironmentKey {
-    static var defaultValue: PanelToggle? { nil }
-}
-
 extension EnvironmentValues {
+    /// Environment key for where an inspector button finds its toggle.
+    private struct InspectorToggleScopeKey: EnvironmentKey {
+        static var defaultValue: PanelToggle.Scope { .window }
+    }
+
     /// Where a toolbar's inspector button declared here finds the toggle it
     /// works: the innermost `inspector(isPresented:content:)` this view is in
     /// the content or the inspector of, which has none where its toggle was
@@ -272,6 +266,12 @@ extension EnvironmentValues {
     package var inspectorToggleScope: PanelToggle.Scope {
         get { self[InspectorToggleScopeKey.self] }
         set { self[InspectorToggleScopeKey.self] = newValue }
+    }
+
+    /// Environment key for the toggle of the pane at one end of a split view,
+    /// which the divider beside it hides: an inspector's.
+    private struct EdgePaneToggleKey: EnvironmentKey {
+        static var defaultValue: PanelToggle? { nil }
     }
 
     /// The toggle of the pane at one end of a split view — the end its

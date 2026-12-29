@@ -56,11 +56,11 @@ public enum ListSeparatorStyle: Sendable, Equatable {
     case hairline
 }
 
-private struct ListSeparatorStyleKey: EnvironmentKey {
-    static let defaultValue = ListSeparatorStyle.automatic
-}
-
 extension EnvironmentValues {
+    private struct ListSeparatorStyleKey: EnvironmentKey {
+        static let defaultValue = ListSeparatorStyle.automatic
+    }
+
     /// How the separators of the lists in this subtree are drawn. Set via
     /// ``View/listSeparatorStyle(_:)``.
     public var listSeparatorStyle: ListSeparatorStyle {

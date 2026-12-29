@@ -9,21 +9,21 @@ import TUIView
 
 // MARK: - isEnabled environment
 
-// `@usableFromInline` since module split step A3.
-/// Environment key for the cascading enabled state (SwiftUI's `\.isEnabled`).
-///
-/// `.disabled(true)` flips it to `false` for a whole subtree; controls combine
-/// it with their own disabled state. It is **additive** — a descendant cannot
-/// re-enable what an ancestor disabled.
-///
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct IsEnabledKey: EnvironmentKey {
-    @usableFromInline static let defaultValue = true
-}
-
 extension EnvironmentValues {
+    // `@usableFromInline` since module split step A3.
+    /// Environment key for the cascading enabled state (SwiftUI's `\.isEnabled`).
+    ///
+    /// `.disabled(true)` flips it to `false` for a whole subtree; controls combine
+    /// it with their own disabled state. It is **additive** — a descendant cannot
+    /// re-enable what an ancestor disabled.
+    ///
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct IsEnabledKey: EnvironmentKey {
+        @usableFromInline static let defaultValue = true
+    }
+
     /// Whether interactive controls in this subtree are enabled. Set via
     /// ``View/disabled(_:)`` on a container; read by each control, which
     /// combines it with its own `disabled` state.

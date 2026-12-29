@@ -54,21 +54,21 @@ public struct ListSectionSpacing: Sendable, Equatable {
 
 // MARK: - The environment
 
-private struct ListRowSpacingKey: EnvironmentKey {
-    static let defaultValue: Int? = nil
-}
-
-private struct ListSectionSpacingKey: EnvironmentKey {
-    static let defaultValue: ListSectionSpacing? = nil
-}
-
 extension EnvironmentValues {
+    private struct ListRowSpacingKey: EnvironmentKey {
+        static let defaultValue: Int? = nil
+    }
+
     /// The blank lines between a list's adjacent rows, or `nil` for the list's
     /// own spacing, which is none. Set by `listRowSpacing(_:)`; internal, as
     /// SwiftUI's is.
     package var listRowSpacing: Int? {
         get { self[ListRowSpacingKey.self] }
         set { self[ListRowSpacingKey.self] = newValue }
+    }
+
+    private struct ListSectionSpacingKey: EnvironmentKey {
+        static let defaultValue: ListSectionSpacing? = nil
     }
 
     /// The spacing after each section of the lists below, or `nil` for the

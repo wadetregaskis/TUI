@@ -31,11 +31,11 @@ public enum SearchFieldIconPlacement: Sendable, Hashable {
     case trailing
 }
 
-private struct SearchFieldIconPlacementKey: EnvironmentKey {
-    static let defaultValue: SearchFieldIconPlacement = .leading
-}
-
 extension EnvironmentValues {
+    private struct SearchFieldIconPlacementKey: EnvironmentKey {
+        static let defaultValue: SearchFieldIconPlacement = .leading
+    }
+
     /// Which side of a `.searchable` field its magnifier is drawn on.
     /// Defaults to ``SearchFieldIconPlacement/leading``.
     public var searchFieldIconPlacement: SearchFieldIconPlacement {

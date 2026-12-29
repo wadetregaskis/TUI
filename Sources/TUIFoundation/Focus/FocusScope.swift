@@ -410,11 +410,11 @@ extension PreferredFocusOffer: _EnvironmentRenderComparing {
     package var renderProjection: (any Equatable)? { namespace }
 }
 
-private struct PreferredFocusOfferKey: EnvironmentKey {
-    static var defaultValue: PreferredFocusOffer? { nil }
-}
-
 extension EnvironmentValues {
+    private struct PreferredFocusOfferKey: EnvironmentKey {
+        static var defaultValue: PreferredFocusOffer? { nil }
+    }
+
     // Made `@usableFromInline` in module split step A3.
     /// The default-focus preference offered to the first focusable in the
     /// subtree, set by `.prefersDefaultFocus(_:in:)`.

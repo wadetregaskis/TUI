@@ -243,12 +243,12 @@ extension GaugeStyle {
 
 // MARK: - Environment
 
-/// Environment key for the gauge style.
-private struct GaugeStyleKey: EnvironmentKey {
-    static var defaultValue: any GaugeStyle { DefaultGaugeStyle() }
-}
-
 extension EnvironmentValues {
+    /// Environment key for the gauge style.
+    private struct GaugeStyleKey: EnvironmentKey {
+        static var defaultValue: any GaugeStyle { DefaultGaugeStyle() }
+    }
+
     /// The style ``Gauge`` views render with. Set via ``View/gaugeStyle(_:)``.
     /// Default: ``DefaultGaugeStyle``.
     ///

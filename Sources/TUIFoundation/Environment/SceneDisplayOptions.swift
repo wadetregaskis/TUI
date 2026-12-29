@@ -60,11 +60,11 @@ package struct SceneDisplayOptions: OptionSet, Sendable {
     }
 }
 
-private struct SceneDisplayOptionsKey: EnvironmentKey {
-    static let defaultValue: SceneDisplayOptions = []
-}
-
 extension EnvironmentValues {
+    private struct SceneDisplayOptionsKey: EnvironmentKey {
+        static let defaultValue: SceneDisplayOptions = []
+    }
+
     /// The display options the window in front's scene states for itself — see
     /// ``SceneDisplayOptions``. Empty below the root of a frame the run loop
     /// did not draw.

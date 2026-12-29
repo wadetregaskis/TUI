@@ -66,11 +66,11 @@ extension View {
 
 // MARK: - Environment
 
-private struct InteractiveResizeTimeoutKey: EnvironmentKey {
-    static let defaultValue: Duration = .milliseconds(200)
-}
-
 extension EnvironmentValues {
+    private struct InteractiveResizeTimeoutKey: EnvironmentKey {
+        static let defaultValue: Duration = .milliseconds(200)
+    }
+
     // Not public. The value behind the modifier of the same name, and public when that is.
     /// How long the terminal's size must have stayed the same before
     /// ``View/onInteractiveResizeChange(_:)`` reports the resize over: 200 ms

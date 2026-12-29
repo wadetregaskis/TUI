@@ -98,23 +98,15 @@ package struct SelectionContextMenuReference: Equatable, Sendable {
     }
 }
 
-// `@usableFromInline` since module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct SelectionContextMenuKey: EnvironmentKey {
-    @usableFromInline static let defaultValue: SelectionContextMenuReference? = nil
-}
-
-// `@usableFromInline` since module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct RowsYieldSecondaryClickKey: EnvironmentKey {
-    @usableFromInline static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    // `@usableFromInline` since module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct SelectionContextMenuKey: EnvironmentKey {
+        @usableFromInline static let defaultValue: SelectionContextMenuReference? = nil
+    }
+
     /// The selection menu a `List` or `Table` beneath this point takes as its
     /// own. The container clears it for its rows, so a list inside a row does
     /// not take its parent's.
@@ -122,6 +114,14 @@ extension EnvironmentValues {
     package var selectionContextMenu: SelectionContextMenuReference? {
         get { self[SelectionContextMenuKey.self] }
         set { self[SelectionContextMenuKey.self] = newValue }
+    }
+
+    // `@usableFromInline` since module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct RowsYieldSecondaryClickKey: EnvironmentKey {
+        @usableFromInline static let defaultValue = false
     }
 
     /// Whether the rows being drawn belong to a container whose selection menu

@@ -105,12 +105,12 @@ struct _ToolbarTitleSlot: Equatable {
     let subtitle: String
 }
 
-/// Environment key for the title a title menu draws.
-private struct ToolbarTitleSlotKey: EnvironmentKey {
-    static let defaultValue = _ToolbarTitleSlot(title: "", subtitle: "")
-}
-
 extension EnvironmentValues {
+    /// Environment key for the title a title menu draws.
+    private struct ToolbarTitleSlotKey: EnvironmentKey {
+        static let defaultValue = _ToolbarTitleSlot(title: "", subtitle: "")
+    }
+
     /// The window's title and subtitle, as the top bar's title slot hands
     /// them to the title menu it draws there.
     var toolbarTitleSlot: _ToolbarTitleSlot {

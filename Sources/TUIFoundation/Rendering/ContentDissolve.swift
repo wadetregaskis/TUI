@@ -14,12 +14,12 @@ import TUIView
 
 // MARK: - Environment
 
-/// Environment key for whether a leaf here dissolves a change of its drawing.
-private struct ContentDissolvesKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    /// Environment key for whether a leaf here dissolves a change of its drawing.
+    private struct ContentDissolvesKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether a ``Text`` or an ``Image`` here dissolves a change of its
     /// drawing made under an animation: whether the content transition in
     /// force (`\.contentTransition`, TUIEffects) is one that dissolves —

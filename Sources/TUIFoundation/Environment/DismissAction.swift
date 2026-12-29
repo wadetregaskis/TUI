@@ -132,12 +132,12 @@ public struct DismissAction: Sendable, Equatable {
 
 // MARK: - Environment Key
 
-/// Environment key for the dismiss action.
-private struct DismissActionKey: EnvironmentKey {
-    static let defaultValue = DismissAction()
-}
-
 extension EnvironmentValues {
+    /// Environment key for the dismiss action.
+    private struct DismissActionKey: EnvironmentKey {
+        static let defaultValue = DismissAction()
+    }
+
     /// An action that exits the application's run loop.
     ///
     /// Read this with `@Environment(\.dismiss)` and call it like a function:
@@ -158,6 +158,11 @@ extension EnvironmentValues {
     public var dismiss: DismissAction {
         get { self[DismissActionKey.self] }
         set { self[DismissActionKey.self] = newValue }
+    }
+
+    /// Environment key for ``EnvironmentValues/isPresented``.
+    private struct IsPresentedKey: EnvironmentKey {
+        static let defaultValue = false
     }
 
     /// Whether this view is inside something that was PRESENTED — a sheet,
@@ -181,11 +186,6 @@ extension EnvironmentValues {
         get { self[IsPresentedKey.self] }
         set { self[IsPresentedKey.self] = newValue }
     }
-}
-
-/// Environment key for ``EnvironmentValues/isPresented``.
-private struct IsPresentedKey: EnvironmentKey {
-    static let defaultValue = false
 }
 
 // MARK: - A presenter's action

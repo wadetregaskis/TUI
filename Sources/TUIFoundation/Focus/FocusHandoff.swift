@@ -138,11 +138,11 @@ extension FocusHandoffOffer: _EnvironmentRenderComparing {
     package var renderProjection: (any Equatable)? { Declared(store: storeID(), value: value) }
 }
 
-private struct FocusHandoffOfferKey: EnvironmentKey {
-    static var defaultValue: FocusHandoffOffer? { nil }
-}
-
 extension EnvironmentValues {
+    private struct FocusHandoffOfferKey: EnvironmentKey {
+        static var defaultValue: FocusHandoffOffer? { nil }
+    }
+
     // Made `@usableFromInline` in module split step A3.
     /// The handoff offered to the first focusable in the subtree, set by
     /// `.focusHandoff(_:_:)` and claimed through ``FocusRegistration``.

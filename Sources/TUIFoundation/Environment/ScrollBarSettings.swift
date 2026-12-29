@@ -28,10 +28,6 @@ package enum ScrollBarsShown: String, CaseIterable, Sendable {
     case never
 }
 
-private struct MouseWheelScrollLinesKey: EnvironmentKey {
-    static let defaultValue = ViewConstants.mouseWheelScrollLines
-}
-
 extension EnvironmentValues {
     /// When scroll indicators show: read from, and written to, the placement
     /// and the two visibilities.
@@ -67,6 +63,10 @@ extension EnvironmentValues {
     package var scrollIndicatorStyleSetting: ScrollIndicatorStyle {
         get { scrollIndicatorStyle }
         set { scrollIndicatorStyle = newValue }
+    }
+
+    private struct MouseWheelScrollLinesKey: EnvironmentKey {
+        static let defaultValue = ViewConstants.mouseWheelScrollLines
     }
 
     /// How many lines — or columns, sideways — a step of the mouse wheel

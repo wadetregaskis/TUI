@@ -18,12 +18,12 @@ public enum Prominence: Sendable, Hashable {
     case increased
 }
 
-/// Environment key for ``View/headerProminence(_:)``.
-private struct HeaderProminenceKey: EnvironmentKey {
-    static let defaultValue: Prominence = .standard
-}
-
 extension EnvironmentValues {
+    /// Environment key for ``View/headerProminence(_:)``.
+    private struct HeaderProminenceKey: EnvironmentKey {
+        static let defaultValue: Prominence = .standard
+    }
+
     /// The prominence section headers in this subtree render with.
     ///
     /// Read by `Text` when it is drawing a ``ChromeRole/sectionHeader``.

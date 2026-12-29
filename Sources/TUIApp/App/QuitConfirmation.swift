@@ -58,11 +58,11 @@ extension Scene {
 
 // MARK: - Environment
 
-private struct QuitConfirmationKey: EnvironmentKey {
-    static let defaultValue = QuitConfirmation.automatic
-}
-
 extension EnvironmentValues {
+    private struct QuitConfirmationKey: EnvironmentKey {
+        static let defaultValue = QuitConfirmation.automatic
+    }
+
     /// When quitting asks first: the scene's ``Scene/quitConfirmation(_:)``, read
     /// by the run loop from the scene's root environment.
     var quitConfirmation: QuitConfirmation {

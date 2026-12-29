@@ -218,12 +218,12 @@ extension TableStyle where Self == SurfaceTableStyle {
 
 // MARK: - Environment
 
-/// Environment key for the table style.
-private struct TableStyleKey: EnvironmentKey {
-    static var defaultValue: any TableStyle { AutomaticTableStyle() }
-}
-
 extension EnvironmentValues {
+    /// Environment key for the table style.
+    private struct TableStyleKey: EnvironmentKey {
+        static var defaultValue: any TableStyle { AutomaticTableStyle() }
+    }
+
     // The render cache compares this value between frames; a non-Equatable
     // custom style disables subtree memoisation.
     /// The style ``Table`` views render with. Set via ``View/tableStyle(_:)``.

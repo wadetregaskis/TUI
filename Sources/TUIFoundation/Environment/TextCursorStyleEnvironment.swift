@@ -13,12 +13,12 @@ import TUIStyling
 
 // MARK: - Environment Key
 
-/// Environment key for the text cursor style.
-private struct TextCursorStyleKey: EnvironmentKey {
-    static let defaultValue = TextCursorStyle()
-}
-
 extension EnvironmentValues {
+    /// Environment key for the text cursor style.
+    private struct TextCursorStyleKey: EnvironmentKey {
+        static let defaultValue = TextCursorStyle()
+    }
+
     /// The text cursor style for text fields.
     ///
     /// Set this value using the `.textCursor(_:)` modifier:

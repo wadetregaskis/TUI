@@ -10,11 +10,11 @@ import TUICore
 
 // MARK: - Environment
 
-private struct LineSpacingKey: EnvironmentKey {
-    static let defaultValue = 0
-}
-
 extension EnvironmentValues {
+    private struct LineSpacingKey: EnvironmentKey {
+        static let defaultValue = 0
+    }
+
     /// Blank rows inserted between the wrapped lines of a ``Text``, in **rows**.
     ///
     /// Set via ``View/lineSpacing(_:)``. Default: none.

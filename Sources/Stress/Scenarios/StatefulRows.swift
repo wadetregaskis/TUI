@@ -78,11 +78,11 @@ enum StatefulRowKind: Sendable {
     case plain, stateAndEnvironment, appProperty, optionalProperty, existential, enumRow
 }
 
-private struct StatefulRowsAccent: EnvironmentKey {
-    static let defaultValue = 0
-}
-
 extension EnvironmentValues {
+    private struct StatefulRowsAccent: EnvironmentKey {
+        static let defaultValue = 0
+    }
+
     fileprivate var statefulRowsAccent: Int {
         get { self[StatefulRowsAccent.self] }
         set { self[StatefulRowsAccent.self] = newValue }

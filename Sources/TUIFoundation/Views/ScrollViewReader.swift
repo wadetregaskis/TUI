@@ -302,21 +302,21 @@ extension _ScrollViewCore {
 
 // MARK: - Environment
 
-private struct ScrollToRegistryKey: EnvironmentKey {
-    static var defaultValue: ScrollToRegistry? { nil }
-}
-
-private struct EnclosingScrollToRegistryKey: EnvironmentKey {
-    static var defaultValue: ScrollToRegistry? { nil }
-}
-
 extension EnvironmentValues {
+    private struct ScrollToRegistryKey: EnvironmentKey {
+        static var defaultValue: ScrollToRegistry? { nil }
+    }
+
     /// The enclosing ``ScrollViewReader``'s registry, which the scroll
     /// views in its content register with each render pass. `nil` outside
     /// any reader.
     package var scrollToRegistry: ScrollToRegistry? {
         get { self[ScrollToRegistryKey.self] }
         set { self[ScrollToRegistryKey.self] = newValue }
+    }
+
+    private struct EnclosingScrollToRegistryKey: EnvironmentKey {
+        static var defaultValue: ScrollToRegistry? { nil }
     }
 
     // SCROLL-FIT P7: a nested vertical scroll view forwards its content.

@@ -9,12 +9,12 @@ import TUIStyling
 
 // MARK: - Environment Key
 
-/// Environment key for the text content type.
-private struct TextContentTypeKey: EnvironmentKey {
-    static let defaultValue: TextContentType? = nil
-}
-
 extension EnvironmentValues {
+    /// Environment key for the text content type.
+    private struct TextContentTypeKey: EnvironmentKey {
+        static let defaultValue: TextContentType? = nil
+    }
+
     /// The text content type for text fields and editors.
     ///
     /// When set, text fields, secure fields and text editors filter both

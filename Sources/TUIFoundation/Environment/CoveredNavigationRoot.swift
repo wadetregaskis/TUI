@@ -10,11 +10,11 @@
 
 import TUICore
 
-private struct IsCoveredByPushedScreenKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct IsCoveredByPushedScreenKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     // Owner's ruling A-NAVHIDDEN-1 (b), 2026-11-30: no covered lazy rows drawn; recorded in
     // Documentation/SwiftUI parity/Deliberate deviations from SwiftUI.md.
     /// Whether this subtree is a `NavigationStack`'s root, or a pushed screen,

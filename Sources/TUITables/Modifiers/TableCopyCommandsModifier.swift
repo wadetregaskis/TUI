@@ -12,12 +12,12 @@ import TUIFoundation
 
 // MARK: - Environment
 
-/// EnvironmentKey for whether the tables in a subtree offer Copy and Copy As.
-private struct TableCopyCommandsKey: EnvironmentKey {
-    static let defaultValue: Visibility = .automatic
-}
-
 extension EnvironmentValues {
+    /// EnvironmentKey for whether the tables in a subtree offer Copy and Copy As.
+    private struct TableCopyCommandsKey: EnvironmentKey {
+        static let defaultValue: Visibility = .automatic
+    }
+
     /// Whether the tables in this subtree offer Copy and Copy As: only
     /// `.visible` turns them on.
     var tableCopyCommands: Visibility {

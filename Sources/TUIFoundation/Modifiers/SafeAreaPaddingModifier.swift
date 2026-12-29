@@ -118,11 +118,11 @@ protocol ScrollsUnderSafeArea {
 
 // MARK: - Environment
 
-private struct SafeAreaContentMarginsKey: EnvironmentKey {
-    static let defaultValue = EdgeInsets()
-}
-
 extension EnvironmentValues {
+    private struct SafeAreaContentMarginsKey: EnvironmentKey {
+        static let defaultValue = EdgeInsets()
+    }
+
     /// The safe-area insets `safeAreaPadding` hands the
     /// scroll view under it, to keep its content out of — added to its content
     /// margins and to its indicators', and not passed on to its content.

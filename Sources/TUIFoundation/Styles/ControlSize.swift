@@ -63,11 +63,11 @@ public enum ControlSize: CaseIterable, Sendable, Hashable {
 // type-checks, and a synthesized one is none (Q-API-1, 2026-12-13).
 extension ControlSize: Comparable {}
 
-private struct ControlSizeKey: EnvironmentKey {
-    static let defaultValue = ControlSize.regular
-}
-
 extension EnvironmentValues {
+    private struct ControlSizeKey: EnvironmentKey {
+        static let defaultValue = ControlSize.regular
+    }
+
     /// The size to apply to controls within a view — set with
     /// ``View/controlSize(_:)-(ControlSize)``. The default is `.regular`.
     public var controlSize: ControlSize {

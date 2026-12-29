@@ -225,11 +225,11 @@ extension AssignedFocusID: _EnvironmentRenderComparing {
     package var renderProjection: (any Equatable)? { Offered(prefix: prefix, place: place) }
 }
 
-private struct AssignedFocusIDKey: EnvironmentKey {
-    static var defaultValue: AssignedFocusID? { nil }
-}
-
 extension EnvironmentValues {
+    private struct AssignedFocusIDKey: EnvironmentKey {
+        static var defaultValue: AssignedFocusID? { nil }
+    }
+
     // Made `@usableFromInline` in module split step A3.
     /// The focusID offered to the first focusable in the subtree, set by
     /// `.focused(_:equals:)` and claimed through ``FocusRegistration`` so the

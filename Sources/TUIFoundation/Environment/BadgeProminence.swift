@@ -61,17 +61,17 @@ public struct BadgeProminence: Hashable, Sendable {
     }
 }
 
-// Made `@usableFromInline` in module split step A3.
-/// Environment key for ``View/badgeProminence(_:)``.
-///
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct BadgeProminenceKey: EnvironmentKey {
-    @usableFromInline static let defaultValue: BadgeProminence = .standard
-}
-
 extension EnvironmentValues {
+    // Made `@usableFromInline` in module split step A3.
+    /// Environment key for ``View/badgeProminence(_:)``.
+    ///
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct BadgeProminenceKey: EnvironmentKey {
+        @usableFromInline static let defaultValue: BadgeProminence = .standard
+    }
+
     /// How prominently the badges written in this environment are drawn.
     ///
     /// Read by a `List` for the badges on its rows: the value in the

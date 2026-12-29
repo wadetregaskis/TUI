@@ -96,11 +96,11 @@ public struct PaletteSelectionEffect: Equatable, Sendable {
     }
 }
 
-private struct PaletteSelectionEffectKey: EnvironmentKey {
-    static let defaultValue = PaletteSelectionEffect.automatic
-}
-
 extension EnvironmentValues {
+    private struct PaletteSelectionEffectKey: EnvironmentKey {
+        static let defaultValue = PaletteSelectionEffect.automatic
+    }
+
     /// The palette pickers' selection effect — see
     /// ``View/paletteSelectionEffect(_:)``.
     var paletteSelectionEffect: PaletteSelectionEffect {

@@ -164,12 +164,12 @@ extension AutomaticNavigationSplitViewStyle: BuiltInNavigationSplitViewStyle {
 
 // MARK: - Environment Key
 
-/// Environment key for the navigation split view style.
-private struct NavigationSplitViewStyleKey: EnvironmentKey {
-    static var defaultValue: any NavigationSplitViewStyle { AutomaticNavigationSplitViewStyle() }
-}
-
 extension EnvironmentValues {
+    /// Environment key for the navigation split view style.
+    private struct NavigationSplitViewStyleKey: EnvironmentKey {
+        static var defaultValue: any NavigationSplitViewStyle { AutomaticNavigationSplitViewStyle() }
+    }
+
     /// The navigation split view style for this environment.
     ///
     /// The built-in styles are `Equatable` so that a memo below one can still

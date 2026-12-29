@@ -9,12 +9,12 @@ import TUIFoundation
 
 // MARK: - Resizable Environment Value
 
-/// Whether ``NavigationSplitView`` dividers can be resized.
-private struct NavigationSplitViewResizableKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
 extension EnvironmentValues {
+    /// Whether ``NavigationSplitView`` dividers can be resized.
+    private struct NavigationSplitViewResizableKey: EnvironmentKey {
+        static let defaultValue = true
+    }
+
     /// Whether a ``NavigationSplitView`` lets the user resize its columns by
     /// dragging the divider (mouse) or focusing it and pressing the arrow keys.
     ///
@@ -52,15 +52,15 @@ extension View {
 
 // MARK: - Column-width Reset
 
-/// A token whose change discards a ``NavigationSplitView``'s user-set column
-/// widths so they re-flow to the style / size-to-fit defaults. `nil` (the
-/// default) never resets.
-private struct NavigationSplitViewColumnWidthResetKey: EnvironmentKey {
-    // Computed: `AnyHashable` isn't `Sendable`, so a stored default is refused.
-    static var defaultValue: AnyHashable? { nil }
-}
-
 extension EnvironmentValues {
+    /// A token whose change discards a ``NavigationSplitView``'s user-set column
+    /// widths so they re-flow to the style / size-to-fit defaults. `nil` (the
+    /// default) never resets.
+    private struct NavigationSplitViewColumnWidthResetKey: EnvironmentKey {
+        // Computed: `AnyHashable` isn't `Sendable`, so a stored default is refused.
+        static var defaultValue: AnyHashable? { nil }
+    }
+
     var navigationSplitViewColumnWidthResetToken: AnyHashable? {
         get { self[NavigationSplitViewColumnWidthResetKey.self] }
         set { self[NavigationSplitViewColumnWidthResetKey.self] = newValue }

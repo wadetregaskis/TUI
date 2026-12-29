@@ -128,7 +128,7 @@ RATCHETS = [
         "pattern": r"^(?:\w+ )*(?:struct|enum) \w+(?:<.*>)?: *(?:\w+, *)*EnvironmentKey\b",
         "code_only": True,
         "paths": ["Sources"],
-        "limit": 469,
+        "limit": 42,
         "instead": "declare the key inside the `extension EnvironmentValues` that has its property",
     },
 ]

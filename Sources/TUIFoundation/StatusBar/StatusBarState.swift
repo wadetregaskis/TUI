@@ -1090,12 +1090,6 @@ struct StatusBarKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
     @usableFromInline static var defaultValue: StatusBarState? { nil }
 }
 
-/// Environment key for the app's own status bar state, which isolation never
-/// replaces.
-private struct AppStatusBarKey: EnvironmentKey {
-    static var defaultValue: StatusBarState? { nil }
-}
-
 extension EnvironmentValues {
     /// The status bar state for the current application.
     ///
@@ -1110,6 +1104,12 @@ extension EnvironmentValues {
     package var statusBar: StatusBarState? {
         get { self[StatusBarKey.self] }
         set { self[StatusBarKey.self] = newValue }
+    }
+
+    /// Environment key for the app's own status bar state, which isolation never
+    /// replaces.
+    private struct AppStatusBarKey: EnvironmentKey {
+        static var defaultValue: StatusBarState? { nil }
     }
 
     /// The app's own status bar state — the one the input handler dispatches

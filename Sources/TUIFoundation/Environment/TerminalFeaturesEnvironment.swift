@@ -101,12 +101,12 @@ package struct TerminalFeatures: Hashable, Sendable {
 
 // MARK: - Environment key
 
-private struct TerminalFeaturesKey: EnvironmentKey {
-    /// A view rendered outside a running app has no terminal behind it to ask.
-    static let defaultValue = TerminalFeatures.none
-}
-
 extension EnvironmentValues {
+    private struct TerminalFeaturesKey: EnvironmentKey {
+        /// A view rendered outside a running app has no terminal behind it to ask.
+        static let defaultValue = TerminalFeatures.none
+    }
+
     /// What TUI decided to send the terminal outside its grid of cells —
     /// see ``TerminalFeatures``. An app reads `\.terminalCapabilities`.
     ///

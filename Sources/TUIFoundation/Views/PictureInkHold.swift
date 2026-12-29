@@ -38,11 +38,11 @@ package struct PictureInkHold: Equatable, Sendable {
     package let held: Color
 }
 
-private struct PictureInkHoldKey: EnvironmentKey {
-    static let defaultValue: PictureInkHold? = nil
-}
-
 extension EnvironmentValues {
+    private struct PictureInkHoldKey: EnvironmentKey {
+        static let defaultValue: PictureInkHold? = nil
+    }
+
     /// The hold a breathing label publishes to the pictures in it, or `nil`
     /// outside a breath. See ``PictureInkHold``.
     package var pictureInkHold: PictureInkHold? {

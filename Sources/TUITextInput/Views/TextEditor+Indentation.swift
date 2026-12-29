@@ -40,11 +40,11 @@ extension View {
 
 // MARK: - Environment
 
-private struct TextEditorIndentationKey: EnvironmentKey {
-    static let defaultValue: String? = nil
-}
-
 extension EnvironmentValues {
+    private struct TextEditorIndentationKey: EnvironmentKey {
+        static let defaultValue: String? = nil
+    }
+
     /// One level of a ``TextEditor``'s indentation, or `nil` where Tab moves
     /// the focus — see ``View/textEditorIndentation(_:)``.
     var textEditorIndentation: String? {

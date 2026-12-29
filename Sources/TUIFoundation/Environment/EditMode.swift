@@ -44,18 +44,6 @@ public enum EditMode: Sendable, Equatable {
     }
 }
 
-// An `Optional` of an `Optional`, and not an enum of its own, so that an
-// environment holding an app's `nil` is compared as one holding any other
-// `nil` is (`EnvironmentStamp`), and what is drawn beneath can be kept.
-/// EnvironmentKey for what an app writes to `\.editMode`, in three states:
-/// `.none`, the default, where it wrote nothing, so a view reads the window's
-/// own (``WindowEditMode``); `.some(nil)` where it wrote `nil`; and the binding
-/// it wrote.
-private struct EditModeKey: EnvironmentKey {
-    // Computed: `Binding` is not `Sendable`, so a stored default is refused.
-    static var defaultValue: Binding<EditMode>?? { .none }
-}
-
 /// The edit mode a window keeps for its views, as the system's containers
 /// keep one on iOS: the state it is kept in, which `\.editMode` reads as a
 /// binding wherever the app wrote none of its own.
@@ -93,11 +81,19 @@ package struct WindowEditMode: _EnvironmentRenderComparing {
     }
 }
 
-private struct WindowEditModeKey: EnvironmentKey {
-    static var defaultValue: WindowEditMode? { nil }
-}
-
 extension EnvironmentValues {
+    // An `Optional` of an `Optional`, and not an enum of its own, so that an
+    // environment holding an app's `nil` is compared as one holding any other
+    // `nil` is (`EnvironmentStamp`), and what is drawn beneath can be kept.
+    /// EnvironmentKey for what an app writes to `\.editMode`, in three states:
+    /// `.none`, the default, where it wrote nothing, so a view reads the window's
+    /// own (``WindowEditMode``); `.some(nil)` where it wrote `nil`; and the binding
+    /// it wrote.
+    private struct EditModeKey: EnvironmentKey {
+        // Computed: `Binding` is not `Sendable`, so a stored default is refused.
+        static var defaultValue: Binding<EditMode>?? { .none }
+    }
+
     /// A binding to the edit mode of the view hierarchy: the window's own,
     /// unless the app wrote another above this view. `nil` where the app
     /// wrote `nil`, and where there is no window.
@@ -108,6 +104,10 @@ extension EnvironmentValues {
             self[EditModeKey.self] ?? windowEditMode?.binding
         }
         set { self[EditModeKey.self] = .some(newValue) }
+    }
+
+    private struct WindowEditModeKey: EnvironmentKey {
+        static var defaultValue: WindowEditMode? { nil }
     }
 
     /// The mode the window these views are drawn in keeps for them, or `nil`

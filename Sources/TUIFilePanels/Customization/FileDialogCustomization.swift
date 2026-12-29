@@ -90,11 +90,11 @@ package struct FileDialogCustomization: Equatable {
     }
 }
 
-private struct FileDialogCustomizationKey: EnvironmentKey {
-    static var defaultValue: FileDialogCustomization { FileDialogCustomization() }
-}
-
 extension EnvironmentValues {
+    private struct FileDialogCustomizationKey: EnvironmentKey {
+        static var defaultValue: FileDialogCustomization { FileDialogCustomization() }
+    }
+
     /// What the `fileDialog` modifiers above have set.
     package var fileDialogCustomization: FileDialogCustomization {
         get { self[FileDialogCustomizationKey.self] }

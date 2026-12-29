@@ -15,11 +15,11 @@ struct IndicatorVisibilitiesAbove: Equatable {
     let horizontal: ScrollIndicatorVisibility
 }
 
-private struct IndicatorsAboveShowsIndicatorsKey: EnvironmentKey {
-    static let defaultValue: IndicatorVisibilitiesAbove? = nil
-}
-
 extension EnvironmentValues {
+    private struct IndicatorsAboveShowsIndicatorsKey: EnvironmentKey {
+        static let defaultValue: IndicatorVisibilitiesAbove? = nil
+    }
+
     /// What ``_ScrollViewCore/hidingAutomaticIndicators(_:)`` replaced, for the
     /// content's context to put back; `nil` everywhere else.
     fileprivate var indicatorsAboveShowsIndicators: IndicatorVisibilitiesAbove? {

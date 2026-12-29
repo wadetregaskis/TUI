@@ -9,11 +9,11 @@
 
 import TUICore
 
-private struct ScrollbarSpacingKey: EnvironmentKey {
-    static let defaultValue: Int? = nil
-}
-
 extension EnvironmentValues {
+    private struct ScrollbarSpacingKey: EnvironmentKey {
+        static let defaultValue: Int? = nil
+    }
+
     /// The cells a ``List`` or a ``Table`` in this subtree keeps between its
     /// rows' content and its vertical scrollbar, or `nil` for theirs: one.
     ///
@@ -62,11 +62,11 @@ extension View {
 
 // MARK: - Width
 
-private struct ScrollbarWidthKey: EnvironmentKey {
-    static let defaultValue = 1
-}
-
 extension EnvironmentValues {
+    private struct ScrollbarWidthKey: EnvironmentKey {
+        static let defaultValue = 1
+    }
+
     /// How many cells wide the vertical scrollbars in this subtree are: one, or
     /// two for a double-width bar. Set through ``View/scrollbarWidth(_:)``.
     public internal(set) var scrollbarWidth: Int {
@@ -75,14 +75,14 @@ extension EnvironmentValues {
     }
 }
 
-// The owner's default, FB6.
-/// Whether the terminal draws the corner triangles edge to edge; `true` where
-/// nothing has said otherwise (headless, tests).
-private struct CornerTrianglesFillTheCellKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
 extension EnvironmentValues {
+    // The owner's default, FB6.
+    /// Whether the terminal draws the corner triangles edge to edge; `true` where
+    /// nothing has said otherwise (headless, tests).
+    private struct CornerTrianglesFillTheCellKey: EnvironmentKey {
+        static let defaultValue = true
+    }
+
     /// Whether the terminal draws the corner triangles `◢ ◣ ◤ ◥` edge to edge
     /// in their cells, so that a pair reads as one arrow across two cells. Set
     /// by the run loop from `TerminalHost`, per tmux client where there are

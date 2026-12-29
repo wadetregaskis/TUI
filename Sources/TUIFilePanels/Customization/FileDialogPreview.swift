@@ -15,11 +15,11 @@ import TUIFoundation
     import UniformTypeIdentifiers
 #endif
 
-private struct FileDialogPreviewKey: EnvironmentKey {
-    static var defaultValue: FileDialogItemViews? { nil }
-}
-
 extension EnvironmentValues {
+    private struct FileDialogPreviewKey: EnvironmentKey {
+        static var defaultValue: FileDialogItemViews? { nil }
+    }
+
     /// The previews an app draws for the items of the file panels beneath
     /// (`fileDialogPreview(_:)`), or `nil` for TUI's own.
     var fileDialogPreview: FileDialogItemViews? {

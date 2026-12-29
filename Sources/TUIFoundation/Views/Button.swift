@@ -1100,11 +1100,11 @@ public struct ButtonRepeatBehavior: Hashable, Sendable {
     public static let disabled = Self(kind: .disabled)
 }
 
-private struct ButtonRepeatBehaviorKey: EnvironmentKey {
-    static let defaultValue = ButtonRepeatBehavior.automatic
-}
-
 extension EnvironmentValues {
+    private struct ButtonRepeatBehaviorKey: EnvironmentKey {
+        static let defaultValue = ButtonRepeatBehavior.automatic
+    }
+
     /// Whether buttons in this environment repeatedly trigger their actions on
     /// prolonged interactions — set with ``View/buttonRepeatBehavior(_:)``.
     public internal(set) var buttonRepeatBehavior: ButtonRepeatBehavior {

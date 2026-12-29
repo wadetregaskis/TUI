@@ -11,11 +11,11 @@ import TUICore
 
 // MARK: - Environment
 
-private struct ScrollClipDisabledKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct ScrollClipDisabledKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether the scroll views in this subtree draw their content past their
     /// bounds — see ``TUI/View/scrollClipDisabled(_:)``.
     ///

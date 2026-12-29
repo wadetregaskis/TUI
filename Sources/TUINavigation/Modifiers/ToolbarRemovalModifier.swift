@@ -26,10 +26,6 @@ struct SidebarToggleRemovedKey: PreferenceKey {
     }
 }
 
-private struct SidebarToggleRemovedEnvironmentKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 /// Whether a ``View/toolbar(removing:)`` inside a navigation stack's pushed
 /// screen removed the title. A preference, because the modifier may sit
 /// anywhere in the screen and the stack reads the screen's preferences to draw
@@ -42,24 +38,20 @@ struct ToolbarTitleRemovedKey: PreferenceKey {
     }
 }
 
-private struct ToolbarTitleRemovedEnvironmentKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-private struct InspectorToggleRemovedEnvironmentKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-private struct ContentColumnToggleRemovedEnvironmentKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct SidebarToggleRemovedEnvironmentKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether a ``View/toolbar(removing:)`` on or above this view removed a
     /// split view's sidebar toggle.
     var sidebarToggleRemoved: Bool {
         get { self[SidebarToggleRemovedEnvironmentKey.self] }
         set { self[SidebarToggleRemovedEnvironmentKey.self] = newValue }
+    }
+
+    private struct InspectorToggleRemovedEnvironmentKey: EnvironmentKey {
+        static let defaultValue = false
     }
 
     /// Whether a ``View/toolbar(removing:)`` on or above this view removed an
@@ -69,11 +61,19 @@ extension EnvironmentValues {
         set { self[InspectorToggleRemovedEnvironmentKey.self] = newValue }
     }
 
+    private struct ContentColumnToggleRemovedEnvironmentKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether a ``View/toolbar(removing:)`` on or above this view removed a
     /// split view's content-column button.
     var contentColumnToggleRemoved: Bool {
         get { self[ContentColumnToggleRemovedEnvironmentKey.self] }
         set { self[ContentColumnToggleRemovedEnvironmentKey.self] = newValue }
+    }
+
+    private struct ToolbarTitleRemovedEnvironmentKey: EnvironmentKey {
+        static let defaultValue = false
     }
 
     /// Whether a ``View/toolbar(removing:)`` on or above this view removed the

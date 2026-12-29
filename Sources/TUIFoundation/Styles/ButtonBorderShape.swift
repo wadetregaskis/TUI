@@ -143,11 +143,11 @@ public struct ButtonBorderShape: Equatable, Sendable {
     }
 }
 
-private struct ButtonBorderShapeKey: EnvironmentKey {
-    static let defaultValue = ButtonBorderShape.automatic
-}
-
 extension EnvironmentValues {
+    private struct ButtonBorderShapeKey: EnvironmentKey {
+        static let defaultValue = ButtonBorderShape.automatic
+    }
+
     /// The border shape of the buttons below — set with
     /// ``View/buttonBorderShape(_:)``. SwiftUI keeps this internal; a style
     /// of an app's own reads it here.

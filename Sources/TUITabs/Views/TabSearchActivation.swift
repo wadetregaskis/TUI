@@ -30,11 +30,11 @@ public struct TabSearchActivation: Hashable, Sendable {
     var isLinked: Bool { linksSelection }
 }
 
-private struct TabSearchActivationKey: EnvironmentKey {
-    static let defaultValue = TabSearchActivation.automatic
-}
-
 extension EnvironmentValues {
+    private struct TabSearchActivationKey: EnvironmentKey {
+        static let defaultValue = TabSearchActivation.automatic
+    }
+
     /// How the tab views beneath activate search (``View/tabViewSearchActivation(_:)``).
     var tabSearchActivation: TabSearchActivation {
         get { self[TabSearchActivationKey.self] }

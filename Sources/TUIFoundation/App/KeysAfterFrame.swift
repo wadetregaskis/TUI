@@ -139,11 +139,11 @@ package final class KeysAfterFrame {
     }
 }
 
-private struct KeysAfterFrameKey: EnvironmentKey {
-    static var defaultValue: KeysAfterFrame? { nil }
-}
-
 extension EnvironmentValues {
+    private struct KeysAfterFrameKey: EnvironmentKey {
+        static var defaultValue: KeysAfterFrame? { nil }
+    }
+
     /// The running app's keys to press after the frame — its context's,
     /// handed down each frame (`applyRuntimeServices(from:)`) — or `nil` where
     /// no context's services reached, and no key could go anywhere.

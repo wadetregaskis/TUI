@@ -354,11 +354,11 @@ struct RowShortcutLookup: Sendable {
 
 // MARK: - Environment
 
-private struct RowShortcutsKey: EnvironmentKey {
-    static let defaultValue = RowShortcuts.default
-}
-
 extension EnvironmentValues {
+    private struct RowShortcutsKey: EnvironmentKey {
+        static let defaultValue = RowShortcuts.default
+    }
+
     /// The row shortcuts in force — see ``RowShortcuts``.
     public var rowShortcuts: RowShortcuts {
         get { self[RowShortcutsKey.self] }

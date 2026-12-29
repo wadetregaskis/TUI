@@ -11,14 +11,14 @@
 
 import TUICore
 
-private struct AccessibilityReduceMotionKey: EnvironmentKey {
-    // `false`, and not read from the process environment: a key's default
-    // must not depend on where a test runs. The render loop writes the
-    // user's answer at the root.
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct AccessibilityReduceMotionKey: EnvironmentKey {
+        // `false`, and not read from the process environment: a key's default
+        // must not depend on where a test runs. The render loop writes the
+        // user's answer at the root.
+        static let defaultValue = false
+    }
+
     /// Whether to reduce motion — mirrors SwiftUI's `accessibilityReduceMotion`.
     ///
     /// If it is `true`, a view should avoid large animations. TUI's own

@@ -166,11 +166,11 @@ struct SceneRenderTarget: Equatable {
     let path: [Int]
 }
 
-private struct SceneRenderTargetKey: EnvironmentKey {
-    static let defaultValue: SceneRenderTarget? = nil
-}
-
 extension EnvironmentValues {
+    private struct SceneRenderTargetKey: EnvironmentKey {
+        static let defaultValue: SceneRenderTarget? = nil
+    }
+
     /// Which of the app's scenes this walk of the scene tree draws, or `nil`
     /// outside a walk of an app's scenes.
     var sceneRenderTarget: SceneRenderTarget? {

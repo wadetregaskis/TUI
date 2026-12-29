@@ -23,11 +23,11 @@ package struct DismissMenuAction {
     func callAsFunction() { action() }
 }
 
-private struct DismissMenuKey: EnvironmentKey {
-    static var defaultValue: DismissMenuAction? { nil }
-}
-
 extension EnvironmentValues {
+    private struct DismissMenuKey: EnvironmentKey {
+        static var defaultValue: DismissMenuAction? { nil }
+    }
+
     /// Closes the enclosing pop-up menu, if any. `nil` outside a menu's item
     /// subtree, so a ``Button`` elsewhere on the page is unaffected.
     package var dismissMenu: DismissMenuAction? {
@@ -95,11 +95,11 @@ public struct MenuActionDismissBehavior: Equatable, Sendable {
     }
 }
 
-private struct MenuActionDismissBehaviorKey: EnvironmentKey {
-    static let defaultValue = MenuActionDismissBehavior.automatic
-}
-
 extension EnvironmentValues {
+    private struct MenuActionDismissBehaviorKey: EnvironmentKey {
+        static let defaultValue = MenuActionDismissBehavior.automatic
+    }
+
     /// What a menu item does to its menu when it fires. See
     /// ``TUI/View/menuActionDismissBehavior(_:)``.
     ///

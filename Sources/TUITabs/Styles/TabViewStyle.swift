@@ -223,12 +223,12 @@ extension EnvironmentValues {
 
 // MARK: - Environment
 
-/// Environment key for the tab view style.
-private struct TabViewStyleKey: EnvironmentKey {
-    static var defaultValue: any TabViewStyle { DefaultTabViewStyle() }
-}
-
 extension EnvironmentValues {
+    /// Environment key for the tab view style.
+    private struct TabViewStyleKey: EnvironmentKey {
+        static var defaultValue: any TabViewStyle { DefaultTabViewStyle() }
+    }
+
     /// The style ``TabView``s in this environment draw in. Set with
     /// ``View/tabViewStyle(_:)``.
     public var tabViewStyle: any TabViewStyle {

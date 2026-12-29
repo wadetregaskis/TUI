@@ -252,20 +252,20 @@ extension ScrollOverscrollState {
 
 // MARK: - Environment
 
-private struct ScrollOverscrollTopKey: EnvironmentKey {
-    static let defaultValue: ScrollOverscroll = .none
-}
-
-private struct ScrollOverscrollBottomKey: EnvironmentKey {
-    static let defaultValue: ScrollOverscroll = .none
-}
-
 extension EnvironmentValues {
+    private struct ScrollOverscrollTopKey: EnvironmentKey {
+        static let defaultValue: ScrollOverscroll = .none
+    }
+
     /// How far past its top a scrollable may be pushed. See
     /// ``TUI/View/scrollOverscroll(top:bottom:)``.
     public var scrollOverscrollTop: ScrollOverscroll {
         get { self[ScrollOverscrollTopKey.self] }
         set { self[ScrollOverscrollTopKey.self] = newValue }
+    }
+
+    private struct ScrollOverscrollBottomKey: EnvironmentKey {
+        static let defaultValue: ScrollOverscroll = .none
     }
 
     /// How far past its bottom a scrollable may be pushed. See

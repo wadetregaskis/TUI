@@ -193,11 +193,11 @@ extension ControlEnds {
 
 // MARK: - A segmented face of several controls
 
-private struct IsControlSegmentKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct IsControlSegmentKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether the controls here are segments of one face drawn round them —
     /// a ``ControlGroup``'s buttons, between the caps and rules the group
     /// draws (``ControlFaceCap``, ``ControlFaceRule``). A bordered button or

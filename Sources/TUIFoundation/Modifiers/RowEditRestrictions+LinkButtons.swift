@@ -52,11 +52,11 @@ package func drawingRowLinksAsButtons<Drawn>(
     return drawnAsButtons
 }
 
-private struct ListRowLinksDrawAsButtonsKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct ListRowLinksDrawAsButtonsKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether the `NavigationLink`s of the list row drawing now are drawn as
     /// buttons: set for a row of two links or more
     /// (``drawingRowLinksAsButtons(_:row:identity:in:)``).

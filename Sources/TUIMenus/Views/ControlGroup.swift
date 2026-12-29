@@ -370,11 +370,11 @@ extension ControlGroupStyle where Self == PaletteControlGroupStyle {
 
 // MARK: - Environment
 
-private struct ControlGroupStyleKey: EnvironmentKey {
-    static var defaultValue: StyleChain<any ControlGroupStyle> { StyleChain(AutomaticControlGroupStyle()) }
-}
-
 extension EnvironmentValues {
+    private struct ControlGroupStyleKey: EnvironmentKey {
+        static var defaultValue: StyleChain<any ControlGroupStyle> { StyleChain(AutomaticControlGroupStyle()) }
+    }
+
     /// The control group style in force, and the ones outside it.
     var controlGroupStyleChain: StyleChain<any ControlGroupStyle> {
         get { self[ControlGroupStyleKey.self] }

@@ -307,14 +307,14 @@ extension Font.TextStyle {
 
 // MARK: - Environment
 
-/// Environment key carrying the semantic font for a subtree. `Text` reads it to
-/// pick up the style's baseline attributes and to match `.font(style)` entries
-/// in the style cascade.
-private struct FontKey: EnvironmentKey {
-    static let defaultValue: Font? = nil
-}
-
 extension EnvironmentValues {
+    /// Environment key carrying the semantic font for a subtree. `Text` reads it to
+    /// pick up the style's baseline attributes and to match `.font(style)` entries
+    /// in the style cascade.
+    private struct FontKey: EnvironmentKey {
+        static let defaultValue: Font? = nil
+    }
+
     /// The semantic font applied to this subtree, or `nil` for the default
     /// appearance.
     public var font: Font? {

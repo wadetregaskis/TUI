@@ -318,44 +318,20 @@ package struct ScrollbarEdges: OptionSet, Sendable {
 
 // MARK: - Environment & modifiers
 
-// `.automatic` by default, as in SwiftUI: a view that scrolls says so.
-//
-// It is not free — `.automatic` has to know whether the content overflows, and
-// on a ScrollView finding that out means measuring the content — but the
-// alternative was worse than the cost. With scrollbars opt-in, the only way to
-// get a plain scrolling view was to leave the visibility alone, so `.hidden`
-// had to keep drawing the text indicators to say anything at all; there was
-// then no value of this that meant "no indicator", and asking for one silently
-// switched styles instead. See ``ScrollIndicatorStyle``.
-private struct VerticalScrollIndicatorVisibilityKey: EnvironmentKey {
-    static let defaultValue: ScrollIndicatorVisibility = .automatic
-}
-
-private struct HorizontalScrollIndicatorVisibilityKey: EnvironmentKey {
-    static let defaultValue: ScrollIndicatorVisibility = .automatic
-}
-
-private struct ScrollIndicatorStyleKey: EnvironmentKey {
-    static let defaultValue: ScrollIndicatorStyle = .scrollbar
-}
-
-// Module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct ScrollbarArrowsKey: EnvironmentKey {
-    @usableFromInline static let defaultValue: ScrollbarArrows = .single
-}
-
-// Module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct ScrollbarProportionalKey: EnvironmentKey {
-    @usableFromInline static let defaultValue = true
-}
-
 extension EnvironmentValues {
+    // `.automatic` by default, as in SwiftUI: a view that scrolls says so.
+    //
+    // It is not free — `.automatic` has to know whether the content overflows, and
+    // on a ScrollView finding that out means measuring the content — but the
+    // alternative was worse than the cost. With scrollbars opt-in, the only way to
+    // get a plain scrolling view was to leave the visibility alone, so `.hidden`
+    // had to keep drawing the text indicators to say anything at all; there was
+    // then no value of this that meant "no indicator", and asking for one silently
+    // switched styles instead. See ``ScrollIndicatorStyle``.
+    private struct VerticalScrollIndicatorVisibilityKey: EnvironmentKey {
+        static let defaultValue: ScrollIndicatorVisibility = .automatic
+    }
+
     /// Whether scrolling views in this subtree draw a VERTICAL indicator —
     /// SwiftUI's `\.verticalScrollIndicatorVisibility`. Defaults to
     /// ``ScrollIndicatorVisibility/automatic``.
@@ -368,12 +344,20 @@ extension EnvironmentValues {
         set { self[VerticalScrollIndicatorVisibilityKey.self] = newValue }
     }
 
+    private struct HorizontalScrollIndicatorVisibilityKey: EnvironmentKey {
+        static let defaultValue: ScrollIndicatorVisibility = .automatic
+    }
+
     /// Whether scrolling views in this subtree draw a HORIZONTAL scrollbar —
     /// SwiftUI's `\.horizontalScrollIndicatorVisibility`. Defaults to
     /// ``ScrollIndicatorVisibility/automatic``.
     public internal(set) var horizontalScrollIndicatorVisibility: ScrollIndicatorVisibility {
         get { self[HorizontalScrollIndicatorVisibilityKey.self] }
         set { self[HorizontalScrollIndicatorVisibilityKey.self] = newValue }
+    }
+
+    private struct ScrollIndicatorStyleKey: EnvironmentKey {
+        static let defaultValue: ScrollIndicatorStyle = .scrollbar
     }
 
     /// Which indicator scrolling views in this subtree draw, when their
@@ -388,12 +372,28 @@ extension EnvironmentValues {
         set { self[ScrollIndicatorStyleKey.self] = newValue }
     }
 
+    // Module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct ScrollbarArrowsKey: EnvironmentKey {
+        @usableFromInline static let defaultValue: ScrollbarArrows = .single
+    }
+
     /// The end-arrow style for scrollbars in this subtree. Defaults to
     /// ``ScrollbarArrows/single``.
     @inlinable
     public var scrollbarArrows: ScrollbarArrows {
         get { self[ScrollbarArrowsKey.self] }
         set { self[ScrollbarArrowsKey.self] = newValue }
+    }
+
+    // Module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct ScrollbarProportionalKey: EnvironmentKey {
+        @usableFromInline static let defaultValue = true
     }
 
     /// Whether a scrollbar's thumb is sized to the visible/total ratio (`true`,

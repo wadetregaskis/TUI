@@ -267,11 +267,11 @@ extension SearchUnavailableContent.Label: View {}
 
 // MARK: - The search query
 
-private struct SearchQueryKey: EnvironmentKey {
-    static let defaultValue: String? = nil
-}
-
 extension EnvironmentValues {
+    private struct SearchQueryKey: EnvironmentKey {
+        static let defaultValue: String? = nil
+    }
+
     /// The query of the ``View/searchable(text:placement:prompt:)`` this is in,
     /// which ``ContentUnavailableView/search`` names, or `nil` outside one.
     package var searchQuery: String? {

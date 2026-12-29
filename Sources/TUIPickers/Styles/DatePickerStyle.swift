@@ -245,11 +245,11 @@ extension DatePickerStyle where Self == CompactDatePickerStyle {
 
 // MARK: - Environment
 
-private struct DatePickerStyleKey: EnvironmentKey {
-    static var defaultValue: any DatePickerStyle { DefaultDatePickerStyle() }
-}
-
 extension EnvironmentValues {
+    private struct DatePickerStyleKey: EnvironmentKey {
+        static var defaultValue: any DatePickerStyle { DefaultDatePickerStyle() }
+    }
+
     /// The style date pickers in this environment draw with.
     var datePickerStyle: any DatePickerStyle {
         get { self[DatePickerStyleKey.self] }

@@ -50,12 +50,12 @@ public struct DefaultPickerStyle: PickerStyle, Equatable, Sendable {
 
 // MARK: - Environment Key
 
-/// Environment key for the picker style.
-private struct PickerStyleKey: EnvironmentKey {
-    static var defaultValue: any PickerStyle { DefaultPickerStyle() }
-}
-
 extension EnvironmentValues {
+    /// Environment key for the picker style.
+    private struct PickerStyleKey: EnvironmentKey {
+        static var defaultValue: any PickerStyle { DefaultPickerStyle() }
+    }
+
     /// The picker style for this environment.
     ///
     /// Controls how ``Picker`` views render. Set via the

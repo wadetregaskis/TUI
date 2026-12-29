@@ -44,11 +44,11 @@ final class AlertHold: Equatable {
     nonisolated static func == (lhs: AlertHold, rhs: AlertHold) -> Bool { lhs === rhs }
 }
 
-private struct AlertHoldKey: EnvironmentKey {
-    static let defaultValue: AlertHold? = nil
-}
-
 extension EnvironmentValues {
+    private struct AlertHoldKey: EnvironmentKey {
+        static let defaultValue: AlertHold? = nil
+    }
+
     /// The alert whose content this is, asking whether a sheet in it is up
     /// (``AlertHold``) — `nil` outside an alert's content.
     var alertHold: AlertHold? {

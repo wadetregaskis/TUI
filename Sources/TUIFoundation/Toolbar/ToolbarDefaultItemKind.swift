@@ -77,11 +77,11 @@ public struct ToolbarDefaultItemKind {
     public static var contentColumnToggle: Self { Self(kind: .contentColumnToggle) }
 }
 
-private struct ToolbarSearchRemovedKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct ToolbarSearchRemovedKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether a `toolbar(removing: .search)` on or above this view took the
     /// search field away, for a `searchable` modifier it holds. One drawn
     /// anywhere else in the window says so through the window's chrome

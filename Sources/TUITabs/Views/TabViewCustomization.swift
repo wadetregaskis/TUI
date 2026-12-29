@@ -238,14 +238,14 @@ struct _BoundTabViewCustomization: Equatable {
     static func == (lhs: Self, rhs: Self) -> Bool { lhs.value == rhs.value }
 }
 
-private struct TabViewCustomizationKey: EnvironmentKey {
-    // Computed, not stored: a binding is not `Sendable`, so a stored default
-    // would be a global the compiler cannot prove safe, and `nil` costs
-    // nothing to make.
-    static var defaultValue: _BoundTabViewCustomization? { nil }
-}
-
 extension EnvironmentValues {
+    private struct TabViewCustomizationKey: EnvironmentKey {
+        // Computed, not stored: a binding is not `Sendable`, so a stored default
+        // would be a global the compiler cannot prove safe, and `nil` costs
+        // nothing to make.
+        static var defaultValue: _BoundTabViewCustomization? { nil }
+    }
+
     /// The customisation a tab view below applies to its sidebar, bound with
     /// ``View/tabViewCustomization(_:)`` (``_BoundTabViewCustomization``).
     var tabViewCustomization: _BoundTabViewCustomization? {

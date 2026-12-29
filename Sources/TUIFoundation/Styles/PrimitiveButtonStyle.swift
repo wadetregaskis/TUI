@@ -119,11 +119,11 @@ extension BuiltInButtonStyle {
 
 // MARK: - Environment
 
-private struct PrimitiveButtonStyleChainKey: EnvironmentKey {
-    static var defaultValue: StyleChain<any PrimitiveButtonStyle>? { nil }
-}
-
 extension EnvironmentValues {
+    private struct PrimitiveButtonStyleChainKey: EnvironmentKey {
+        static var defaultValue: StyleChain<any PrimitiveButtonStyle>? { nil }
+    }
+
     /// The custom primitive button style in force, and the ones outside it —
     /// what ``Button/init(_:)-(PrimitiveButtonStyleConfiguration)`` inside its
     /// body draws with — or `nil` when buttons draw with the ``buttonStyle``

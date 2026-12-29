@@ -66,15 +66,15 @@ extension View {
 
 // MARK: - Environment
 
-// Module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default:
-/// the `@inlinable` accessor reads it.
-@usableFromInline
-struct TextSelectionScopeKey: EnvironmentKey {
-    @usableFromInline static let defaultValue = TextSelectionScope.container
-}
-
 extension EnvironmentValues {
+    // Module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default:
+    /// the `@inlinable` accessor reads it.
+    @usableFromInline
+    struct TextSelectionScopeKey: EnvironmentKey {
+        @usableFromInline static let defaultValue = TextSelectionScope.container
+    }
+
     /// What a drag selection keeps to (``View/textSelectionScope(_:)``): read
     /// by a bordered container, which files its interior as a scope only
     /// under ``TextSelectionScope/container``.

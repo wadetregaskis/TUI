@@ -105,32 +105,32 @@ extension TooltipTrigger {
 
 // MARK: - Environment
 
-private struct TooltipStyleKey: EnvironmentKey {
-    static let defaultValue: TooltipStyle = .popover
-}
-
-private struct TooltipTriggerKey: EnvironmentKey {
-    static let defaultValue: TooltipTrigger = .automatic
-}
-
-private struct TooltipDelayKey: EnvironmentKey {
-    /// macOS's own tooltip delay, near enough. Long enough that crossing a
-    /// control on the way somewhere else does not flash a tooltip, short enough
-    /// that resting on one deliberately does not feel broken.
-    static let defaultValue: Double = 0.6
-}
-
 extension EnvironmentValues {
+    private struct TooltipStyleKey: EnvironmentKey {
+        static let defaultValue: TooltipStyle = .popover
+    }
+
     /// How tooltips in this subtree are presented. Default ``TooltipStyle/popover``.
     public var tooltipStyle: TooltipStyle {
         get { self[TooltipStyleKey.self] }
         set { self[TooltipStyleKey.self] = newValue }
     }
 
+    private struct TooltipTriggerKey: EnvironmentKey {
+        static let defaultValue: TooltipTrigger = .automatic
+    }
+
     /// When tooltips in this subtree appear. Default ``TooltipTrigger/automatic``.
     public var tooltipTrigger: TooltipTrigger {
         get { self[TooltipTriggerKey.self] }
         set { self[TooltipTriggerKey.self] = newValue }
+    }
+
+    private struct TooltipDelayKey: EnvironmentKey {
+        /// macOS's own tooltip delay, near enough. Long enough that crossing a
+        /// control on the way somewhere else does not flash a tooltip, short enough
+        /// that resting on one deliberately does not feel broken.
+        static let defaultValue: Double = 0.6
     }
 
     /// How long the pointer must rest before a hover tooltip appears, in

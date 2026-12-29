@@ -40,11 +40,11 @@ struct _TabViewSidebarAccessories: _EnvironmentRenderComparing {
     }
 }
 
-private struct TabViewSidebarAccessoriesKey: EnvironmentKey {
-    static var defaultValue: _TabViewSidebarAccessories { _TabViewSidebarAccessories() }
-}
-
 extension EnvironmentValues {
+    private struct TabViewSidebarAccessoriesKey: EnvironmentKey {
+        static var defaultValue: _TabViewSidebarAccessories { _TabViewSidebarAccessories() }
+    }
+
     /// The views a `.sidebarAdaptable` tab view's sidebar shows above and below
     /// its tabs.
     var tabViewSidebarAccessories: _TabViewSidebarAccessories {

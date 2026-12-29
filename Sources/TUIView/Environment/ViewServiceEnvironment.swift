@@ -34,11 +34,6 @@ private struct LifecycleChannelTokenKey: EnvironmentKey, _RenderNeutralEnvironme
 
 // MARK: - Active Focus Section
 
-/// EnvironmentKey for the focus section that child views should register in.
-private struct ActiveFocusSectionKey: EnvironmentKey {
-    static let defaultValue: String? = nil
-}
-
 // MARK: - Backdrop
 
 /// EnvironmentKey for whether this render draws a backdrop.
@@ -72,6 +67,11 @@ extension EnvironmentValues {
     package var lifecycleChannelToken: ObjectIdentifier? {
         get { self[LifecycleChannelTokenKey.self] }
         set { self[LifecycleChannelTokenKey.self] = newValue }
+    }
+
+    /// EnvironmentKey for the focus section that child views should register in.
+    private struct ActiveFocusSectionKey: EnvironmentKey {
+        static let defaultValue: String? = nil
     }
 
     // Module split step A3.

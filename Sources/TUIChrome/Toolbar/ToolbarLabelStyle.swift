@@ -65,12 +65,12 @@ public struct ToolbarLabelStyle: Sendable, Equatable, Codable {
 
 // MARK: - Environment
 
-/// Environment key for the window's toolbar label style.
-private struct ToolbarLabelStyleKey: EnvironmentKey {
-    static let defaultValue: ToolbarLabelStyle? = nil
-}
-
 extension EnvironmentValues {
+    /// Environment key for the window's toolbar label style.
+    private struct ToolbarLabelStyleKey: EnvironmentKey {
+        static let defaultValue: ToolbarLabelStyle? = nil
+    }
+
     /// The label style of the window's toolbar, or `nil` when the scene states
     /// none — mirrors SwiftUI's `EnvironmentValues.toolbarLabelStyle`.
     ///

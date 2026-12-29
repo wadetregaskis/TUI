@@ -30,11 +30,11 @@ package struct ScrollIndicatorsFlashRequest: Equatable, Sendable {
     package init() {}
 }
 
-private struct ScrollIndicatorsFlashKey: EnvironmentKey {
-    static let defaultValue = ScrollIndicatorsFlashRequest()
-}
-
 extension EnvironmentValues {
+    private struct ScrollIndicatorsFlashKey: EnvironmentKey {
+        static let defaultValue = ScrollIndicatorsFlashRequest()
+    }
+
     /// The flash the scrollables in this subtree are asked for. See
     /// ``View/scrollIndicatorsFlash(onAppear:)``.
     package var scrollIndicatorsFlash: ScrollIndicatorsFlashRequest {

@@ -42,20 +42,20 @@ public enum TrackGradientScaling: Sendable, Equatable, CaseIterable {
 
 // MARK: - Environment
 
-private struct TrackFillGradientScalingKey: EnvironmentKey {
-    static let defaultValue = TrackGradientScaling.track
-}
-
-private struct TrackBackgroundGradientScalingKey: EnvironmentKey {
-    static let defaultValue = TrackGradientScaling.track
-}
-
 extension EnvironmentValues {
+    private struct TrackFillGradientScalingKey: EnvironmentKey {
+        static let defaultValue = TrackGradientScaling.track
+    }
+
     /// What a track's **fill** gradient is measured across. See
     /// ``TUI/View/trackGradientScaling(_:)``.
     public var trackFillGradientScaling: TrackGradientScaling {
         get { self[TrackFillGradientScalingKey.self] }
         set { self[TrackFillGradientScalingKey.self] = newValue }
+    }
+
+    private struct TrackBackgroundGradientScalingKey: EnvironmentKey {
+        static let defaultValue = TrackGradientScaling.track
     }
 
     /// What a track's **background** gradient is measured across — the ramp a

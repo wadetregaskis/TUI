@@ -21,11 +21,11 @@ package enum LabeledContentPlacement: Sendable, Equatable {
     case groupedFormRow
 }
 
-private struct LabeledContentPlacementKey: EnvironmentKey {
-    static let defaultValue = LabeledContentPlacement.standalone
-}
-
 extension EnvironmentValues {
+    private struct LabeledContentPlacementKey: EnvironmentKey {
+        static let defaultValue = LabeledContentPlacement.standalone
+    }
+
     /// Where a `LabeledContent` here puts its content — see
     /// ``LabeledContentPlacement``.
     package var labeledContentPlacement: LabeledContentPlacement {

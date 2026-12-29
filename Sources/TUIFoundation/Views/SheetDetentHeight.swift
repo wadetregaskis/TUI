@@ -9,13 +9,13 @@ import TUIView
 
 // MARK: - Carrying the resolved height to the sheet's box
 
-/// The height a detented sheet's outermost *container* must render at, or `nil`
-/// when the sheet is not detented.
-private struct SheetDetentHeightKey: EnvironmentKey {
-    static let defaultValue: Int? = nil
-}
-
 extension EnvironmentValues {
+    /// The height a detented sheet's outermost *container* must render at, or `nil`
+    /// when the sheet is not detented.
+    private struct SheetDetentHeightKey: EnvironmentKey {
+        static let defaultValue: Int? = nil
+    }
+
     /// The height the presented sheet's box must take, set by the modal host
     /// when the content named a detent, or a ``PresentationSizing`` that
     /// proposes a height (its width twin is ``sheetProposedWidth``).

@@ -13,11 +13,11 @@ import TUIFoundation
 
 // MARK: - Header alignment (TUI-specific)
 
-private struct TabViewHeaderAlignmentKey: EnvironmentKey {
-    static let defaultValue: HorizontalAlignment = .center
-}
-
 extension EnvironmentValues {
+    private struct TabViewHeaderAlignmentKey: EnvironmentKey {
+        static let defaultValue: HorizontalAlignment = .center
+    }
+
     /// How the tab strip is aligned across the width of a `TabView`.
     public var tabViewHeaderAlignment: HorizontalAlignment {
         get { self[TabViewHeaderAlignmentKey.self] }
@@ -52,11 +52,11 @@ extension View {
     case toContentWidth
 }
 
-private struct TabViewHeaderWrapKey: EnvironmentKey {
-    static let defaultValue: TabViewHeaderWrap = .minimal
-}
-
 extension EnvironmentValues {
+    private struct TabViewHeaderWrapKey: EnvironmentKey {
+        static let defaultValue: TabViewHeaderWrap = .minimal
+    }
+
     // Not public. The value behind the modifier of the same name, and public when that is.
     /// How `TabView`s in this view wrap their header strip.
     @usableFromInline package var tabViewHeaderWrap: TabViewHeaderWrap {
@@ -90,11 +90,11 @@ extension View {
     case activeTab
 }
 
-private struct TabViewContentSizingKey: EnvironmentKey {
-    static let defaultValue: TabViewContentSizing = .largestTab
-}
-
 extension EnvironmentValues {
+    private struct TabViewContentSizingKey: EnvironmentKey {
+        static let defaultValue: TabViewContentSizing = .largestTab
+    }
+
     /// How `TabView`s in this view size their content panel's height.
     @usableFromInline package var tabViewContentSizing: TabViewContentSizing {
         get { self[TabViewContentSizingKey.self] }
@@ -115,13 +115,13 @@ extension View {
 
 // MARK: - Content padding (TUI-specific)
 
-private struct TabViewContentPaddingKey: EnvironmentKey {
-    /// `nil` means "use the per-style default" (none for ``CompactTabViewStyle``,
-    /// a comfortable inset for ``BorderedTabViewStyle``).
-    static let defaultValue: EdgeInsets? = nil
-}
-
 extension EnvironmentValues {
+    private struct TabViewContentPaddingKey: EnvironmentKey {
+        /// `nil` means "use the per-style default" (none for ``CompactTabViewStyle``,
+        /// a comfortable inset for ``BorderedTabViewStyle``).
+        static let defaultValue: EdgeInsets? = nil
+    }
+
     /// The interior padding applied around every tab's content. `nil` resolves
     /// to the per-style default.
     public var tabViewContentPadding: EdgeInsets? {

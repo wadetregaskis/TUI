@@ -49,11 +49,11 @@ enum FilePanelIcon: Equatable {
     private static let symbolsKnown = FileKind.allCases.allSatisfy { SFSymbol.glyph(named: $0.symbolName) != nil }
 }
 
-private struct FilePanelIconsKey: EnvironmentKey {
-    static let defaultValue: FilePanelIcon? = nil
-}
-
 extension EnvironmentValues {
+    private struct FilePanelIconsKey: EnvironmentKey {
+        static let defaultValue: FilePanelIcon? = nil
+    }
+
     /// The icons a file panel draws, where something pins them: `nil`, as
     /// everywhere but in tests, for the terminal's own
     /// (``FilePanelIcon/resolve(spellsASCII:supportsEmojiChrome:symbolsRender:)``).

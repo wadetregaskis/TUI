@@ -8,17 +8,17 @@ import Foundation
 
 // MARK: - Environment Key
 
-/// Environment key for the terminal cell's height:width ratio (see
-/// ``View/imageCellAspect(_:)``). Defaults to `2.0` — Apple Terminal's typical
-/// cell — and is republished at the render root from the terminal's reported
-/// pixel size when available.
-private struct ImageCellAspectKey: EnvironmentKey {
-    static let defaultValue: Double = 2.0
-}
-
 // MARK: - EnvironmentValues
 
 extension EnvironmentValues {
+    /// Environment key for the terminal cell's height:width ratio (see
+    /// ``View/imageCellAspect(_:)``). Defaults to `2.0` — Apple Terminal's typical
+    /// cell — and is republished at the render root from the terminal's reported
+    /// pixel size when available.
+    private struct ImageCellAspectKey: EnvironmentKey {
+        static let defaultValue: Double = 2.0
+    }
+
     /// The terminal cell's height:width ratio, used to size an image so it isn't
     /// distorted. See ``View/imageCellAspect(_:)``.
     ///

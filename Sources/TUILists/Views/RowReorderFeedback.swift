@@ -78,11 +78,11 @@ public enum RowReorderFeedback: String, Sendable, Hashable, CaseIterable {
 
 // MARK: - Environment
 
-private struct RowReorderFeedbackKey: EnvironmentKey {
-    static let defaultValue = RowReorderFeedback.live
-}
-
 extension EnvironmentValues {
+    private struct RowReorderFeedbackKey: EnvironmentKey {
+        static let defaultValue = RowReorderFeedback.live
+    }
+
     /// What a drag-to-reorder gesture shows in this subtree.
     ///
     /// Set by ``TUI/View/rowReorderFeedback(_:)``. Lists and tables capture it each

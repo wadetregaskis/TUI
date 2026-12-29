@@ -171,11 +171,11 @@ struct PinnedSectionLayout: Equatable {
     var alignment: Alignment
 }
 
-private struct PinnedSectionLayoutKey: EnvironmentKey {
-    static let defaultValue: PinnedSectionLayout? = nil
-}
-
 extension EnvironmentValues {
+    private struct PinnedSectionLayoutKey: EnvironmentKey {
+        static let defaultValue: PinnedSectionLayout? = nil
+    }
+
     /// How the pinned stack whose sections the views below may be lays out
     /// its children — see ``PinnedSectionLayout``.
     var pinnedSectionLayout: PinnedSectionLayout? {

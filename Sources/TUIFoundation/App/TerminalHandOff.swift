@@ -60,11 +60,11 @@ package final class TerminalHandOff {
     }
 }
 
-private struct TerminalHandOffKey: EnvironmentKey {
-    static var defaultValue: TerminalHandOff? { nil }
-}
-
 extension EnvironmentValues {
+    private struct TerminalHandOffKey: EnvironmentKey {
+        static var defaultValue: TerminalHandOff? { nil }
+    }
+
     /// The running app's hand-off — its context's, handed down each frame
     /// (`applyRuntimeServices(from:)`) — or `nil` where no context's services
     /// reached.

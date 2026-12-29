@@ -65,11 +65,11 @@ private func contentType<Wrapper: SingleContentWrapper>(of wrapper: Wrapper.Type
 
 // MARK: - Who Answers for It
 
-private struct IsPickerOptionKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct IsPickerOptionKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether this is drawn as an option of a picker, which reads
     /// `.selectionDisabled(_:)` itself and draws the option disabled. The
     /// modifier then neither dims it a second time nor tells a `List` round the

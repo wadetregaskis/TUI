@@ -49,13 +49,13 @@ package final class NavigationBarItems {
 
 // MARK: - Environment
 
-/// Environment key for the navigation stack bar hosting a screen's items.
-private struct NavigationBarItemsKey: EnvironmentKey {
-    // Computed: a stored class reference is not `Sendable`, and this is `nil`.
-    static var defaultValue: NavigationBarItems? { nil }
-}
-
 extension EnvironmentValues {
+    /// Environment key for the navigation stack bar hosting a screen's items.
+    private struct NavigationBarItemsKey: EnvironmentKey {
+        // Computed: a stored class reference is not `Sendable`, and this is `nil`.
+        static var defaultValue: NavigationBarItems? { nil }
+    }
+
     /// The navigation stack bar that hosts this screen's top-bar items, or
     /// `nil` outside a screen pushed onto a stack — where they go to the
     /// window's top bar.

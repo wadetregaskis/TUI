@@ -39,11 +39,11 @@ extension WindowGroup: SceneRenderable {
     }
 }
 
-private struct WindowBuildsItsContentKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct WindowBuildsItsContentKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether the window being drawn builds its content afresh rather than
     /// drawing the one its scene was declared with: every window the scene
     /// presenter draws but the one opened at launch (``WindowGroup/makeContent``).

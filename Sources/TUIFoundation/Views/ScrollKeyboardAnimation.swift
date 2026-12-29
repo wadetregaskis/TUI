@@ -12,16 +12,16 @@
 import TUICore
 import TUIView
 
-// Module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default:
-/// the `@inlinable` accessor reads it.
-@usableFromInline
-struct ScrollKeyboardAnimationKey: EnvironmentKey {
-    /// None: the keys jump, as they always have.
-    @usableFromInline static let defaultValue: Animation? = nil
-}
-
 extension EnvironmentValues {
+    // Module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default:
+    /// the `@inlinable` accessor reads it.
+    @usableFromInline
+    struct ScrollKeyboardAnimationKey: EnvironmentKey {
+        /// None: the keys jump, as they always have.
+        @usableFromInline static let defaultValue: Animation? = nil
+    }
+
     /// The animation a scrollable's Page Up/Down and Home/End glide with, or
     /// `nil` (the default) to jump. Set with
     /// ``TUI/View/scrollKeyboardAnimation(_:)``. TUI-specific.

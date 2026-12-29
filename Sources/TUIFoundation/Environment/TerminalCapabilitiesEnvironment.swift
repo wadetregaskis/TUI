@@ -75,12 +75,12 @@ extension KeyboardReporting {
 
 // MARK: - Environment key
 
-private struct TerminalCapabilitiesKey: EnvironmentKey {
-    /// A view rendered outside a running app has no terminal behind it to ask.
-    static let defaultValue = TerminalCapabilities.nothingKnown
-}
-
 extension EnvironmentValues {
+    private struct TerminalCapabilitiesKey: EnvironmentKey {
+        /// A view rendered outside a running app has no terminal behind it to ask.
+        static let defaultValue = TerminalCapabilities.nothingKnown
+    }
+
     /// What the terminal painting the app can do, feature by feature, as far
     /// as TUI knows — see ``TerminalCapabilities``.
     ///

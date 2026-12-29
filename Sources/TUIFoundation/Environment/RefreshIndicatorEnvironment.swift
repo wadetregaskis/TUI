@@ -50,11 +50,11 @@ public struct RefreshIndicator: Sendable, Equatable {
     }
 }
 
-private struct RefreshIndicatorKey: EnvironmentKey {
-    static let defaultValue = RefreshIndicator()
-}
-
 extension EnvironmentValues {
+    private struct RefreshIndicatorKey: EnvironmentKey {
+        static let defaultValue = RefreshIndicator()
+    }
+
     /// The spinner drawn while a `.refreshable` action runs.
     public var refreshIndicator: RefreshIndicator {
         get { self[RefreshIndicatorKey.self] }

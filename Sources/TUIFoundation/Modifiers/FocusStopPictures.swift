@@ -90,14 +90,14 @@ extension EnvironmentValues {
     }
 }
 
-/// Whether a picture offers itself to the list row it is drawn in: `false`
-/// inside `.hidden()`. Not render-neutral: whether a row's picture is
-/// offered is part of what its row reports, which a memo replays.
-private struct OffersRowPicturesKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
 extension EnvironmentValues {
+    /// Whether a picture offers itself to the list row it is drawn in: `false`
+    /// inside `.hidden()`. Not render-neutral: whether a row's picture is
+    /// offered is part of what its row reports, which a memo replays.
+    private struct OffersRowPicturesKey: EnvironmentKey {
+        static let defaultValue = true
+    }
+
     /// Whether a picture drawn here offers itself to the list row it is in,
     /// for the row's Shift+F10 and its list's Copy menu: `true`, except
     /// inside `.hidden()`, whose content is not there to act on, as

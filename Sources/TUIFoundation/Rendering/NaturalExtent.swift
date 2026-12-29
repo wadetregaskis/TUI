@@ -258,11 +258,11 @@ enum ContentWidthAsk {
     case probe
 }
 
-private struct AsksWholeContentWidthKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct AsksWholeContentWidthKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether this subtree is laid out on a horizontally unbounded canvas —
     /// the content of a `ScrollView` that scrolls horizontally — so a windowed
     /// stack's width means ALL its rows, at the probe and at render alike.

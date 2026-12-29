@@ -548,15 +548,15 @@ public enum CommandKeyBinding: Sendable, Hashable {
     case unavailable
 }
 
-// Module split step A3: `@usableFromInline` for the `@inlinable` accessor.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct CommandKeyBindingKey: EnvironmentKey {
-    @usableFromInline static let defaultValue = CommandKeyBinding.control
-}
-
 extension EnvironmentValues {
+    // Module split step A3: `@usableFromInline` for the `@inlinable` accessor.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct CommandKeyBindingKey: EnvironmentKey {
+        @usableFromInline static let defaultValue = CommandKeyBinding.control
+    }
+
     /// Which terminal modifier stands in for Command — see
     /// ``CommandKeyBinding``. Defaults to ``CommandKeyBinding/control``.
     @inlinable
@@ -579,14 +579,14 @@ extension View {
 
 // MARK: - A real Command key
 
-/// `@usableFromInline`, with its default, for the `@inlinable` accessor, as
-/// ``CommandKeyBindingKey`` is.
-@usableFromInline
-struct KeyboardShortcutsMatchCommandKey: EnvironmentKey {
-    @usableFromInline static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    /// `@usableFromInline`, with its default, for the `@inlinable` accessor, as
+    /// ``CommandKeyBindingKey`` is.
+    @usableFromInline
+    struct KeyboardShortcutsMatchCommandKey: EnvironmentKey {
+        @usableFromInline static let defaultValue = false
+    }
+
     /// Whether a shortcut written with ⌘ also fires on a real ⌘, where the
     /// terminal reports one — see ``View/keyboardShortcutsMatchCommand(_:)``.
     /// `false` by default.

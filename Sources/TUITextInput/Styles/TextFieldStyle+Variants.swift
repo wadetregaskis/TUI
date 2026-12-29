@@ -170,11 +170,11 @@ struct _StyledFieldFrame<Content: View & Renderable & Layoutable>: View, Rendera
     }
 }
 
-private struct TextFieldStyleKey: EnvironmentKey {
-    static var defaultValue: any TextFieldStyle { DefaultTextFieldStyle() }
-}
-
 extension EnvironmentValues {
+    private struct TextFieldStyleKey: EnvironmentKey {
+        static var defaultValue: any TextFieldStyle { DefaultTextFieldStyle() }
+    }
+
     /// The style text-entry fields in this subtree draw themselves with.
     ///
     /// Internal, like every other style key here: the modifier is the API.

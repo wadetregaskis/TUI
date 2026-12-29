@@ -53,11 +53,11 @@ public enum TableRowHeights: Sendable, Hashable {
     case automaticExceptText
 }
 
-private struct TableRowHeightsKey: EnvironmentKey {
-    static let defaultValue = TableRowHeights.lineLimited
-}
-
 extension EnvironmentValues {
+    private struct TableRowHeightsKey: EnvironmentKey {
+        static let defaultValue = TableRowHeights.lineLimited
+    }
+
     /// How the tables in this subtree give their rows heights — see
     /// ``TableRowHeights``.
     public var tableRowHeights: TableRowHeights {

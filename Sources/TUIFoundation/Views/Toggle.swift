@@ -276,12 +276,12 @@ extension ToggleStyle where Self == SwitchToggleStyle {
 
 // MARK: - Environment Key
 
-/// Environment key for toggle style.
-private struct ToggleStyleKey: EnvironmentKey {
-    static var defaultValue: StyleChain<any ToggleStyle> { StyleChain(DefaultToggleStyle()) }
-}
-
 extension EnvironmentValues {
+    /// Environment key for toggle style.
+    private struct ToggleStyleKey: EnvironmentKey {
+        static var defaultValue: StyleChain<any ToggleStyle> { StyleChain(DefaultToggleStyle()) }
+    }
+
     /// The toggle style for this environment.
     ///
     /// Setting it puts a style in force over the one before, which a custom

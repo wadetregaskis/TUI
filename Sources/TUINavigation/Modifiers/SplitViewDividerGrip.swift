@@ -9,11 +9,11 @@
 import TUICore
 import TUIFoundation
 
-private struct SplitViewDividerGripKey: EnvironmentKey {
-    static let defaultValue: Visibility = .automatic
-}
-
 extension EnvironmentValues {
+    private struct SplitViewDividerGripKey: EnvironmentKey {
+        static let defaultValue: Visibility = .automatic
+    }
+
     /// Whether an ``HSplitView``'s or a ``VSplitView``'s dividers draw a grip —
     /// three `◦` at the middle of the rule, as a `NavigationSplitView`'s
     /// resizable divider draws them. Shown unless `.hidden`.

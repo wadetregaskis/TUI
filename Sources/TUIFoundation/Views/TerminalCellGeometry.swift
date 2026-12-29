@@ -52,33 +52,25 @@ public struct TerminalCellPoints: Equatable, Sendable {
     }
 }
 
-private struct TerminalCellPointsKey: EnvironmentKey {
-    static let defaultValue: TerminalCellPoints? = nil
-}
-
-private struct TerminalCellPixelsKey: EnvironmentKey {
-    // This said "fill" until 2026-09-02, and the error was invisible. See
-    // Documentation/Images and terminal graphics/Compressed image transfer.md §1.1.
-    /// A plausible cell on an unscaled display, used where the terminal
-    /// reports no pixel size. Transmitting at the wrong resolution is a
-    /// quality question and not a correctness one — a virtual placement
-    /// declares its size in CELLS, and the terminal fits the picture to them —
-    /// so a terminal that will not say gets a reasonable guess rather than no
-    /// image.
-    ///
-    /// Fits and CENTRES, preserving the source aspect ratio; it does not fill.
-    /// (kitty's `graphics.c` and Ghostty's `graphics_unicode.zig` each say so in as
-    /// many words.) The difference cannot bite here: the picture handed over has
-    /// already been resampled to the box, so the fit is exact and there is nothing to
-    /// centre. It would bite the moment an unresampled image were transmitted.
-    static let defaultValue = TerminalCellPixels(width: 8, height: 16)
-}
-
-private struct TerminalGraphicsKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
 extension EnvironmentValues {
+
+    private struct TerminalCellPixelsKey: EnvironmentKey {
+        // This said "fill" until 2026-09-02, and the error was invisible. See
+        // Documentation/Images and terminal graphics/Compressed image transfer.md §1.1.
+        /// A plausible cell on an unscaled display, used where the terminal
+        /// reports no pixel size. Transmitting at the wrong resolution is a
+        /// quality question and not a correctness one — a virtual placement
+        /// declares its size in CELLS, and the terminal fits the picture to them —
+        /// so a terminal that will not say gets a reasonable guess rather than no
+        /// image.
+        ///
+        /// Fits and CENTRES, preserving the source aspect ratio; it does not fill.
+        /// (kitty's `graphics.c` and Ghostty's `graphics_unicode.zig` each say so in as
+        /// many words.) The difference cannot bite here: the picture handed over has
+        /// already been resampled to the box, so the fit is exact and there is nothing to
+        /// centre. It would bite the moment an unresampled image were transmitted.
+        static let defaultValue = TerminalCellPixels(width: 8, height: 16)
+    }
 
     /// The terminal cell's size in pixels, published by the render loop every
     /// frame from `TIOCGWINSZ`. Used to decide how many real pixels an
@@ -86,6 +78,10 @@ extension EnvironmentValues {
     public var imageCellPixels: TerminalCellPixels {
         get { self[TerminalCellPixelsKey.self] }
         set { self[TerminalCellPixelsKey.self] = newValue }
+    }
+
+    private struct TerminalCellPointsKey: EnvironmentKey {
+        static let defaultValue: TerminalCellPoints? = nil
     }
 
     /// The terminal cell's size in points, or `nil` where it is not known —
@@ -101,6 +97,10 @@ extension EnvironmentValues {
     public var imageCellPoints: TerminalCellPoints? {
         get { self[TerminalCellPointsKey.self] }
         set { self[TerminalCellPointsKey.self] = newValue }
+    }
+
+    private struct TerminalGraphicsKey: EnvironmentKey {
+        static let defaultValue = true
     }
 
     /// Whether ``Image``, a gradient, a canvas and the hairlines between a list's

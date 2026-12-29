@@ -106,11 +106,11 @@ public struct TextSelection: Sendable, Hashable {
     }
 }
 
-private struct TextSelectionAffinityKey: EnvironmentKey {
-    static let defaultValue = TextSelectionAffinity.automatic
-}
-
 extension EnvironmentValues {
+    private struct TextSelectionAffinityKey: EnvironmentKey {
+        static let defaultValue = TextSelectionAffinity.automatic
+    }
+
     /// The affinity text fields and editors report their selections with — see
     /// ``View/textSelectionAffinity(_:)``.
     public var textSelectionAffinity: TextSelectionAffinity {

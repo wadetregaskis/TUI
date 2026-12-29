@@ -8,19 +8,19 @@ import TUICore
 
 // MARK: - Environment key
 
-// Made `@usableFromInline` in module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct ShiftStepMultiplierKey: EnvironmentKey {
-    // 5× by default: holding Shift while pressing an arrow (or a Stepper's ±)
-    // takes five base steps at once. The base step stays one unit, so existing
-    // un-Shifted behaviour is unchanged.
-    @usableFromInline static let defaultValue = 5
-    @usableFromInline static let maximum = Int.statedLengthLimit
-}
-
 extension EnvironmentValues {
+    // Made `@usableFromInline` in module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct ShiftStepMultiplierKey: EnvironmentKey {
+        // 5× by default: holding Shift while pressing an arrow (or a Stepper's ±)
+        // takes five base steps at once. The base step stays one unit, so existing
+        // un-Shifted behaviour is unchanged.
+        @usableFromInline static let defaultValue = 5
+        @usableFromInline static let maximum = Int.statedLengthLimit
+    }
+
     /// How many base steps an interaction takes per key press while **Shift** is
     /// held — the shared accelerator for arrow-key scrolling (``ScrollView``),
     /// focus-cursor movement (``List``, ``Table``), and value stepping

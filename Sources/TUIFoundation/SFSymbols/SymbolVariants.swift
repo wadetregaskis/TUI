@@ -155,11 +155,11 @@ public struct SymbolVariants: Hashable, Sendable {
 
 // MARK: - Environment
 
-private struct SymbolVariantsKey: EnvironmentKey {
-    static let defaultValue = SymbolVariants.none
-}
-
 extension EnvironmentValues {
+    private struct SymbolVariantsKey: EnvironmentKey {
+        static let defaultValue = SymbolVariants.none
+    }
+
     /// The SF Symbol variant applied to symbols in this environment. Set via
     /// ``View/symbolVariant(_:)``. Default: ``SymbolVariants/none``.
     public var symbolVariants: SymbolVariants {

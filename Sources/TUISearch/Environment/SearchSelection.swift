@@ -63,11 +63,11 @@ struct _SearchSelectionModifier<Content: View> {
 }
 extension _SearchSelectionModifier: View {}
 
-private struct SearchSelectionKey: EnvironmentKey {
-    static var defaultValue: SearchSelectionBox? { nil }
-}
-
 extension EnvironmentValues {
+    private struct SearchSelectionKey: EnvironmentKey {
+        static var defaultValue: SearchSelectionBox? { nil }
+    }
+
     /// The `searchSelection` binding for the nearest searchable's field.
     var searchSelection: SearchSelectionBox? {
         get { self[SearchSelectionKey.self] }

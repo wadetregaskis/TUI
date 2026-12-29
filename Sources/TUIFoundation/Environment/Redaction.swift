@@ -116,15 +116,11 @@ extension RedactionReasons {
 
 // MARK: - Environment
 
-private struct RedactionReasonsKey: EnvironmentKey {
-    static let defaultValue = RedactionReasons()
-}
-
-private struct PrivacySensitiveKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct RedactionReasonsKey: EnvironmentKey {
+        static let defaultValue = RedactionReasons()
+    }
+
     /// Why the content in this environment is hidden, if it is.
     ///
     /// Read this to redact something the framework cannot redact for you — a
@@ -138,6 +134,10 @@ extension EnvironmentValues {
     public var redactionReasons: RedactionReasons {
         get { self[RedactionReasonsKey.self] }
         set { self[RedactionReasonsKey.self] = newValue }
+    }
+
+    private struct PrivacySensitiveKey: EnvironmentKey {
+        static let defaultValue = false
     }
 
     /// Whether this subtree is marked ``View/privacySensitive(_:)``.

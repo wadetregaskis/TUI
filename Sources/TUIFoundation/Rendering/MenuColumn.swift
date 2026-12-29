@@ -186,19 +186,11 @@ func menuRowOrdinal(fromRegionID id: String) -> Int? {
 
 // MARK: - Environment
 
-private struct MenuRowSinkKey: EnvironmentKey {
-    static let defaultValue: MenuRowSink? = nil
-}
-
-private struct MenuHighlightedOrdinalKey: EnvironmentKey {
-    static let defaultValue: Int? = nil
-}
-
-private struct IsInsideMenuKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct MenuRowSinkKey: EnvironmentKey {
+        static let defaultValue: MenuRowSink? = nil
+    }
+
     // See Documentation/Controls and presentation/Unifying the menu implementations.md.
     /// The open pop-up menu a row is rendering into, or `nil` on the page.
     ///
@@ -212,10 +204,18 @@ extension EnvironmentValues {
         set { self[MenuRowSinkKey.self] = newValue }
     }
 
+    private struct MenuHighlightedOrdinalKey: EnvironmentKey {
+        static let defaultValue: Int? = nil
+    }
+
     /// Which ordinal the open menu is highlighting this frame.
     var menuHighlightedOrdinal: Int? {
         get { self[MenuHighlightedOrdinalKey.self] }
         set { self[MenuHighlightedOrdinalKey.self] = newValue }
+    }
+
+    private struct IsInsideMenuKey: EnvironmentKey {
+        static let defaultValue = false
     }
 
     /// Whether this view is a row of a menu — of EITHER kind.

@@ -750,12 +750,12 @@ struct _ButtonAppearance: Equatable {
 
 // MARK: - Environment
 
-/// Environment key for the button style.
-private struct ButtonStyleKey: EnvironmentKey {
-    static var defaultValue: any ButtonStyle { _AppearanceButtonStyle(appearance: .default) }
-}
-
 extension EnvironmentValues {
+    /// Environment key for the button style.
+    private struct ButtonStyleKey: EnvironmentKey {
+        static var defaultValue: any ButtonStyle { _AppearanceButtonStyle(appearance: .default) }
+    }
+
     /// The button style for this environment.
     ///
     /// Controls how ``Button`` views render. Set via the

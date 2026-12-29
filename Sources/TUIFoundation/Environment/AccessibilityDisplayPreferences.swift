@@ -13,18 +13,14 @@
 
 import TUICore
 
-private struct AccessibilityReduceTransparencyKey: EnvironmentKey {
-    // `false`, and not read from the process environment: a key's default must
-    // not depend on where a test runs. The render loop writes the user's
-    // answer at the root.
-    static let defaultValue = false
-}
-
-private struct AccessibilityDifferentiateWithoutColorKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct AccessibilityReduceTransparencyKey: EnvironmentKey {
+        // `false`, and not read from the process environment: a key's default must
+        // not depend on where a test runs. The render loop writes the user's
+        // answer at the root.
+        static let defaultValue = false
+    }
+
     /// Whether the system preference for Reduce Transparency is enabled —
     /// mirrors SwiftUI's `accessibilityReduceTransparency`.
     ///
@@ -49,6 +45,10 @@ extension EnvironmentValues {
     public var _accessibilityReduceTransparency: Bool {
         get { accessibilityReduceTransparency }
         set { accessibilityReduceTransparency = newValue }
+    }
+
+    private struct AccessibilityDifferentiateWithoutColorKey: EnvironmentKey {
+        static let defaultValue = false
     }
 
     // Owner's ruling (2026-11-08): TUI's controls say their state as at no colour, over their
