@@ -356,9 +356,12 @@ deviations W6a). `CutText.swift` has it, and `RenderLoop+CutText.swift` draws it
   2026-10-23), so a row's cut texts show from the keyboard only where type select
   is off or the help key moved. Whether `?` should come first there when the row
   has something to show is the owner's to say.
-- Not covered: text drawn by neither a `Text`, a table nor a button's plain title
-  (a box's title in its border, a navigation bar's title and crumbs, the status
-  bar, a tab's title).
+- A box's title, in its border or above a box with none, is one too: it is cut
+  with an ellipsis, as a `Text` is, and has the pointer's route only, as a box
+  takes no focus.
+- Not covered: text drawn by neither a `Text`, a table, a box's title nor a
+  button's plain title (a navigation bar's title and crumbs, the status bar, a
+  tab's title).
 
 ## 7. Open questions for the owner
 

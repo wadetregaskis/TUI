@@ -338,7 +338,8 @@ extension BorderRenderer {
     static let titleUsedLeftWidth = 1
 
     /// The title as a titled top border will actually draw it, or `nil` for one
-    /// that collapses to unbroken border.
+    /// that collapses to unbroken border: cut with an ellipsis where it is too
+    /// long, as a `Text` is.
     ///
     /// Extracted because two things now need it and they must not disagree: the
     /// border draws the title, and ``inkClaims(outerWidth:height:style:color:title:titleColor:focusIndicatorColor:dividerRows:)``
@@ -355,13 +356,9 @@ extension BorderRenderer {
         // the title display adds two spaces of padding. Truncate the title so the
         // whole top border fits exactly within `innerWidth`.
         let maxTitleWidth = max(0, max(0, innerWidth) - titleUsedLeftWidth - 2)
-        // Bounded: all this decides is whether the title is wider than the
-        // room for it, and the clip returns the title untouched when it is not.
-        let fitted =
-            title.strippedLength(atMost: maxTitleWidth) == nil
-            ? title.ansiAwarePrefix(visibleCount: maxTitleWidth)
-            : title
-        return fitted.strippedIsBlank ? nil : fitted
+        guard !title.strippedIsBlank else { return nil }
+        let fitted = title.truncatedToWidth(maxTitleWidth)
+        return fitted.isEmpty ? nil : fitted
     }
 
     /// Renders a plain top border line.

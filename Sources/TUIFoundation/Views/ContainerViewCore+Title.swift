@@ -24,4 +24,19 @@ extension _ContainerViewCore {
         spelled.title = spelledTitle
         return spelled
     }
+
+    /// Leaves the whole title over the box's top line, for a tooltip to show,
+    /// where the line has no room for it.
+    ///
+    /// - Parameters:
+    ///   - innerWidth: The width inside the walls, or of a box with none.
+    ///   - hasBorder: Whether the title is in a border, three cells in.
+    func fileCutTitle(in buffer: inout FrameBuffer, innerWidth: Int, hasBorder: Bool, context: RenderContext) {
+        guard let title, !context.isMeasuring else { return }
+        let room = hasBorder ? innerWidth - BorderRenderer.titleUsedLeftWidth - 2 : innerWidth
+        guard room > 0, title.strippedLength(atMost: room) == nil, !title.strippedIsBlank else { return }
+        buffer.fileCutText(
+            title.stripped, over: CellRect(x: hasBorder ? BorderRenderer.titleUsedLeftWidth + 2 : 0, y: 0, width: room, height: 1),
+            context: context)
+    }
 }

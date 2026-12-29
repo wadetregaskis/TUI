@@ -72,6 +72,9 @@ such view, and not from the container.
 patches of solid background along it, where every dot of a cell was touched. An opaque canvas still has its ground.
 
 **A gradient with no colours draws nothing, as in SwiftUI.** It drew solid black over what was behind it.
+**A box's title that is too long for its border ends in an ellipsis, and shows the whole of itself as a tooltip.** It used to stop at the last
+cell there was room for. This is so for a `Panel`, a `Card`, a dialog and every other titled box, with a border or without.
+
 **The keys bring the cursor's row into view in a `List` or a `Table` that is laid past its frame.** With `.padding(.horizontal, -1)` on one inside
 a `ScrollView`, or a frame narrower than it, End, Home and Page Down moved the cursor and left the page where it was.
 

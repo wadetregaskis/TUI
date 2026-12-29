@@ -45,8 +45,7 @@ extension _ContainerViewCore {
             // Cut to the width, as a border's title is: the lines are declared
             // that wide, so a longer one pushed what stands beside them. One
             // that comes to nothing still has its row, as the list counts it.
-            let titleText =
-                title.strippedLength(atMost: innerWidth) == nil ? title.ansiAwarePrefix(visibleCount: innerWidth) : title
+            let titleText = title.truncatedToWidth(innerWidth)
             var drawn = ClaimingRow()
             drawn.append(
                 titleText, cells: titleText.strippedLength,

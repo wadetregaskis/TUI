@@ -442,7 +442,7 @@ struct _ContainerViewCore<Content: View, Footer: View>: View, Renderable, Layout
         let glide =
             hasBorder && relay == nil
             ? glidingDrawing(body: bodyBuffer, footer: footerBuffer, innerWidth: innerWidth, context: context) : nil
-        let assembled =
+        var assembled =
             hasBorder
             ? renderStandardStyle(
                 bodyBuffer: glide?.body ?? bodyBuffer,
@@ -460,6 +460,7 @@ struct _ContainerViewCore<Content: View, Footer: View>: View, Renderable, Layout
                 borderColor: borderColor,
                 context: context
             )
+        fileCutTitle(in: &assembled, innerWidth: glide?.innerWidth ?? innerWidth, hasBorder: hasBorder, context: context)
         var container = finished(assembled, gliding: glide, hasBorder: hasBorder, context: context)
         if let relay { container = relay.banded(container, content: bodyBuffer) }
         return container

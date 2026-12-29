@@ -74,13 +74,17 @@ extension FrameBuffer {
     /// - Parameters:
     ///   - whole: All of the text, as it is drawn: cased, spelled for the
     ///     terminal, and with no escape sequences.
+    ///   - frame: Where in this buffer the text is; all of it where `nil`.
     ///   - context: The context the text is drawn in.
-    package mutating func fileCutText(_ whole: String, context: RenderContext) {
-        guard !context.isMeasuring, width > 0, height > 0,
+    package mutating func fileCutText(_ whole: String, over frame: CellRect? = nil, context: RenderContext) {
+        let frame = frame ?? CellRect(x: 0, y: 0, width: width, height: height)
+        guard !context.isMeasuring, frame.width > 0, frame.height > 0,
             context.environment.effectiveRedactionReasons.isEmpty,
             let settings = CutTextSettings(context.environment)
         else { return }
-        hitTestRegions.append(.cutText(whole, width: width, height: height, settings: settings.packed))
+        hitTestRegions.append(
+            .cutText(whole, width: frame.width, height: frame.height, settings: settings.packed)
+                .shifted(byX: frame.x, y: frame.y))
     }
 }
 

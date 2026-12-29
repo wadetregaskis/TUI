@@ -275,6 +275,26 @@ struct CutTextTooltipTests {
         }
     }
 
+    @Test("A panel's title cut to its border ends in an ellipsis, and shows the whole of itself")
+    func panelTitle() {
+        let title = "com.apple.WebKit.WebContent · 12345"
+        let app = TestApp(width: 40, height: 9) {
+            VStack(alignment: .leading, spacing: 0) {
+                Panel(title) { Text("x") }.frame(width: 24)
+                Panel("short") { Text("x") }.frame(width: 24)
+            }
+        }
+        let line = app.screen.lines.first { $0.contains("com.apple") } ?? ""
+        #expect(line.contains("com.apple.WebKit.W…"), "\(app.screen)")
+        #expect(line.contains("╮"), "\(app.screen)")
+        app.hover(at: app.screen.location(of: "com.apple") ?? CellPoint(x: 0, y: 0))
+        app.advance(by: rest)
+        #expect(app.screen.contains(title), "\(app.screen)")
+        app.hover(at: app.screen.location(of: "short") ?? CellPoint(x: 0, y: 0))
+        app.advance(by: rest)
+        #expect(app.screen.locations(of: "short").count == 1, "\(app.screen)")
+    }
+
     @Test("The pointer's moves are reported where a text is cut, and never where the mouse is off")
     func reporting() {
         #expect(app { cut(.tail) }.mouseReporting.motion)

@@ -182,7 +182,7 @@ struct CardRenderTests {
         }, width: 12, height: 6)
 
         // Title is clipped to fit; top border still closes with ╮.
-        #expect(lines[0] == "╭─ VeryLon ╮")
+        #expect(lines[0] == "╭─ VeryLo… ╮")
         #expect(lines.first!.hasSuffix("╮"))
         #expect(lines.last! == "╰──────────╯")
         // The whole card respects the 12-cell width budget.

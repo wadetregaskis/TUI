@@ -195,7 +195,7 @@ struct DialogRenderTests {
             Text("body text wide")
         }, width: 12, height: 6)
 
-        #expect(lines[0] == "╭─ LongTit ╮")
+        #expect(lines[0] == "╭─ LongTi… ╮")
         #expect(lines.first!.hasSuffix("╮"))
         #expect(lines.last! == "╰──────────╯")
         #expect(lines.allSatisfy { $0.count == 12 })
