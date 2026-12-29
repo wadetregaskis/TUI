@@ -363,6 +363,8 @@ extension _TabViewCore {
         tabs[index].isDisabled ? palette.foregroundQuaternary : inactive
     }
 
+    // Not a stated `.foregroundStyle`, for these or the active chip: SwiftUI's tab labels do not take it either (probe:
+    // `Tools/SwiftUIProbes/Foreground style on controls (FGSWEEP)/fgsweep.out`; the owner agreed, 2026-12-29).
     /// The inactive chips' foreground and background. Shared by both strip
     /// styles; the ACTIVE chip's label comes from ``ActiveChipCycle``, which
     /// owns both ends of its breath.

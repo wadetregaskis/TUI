@@ -1808,8 +1808,10 @@ messages cite that path), and what cites it.
 - **Was:** written here.
 - **Cited by:** `Sources/TUITextInput/Rendering/TextFieldContentRenderer.swift`,
   `Sources/TUIFoundation/Styles/_ButtonStyleBody.swift`, `Sources/TUIFoundation/Environment/ColorEnvironment.swift`,
-  `Sources/TUIForms/Styles/LabeledContentStyle.swift`, `Sources/TUITables/Views/Table.swift`;
-  `Tests/TUINumericControlsIntegrationTests/ForegroundStyleReachesContentTests.swift`; the SwiftUI compatibility guide's "Closed:
+  `Sources/TUIForms/Styles/LabeledContentStyle.swift`, `Sources/TUITables/Views/Table.swift`,
+  `Sources/TUITabs/Views/TabViewStrip.swift`, `Sources/TUIPickers/Views/DatePicker.swift`;
+  `Tests/TUINumericControlsIntegrationTests/ForegroundStyleReachesContentTests.swift`,
+  `Tests/TUINumericControlsIntegrationTests/ForegroundStyleSmallerControlsTests.swift`; the SwiftUI compatibility guide's "Closed:
   `.foregroundStyle` on a control reaches the text in it".
 
 ### Disabled editor ink and toggle subtitles (1119)

@@ -562,6 +562,10 @@ struct _DatePickerCore: View, Renderable, Layoutable {
             } else {
                 // Every editable component is underlined so the field reads as
                 // fillable even before it takes focus.
+                // Not in a stated `.foregroundStyle`, which only the picker's
+                // label takes, as in SwiftUI (probe: `Tools/SwiftUIProbes/
+                // Foreground style on controls (FGSWEEP)/fgsweep.out`; the
+                // owner agreed, 2026-12-29).
                 let resting =
                     isDisabled ? palette.foregroundTertiary : palette.foreground
                 // …and lifts under the pointer, unless the field already has

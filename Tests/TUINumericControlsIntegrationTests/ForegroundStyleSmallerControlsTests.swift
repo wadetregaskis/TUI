@@ -36,7 +36,7 @@ extension ForegroundStyleProbe {
         Self("PasteButton", ["Paste"]) { PasteButton(payloadType: String.self) { _ in } },
     ]
 
-    /// A tab view's tabs, which do not take the style today.
+    /// A tab view's tabs, which keep the palette's colours.
     static let tabs = Self("TabView's tabs", ["Hello", "World"]) {
         TabView {
             Tab("Hello", systemImage: "a.circle") { Text("One") }
@@ -54,38 +54,34 @@ struct ForegroundStyleSmallerControlsTests {
         try ForegroundStyleReachesContentTests.expectStyled(probe)
     }
 
-    /// The report with what is drawn in place of the style, for the two
-    /// tests below. A known issue fails once it stops occurring, so the fix
-    /// takes these two wrappers off.
-    private static let report = "tui-quality-e-foreground-style-stops-at-tab-labels-and-date-value"
+    // Probe: `Tools/SwiftUIProbes/Foreground style on controls (FGSWEEP)/fgsweep.out`, "TabView labels" and
+    // "DatePicker labelsHidden". The owner agreed that TUI does the same, 2026-12-29.
+    /// As in SwiftUI on the Mac, a tab view's tabs and the date in a date
+    /// picker are the control's own and not text the style is for.
+    @Test("A tab view's tabs keep the palette's colours")
+    func tabs() throws { try Self.expectUnstyled(.tabs) }
 
-    @Test("A tab view's tabs take the style")
-    func tabs() {
-        withKnownIssue("\(Self.report)") {
-            try ForegroundStyleReachesContentTests.expectStyled(.tabs)
-        }
-    }
-
-    /// The label was all the sweep looked at; the date is the app's too.
-    @Test("A date picker's value takes the style with its label")
-    func datePickerValue() {
-        withKnownIssue("\(Self.report)") { try Self.expectDateStyled() }
-    }
-
-    private static func expectDateStyled() throws {
+    @Test("A date picker's date keeps the palette's colours, though its label takes the style")
+    func datePickerValue() throws {
         // Mid 1970 in every time zone.
         let date = Date(timeIntervalSince1970: 200 * 86_400)
-        let rows = ForegroundStyleReachesContentTests.rows(
-            DatePicker("Hello", selection: .constant(date), displayedComponents: .date))
-        let screen = rows.map { String($0.map(\.glyph)) }.joined(separator: "\n")
-        let year = try #require(
-            ForegroundStyleReachesContentTests.cells(of: "1970", in: rows)
-                ?? ForegroundStyleReachesContentTests.cells(of: "70", in: rows),
-            "no year on screen:\n\(screen)")
-        for cell in year {
-            #expect(
-                cell.ink == ForegroundStyleReachesContentTests.ink(ForegroundStyleReachesContentTests.stated),
-                "'\(cell.glyph)' of the year is not in the style:\n\(screen)")
+        try Self.expectUnstyled(
+            ForegroundStyleProbe("DatePicker's date", ["70"]) {
+                DatePicker("Hello", selection: .constant(date), displayedComponents: .date)
+            })
+    }
+
+    /// Each of the probe's words is drawn in the ink it has with no style
+    /// stated, which is not the style's.
+    private static func expectUnstyled(_ probe: ForegroundStyleProbe) throws {
+        typealias Sweep = ForegroundStyleReachesContentTests
+        let styled = Sweep.rows(probe.make())
+        let plain = Sweep.rows(probe.make(), style: nil)
+        for word in probe.words {
+            let found = try #require(Sweep.cells(of: word, in: styled), "\(word) is not on screen")
+            let bare = try #require(Sweep.cells(of: word, in: plain), "\(word) is not on screen, unstyled")
+            #expect(found.map(\.ink) == bare.map(\.ink), "\(probe): \(word) is not in the palette's colours")
+            #expect(!found.contains { $0.ink == Sweep.ink(Sweep.stated) }, "\(probe): \(word) is in the style")
         }
     }
 }

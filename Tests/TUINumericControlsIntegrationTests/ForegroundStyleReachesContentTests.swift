@@ -97,13 +97,14 @@ struct ForegroundStyleReachesContentTests {
         return state.foregroundColour
     }
 
-    /// `view` under `.foregroundStyle(stated)`, below a button that holds the
-    /// focus so the control is drawn at rest, as the screen shows it.
-    static func rows(_ view: some View) -> [[PaintedCell]] {
+    /// `view` under `.foregroundStyle(style)`, or as it is for `nil`, below a
+    /// button that holds the focus so the control is drawn at rest, as the
+    /// screen shows it.
+    static func rows(_ view: some View, style: Color? = stated) -> [[PaintedCell]] {
         writtenRows(
             of: VStack(alignment: .leading) {
                 Button("Anchor") {}
-                view.foregroundStyle(stated)
+                if let style { view.foregroundStyle(style) } else { view }
             }, width: 50, height: 12)
     }
 
