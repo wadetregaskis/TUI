@@ -74,7 +74,7 @@
         // An eager column lays out no room for a view that has left (`StackGlide`).
         let children =
             overflow == .clip
-            ? stackChildren(of: content, context: context).laidOut
+            ? StackChildren.children(of: content, context: context).laidOut
             : resolveChildViews(from: content, context: context)
         return rowSlots(
             count: children.count, childAt: { children[$0] }, width: width, context: context,

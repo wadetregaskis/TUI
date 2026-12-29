@@ -46,7 +46,7 @@ import TUICore
     ///
     /// Asked for its IDEAL width (``RenderContext/asksIdealWidth``), a filler
     /// has no reach: it answers with its content, measured under a nil width
-    /// and counted as the walk counts it (``wholeContentWidth(of:limit:)``).
+    /// and counted as the walk counts it (``ContentWidthAsk/wholeContentWidth(of:limit:)``).
     ///
     /// Which fillers count toward the width: every row from the first known
     /// one to the end of what the records were seeded from (every row the
@@ -90,14 +90,14 @@ import TUICore
         var flexible = !asksIdealWidth && anyReach >= widthLimit
         // Whether nothing left can change the answer: it is at the limit, and
         // flexible — or under the ideal ask, where a capped answer never is
-        // (``wholeContentFlexibility(_:width:limit:)``).
+        // (``ContentWidthAsk/wholeContentFlexibility(_:width:limit:)``).
         var isSettled: Bool { result >= widthLimit && (flexible || asksIdealWidth) }
         func counts(_ ordinal: Int) -> Bool {
             let size = measured(ordinal)
             result = max(
                 result,
                 asksIdealWidth
-                    ? wholeContentWidth(of: size, limit: widthLimit) : min(size.width, widthLimit))
+                    ? ContentWidthAsk.wholeContentWidth(of: size, limit: widthLimit) : min(size.width, widthLimit))
             if size.isWidthFlexible { flexible = true }
             return isSettled
         }
@@ -127,7 +127,7 @@ import TUICore
         return (
             result,
             asksIdealWidth
-                ? wholeContentFlexibility(flexible, width: result, limit: widthLimit) : flexible
+                ? ContentWidthAsk.wholeContentFlexibility(flexible, width: result, limit: widthLimit) : flexible
         )
     }
 }

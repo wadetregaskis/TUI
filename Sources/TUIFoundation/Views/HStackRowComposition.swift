@@ -213,7 +213,7 @@ private protocol ElementwiseResolving {
         }
         // A view that has left takes no room, and is drawn where it was while
         // its removal plays (`StackGlide`).
-        let split = stackChildren(of: content, context: context)
+        let split = StackChildren.children(of: content, context: context)
         let children = split.laidOut
         guard !children.isEmpty else { return (split, StackGaps(uniform: spacing), nil) }
         if let kept, kept.lays(out: children) { return (split, kept.gaps, kept.layout) }

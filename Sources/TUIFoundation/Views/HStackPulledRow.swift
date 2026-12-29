@@ -42,7 +42,7 @@ extension _HStackCore: ScrollPlacing {}
             window.isAtOrigin(context.identity),
             let cache = context.renderCache, cache.pullConsumers.kind(of: context.identity) == .pullsChildren
         else { return nil }
-        let split = stackChildren(of: content, context: context)
+        let split = StackChildren.children(of: content, context: context)
         let children = split.laidOut
         guard !children.isEmpty else { return nil }
         let gaps = gaps(between: children, context: context)

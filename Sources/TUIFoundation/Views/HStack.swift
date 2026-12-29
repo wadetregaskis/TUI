@@ -310,9 +310,9 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
                 if !Self.drawsNothing(size) { spacersAlone = false }
                 tallestConsumedChild = max(tallestConsumedChild, size.height)
                 // A child that came back filling the limit has no ideal width
-                // of its own to add to the row's (`wholeContentWidth(of:limit:)`).
+                // of its own to add to the row's (`ContentWidthAsk.wholeContentWidth(of:limit:)`).
                 ideal[index] =
-                    asksIdealWidth ? wholeContentWidth(of: size, limit: availableWidth) : size.width
+                    asksIdealWidth ? ContentWidthAsk.wholeContentWidth(of: size, limit: availableWidth) : size.width
                 idealHeight[index] = size.height
                 fills[index] = size.isWidthFlexible
                 mayGrowTaller[index] = size.isWidthFlexible && !size.isHeightFlexible && !size.isNaturalSize
@@ -486,7 +486,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
             let size = windowSizeThatFits(proposal: proposal, context: withPinnedSectionScope(context))
             // A lazy row is a `ScrollPlacing` type too (`HStackPulledRow.swift`).
             context.notePulledContainer(holding: {
-                stackChildren(of: content, context: context).laidOut.map { $0.identity(under: context) }
+                StackChildren.children(of: content, context: context).laidOut.map { $0.identity(under: context) }
             })
             return size
         }
@@ -503,7 +503,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         var context = context
         context.availableHeight = proposal.height ?? context.availableHeight
         // A view that has left takes no room (`StackGlide`).
-        let children = stackChildren(of: content, context: context).laidOut
+        let children = StackChildren.children(of: content, context: context).laidOut
         guard !children.isEmpty else { return ViewSize.fixed(0, 0) }
         let widthLimit = proposal.width ?? context.availableWidth
         let asksIdealWidth = proposal.width == nil && context.asksIdealWidth
@@ -531,13 +531,13 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
         // underneath it had already lapsed.
         //
         // Under the ideal-width ask a CAPPED row is not flexible, as a column's
-        // is not (`wholeContentFlexibility(_:width:limit:)`): the ladder stops
+        // is not (`ContentWidthAsk.wholeContentFlexibility(_:width:limit:)`): the ladder stops
         // climbing at a flexible answer that reached its budget.
         return ViewSize(
             width: layout.totalWidth,
             height: layout.height,
             isWidthFlexible: asksIdealWidth
-                ? wholeContentFlexibility(layout.fills, width: layout.totalWidth, limit: widthLimit)
+                ? ContentWidthAsk.wholeContentFlexibility(layout.fills, width: layout.totalWidth, limit: widthLimit)
                 : layout.fills,
             isHeightFlexible: layout.fillsHeight
         ).declaringNaturalSize(layout.childrenAreNatural && layout.tallestConsumedChild <= layout.height)
@@ -1086,7 +1086,7 @@ nonisolated package struct _HStackCore<Content: View>: View, Renderable, Layouta
     ) -> Double? {
         guard overflow == .clip, !query.staysInside(contentOf: Content.self) else { return nil }
         let context = context.publishingContainerAxis(.horizontal, passesNoWidthOn: true)
-        let children = stackChildren(of: content, context: context).laidOut
+        let children = StackChildren.children(of: content, context: context).laidOut
         guard query.mayBeExplicit(in: children) else { return nil }
         let gaps = gaps(between: children, context: context)
         let layout = resolvedLayout(children, gaps: gaps, availableWidth: dimensions.width, context: context)

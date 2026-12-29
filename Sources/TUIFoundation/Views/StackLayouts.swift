@@ -19,20 +19,20 @@ import TUIView
 
 // MARK: - Cross-Axis Flexibility
 
-/// Whether any subview but a `Spacer` is flexible on the stack's cross axis.
-///
-/// The one rule both stacks need and neither can read off `sizes` alone:
-/// ``Spacer`` reports BOTH axes flexible (its minimum length follows the
-/// stack's axis, its flexibility does not), so the stack it is in has to
-/// discount the axis that is not its own. Shared rather
-/// than written twice — these two values have drifted apart from each other,
-/// and from `_VStackCore`/`_HStackCore`, once already.
-@MainActor
-private func isFlexibleAcross(
-    _ subviews: LayoutSubviews, _ sizes: [ViewSize], _ axis: KeyPath<ViewSize, Bool>
-) -> Bool {
-    zip(subviews, sizes).contains { subview, size in
-        !subview.child.isSpacer && size[keyPath: axis]
+extension LayoutSubviews {
+    /// Whether any subview but a `Spacer` is flexible on the stack's cross axis.
+    ///
+    /// The one rule both stacks need and neither can read off `sizes` alone:
+    /// ``Spacer`` reports BOTH axes flexible (its minimum length follows the
+    /// stack's axis, its flexibility does not), so the stack it is in has to
+    /// discount the axis that is not its own. Shared rather
+    /// than written twice — these two values have drifted apart from each other,
+    /// and from `_VStackCore`/`_HStackCore`, once already.
+    @MainActor
+    fileprivate func isFlexibleAcross(_ sizes: [ViewSize], _ axis: KeyPath<ViewSize, Bool>) -> Bool {
+        zip(self, sizes).contains { subview, size in
+            !subview.child.isSpacer && size[keyPath: axis]
+        }
     }
 }
 
@@ -152,7 +152,7 @@ nonisolated public struct VStackLayout: Layout, Sendable, Equatable {
             // does the same at its `!child.isSpacer` guard; the value spelling
             // reported width-flexible instead and took a share of its row's
             // slack away from a sibling that genuinely wanted it.
-            isWidthFlexible: isFlexibleAcross(subviews, sizes, \.isWidthFlexible),
+            isWidthFlexible: subviews.isFlexibleAcross(sizes, \.isWidthFlexible),
             isHeightFlexible: flexible)
     }
 
@@ -172,7 +172,7 @@ nonisolated public struct VStackLayout: Layout, Sendable, Equatable {
         // trailing clip only where even the minimums do not fit.
         let natural = ProposedViewSize(width: bounds.width, height: nil)
         let sizes = subviews.map { $0.sizeThatFits(natural) }
-        let priorities = subviewPriorities(subviews)
+        let priorities = subviews.priorities
         // With room for every subview, none is offered less than its natural
         // height (``LinearSpace/fitsAtNaturalHeights(_:isFlexible:spacing:available:)``).
         let fits = LinearSpace.fitsAtNaturalHeights(
@@ -332,7 +332,7 @@ nonisolated public struct HStackLayout: Layout, Sendable, Equatable {
             // See `VStackLayout.sizeThatFits` — same exclusion, other axis.
             // `_HStackCore` makes it by handling spacers in a branch that
             // never touches its `fillsHeight`.
-            isHeightFlexible: isFlexibleAcross(subviews, sizes, \.isHeightFlexible))
+            isHeightFlexible: subviews.isFlexibleAcross(sizes, \.isHeightFlexible))
     }
 
     public func placeSubviews(
@@ -389,7 +389,7 @@ nonisolated public struct HStackLayout: Layout, Sendable, Equatable {
             available: width,
             gaps: gaps(between: subviews),
             isSpacer: { subviews[$0].child.isSpacer },
-            priorities: subviewPriorities(subviews),
+            priorities: subviews.priorities,
             minimumSize: {
                 max(
                     subviews[$0].sizeThatFits(ProposedViewSize(width: 0, height: height)).width,
@@ -633,11 +633,13 @@ nonisolated public struct ZStackLayout: Layout, Sendable, Equatable {
     }
 }
 
-/// Each subview's ``LayoutSubview/priority``, or `nil` when every one is `0`,
-/// for the stack layouts' distribution, as ``ChildView/layoutPriorities(of:)`` is for the
-/// stacks'.
-@MainActor
-func subviewPriorities(_ subviews: LayoutSubviews) -> [Double]? {
-    let priorities = subviews.map(\.priority)
-    return priorities.contains { $0 != 0 } ? priorities : nil
+extension LayoutSubviews {
+    /// Each subview's ``LayoutSubview/priority``, or `nil` when every one is `0`,
+    /// for the stack layouts' distribution, as ``ChildView/layoutPriorities(of:)`` is for the
+    /// stacks'.
+    @MainActor
+    var priorities: [Double]? {
+        let priorities = map(\.priority)
+        return priorities.contains { $0 != 0 } ? priorities : nil
+    }
 }

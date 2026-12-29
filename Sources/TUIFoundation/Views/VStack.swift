@@ -168,7 +168,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
     @MainActor func clipSizeThatFits(proposal: ProposedViewSize, context: RenderContext, stoppingAt stop: Int? = nil) -> ViewSize {
         if context.asksOverflow { return overflowProbeSizeThatFits(proposal: proposal, context: context) }
         // A view that has left takes no room (`StackGlide`).
-        let children = stackChildren(of: content, context: context).laidOut
+        let children = StackChildren.children(of: content, context: context).laidOut
         guard !children.isEmpty else { return ViewSize.fixed(0, 0) }
 
         var totalHeight = 0
@@ -211,7 +211,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         // proposal — a column counts its rows as the windowed twin's arms do:
         // a row that came back filling the limit has no width of its own, and
         // counted, it made the column as wide as the ladder's rung
-        // (`wholeContentWidth(of:limit:)`).
+        // (`ContentWidthAsk.wholeContentWidth(of:limit:)`).
         let asksIdealWidth = proposal.width == nil && context.asksIdealWidth
         for (index, child) in children.enumerated() {
             let size = child.measure(proposal: proposal, context: context)
@@ -219,7 +219,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             if child.fillsItsOffer, !child.isSpacer, proposal.width == nil { squeezable.append((index, size)) }
             tallestChild = max(tallestChild, size.height)
             gaps.place(extent: size.height, occupies: child.isSpacer || size.height > 0)
-            let width = asksIdealWidth ? wholeContentWidth(of: size, limit: widthLimit) : size.width
+            let width = asksIdealWidth ? ContentWidthAsk.wholeContentWidth(of: size, limit: widthLimit) : size.width
             if hasGuides {
                 guideSizes.append(
                     child.isSpacer
@@ -275,7 +275,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             maxWidth = 0
             hasFlexibleWidth = false
             for (index, measured) in widths.enumerated() {
-                let width = asksIdealWidth ? wholeContentWidth(of: measured, limit: widthLimit) : measured.width
+                let width = asksIdealWidth ? ContentWidthAsk.wholeContentWidth(of: measured, limit: widthLimit) : measured.width
                 maxWidth = max(maxWidth, width)
                 if !children[index].isSpacer, measured.isWidthFlexible {
                     hasFlexibleWidth = true
@@ -316,7 +316,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         // otherwise report a column shorter than a child inside it.
         //
         // Under the ideal-width ask a CAPPED width is not flexible, as the
-        // windowed twin's is not (`wholeContentFlexibility(_:width:limit:)`):
+        // windowed twin's is not (`ContentWidthAsk.wholeContentFlexibility(_:width:limit:)`):
         // the ladder stops climbing at a flexible answer that reached its
         // budget, and a row wider than the budget decided this one.
         let width = min(maxWidth, max(0, widthLimit))
@@ -324,7 +324,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             width: width,
             height: min(totalHeight, max(0, heightLimit)),
             isWidthFlexible: asksIdealWidth
-                ? wholeContentFlexibility(hasFlexibleWidth, width: width, limit: widthLimit)
+                ? ContentWidthAsk.wholeContentFlexibility(hasFlexibleWidth, width: width, limit: widthLimit)
                 : hasFlexibleWidth,
             isHeightFlexible: hasFlexibleHeight
         ).declaringNaturalSize(
@@ -421,7 +421,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         // several, by this on every frame. The walk leaves out a row with no
         // width of its own and never calls a capped answer flexible — counted
         // the same way here, or the first frame answers the ladder's rung and
-        // the second the rows (`wholeContentWidth(of:limit:)`).
+        // the second the rows (`ContentWidthAsk.wholeContentWidth(of:limit:)`).
         //
         // The scroll view's same question at a stated width (`contentWidthAsk`'s
         // `.serve`) the uniform arm answers with the walk once a render has
@@ -439,11 +439,11 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             && context.contentWidthAsk(proposal: proposal, widthLimit: widthLimit, heightLimit: heightLimit)
                 == .serve
         func counted(_ slot: RowSlot) -> Int {
-            if asksIdealWidth { return wholeContentWidth(of: slot.size, limit: widthLimit) }
-            guard servesWholeContent, hasNoWidthOfItsOwn(slot.size, limit: widthLimit) else {
+            if asksIdealWidth { return ContentWidthAsk.wholeContentWidth(of: slot.size, limit: widthLimit) }
+            guard servesWholeContent, ContentWidthAsk.hasNoWidthOfItsOwn(slot.size, limit: widthLimit) else {
                 return min(slot.width, widthLimit)
             }
-            return wholeContentWidth(
+            return ContentWidthAsk.wholeContentWidth(
                 of: naturalWidthOfFiller(slot.child, widthLimit: widthLimit, context: measureContext), limit: widthLimit)
         }
         var height = 0
@@ -499,7 +499,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         return ViewSize(
             width: width, height: height,
             isWidthFlexible: asksIdealWidth || servesWholeContent
-                ? wholeContentFlexibility(widthFlexible, width: width, limit: widthLimit)
+                ? ContentWidthAsk.wholeContentFlexibility(widthFlexible, width: width, limit: widthLimit)
                 : widthFlexible,
             isHeightFlexible: heightFlexible)
     }
@@ -542,7 +542,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         let window = resolveEagerSeek(context: context)
         // A view that has left takes no room, and is drawn where it was while
         // its removal plays (`StackGlide`).
-        let split = stackChildren(of: content, context: context)
+        let split = StackChildren.children(of: content, context: context)
         let children = split.laidOut
         guard !children.isEmpty else {
             // Nothing laid out, and still what has left may be playing: the
@@ -905,7 +905,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
     ///
     /// - Parameters:
     ///   - idealWidthLimit: The limit of an ideal-width ask, whose rows are
-    ///     counted by ``wholeContentWidth(of:limit:)``; `nil` for any other,
+    ///     counted by ``ContentWidthAsk/wholeContentWidth(of:limit:)``; `nil` for any other,
     ///     whose rows count as drawn.
     ///   - holdsChildrenInside: See
     ///     ``AlignmentGuideRun/horizontal(_:sizes:alignment:fixedExtent:minimumExtent:holdsChildrenInside:context:)``.
@@ -919,7 +919,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
             slots.map(\.child),
             sizes: slots.map { slot in
                 (
-                    width: idealWidthLimit.map { wholeContentWidth(of: slot.size, limit: $0) }
+                    width: idealWidthLimit.map { ContentWidthAsk.wholeContentWidth(of: slot.size, limit: $0) }
                         ?? slot.width,
                     height: slot.height
                 )

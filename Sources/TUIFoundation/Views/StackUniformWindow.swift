@@ -107,7 +107,7 @@ struct RowWidthRecords {
     /// ``_VStackCore/widthCountingFillers(_:children:walked:state:proposal:widthLimit:context:)``.
     ///
     /// Told apart by flexibility alone, not by whether the row reached its
-    /// offer (``hasNoWidthOfItsOwn(_:limit:)``): a filling row squeezed a
+    /// offer (``ContentWidthAsk/hasNoWidthOfItsOwn(_:limit:)``): a filling row squeezed a
     /// column below its offer — `note 16`, a `Spacer` and `#16` offered 8
     /// reports 7, having dropped `#16` — has no more of a width of its own
     /// than one that reached it, and filed as 7 wide it was answered 7 at
@@ -494,7 +494,7 @@ final class StackWindowState {
         /// `rows` rows never measured, in lines: at the mean of `sample`, an
         /// anchored walk's own (``RowPitchSample/lines(ofRows:)``), else at
         /// ``estimatedPitch(spacing:sample:)``; held at
-        /// ``estimatedLinesCeiling``, as a `ForEach(0..<Int.max)` has more lines
+        /// ``StackWindowState/estimatedLinesCeiling``, as a `ForEach(0..<Int.max)` has more lines
         /// than `Int` counts.
         func estimatedLines(ofRows rows: Int, spacing: Int, sample: RowPitchSample? = nil) -> Int {
             (sample?.lines(ofRows: rows) ?? Int.lines(ofRows: rows, pitch: estimatedPitch(spacing: spacing)))
@@ -692,7 +692,9 @@ final class StackWindowState {
         recordWidths(
             band: rows, grafted: graftRows, children: children, state: state,
             proposal: proposal, context: childContext)
-        recordDrawnRows(band: ordinalSpan(of: candidates.band), all: (rows + graftRows).map(\.ordinal), of: children, state: state, context: context)
+        recordDrawnRows(
+            band: StackWindowState.ordinalSpan(of: candidates.band), all: (rows + graftRows).map(\.ordinal),
+            of: children, state: state, context: context)
 
         // Assemble: exact blank blocks between the rendered rows. With a
         // reply channel (Stage 6), the buffer is just the rendered band —
@@ -1184,7 +1186,7 @@ final class StackWindowState {
             let flexible: Bool
             if let exact {
                 width = exact.width
-                flexible = wholeContentFlexibility(
+                flexible = ContentWidthAsk.wholeContentFlexibility(
                     exact.isWidthFlexible, width: width, limit: widthLimit)
             } else {
                 let seen = state.rowWidths.width(forFirst: walked)
@@ -1224,7 +1226,7 @@ final class StackWindowState {
                 maxWidth,
                 exact == nil
                     ? min(size.width, widthLimit)
-                    : wholeContentWidth(of: size, limit: widthLimit))
+                    : ContentWidthAsk.wholeContentWidth(of: size, limit: widthLimit))
             if size.isWidthFlexible { widthFlexible = true }
             if size.isHeightFlexible { heightFlexible = true }
         }
@@ -1233,7 +1235,7 @@ final class StackWindowState {
         return ViewSize(
             width: width, height: height,
             isWidthFlexible: exact == nil
-                ? flexible : wholeContentFlexibility(flexible, width: width, limit: widthLimit),
+                ? flexible : ContentWidthAsk.wholeContentFlexibility(flexible, width: width, limit: widthLimit),
             isHeightFlexible: heightFlexible)
     }
 }

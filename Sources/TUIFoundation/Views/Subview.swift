@@ -289,10 +289,10 @@ private struct _SubviewMembersCore: View, Renderable, Layoutable {
     }
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureStackedVertically(members.children(range), proposal: proposal, context: context)
+        ChildView.measureStackedVertically(members.children(range), proposal: proposal, context: context)
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        renderStackedVertically(members.children(range), context: context)
+        ChildView.renderStackedVertically(members.children(range), context: context)
     }
 }

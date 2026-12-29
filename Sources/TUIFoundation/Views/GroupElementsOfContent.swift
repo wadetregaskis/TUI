@@ -130,11 +130,11 @@ private struct _GroupElementsCore<Subviews: View, Content: View>: View, Renderab
     }
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureStackedVertically(
+        ChildView.measureStackedVertically(
             resolveChildViews(from: elements, context: context), proposal: proposal, context: context)
     }
 
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        renderStackedVertically(resolveChildViews(from: elements, context: context), context: context)
+        ChildView.renderStackedVertically(resolveChildViews(from: elements, context: context), context: context)
     }
 }

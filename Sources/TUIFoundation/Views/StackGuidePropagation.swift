@@ -44,7 +44,7 @@ import TUIView
     ) -> Double? {
         guard overflow == .clip, !query.staysInside(contentOf: Content.self) else { return nil }
         let context = context.publishingContainerAxis(.vertical, passesNoWidthOn: isStaticallyOneView(Content.self))
-        let children = stackChildren(of: content, context: context).laidOut
+        let children = StackChildren.children(of: content, context: context).laidOut
         guard query.mayBeExplicit(in: children) else { return nil }
 
         var naturalHeights: [Int] = []

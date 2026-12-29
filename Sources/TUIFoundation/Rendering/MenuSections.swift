@@ -195,12 +195,12 @@ struct _MenuSectionedItems<Items: View>: View, Renderable, Layoutable, ChildView
             }
             return FrameBuffer()
         }
-        return renderStackedVertically(childViews(context: context), context: context)
+        return ChildView.renderStackedVertically(childViews(context: context), context: context)
     }
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         if context.environment.rendersForRegistrationsOnly { return ViewSize(width: 0, height: 0) }
-        return measureStackedVertically(childViews(context: context), proposal: proposal, context: context)
+        return ChildView.measureStackedVertically(childViews(context: context), proposal: proposal, context: context)
     }
 }
 

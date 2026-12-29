@@ -8,18 +8,20 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
-/// The most lines a windowed stack's estimate of rows it never measured
-/// counts: a quarter of `Int`'s range. A position at the very end of an
-/// estimate held at `Int.max` still adds a viewport, a band of rows and a
-/// footer to it in the walk's plain arithmetic, which then trapped.
-let estimatedLinesCeiling = Int.max / 4
+extension StackWindowState {
+    /// The most lines a windowed stack's estimate of rows it never measured
+    /// counts: a quarter of `Int`'s range. A position at the very end of an
+    /// estimate held at `Int.max` still adds a viewport, a band of rows and a
+    /// footer to it in the walk's plain arithmetic, which then trapped.
+    static let estimatedLinesCeiling = Int.max / 4
+}
 
 extension Int {
-    /// This many estimated lines, held within ±``estimatedLinesCeiling``.
-    var clampedToEstimatedLines: Int { Swift.min(Swift.max(self, -estimatedLinesCeiling), estimatedLinesCeiling) }
+    /// This many estimated lines, held within ±``StackWindowState/estimatedLinesCeiling``.
+    var clampedToEstimatedLines: Int { Swift.min(Swift.max(self, -StackWindowState.estimatedLinesCeiling), StackWindowState.estimatedLinesCeiling) }
 
     /// `rows` rows of `pitch` lines, in lines, held within
-    /// ±``estimatedLinesCeiling``: what every estimate of rows not measured
+    /// ±``StackWindowState/estimatedLinesCeiling``: what every estimate of rows not measured
     /// prices them at.
     static func lines(ofRows rows: Int, pitch: Int) -> Int {
         rows.saturatingMultiplied(by: pitch).clampedToEstimatedLines

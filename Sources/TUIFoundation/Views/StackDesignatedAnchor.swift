@@ -129,16 +129,18 @@ extension StackWindowState {
     }
 }
 
-/// The designated row key in scope, if the effective anchor mode names one.
-/// `nil` covers both "no binding" and "bound to an edge or to Window" — only
-/// `.row(id)` designates.
-@MainActor
-func designatedRowKey(context: RenderContext) -> String? {
-    let mode = ScrollAnchorMode.effective(
-        boundAnchor: context.environment.anchorPosition?.wrappedValue,
-        declared: context.environment.declaredAnchorModes.standing)
-    guard mode == .row else { return nil }
-    return context.environment.anchorPosition?.wrappedValue?.rowKey
+extension RenderContext {
+    /// The designated row key in scope, if the effective anchor mode names one.
+    /// `nil` covers both "no binding" and "bound to an edge or to Window" — only
+    /// `.row(id)` designates.
+    @MainActor
+    var designatedRowKey: String? {
+        let mode = ScrollAnchorMode.effective(
+            boundAnchor: environment.anchorPosition?.wrappedValue,
+            declared: environment.declaredAnchorModes.standing)
+        guard mode == .row else { return nil }
+        return environment.anchorPosition?.wrappedValue?.rowKey
+    }
 }
 
 @MainActor extension _VStackCore {
@@ -154,7 +156,7 @@ func designatedRowKey(context: RenderContext) -> String? {
         state: StackWindowState, rowY: (Int) -> Int, rowHeight: Int,
         totalHeight: Int, context: RenderContext
     ) -> (window: ScrollContentWindow, resolved: Int?) {
-        guard let key = designatedRowKey(context: context) else {
+        guard let key = context.designatedRowKey else {
             state.clearDesignatedAnchor()
             return (window, nil)
         }
@@ -180,7 +182,7 @@ func designatedRowKey(context: RenderContext) -> String? {
         slots: [RowSlot], window: inout ScrollContentWindow, context: RenderContext
     ) -> Bool {
         let state = uniformWindowState(context: context)
-        guard let key = designatedRowKey(context: context) else {
+        guard let key = context.designatedRowKey else {
             state.clearDesignatedAnchor()
             return false
         }

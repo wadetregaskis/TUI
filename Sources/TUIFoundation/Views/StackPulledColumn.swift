@@ -491,7 +491,7 @@ private enum PulledPlace {
             // Past the margin row only where nothing with lines is left, so that
             // the column is seen to end here, as the engine's fill goes on.
             if isMargin,
-                frame.rowCount - ordinal > scrollWalkableDelta || frame.rowWithLines(below: ordinal) != nil
+                frame.rowCount - ordinal > StackWindowState.scrollWalkableDelta || frame.rowWithLines(below: ordinal) != nil
             { break }
             lastEnd = piece.endLine
             if hasLines { gap = frame.gap(after: ordinal) }

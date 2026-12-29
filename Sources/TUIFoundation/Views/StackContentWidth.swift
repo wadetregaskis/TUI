@@ -160,7 +160,7 @@ struct ContentWidthRecord {
     let covered: Int
     /// The widest row among them that has a width of its own. A row that
     /// fills whatever it is offered has none to contribute; it contributes
-    /// `isFlexible` (``wholeContentWidth(of:limit:)``).
+    /// `isFlexible` (``ContentWidthAsk/wholeContentWidth(of:limit:)``).
     /// Moved in place when a challenge finds that row wider than it was, or
     /// narrower but still at least ``runnerUp`` — or a row the last frame
     /// drew wider than both.
@@ -376,8 +376,8 @@ struct ContentWidthRecord {
             if size.isWidthFlexible { isFlexible = true }
             // A row with no width of its own contributes only its flexibility,
             // and is never the row a challenge re-measures — see
-            // `wholeContentWidth(of:limit:)`.
-            if hasNoWidthOfItsOwn(size, limit: widthLimit) { continue }
+            // `ContentWidthAsk.wholeContentWidth(of:limit:)`.
+            if ContentWidthAsk.hasNoWidthOfItsOwn(size, limit: widthLimit) { continue }
             if size.width >= widthLimit {
                 widest = widthLimit
                 widestOrdinal = ordinal
@@ -621,7 +621,7 @@ struct ContentWidthRecord {
         let reach = min(record.covered, children.count)
         for ordinal in drawn.clamped(to: 0..<reach) where ordinal != record.widestOrdinal {
             let size = children[ordinal].measure(proposal: unproposed, context: measureContext)
-            if hasNoWidthOfItsOwn(size, limit: record.measuredAt) { continue }
+            if ContentWidthAsk.hasNoWidthOfItsOwn(size, limit: record.measuredAt) { continue }
             guard size.width < record.measuredAt else { return false }
             if size.width > widest {
                 if widestOrdinal != nil { runnerUp = max(runnerUp, widest) }
@@ -667,7 +667,7 @@ struct ContentWidthRecord {
     private func answer(widest: Int, isFlexible: Bool, limit: Int) -> ViewSize {
         ViewSize(
             width: min(widest, limit), height: 0,
-            isWidthFlexible: wholeContentFlexibility(isFlexible, width: widest, limit: limit),
+            isWidthFlexible: ContentWidthAsk.wholeContentFlexibility(isFlexible, width: widest, limit: limit),
             isHeightFlexible: false)
     }
 }
@@ -733,7 +733,7 @@ struct ContentWidthRecord {
             context.renderCache?.forgetSizes(
                 of: row.identity(under: measureContext), measureGeneration: measureContext.measureGeneration)
             let size = row.measure(proposal: unproposed, context: measureContext)
-            if hasNoWidthOfItsOwn(size, limit: record.measuredAt) { continue }
+            if ContentWidthAsk.hasNoWidthOfItsOwn(size, limit: record.measuredAt) { continue }
             guard size.width < record.measuredAt else {
                 state.contentWidth = nil
                 return true
@@ -776,40 +776,44 @@ struct ContentWidthRecord {
     }
 }
 
-func wholeContentFlexibility(_ isFlexible: Bool, width: Int, limit: Int) -> Bool {
-    isFlexible && width < limit
+extension ContentWidthAsk {
+    static func wholeContentFlexibility(_ isFlexible: Bool, width: Int, limit: Int) -> Bool {
+        isFlexible && width < limit
+    }
+
+    /// What one row adds to a whole-content width answer: its width, capped at
+    /// the limit — or nothing, when it came back flexible AT the limit. Such a
+    /// row reported what it was offered, and would report any other offer
+    /// just the same (a `TextEditor`, a nested `List`), so it has no width to
+    /// contribute and contributes its flexibility instead; counted, it put the
+    /// ladder's rung into the answer as if a row were that wide.
+    ///
+    /// A flexible row BELOW the limit counts like any other. Under the
+    /// ideal-width ask that is what a `.frame(maxWidth: .infinity)` answers —
+    /// its content's width (``RenderContext/asksIdealWidth``) — and it was
+    /// once left out of the maximum with the true fillers, so a filler whose
+    /// text was the widest thing in the content was cut at the viewport.
+    ///
+    /// The one rule for every arm that answers the natural-width ask, and for
+    /// the eager column (`clipSizeThatFits`), for the reason
+    /// ``ContentWidthAsk/wholeContentFlexibility(_:width:limit:)`` gives.
+    static func wholeContentWidth(of size: ViewSize, limit: Int) -> Int {
+        hasNoWidthOfItsOwn(size, limit: limit) ? 0 : min(size.width, limit)
+    }
+
+    /// Whether a row came back flexible at the limit — filling what it was
+    /// offered, with no width of its own. See
+    /// ``ContentWidthAsk/wholeContentWidth(of:limit:)``.
+    static func hasNoWidthOfItsOwn(_ size: ViewSize, limit: Int) -> Bool {
+        size.isWidthFlexible && size.width >= limit
+    }
 }
 
-/// What one row adds to a whole-content width answer: its width, capped at
-/// the limit — or nothing, when it came back flexible AT the limit. Such a
-/// row reported what it was offered, and would report any other offer
-/// just the same (a `TextEditor`, a nested `List`), so it has no width to
-/// contribute and contributes its flexibility instead; counted, it put the
-/// ladder's rung into the answer as if a row were that wide.
-///
-/// A flexible row BELOW the limit counts like any other. Under the
-/// ideal-width ask that is what a `.frame(maxWidth: .infinity)` answers —
-/// its content's width (``RenderContext/asksIdealWidth``) — and it was
-/// once left out of the maximum with the true fillers, so a filler whose
-/// text was the widest thing in the content was cut at the viewport.
-///
-/// The one rule for every arm that answers the natural-width ask, and for
-/// the eager column (`clipSizeThatFits`), for the reason
-/// ``wholeContentFlexibility(_:width:limit:)`` gives.
-func wholeContentWidth(of size: ViewSize, limit: Int) -> Int {
-    hasNoWidthOfItsOwn(size, limit: limit) ? 0 : min(size.width, limit)
-}
-
-/// Whether a row came back flexible at the limit — filling what it was
-/// offered, with no width of its own. See
-/// ``wholeContentWidth(of:limit:)``.
-func hasNoWidthOfItsOwn(_ size: ViewSize, limit: Int) -> Bool {
-    size.isWidthFlexible && size.width >= limit
-}
-
-/// The smallest range holding every ordinal in `ordinals` — the rows a band
-/// render drew, for ``StackWindowState/drawnOrdinals``. Empty for none.
-func ordinalSpan(of ordinals: [Int]) -> Range<Int> {
-    guard let first = ordinals.min(), let last = ordinals.max() else { return 0..<0 }
-    return first..<(last + 1)
+extension StackWindowState {
+    /// The smallest range holding every ordinal in `ordinals` — the rows a band
+    /// render drew, for ``StackWindowState/drawnOrdinals``. Empty for none.
+    static func ordinalSpan(of ordinals: [Int]) -> Range<Int> {
+        guard let first = ordinals.min(), let last = ordinals.max() else { return 0..<0 }
+        return first..<(last + 1)
+    }
 }

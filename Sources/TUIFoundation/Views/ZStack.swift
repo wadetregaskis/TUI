@@ -100,7 +100,7 @@ struct _ZStackCore<Content: View>: View, Renderable {
         if let pulled = renderPulledLayers(context: context) { return pulled }
         // A layer that has left takes no room, and is drawn where it was while
         // its removal plays (`StackGlide`).
-        let split = stackChildren(of: content, context: context)
+        let split = StackChildren.children(of: content, context: context)
         let children = split.laidOut
 
         // Draw children in ascending z-index. Ties keep their tree order, so
@@ -265,7 +265,7 @@ extension _ZStackCore: Layoutable {
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         let context = context.takingSectionsApart().offeringAWidth(unless: isStaticallyOneView(Content.self))
         // A layer that has left takes no room (`StackGlide`).
-        let children = stackChildren(of: content, context: context).laidOut
+        let children = StackChildren.children(of: content, context: context).laidOut
         guard !children.isEmpty else { return ViewSize.fixed(0, 0) }
 
         var maxWidth = 0
@@ -283,7 +283,7 @@ extension _ZStackCore: Layoutable {
         let widthLimit = proposal.width ?? context.availableWidth
         // Asked for its ideal width, a stack of layers counts them as a column
         // counts its rows: one that came back filling the limit has no width of
-        // its own (`wholeContentWidth(of:limit:)`), and counted, it made the
+        // its own (`ContentWidthAsk.wholeContentWidth(of:limit:)`), and counted, it made the
         // stack as wide as the ladder's rung.
         let asksIdealWidth = proposal.width == nil && context.asksIdealWidth
         // Spacers size the stack only when it has nothing else
@@ -297,7 +297,7 @@ extension _ZStackCore: Layoutable {
                 continue
             }
             let size = child.measure(proposal: proposal, context: context)
-            let width = asksIdealWidth ? wholeContentWidth(of: size, limit: widthLimit) : size.width
+            let width = asksIdealWidth ? ContentWidthAsk.wholeContentWidth(of: size, limit: widthLimit) : size.width
             if hasGuides {
                 guideSizes.append(
                     child.isSpacer
@@ -330,14 +330,14 @@ extension _ZStackCore: Layoutable {
         }
         // Never advertise larger than the constraint (mirrors VStack/HStack) —
         // and, under the ideal-width ask, never call a capped answer flexible,
-        // as they do not (`wholeContentFlexibility(_:width:limit:)`).
+        // as they do not (`ContentWidthAsk.wholeContentFlexibility(_:width:limit:)`).
         let heightLimit = proposal.height ?? context.availableHeight
         let width = min(maxWidth, max(0, widthLimit))
         return ViewSize(
             width: width,
             height: min(maxHeight, max(0, heightLimit)),
             isWidthFlexible: asksIdealWidth
-                ? wholeContentFlexibility(hasFlexibleWidth, width: width, limit: widthLimit)
+                ? ContentWidthAsk.wholeContentFlexibility(hasFlexibleWidth, width: width, limit: widthLimit)
                 : hasFlexibleWidth,
             isHeightFlexible: hasFlexibleHeight)
     }
@@ -389,7 +389,7 @@ extension _ZStackCore: AlignmentGuideQuerying {
     ) -> Double? {
         guard !query.staysInside(contentOf: Content.self) else { return nil }
         let context = context.takingSectionsApart().offeringAWidth(unless: isStaticallyOneView(Content.self))
-        let children = stackChildren(of: content, context: context).laidOut
+        let children = StackChildren.children(of: content, context: context).laidOut
         guard query.mayBeExplicit(in: children) else { return nil }
         let drawn = children.filter { !$0.isSpacer }
         let sizes = drawn.map { child -> (width: Int, height: Int) in
@@ -443,7 +443,7 @@ extension _ZStackCore: SpacingPreferenceProviding {
         // A spacer's "none" is along a stack's axis, and a `ZStack` has none:
         // a spacer among its layers states nothing (measured: `HStack {
         // ZStack { box; Spacer() }; box }` keeps the default gap).
-        for child in stackChildren(of: content, context: context).laidOut where !child.isSpacer {
+        for child in StackChildren.children(of: content, context: context).laidOut where !child.isSpacer {
             if let stated = statedSpacing(of: child, context: context) { merged.formUnion(stated) }
         }
         return merged

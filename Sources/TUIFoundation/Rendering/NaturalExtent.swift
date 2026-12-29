@@ -319,7 +319,7 @@ extension RenderContext {
     /// that proposes `.unspecified`, a `TextEditor`, a `List` and a linear
     /// `ProgressView` all report 0. TUI's reported the probe's budget, which
     /// the stacks around them learned to count as nothing
-    /// (`wholeContentWidth(of:limit:)`) — and which, with no stack around the
+    /// (`ContentWidthAsk.wholeContentWidth(of:limit:)`) — and which, with no stack around the
     /// view, became the width of a two-axis `ScrollView`'s canvas: a
     /// `TextEditor` scrolled sideways through four thousand blank columns.
     /// Everywhere else a nil width means the available width, as it always

@@ -250,7 +250,7 @@ struct AnchoredSampleRecord {
         for size in counted {
             // With the exact answer in hand a row counts as the walk counts it
             // — a filler its flexibility, not the budget it was measured under
-            // (`wholeContentWidth(of:limit:)`) — so that this arm and the walk
+            // (`ContentWidthAsk.wholeContentWidth(of:limit:)`) — so that this arm and the walk
             // give one answer to one question: the uniform path answers with
             // the walk from the second frame for rows of one height, and this
             // answers every frame for rows of several.
@@ -258,14 +258,14 @@ struct AnchoredSampleRecord {
                 maxWidth,
                 exact == nil
                     ? min(size.width, widthLimit)
-                    : wholeContentWidth(of: size, limit: widthLimit))
+                    : ContentWidthAsk.wholeContentWidth(of: size, limit: widthLimit))
             if size.isWidthFlexible { widthFlexible = true }
             if size.isHeightFlexible { heightFlexible = true }
         }
 
         if let exact {
             maxWidth = max(maxWidth, exact.width)
-            widthFlexible = wholeContentFlexibility(
+            widthFlexible = ContentWidthAsk.wholeContentFlexibility(
                 widthFlexible || exact.isWidthFlexible, width: maxWidth, limit: widthLimit)
         } else if !isNested {
             // The rows past the sample that a render has drawn, as the uniform

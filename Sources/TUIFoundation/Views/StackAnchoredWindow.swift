@@ -589,7 +589,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
     /// pitch clamped them away and the target was drawn on line 0. The anchor
     /// is then the row after it, so the walk covers only the lines past the
     /// target, by `advanceAnchor`'s own rule: exactly within four screens (or
-    /// ``scrollWalkableDelta`` lines), by estimate beyond, as any jump that
+    /// ``StackWindowState/scrollWalkableDelta`` lines), by estimate beyond, as any jump that
     /// far is.
     private func anchorSeekTarget(
         _ ordinal: Int, top: Int, offset: Int, frame: AnchoredWindowFrame, children: ChildViewCollection
@@ -748,7 +748,7 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         if window.isPulled { window.reply?.pulledPosition = window.offset }
         var (placed, lastPlaced, bottomY) = frame.fill(window: window)
         // The rows the fill drew, before any focus target joins them.
-        let drawn = ordinalSpan(of: placed.map(\.ordinal))
+        let drawn = StackWindowState.ordinalSpan(of: placed.map(\.ordinal))
 
         // Focus / pending targets, wherever they are (§5d): estimated
         // positions relative to the anchor — the reveal snap converges on

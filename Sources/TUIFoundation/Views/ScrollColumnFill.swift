@@ -55,7 +55,7 @@ protocol ScrollFillColumn: AnyObject {
     /// `rows` rows never measured, in lines: what a total, a jump's landing
     /// and a far row's place read. Never traps: a `ForEach(0..<Int.max)` of
     /// two-line rows has more lines than `Int` counts, and is held at
-    /// ``estimatedLinesCeiling``.
+    /// ``StackWindowState/estimatedLinesCeiling``.
     func estimatedLines(ofRows rows: Int) -> Int
 
     /// How many whole rows priced as ``estimatedLines(ofRows:)`` prices
@@ -130,10 +130,12 @@ extension ScrollFillColumn {
     func estimatedRows(inLines lines: Int) -> Int { lines / estimatedPitch }
 }
 
-/// The lines a scroll delta may span and still be walked row by row however
-/// short the screen (`advanceAnchor`): about the rows the windowing
-/// threshold builds, each measured once, in the frame that moves that far.
-let scrollWalkableDelta = 256
+extension StackWindowState {
+    /// The lines a scroll delta may span and still be walked row by row however
+    /// short the screen (`advanceAnchor`): about the rows the windowing
+    /// threshold builds, each measured once, in the frame that moves that far.
+    static let scrollWalkableDelta = 256
+}
 
 extension ScrollFillColumn {
     // See Documentation/Layout and scrolling/Scroll anchoring.md §1.1 and §5, and
@@ -203,7 +205,7 @@ extension ScrollFillColumn {
     /// delta walks rows until it is consumed (one line up looks at one row).
     /// Small is within four screens, or — but for a move to the very bottom,
     /// placed from the last row up as any jump there is — within
-    /// ``scrollWalkableDelta`` lines however short the screen: a burst of wheel ticks read in one frame —
+    /// ``StackWindowState/scrollWalkableDelta`` lines however short the screen: a burst of wheel ticks read in one frame —
     /// sixty lines on a twelve-line screen — is a walked move, and placed by
     /// the running pitch it landed rows away from where the same ticks one at
     /// a time land. A pulled stack walks its column's delta in its own lines,
@@ -230,7 +232,7 @@ extension ScrollFillColumn {
         let delta = offset.saturatingSubtracting(self.anchor.derivedOffset)
         // In magnitudes: `abs` traps on `Int.min`, a delta a hostile offset makes.
         let screens = UInt(max(0, viewportHeight.saturatingMultiplied(by: 4)))
-        let jumps = delta.magnitude > max(screens, UInt(scrollWalkableDelta))
+        let jumps = delta.magnitude > max(screens, UInt(StackWindowState.scrollWalkableDelta))
         // The bottom from more than four screens off, as before the walk
         // grew: an offset at the end is the estimated total's, which a walk
         // of the delta would land by, short of or past the last row.
@@ -335,7 +337,7 @@ extension ScrollFillColumn {
     /// - On the first row, the offset is exactly the lines of it hidden.
     /// - At offset 0 with rows above, the offset is the lines above: walked
     ///   up by their exact pitches for as far as a walked scroll would go
-    ///   (``scrollWalkableDelta``), and priced at the running pitch past
+    ///   (``StackWindowState/scrollWalkableDelta``), and priced at the running pitch past
     ///   that. The scrolls up that follow walk on to the first row.
     ///
     /// A negative offset shows what is drawn above the column (a section's
@@ -350,7 +352,7 @@ extension ScrollFillColumn {
             guard offset == 0 else { return nil }
             var row = ordinal
             var above = 0
-            while row > 0, ordinal - row < scrollWalkableDelta, above <= scrollWalkableDelta {
+            while row > 0, ordinal - row < StackWindowState.scrollWalkableDelta, above <= StackWindowState.scrollWalkableDelta {
                 row -= 1
                 above += pitch(of: row)
             }
@@ -410,7 +412,7 @@ extension ScrollFillColumn {
             // that the column is seen to end here: priced as rows still below,
             // they were lines to scroll to, and nothing there. A long run of
             // them is not walked to its end at every frame.
-            if count - ordinal <= scrollWalkableDelta, rowWithLines(below: ordinal - 1) == nil {
+            if count - ordinal <= StackWindowState.scrollWalkableDelta, rowWithLines(below: ordinal - 1) == nil {
                 while ordinal < count {
                     placed.append((ordinal, y))
                     ordinal += 1

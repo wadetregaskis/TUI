@@ -106,7 +106,7 @@ private func contentSpacing<Content: View>(of content: Content, context: RenderC
 @MainActor extension _HStackCore: SpacingPreferenceProviding {
     func preferredSpacing(context: RenderContext) -> ViewSpacing {
         guard overflow == .clip else { return ViewSpacing() }
-        let children = stackChildren(of: content, context: context.publishingContainerAxis(.horizontal)).laidOut
+        let children = StackChildren.children(of: content, context: context.publishingContainerAxis(.horizontal)).laidOut
         return edgesFormed(by: children, along: .horizontal, context: context)
     }
 }
@@ -118,7 +118,7 @@ private func contentSpacing<Content: View>(of content: Content, context: RenderC
 @MainActor extension _VStackCore: SpacingPreferenceProviding {
     func preferredSpacing(context: RenderContext) -> ViewSpacing {
         guard overflow == .clip else { return ViewSpacing() }
-        let children = stackChildren(of: content, context: context.publishingContainerAxis(.vertical)).laidOut
+        let children = StackChildren.children(of: content, context: context.publishingContainerAxis(.vertical)).laidOut
         return edgesFormed(by: children, along: .vertical, context: context)
     }
 }

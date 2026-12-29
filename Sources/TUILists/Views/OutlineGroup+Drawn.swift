@@ -72,14 +72,14 @@ struct _OutlineGroupCore<Data: RandomAccessCollection, ID: Hashable, Leaf: View>
         if let column = windowedColumn(context: context) {
             return column.renderAsImplicitColumn(context: context)
         }
-        return renderStackedVertically(outline.childViews(context: context), context: context)
+        return ChildView.renderStackedVertically(outline.childViews(context: context), context: context)
     }
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         if let column = windowedColumn(context: context) {
             return column.sizeAsImplicitColumn(proposal: proposal, context: context)
         }
-        return measureStackedVertically(outline.childViews(context: context), proposal: proposal, context: context)
+        return ChildView.measureStackedVertically(outline.childViews(context: context), proposal: proposal, context: context)
     }
 
     /// The lazy stack the rows are drawn as, in scroll content with more open

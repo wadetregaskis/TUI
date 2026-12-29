@@ -219,7 +219,7 @@ extension ScrollFillColumn {
         -> ViewSize
     {
         let columns = ProposedViewSize(width: proposal.width ?? context.availableWidth, height: nil)
-        for child in stackChildren(of: content, context: context).laidOut {
+        for child in StackChildren.children(of: content, context: context).laidOut {
             _ = child.measure(proposal: columns, context: context)
             if search.found { break }
         }

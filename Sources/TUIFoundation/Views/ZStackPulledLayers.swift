@@ -37,7 +37,7 @@ extension _ZStackCore: ScrollPlacing {}
             window.isAtOrigin(context.identity),
             let cache = context.renderCache, cache.pullConsumers.kind(of: context.identity) == .pullsChildren
         else { return nil }
-        let split = stackChildren(of: content, context: context)
+        let split = StackChildren.children(of: content, context: context)
         let drawn = split.laidOut.enumerated().sorted { lhs, rhs in
             lhs.element.zIndex != rhs.element.zIndex
                 ? lhs.element.zIndex < rhs.element.zIndex : lhs.offset < rhs.offset

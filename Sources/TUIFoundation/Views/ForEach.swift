@@ -239,14 +239,14 @@ nonisolated public struct ForEach<Data: RandomAccessCollection, ID: Hashable, Co
         if let column = windowedColumn(context: context) {
             return column.renderAsImplicitColumn(context: context)
         }
-        return renderStackedVertically(childViews(context: context), context: context, glides: true)
+        return ChildView.renderStackedVertically(childViews(context: context), context: context, glides: true)
     }
 
     public func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
         if let column = windowedColumn(context: context) {
             return column.sizeAsImplicitColumn(proposal: proposal, context: context)
         }
-        return measureStackedVertically(childViews(context: context), proposal: proposal, context: context)
+        return ChildView.measureStackedVertically(childViews(context: context), proposal: proposal, context: context)
     }
 }
 
