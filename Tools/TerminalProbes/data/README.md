@@ -3,7 +3,7 @@
 Written by a probe and never by hand. These are the evidence behind the
 tables in `Documentation/Terminals/Terminal compatibility survey.md`. The doc explains what
 the numbers *mean*; these say who measured what, when, and under which
-conditions. Twenty-four kinds of file live here:
+conditions. Twenty-five kinds of file live here:
 
 - **`width-corpus.json`** — the shared cluster corpus: every cluster the
   probes measure and the Swift tests ask about, one id per row, duplicated
@@ -94,6 +94,8 @@ conditions. Twenty-four kinds of file live here:
   `…-hairline-aborted.json` when it was stopped and `…-hairline-auto.json`
   when it ran `--auto` or went unanswered. Two so far, both answered to the
   end on 2026-10-08: Ghostty 1.3.1 and iTerm2 3.7.3.
+- **`<terminal>-<version>-row-bytes.json`** — SHORTER SPELLINGS OF A ROW (`row_bytes_probe.py`): for each, whether it came
+  out as the longer one beside it, and the cursor after each move. `-defbce` is GNU screen with `defbce on`.
 - **`<terminal>-<version>-title.json`** — WINDOW-TITLE records
   (`title_probe.py`): the DSR column after each title sequence TUI sends
   (`OSC 2`, the push and the pop of the title stack, a pop with nothing

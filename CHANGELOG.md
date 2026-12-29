@@ -37,6 +37,10 @@ under `lineLimit(1)` takes half the time it did, and 100 KB a fifth.
 
 **A long `Text` with a dash, an accent or an escape sequence in it wraps nearly as quickly as plain ASCII.** One such character had the
 whole text wrapped a character at a time: a new 100 KB `Text` took 13 ms or more, and now takes 3.
+**Less is sent to iTerm2, Ghostty, Warp and tmux, and no shortened cursor moves to a terminal TUI doesn't know.** On those four, a row's blank end is left to the
+erase that starts the row, now that each is measured to erase in the row's own background. On a terminal that isn't measured, places changed along one
+row are each found by their own column again, not counted from the one before.
+
 **`ScrollPosition.scrollTo(y:)` is quick in a long `List` or `Table`.** One asked for a line far down built and drew every row above that line first. Past the
 first 256 rows the line's row is now found from the rows' mean height, as the scroll bar finds its place: exactly where every row is as tall as the others,
 and nearly otherwise. `scrollTo(id:)` is exact, as before.

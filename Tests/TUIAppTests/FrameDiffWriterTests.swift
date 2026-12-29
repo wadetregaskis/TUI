@@ -720,9 +720,13 @@ struct FrameDiffWriterIncrementalReuseTests {
         #expect(writer.rowsBuiltInLastBuild == height)   // cache cleared → all rebuilt
     }
 
-    @Test("Second and later spans on a row use relative CSI C / CSI n C, while each row opens with absolute CSI H")
-    func relativeIntraRowSpanMoves() {
-        let writer = FrameDiffWriter(program: .unidentified)
+    @Test(
+        "A row's second and later spans are reached by CSI n C only on a host measured to land there, and by CSI H on any other",
+        arguments: TerminalClient.Program.allCases)
+    func relativeIntraRowSpanMoves(program: TerminalClient.Program) {
+        // Written out, not read from the writer: a host joins with its measurement (the survey's "Moving along a row").
+        let measured: Set<TerminalClient.Program> = [.appleTerminal, .iTerm2, .ghostty, .warp, .tmux]
+        let writer = FrameDiffWriter(program: program)
         let terminal = MockTerminal()
         let width = 60, height = 3
         let ansiBG = "\u{1B}[40m"
@@ -748,7 +752,7 @@ struct FrameDiffWriterIncrementalReuseTests {
         var r0 = Array(row0Old)
         r0[2] = "A"
         r0[25] = "B"
-        r0[50] = "C"
+        r0[50] = "D"
         var r1 = Array(row1Old)
         r1[5] = "X"
         r1[40] = "Y"
@@ -757,6 +761,11 @@ struct FrameDiffWriterIncrementalReuseTests {
         commit([String(r0), String(r1)])
         let output = terminal.writtenOutput.joined()
 
+        guard measured.contains(program) else {
+            #expect(terminal.cursorMoves.map { [$0.row, $0.column] } == [[1, 3], [1, 26], [1, 51], [2, 6], [2, 41]])
+            #expect(!output.contains("C"), "no relative move: \(output.debugDescription)")
+            return
+        }
         // Row 0 & Row 1 each emit only ONE absolute cursor move (their first span).
         #expect(terminal.cursorMoves.count == 2, "expected 2 absolute moves, got \(terminal.cursorMoves)")
         #expect(terminal.cursorMoves.first?.row == 1 && terminal.cursorMoves.first?.column == 3)
@@ -768,22 +777,23 @@ struct FrameDiffWriterIncrementalReuseTests {
     }
 
     @Test(
-        "No host has its rows' padding trimmed until it is measured to erase with the background in force",
+        "Only a host measured to erase with the background in force has its rows' padding left to the erase",
         arguments: TerminalClient.Program.allCases)
-    func paddingIsKeptOnEveryHostByDefault(program: TerminalClient.Program) {
+    func paddingIsKeptOnAnUnmeasuredHost(program: TerminalClient.Program) {
         let width = 30
-        let bgCode = "\u{1B}[48;5;236m"
-        let reset = "\u{1B}[0m"
+        let (bgCode, reset) = ("\u{1B}[48;5;236m", "\u{1B}[0m")
         let writer = FrameDiffWriter(program: program)
-        #expect(!writer.trimsPaddingAfterErase)
+        // Written out, as above: the survey's "Erasing with a background set".
+        let measured: Set<TerminalClient.Program> = [.iTerm2, .ghostty, .warp, .tmux]
+        #expect(writer.trimsPaddingAfterErase == measured.contains(program))
         let built = writer.buildOutputLines(
             buffer: FrameBuffer(lines: ["plain", ""]), terminalWidth: width, terminalHeight: 2,
             bgCode: bgCode, reset: reset)
         let terminal = MockTerminal()
         writer.writeContentDiff(
             newLines: built, terminal: terminal, startRow: 1, terminalWidth: width, bgCode: bgCode, reset: reset)
-        // Every cell of both rows is written in the page's background: nothing is left to the erase's colour.
-        for line in built { #expect(terminal.allOutput.contains(line)) }
+        // On any other, every cell of both rows is written in the page's background: nothing is left to the erase.
+        for line in built { #expect(terminal.allOutput.contains(line) != measured.contains(program)) }
     }
 
     // `VTScreenModel` erases with the background in force, so this holds the trim to what such a host shows. It
@@ -794,7 +804,6 @@ struct FrameDiffWriterIncrementalReuseTests {
         let bgCode = "\u{1B}[48;5;236m"
         let reset = "\u{1B}[0m"
         let writer = FrameDiffWriter(program: .ghostty)
-        writer.trimsPaddingAfterErase = true
 
         // Plain padded row, styled row, underlined trailing space (must keep),
         // reversed trailing space (must keep), struck-through trailing space (must keep),

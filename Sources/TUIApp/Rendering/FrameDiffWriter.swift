@@ -312,16 +312,17 @@ final class FrameDiffWriter {
     init(program: TerminalClient.Program = TerminalClient.current.program) {
         self.detectedProgram = program
         self.trimsPaddingAfterErase = Self.hostsThatEraseWithTheBackground.contains(program)
+        self.movesAlongARow = Self.hostsThatMoveAlongARow.contains(program)
     }
 
     // Off by default, on only where it is known to work (owner, 2026-12-27).
     /// The hosts measured to erase a line (`ESC[2K`) with the background in
-    /// force, not with their own default: "background colour erase". None has
-    /// been measured yet (the survey's "Erasing with a background set"), so
-    /// the set is empty and every row keeps its padding. A host joins it with
-    /// its measurement, taken under tmux and GNU screen too: GNU screen's
-    /// default is to erase with the default colour.
-    static let hostsThatEraseWithTheBackground: Set<TerminalClient.Program> = []
+    /// force, not with their own default: "background colour erase" (the
+    /// survey's "Erasing with a background set"). A host joins with its
+    /// measurement, `row_bytes_probe.py`'s. Inside GNU screen no host is
+    /// identified, so rows keep their padding there. Apple Terminal erases so
+    /// too, but its rows are repainted at the right edge for other reasons.
+    static let hostsThatEraseWithTheBackground: Set<TerminalClient.Program> = [.iTerm2, .ghostty, .warp, .tmux]
 
     /// Whether a whole row is sent without the padding that follows its text
     /// (``trimmedWholeLine(_:)``), leaving those cells to the row's opening
@@ -329,6 +330,17 @@ final class FrameDiffWriter {
     /// force; on any other the cells would be the terminal's own colour, a
     /// ragged edge to the right of every row. `var` for the tests of the trim.
     var trimsPaddingAfterErase: Bool
+
+    /// The hosts measured to move along a row by `CSI C` and `CSI n C` to
+    /// where an absolute move would, from where a span of one-cell characters
+    /// ended (the survey's "Moving along a row", `row_bytes_probe.py`).
+    static let hostsThatMoveAlongARow: Set<TerminalClient.Program> = [.appleTerminal, .iTerm2, .ghostty, .warp, .tmux]
+
+    /// Whether a row's later spans are reached from the one before, with a
+    /// relative move, or each by an absolute one. Where a terminal advances a
+    /// character other than TUI counts, an absolute move leaves the one span
+    /// wrong, and relative ones would shift every span after it.
+    private let movesAlongARow: Bool
 }
 
 // MARK: - Internal API
@@ -1081,7 +1093,7 @@ extension FrameDiffWriter {
             case .spans(let spans):
                 var cursorColumn: Int?
                 for span in spans {
-                    if !appliedSixel, let cur = cursorColumn, cur < terminalWidth, span.column >= cur {
+                    if movesAlongARow, !appliedSixel, let cur = cursorColumn, cur < terminalWidth, span.column >= cur {
                         let advance = span.column - cur
                         if advance == 1 {
                             terminal.write("\u{1B}[C")

@@ -26,6 +26,10 @@ when unset), the visual/aspect probes print to the terminal.
   runs in the terminal, `drive` launches it (never `-e` on Ghostty) and captures the screen, and
   `drive --replay` plays a `Stress` session's frames two ways and compares their pixels, `drive --cpu`
   reads the terminal's CPU time over the same notches sent two ways. The survey's "Moving a band of rows".
+- `row_bytes_probe.py` — whether a host honours three spellings that shorten a row: `CSI C` between spans,
+  SGR 22 to 29 to turn an attribute off, and `CSI 2K` with a background set. Each is drawn beside the longer spelling
+  it stands for and the two are compared: `drive` launches the terminal and compares its pixels; `keeper` compares
+  tmux's own grid, and GNU screen's inside a tmux, with no window. The survey's "Shorter spellings of a row".
 - `tmux_scroll_probe.py` — what tmux sends its CLIENT when an app in a pane scrolls, holds a
   frame, or changes one cell, per layout; `--app` for a real TUI app in the pane. No GUI. The survey's
   "tmux repaints a held pane".

@@ -506,6 +506,8 @@ APPS = {
     "ghostty": ("Ghostty", "/Applications/Ghostty.app/Contents/MacOS/ghostty"),
     "warp": ("Warp", "/Applications/Warp.app/Contents/MacOS/stable"),
     "kitty": ("kitty", "/opt/homebrew/bin/kitty"),
+    "wezterm": ("WezTerm", "/Applications/WezTerm.app/Contents/MacOS/wezterm-gui"),
+    "xterm": ("XQuartz", "/opt/X11/bin/xterm"),
 }
 
 
@@ -519,6 +521,16 @@ def launch(terminal, script_dir, inner):
                         f"--initial-command=direct:{command}",
                         "--quit-after-last-window-closed=true", "--window-save-state=never",
                         "--config-default-files=false"], check=True)
+    elif terminal == "wezterm":
+        # Its defaults but for how it draws, as a virtual Mac has no OpenGL; a process of its own that ends with the window.
+        subprocess.run(["open", "-na", "/Applications/WezTerm.app", "--args", "-n", "--config", 'front_end="WebGpu"',
+                        "start", "--always-new-process", "--", command], check=True)
+    elif terminal == "xterm":
+        # A VT340, as an app must ask it to be for Sixel; `XTERM_OPTIONS` adds to that. It draws on `DISPLAY`: start
+        # XQuartz first, and set that to `:0`.
+        subprocess.Popen([APPS[terminal][1], "-ti", "vt340", *os.environ.get("XTERM_OPTIONS", "").split(), "-geometry",
+                          "100x40", "-e", command], start_new_session=True, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif terminal == "kitty":
         subprocess.run(["open", "-na", "/Applications/kitty.app", "--args", command], check=True)
     else:

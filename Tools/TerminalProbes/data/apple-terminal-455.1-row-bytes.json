@@ -1,0 +1,70 @@
+{
+ "terminal": "apple",
+ "program": "Apple_Terminal",
+ "version": "455.1",
+ "date": "2026-12-29",
+ "size": [
+  80,
+  24
+ ],
+ "cell": [
+  14.0,
+  28.0
+ ],
+ "verdicts": {
+  "bold off (22)": "honoured",
+  "faint off (22)": "honoured",
+  "bold and faint, bold kept (22;1)": "honoured",
+  "bold and faint, faint kept (22;2)": "honoured",
+  "italic off (23)": "honoured",
+  "underline off (24)": "honoured",
+  "blink off (25)": "same as a reset, but the attribute doesn't show here",
+  "reverse off (27)": "honoured",
+  "conceal off (28)": "honoured",
+  "strike off (29)": "same as a reset, but the attribute doesn't show here",
+  "moves: one-cell gaps (CSI C)": {
+   "cells the same": true,
+   "cursor the same": true
+  },
+  "moves: many-cell gaps (CSI n C)": {
+   "cells the same": true,
+   "cursor the same": true
+  },
+  "moves: wide clusters and emoji before the move": {
+   "cells the same": true,
+   "cursor the same": true
+  },
+  "moves: past the margin": true,
+  "erase with a background (CSI 2K)": true
+ },
+ "cursors": {
+  "one-cell gaps (CSI C), absolute": [
+   15,
+   22
+  ],
+  "one-cell gaps (CSI C), relative": [
+   16,
+   22
+  ],
+  "many-cell gaps (CSI n C), absolute": [
+   17,
+   48
+  ],
+  "many-cell gaps (CSI n C), relative": [
+   18,
+   48
+  ],
+  "wide clusters and emoji before the move, absolute": [
+   19,
+   33
+  ],
+  "wide clusters and emoji before the move, relative": [
+   20,
+   33
+  ],
+  "past the margin": [
+   15,
+   80
+  ]
+ }
+}

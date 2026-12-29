@@ -86,13 +86,15 @@ struct PictureBesideLastColumnFrameTests {
     }
 
     /// How far the last picture cell of `frame`'s first row with one is from the row's end:
-    /// 0 in the last column. `frame` is one written in whole rows.
+    /// 0 in the last column. `frame` is one written in whole rows, whose blank ends may be left
+    /// to the erase.
     private func cellsAfterLastPictureCell(_ frame: String) throws -> Int? {
+        let width = ScriptedTerminalOutput.terminal().0.getSize().width
         let escapes = try Regex("\u{1B}_[^\u{1B}]*\u{1B}\\\\|\u{1B}\\[[0-9;?]*[A-Za-z]")
         for row in frame.components(separatedBy: "\u{1B}[2K").dropFirst() {
             let cells = Array(row.replacing(escapes, with: ""))
             if let last = cells.lastIndex(where: { $0.unicodeScalars.first == placeholder }) {
-                return cells.count - 1 - last
+                return width - 1 - last
             }
         }
         return nil

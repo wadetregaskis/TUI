@@ -1056,71 +1056,75 @@ unmeasured (`faint-opacity` 0.5 documented); kitty unmeasurable on the VM.
 (`ESC[7;<ink>;<field>m`) wherever a highlight's colours cannot be measured and at `ColorDepth.noColor`. Open: Warp's
 minimum contrast on a reversed cell.
 
-## Erasing with a background set: `ESC[2K` (not yet measured)
+## Shorter spellings of a row: measured 2026-12-29
+
+`Tools/TerminalProbes/row_bytes_probe.py` writes each of three spellings beside the longer one it stands for, and
+compares the two: on the window's own pixels, or for tmux in its own grid (`capture-pane -e`), and for GNU screen in
+the grid of a tmux it draws to. The records are `data/<host>-<version>-row-bytes.json`.
+
+| Host | `CSI C`, `CSI n C` along a row | SGR 22 to 29 | `CSI 2K` erases with the background |
+|---|---|---|---|
+| Apple Terminal 455.1 | as an absolute move | honoured (blink and strike didn't show) | yes |
+| iTerm2 3.7.7 | as an absolute move | honoured (blink didn't show) | yes |
+| Ghostty 1.4.0 | as an absolute move | honoured (blink didn't show) | yes |
+| Warp v0.2026.12.16.08.18 | as an absolute move | honoured (faint, blink and conceal didn't show) | yes |
+| tmux 3.7c | as an absolute move | honoured, all of them | yes |
+| GNU screen 4.00.03 | not after an emoji (below) | honoured (conceal and strike didn't show) | yes, `defbce` on or off |
+
+"Didn't show" is an attribute whose sample looked like plain text, by the host's nature or in the still picture taken
+of it, so that its off-code says nothing. Not measured: GNOME Terminal, xterm.js, Windows Terminal, the Windows
+console and kitty.
+
+Two answers TUI doesn't rely on. **GNU screen 4.00.03** counts U+1F333 as one column, so a relative move after it lands
+a column left of the absolute one; TUI writes a row holding such a character whole. **Warp** answered a `CSI 99 C` that
+would pass the margin with column 128 of 124; TUI never moves past it. On the others it stopped at the margin.
+
+## Erasing with a background set: `ESC[2K`
 
 A built row opens with the page's background and `ESC[2K`, then its text, then padding to the right edge in that
 background. On a host with "background colour erase" the erase alone paints the row, and the padding is bytes that
 change nothing; on a host without it the erase paints the terminal's OWN default colour, and only the padding gives
 the cells right of the text the page's background.
 
-**No host has been measured.** What is known is from documentation, not a probe: GNU screen erases with the default
-colour unless `defbce on` is set, and terminfo's `bce` flag is how a terminal claims the behaviour.
+So `FrameDiffWriter` leaves the padding out (`trimmedWholeLine`: 4.3% of first-frame bytes over Stress's 92 cases by
+0dee084b1's count) only on the hosts in `hostsThatEraseWithTheBackground`: iTerm2, Ghostty, Warp and tmux, measured
+above. The owner's ruling (2026-12-27): off by default, on where it is known to work. Apple Terminal erases so too,
+and stays out: its rows are repainted at the right edge for other reasons. Inside GNU screen no host is identified, so
+the padding is sent; it erased with the background here in both settings, against its documentation, which says that
+it does so only with `defbce on`. Why wasn't looked into.
 
-So `FrameDiffWriter` sends the padding everywhere. `hostsThatEraseWithTheBackground` is empty, and
-`trimmedWholeLine`, which drops the padding (4.3% of first-frame bytes over Stress's 92 cases by 0dee084b1's count, when it was on for
-every host but Apple Terminal), is taken for a host only once that host is in the set. The owner's ruling
-(2026-12-27): off by default, on where it is known to work.
-
-To add a host: set a non-default background, send `ESC[2K`, and read the colour of an erased cell (a screenshot,
-or DECRQCRA where the host has it), directly and again under tmux and under GNU screen. Record the version and the
-result here, then add the host to the set. Apple Terminal stays out whatever it measures: its rows are repainted at
-the right edge for other reasons.
-
-## Moving along a row: `CSI C` between spans (not measured)
+## Moving along a row: `CSI C` between spans
 
 Where a row changed in places, `FrameDiffWriter` writes each changed span of cells. The first span on a row is
-reached by an absolute move (`CSI row;col H`); since 2026-12-25 a later span on the same row is reached by a relative
-one, `CSI C` for one cell or `CSI n C` for more, counted from where the span before it ended. Recorded 2026-12-27
-from the code; the bytes saved are the change's own count (up to 9.9% of a Stress case's bytes).
+reached by an absolute move (`CSI row;col H`). On the hosts in `hostsThatMoveAlongARow`, those measured above, a later
+span on the same row is reached by a relative one, `CSI C` for one cell or `CSI n C` for more, counted from where the
+span before it ended (up to 9.9% of a Stress case's bytes, by the change's own count). On any other host, an
+unidentified one included, every span has its absolute move.
 
-**What it relies on,** on every host, tmux and GNU screen included: after a span's bytes the cursor is at exactly
-`span.column + span.cellCount`; `CSI n C` moves `n` cells, never wraps, and stops at the right margin.
+**What it relies on:** after a span's bytes the cursor is at exactly `span.column + span.cellCount`, and `CSI n C` moves
+`n` cells. A span is only made of a row whose every cell is one column wide (`ANSIRowCells` declines a row with a cursor
+move, a hyperlink or a multi-cell claim), a span that ends at the right edge is followed by an absolute move (the
+pending wrap there is not relied on), and a row drawn by Sixel keeps absolute moves.
 
-**No host has been measured for this.** The survey's own advance tables say where a glyph moves the cursor by other
-than its claim; a span is only made of a row whose every cell is one column wide (`ANSIRowCells` declines a row with
-a cursor move, a hyperlink or a multi-cell claim), a span that ends at the right edge is followed by an absolute move
-(the pending wrap there is not relied on), and a row drawn by Sixel keeps absolute moves. `VTScreenModel`, the test
-double, was taught `CSI C` to match; that is not a measurement.
+**Why the gate:** an absolute move re-anchors every span, so a character that a terminal advances differently from
+TUI's count spoils one span; with relative moves it shifts every later span on that row, until the row is next written
+whole.
 
-What changed is how far an error carries. An absolute move re-anchored every span, so a glyph a terminal advances
-differently from TUI's count spoilt one span; now it shifts every later span on that row, until the row is next
-written whole.
-
-An unidentified terminal should get the absolute moves until a host is measured, which is not yet so: the relative
-moves go to every host.
-
-To measure a host: write a row, then one-cell and many-cell spans joined by `CSI C` and `CSI n C`, among them a
-span ending in the last column and a `CSI n C` that would pass the margin, and read the cursor back (`CSI 6 n`)
-after each; directly, under tmux and under GNU screen.
-
-## Turning an attribute off: SGR 22 to 29 in a delta (not measured)
+## Turning an attribute off: SGR 22 to 29 in a delta
 
 Between two styled runs TUI writes the difference between their SGR states (`SGRState.appendRendered`). Until
 2026-12-26 a run that turned an attribute off was spelt from a reset (`ESC[0;…m`, restating both colours) because no
 single off-code was taken to be safe everywhere. It now writes the ECMA-48 off-codes: `22` (bold and faint, restating
 whichever of the two stays on), `23` italic, `24` underline, `25` blink, `27` reverse, `28` conceal, `29` strike.
 `21` is never written: terminals disagree on whether it is "bold off" or "double underline". The reset is kept where
-an underline colour is in force and where it is the shorter spelling. Recorded 2026-12-27 from the code; the bytes
-saved are the change's own count (3.9% of one captured session, under 1% of two others).
+an underline colour is in force and where it is the shorter spelling (3.9% of one captured session's bytes, under 1%
+of two others, by the change's own count).
 
-**What it relies on:** each off-code being honoured wherever its on-code is.
+**What it relies on:** each off-code being honoured wherever its on-code is. A host that ignored one would keep the
+attribute on until the next reset. No host measured above did. `22`, `27` and `29` were already written elsewhere before
+the change (the SGR writer, the opacity blend, the strike sweep); `23`, `24`, `25` and `28` in a delta are new.
 
-**No host has been measured for this.** `22`, `27` and `29` were already written elsewhere before the change (the
-SGR writer, the opacity blend, the strike sweep); `23`, `24`, `25` and `28` in a delta are new. A host that ignored one would keep the attribute on until the next reset.
-
-To measure a host: for each of the seven, turn the attribute on, write a cell, send the off-code, write another, and
-compare the two cells (a screenshot, or DECRQSS `m` where the host answers it); directly, under tmux and under GNU
-screen. An unidentified terminal should get the reset until then, which is not yet so: the off-codes go to every host.
+The off-codes still go to every host, an unidentified one included.
 
 ## Asked together at launch: mode 5522, `CSI 14 t`, and tmux in one call (not measured)
 
