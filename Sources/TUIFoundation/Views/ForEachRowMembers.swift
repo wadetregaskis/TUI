@@ -53,7 +53,7 @@ enum ForEachRowShape: Equatable {
     ///   (`RenderContext.sectionWholeness`). One that keeps a loop's section
     ///   rows whole has a row that is a section be one child, as it always
     ///   was in a `List` — and so is a row of the app's own whose body is one
-    ///   (``isSectionRowType(_:)``): drawn whole in a lazy stack's walk,
+    ///   (``View/isSectionRowType``): drawn whole in a lazy stack's walk,
     ///   pinned or not (`.loopRows`, `.pinned`), whose section finds it is
     ///   the stack's own by where it draws, one sibling step below the stack;
     ///   and handed over as the section its body is in a `List`'s and the
@@ -63,7 +63,7 @@ enum ForEachRowShape: Equatable {
     ///   it is drawn, which a stack whose loop has a sibling needs: the tuple
     ///   splice resolves the loop's rows eagerly, and handed over as its
     ///   section each row's body was evaluated on every walk. A row that is
-    ///   a section only some of the time (``mayBeSectionRowType(_:)``) is drawn
+    ///   a section only some of the time (``View/mayBeSectionRowType``) is drawn
     ///   whole in a lazy stack's walk too, empty while its `if` holds nothing,
     ///   and counted in a `List`'s.
     func rowShape(sectionWholeness: SectionWholeness) -> ForEachRowShape {
@@ -74,15 +74,15 @@ enum ForEachRowShape: Equatable {
             || (Content._handsOverChildren && isCompositeHandingOverChildren(Content.self))
         else { return .single }
         if sectionWholeness != .apart {
-            if isSectionType(Content.self) { return .single }
-            if isSectionRowType(Content.self) { return sectionWholeness == .all ? .fixed(1) : .single }
+            if Content.isSectionType { return .single }
+            if Content.isSectionRowType { return sectionWholeness == .all ? .fixed(1) : .single }
             // A row that is a section only some of the time — an `if` around
             // one — is drawn whole in a lazy stack's walk, as one that always
             // is: its section pins as the stack's own beside a sibling too,
             // and no row is built to be counted. A `List` and the section APIs
             // count it, as they must: it is a section, or else nothing or one
             // view, and they read a section as a section.
-            if sectionWholeness != .all, mayBeSectionRowType(Content.self) { return .single }
+            if sectionWholeness != .all, Content.mayBeSectionRowType { return .single }
         }
         switch staticRowMemberCount(Content.self) {
         case 1: return .single
@@ -147,48 +147,49 @@ enum ForEachRowShape: Equatable {
 
 // MARK: - A Section of the App's Own
 
-/// Whether `type` is a view of the app's own whose body is a section — through
-/// any number of such views, and under modifiers that reach the section's
-/// parts — so that a loop of them is a loop of sections
-/// (``ForEach/rowShape(sectionWholeness:)``).
-///
-/// From the types alone: no body is evaluated to answer.
-@MainActor
-func isSectionRowType<V: View>(_ type: V.Type) -> Bool {
-    var depth = 0
-    return isSectionRowType(type, depth: &depth)
-}
+extension View {
+    /// Whether this type is a view of the app's own whose body is a section — through
+    /// any number of such views, and under modifiers that reach the section's
+    /// parts — so that a loop of them is a loop of sections
+    /// (``ForEach/rowShape(sectionWholeness:)``).
+    ///
+    /// From the types alone: no body is evaluated to answer.
+    static var isSectionRowType: Bool {
+        var depth = 0
+        return isSectionRowType(depth: &depth)
+    }
 
-/// ``isSectionRowType(_:)``, a body deeper each step, and `false` past a depth
-/// no written view nests its bodies to.
-@MainActor
-private func isSectionRowType<V: View>(_ type: V.Type, depth: inout Int) -> Bool {
-    guard isCompositeHandingOverChildren(type), depth < 32 else { return false }
-    if isSectionType(V.Body.self) { return true }
-    depth += 1
-    return isSectionRowType(V.Body.self, depth: &depth)
+    /// ``View/isSectionRowType``, a body deeper each step, and `false` past a depth
+    /// no written view nests its bodies to.
+    private static func isSectionRowType(depth: inout Int) -> Bool {
+        guard isCompositeHandingOverChildren(self), depth < 32 else { return false }
+        if Body.isSectionType { return true }
+        depth += 1
+        return Body.isSectionRowType(depth: &depth)
+    }
 }
 
 // MARK: - A Row That Is a Section Some of the Time
 
-/// Whether a loop's row of type `type` is a section, or else nothing or one
-/// view, whichever its `if` holds: an `if` around a section, an `if`/`else`
-/// with a section in one arm and a section, nothing or one view in the other —
-/// written in the loop, or as the body of a view of the app's own
-/// (`var body: some View { if shown { Section … } }`). A lazy stack's walk
-/// draws such a row whole (``ForEach/rowShape(sectionWholeness:)``), so its
-/// section is one sibling step below the stack, where it pins as the stack's
-/// own wherever the loop is, and a row is built only where it is drawn. Taken
-/// apart, its section resolved a step further from a stack whose loop has a
-/// sibling, and every row was built to be counted.
-///
-/// From the types alone: no body is evaluated to answer.
-@MainActor
-func mayBeSectionRowType<V: View>(_ type: V.Type) -> Bool {
-    sectionRowKind(type, depth: 0) != .other
+extension View {
+    /// Whether a loop's row of this type is a section, or else nothing or one
+    /// view, whichever its `if` holds: an `if` around a section, an `if`/`else`
+    /// with a section in one arm and a section, nothing or one view in the other —
+    /// written in the loop, or as the body of a view of the app's own
+    /// (`var body: some View { if shown { Section … } }`). A lazy stack's walk
+    /// draws such a row whole (``ForEach/rowShape(sectionWholeness:)``), so its
+    /// section is one sibling step below the stack, where it pins as the stack's
+    /// own wherever the loop is, and a row is built only where it is drawn. Taken
+    /// apart, its section resolved a step further from a stack whose loop has a
+    /// sibling, and every row was built to be counted.
+    ///
+    /// From the types alone: no body is evaluated to answer.
+    static var mayBeSectionRowType: Bool {
+        SectionRowKind.kind(of: self, depth: 0) != .other
+    }
 }
 
-/// What a row of a type is as a section, for ``mayBeSectionRowType(_:)``.
+/// What a row of a type is as a section, for ``View/mayBeSectionRowType``.
 enum SectionRowKind {
     /// A section whatever the row holds.
     case section
@@ -198,24 +199,26 @@ enum SectionRowKind {
     case other
 }
 
-/// ``mayBeSectionRowType(_:)``'s answer for `type`, `depth` bodies and arms
-/// down, and ``SectionRowKind/other`` past a depth no written view nests to.
-@MainActor
-func sectionRowKind<V: View>(_ type: V.Type, depth: Int) -> SectionRowKind {
-    guard depth < 32 else { return .other }
-    if isSectionType(type) { return .section }
-    if let branches = type as? any SectionRowBranches.Type {
-        return branches.sectionRowKind(depth: depth + 1)
+extension SectionRowKind {
+    /// ``View/mayBeSectionRowType``'s answer for `type`, `depth` bodies and arms
+    /// down, and ``SectionRowKind/other`` past a depth no written view nests to.
+    @MainActor
+    static func kind<V: View>(of type: V.Type, depth: Int) -> SectionRowKind {
+        guard depth < 32 else { return .other }
+        if type.isSectionType { return .section }
+        if let branches = type as? any SectionRowBranches.Type {
+            return branches.sectionRowKind(depth: depth + 1)
+        }
+        if isCompositeHandingOverChildren(type) { return kind(of: V.Body.self, depth: depth + 1) }
+        return .other
     }
-    if isCompositeHandingOverChildren(type) { return sectionRowKind(V.Body.self, depth: depth + 1) }
-    return .other
-}
 
-/// Whether an arm of an `if`/`else` that is no section is nothing or one view,
-/// which a row drawn whole draws as the loop would have taken it apart.
-@MainActor
-private func armIsAtMostOneView<V: View>(_ type: V.Type) -> Bool {
-    (staticMemberCount(type) ?? 2) <= 1
+    /// Whether an arm of an `if`/`else` that is no section is nothing or one view,
+    /// which a row drawn whole draws as the loop would have taken it apart.
+    @MainActor
+    fileprivate static func armIsAtMostOneView<V: View>(_ type: V.Type) -> Bool {
+        (staticMemberCount(type) ?? 2) <= 1
+    }
 }
 
 /// An `if`'s view, which is what its arms are: `Optional` for an `if` alone,
@@ -228,7 +231,7 @@ private protocol SectionRowBranches {
 extension Optional: SectionRowBranches where Wrapped: View {
     /// A section or nothing, when what it holds may be a section.
     fileprivate static func sectionRowKind(depth: Int) -> SectionRowKind {
-        TUIFoundation.sectionRowKind(Wrapped.self, depth: depth) == .other ? .other : .sectionOrLess
+        SectionRowKind.kind(of: Wrapped.self, depth: depth) == .other ? .other : .sectionOrLess
     }
 }
 
@@ -236,12 +239,12 @@ extension Optional: SectionRowBranches where Wrapped: View {
     /// A section when both arms always are; a section or less when one may be
     /// and the other is too, or is nothing or one view.
     fileprivate static func sectionRowKind(depth: Int) -> SectionRowKind {
-        let whenTrue = TUIFoundation.sectionRowKind(TrueContent.self, depth: depth)
-        let whenFalse = TUIFoundation.sectionRowKind(FalseContent.self, depth: depth)
+        let whenTrue = SectionRowKind.kind(of: TrueContent.self, depth: depth)
+        let whenFalse = SectionRowKind.kind(of: FalseContent.self, depth: depth)
         if whenTrue == .section, whenFalse == .section { return .section }
         guard whenTrue != .other || whenFalse != .other else { return .other }
-        let trueFits = whenTrue != .other || armIsAtMostOneView(TrueContent.self)
-        let falseFits = whenFalse != .other || armIsAtMostOneView(FalseContent.self)
+        let trueFits = whenTrue != .other || SectionRowKind.armIsAtMostOneView(TrueContent.self)
+        let falseFits = whenFalse != .other || SectionRowKind.armIsAtMostOneView(FalseContent.self)
         return trueFits && falseFits ? .sectionOrLess : .other
     }
 }

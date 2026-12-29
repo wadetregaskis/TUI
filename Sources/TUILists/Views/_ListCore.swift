@@ -4777,7 +4777,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
     ) -> RowSource<SelectionValue> {
         // Section first (it conforms to both Section- and List-RowExtractor, and
         // its row set is spans: header, content, footer).
-        if let section = sectionRows(ofView: content) {
+        if let section = content.sectionRows {
             let info = section.extractSectionInfo(context: context)
             let items = sectionItems(of: section, info: info, context: context, firstRowIndex: 0)
             // An outline that is the section's whole content: windowed, as the
@@ -5126,7 +5126,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
     /// `Section` is built, and only because its own rows are about to be read
     /// out of it.
     private func sectionRow(of child: ChildView) -> SectionRowExtractor? {
-        sectionRows(of: child)
+        child.sectionRows
     }
 
     /// Extracts typed rows from a Section (header + content + footer).

@@ -136,7 +136,7 @@ extension View {
     /// A `ForEach`, an `OutlineGroup` or a `Section`: rows the list reads as they
     /// are, each with its own ids and, for a loop, its own actions.
     private static var isListRows: Bool {
-        self is any ListRowExtractor.Type || isSectionType(self)
+        self is any ListRowExtractor.Type || Self.isSectionType
     }
 }
 

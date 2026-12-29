@@ -49,7 +49,7 @@ package func subviewGroups(of base: some View, in scope: RenderContext) -> [Subv
         run = []
     }
     for member in top {
-        guard let section = sectionParts(of: member.child) else {
+        guard let section = SectionParts.parts(of: member.child) else {
             run.append(member)
             continue
         }

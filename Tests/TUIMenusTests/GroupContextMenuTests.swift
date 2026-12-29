@@ -46,7 +46,7 @@ struct GroupContextMenuTests {
 
     @Test("A section with a context menu is still a section")
     func section() {
-        func opened<V: View>(_: V) -> Bool { isSectionType(V.self) }
+        func opened<V: View>(_: V) -> Bool { V.isSectionType }
         #expect(opened(Section("S") { Text(verbatim: "row") }.contextMenu { Button("Copy") {} }))
     }
 }

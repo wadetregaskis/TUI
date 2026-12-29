@@ -123,7 +123,7 @@ struct MenuSectionTests {
 
     /// Sections a `ForEach` makes, each behind its row memo, and one under a
     /// modifier: the menu reads both as sections, by their types
-    /// (`typeMayBeSection(_:)`), beside items that are none.
+    /// (`View.typeMayBeSection`), beside items that are none.
     @Test("A section a ForEach makes, or one under a modifier, is set off as a written one is")
     func loopedAndModifiedSections() throws {
         let (tui, context) = harness()
@@ -145,21 +145,21 @@ struct MenuSectionTests {
             "\(rows(popup))")
     }
 
-    /// What `sectionParts(of:)` asks first, per type: a section's type, a
+    /// What `SectionParts.parts(of:)` asks first, per type: a section's type, a
     /// modified section's and a row memo's round a section say a child may be
     /// one; an item's, a modified item's and a row memo's round an item say it
     /// is not.
     @Test("A child's type says whether it may be a section, through modifiers and the row memo")
     func typeSaysWhetherAChildMayBeASection() {
         let section = Section("S") { Text(verbatim: "x") }
-        #expect(typeMayBeSection(section))
-        #expect(typeMayBeSection(section.padding(.leading, 2)))
-        #expect(typeMayBeSection(section.environment(\.isEnabled, true)))
-        #expect(typeMayBeSection(_MemoizedRow(element: "a", content: section)))
+        #expect(section.typeMayBeSection)
+        #expect(section.padding(.leading, 2).typeMayBeSection)
+        #expect(section.environment(\.isEnabled, true).typeMayBeSection)
+        #expect(_MemoizedRow(element: "a", content: section).typeMayBeSection)
         let button = Button("B") {}
-        #expect(!typeMayBeSection(button))
-        #expect(!typeMayBeSection(button.foregroundStyle(.red)))
-        #expect(!typeMayBeSection(_MemoizedRow(element: "a", content: button)))
+        #expect(!button.typeMayBeSection)
+        #expect(!button.foregroundStyle(.red).typeMayBeSection)
+        #expect(!_MemoizedRow(element: "a", content: button).typeMayBeSection)
     }
 
     // MARK: - A section with a modifier on it (SECTION-WRAPPERS)

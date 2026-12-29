@@ -37,7 +37,7 @@ extension _PickerMenuCore {
             // A section's title draws under the section-header chrome role,
             // as a `List`'s header and a menu's section title do.
             if case .title(let title) = entry {
-                return title.renderToBuffer(context: sectionChromeContext(labelContext, .sectionHeader))
+                return title.renderToBuffer(context: labelContext.withChromeRole(.sectionHeader))
                     .lines.first ?? ""
             }
             return entry.label.map { label in

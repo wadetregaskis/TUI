@@ -136,7 +136,7 @@ protocol SubviewsLoop {
 
 @MainActor extension ForEach: SubviewsLoop where Content: View {
     var membersResolveLazily: Bool {
-        !isSectionType(Content.self)
+        !Content.isSectionType
     }
 }
 
@@ -172,7 +172,7 @@ func appendMembers(
             for view in views { append(view, at: index) }
             return
         }
-        if flatteningSections, let section = sectionParts(of: child) {
+        if flatteningSections, let section = SectionParts.parts(of: child) {
             let sectionScope = pinnedScope(of: child, in: scope)
             for part in section.scopedParts(in: sectionScope) {
                 appendMembers(
@@ -234,7 +234,7 @@ private func viewsOfRow(_ child: ChildView, in scope: RenderContext) -> [ChildVi
 /// section, which the walk takes apart, or keeps, itself.
 @MainActor
 private func rowTypeHoldsViews<Row: View>(_ type: Row.Type) -> Bool {
-    (type is any ChildViewProvider.Type || isTakenApartAsComposite(type)) && !isSectionType(type)
+    (type is any ChildViewProvider.Type || isTakenApartAsComposite(type)) && !type.isSectionType
 }
 
 /// `scope` moved to the identity `child` pins to in it — where a section's
@@ -324,7 +324,7 @@ package struct SectionParts {
 }
 
 /// A `Section`: its parts as written. A section under modifiers is one too,
-/// read through them (``isSectionType(_:)``).
+/// read through them (``View/isSectionType``).
 @MainActor
 package protocol SectionPartsProviding {
     /// The section's header, content and footer.
@@ -337,52 +337,55 @@ package protocol SectionPartsProviding {
     }
 }
 
-// SEARCH-MENU-PERF.
-/// The parts of `child` if it is a section, through any modifiers on it
-/// (``sectionParts(ofView:)``) — and through `ForEach`'s row memo, whose TYPE
-/// is asked first so only a section row is built.
-///
-/// The child's type is asked first of all (``typeMayBeSection(_:)``, kept per
-/// type), so a child that is no section costs a table read, not the casts: a
-/// menu asks it of every item on every frame, and on a menu of 500 items the
-/// casts were 5.9% of a frame of walking it.
-@MainActor
-package func sectionParts(of child: ChildView) -> SectionParts? {
-    let view = child.wrappedView
-    guard typeMayBeSection(view) else { return nil }
-    if let parts = sectionParts(ofView: view) { return parts }
-    guard child.identityChildKey != nil, let memo = view as? any _ValueMemoWrapping,
-        isSectionType(erased: memo.memoizedContentType)
-    else { return nil }
-    return sectionParts(ofView: memo.memoizedContent)
+extension SectionParts {
+    // SEARCH-MENU-PERF.
+    /// The parts of `child` if it is a section, through any modifiers on it
+    /// (``SectionParts/parts(ofView:)``) — and through `ForEach`'s row memo, whose TYPE
+    /// is asked first so only a section row is built.
+    ///
+    /// The child's type is asked first of all (``View/typeMayBeSection``, kept per
+    /// type), so a child that is no section costs a table read, not the casts: a
+    /// menu asks it of every item on every frame, and on a menu of 500 items the
+    /// casts were 5.9% of a frame of walking it.
+    package static func parts(of child: ChildView) -> SectionParts? {
+        let view = child.wrappedView
+        guard view.typeMayBeSection else { return nil }
+        if let parts = parts(ofView: view) { return parts }
+        guard child.identityChildKey != nil, let memo = view as? any _ValueMemoWrapping,
+            memo.memoizedContentType.isSectionType
+        else { return nil }
+        return parts(ofView: memo.memoizedContent)
+    }
 }
 
-/// `child` as the section a `List` reads, if it is one — through any
-/// modifiers on it (``sectionRows(ofView:)``) and `ForEach`'s row memo, as
-/// ``sectionParts(of:)`` reads it.
-@MainActor
-package func sectionRows(of child: ChildView) -> (any SectionRowExtractor)? {
-    let view = child.wrappedView
-    guard typeMayBeSection(view) else { return nil }
-    if let section = sectionRows(ofView: view) { return section }
-    guard let memo = view as? any _ValueMemoWrapping, isSectionType(erased: memo.memoizedContentType)
-    else { return nil }
-    return sectionRows(ofView: memo.memoizedContent)
+extension ChildView {
+    /// This child as the section a `List` reads, if it is one — through any
+    /// modifiers on it (``View/sectionRows``) and `ForEach`'s row memo, as
+    /// ``SectionParts/parts(of:)`` reads it.
+    package var sectionRows: (any SectionRowExtractor)? {
+        let view = wrappedView
+        guard view.typeMayBeSection else { return nil }
+        if let section = view.sectionRows { return section }
+        guard let memo = view as? any _ValueMemoWrapping, memo.memoizedContentType.isSectionType
+        else { return nil }
+        return memo.memoizedContent.sectionRows
+    }
 }
 
-/// Whether a child of `view`'s type may be a section — what
-/// ``sectionParts(of:)`` finds — answered once per type and kept
-/// (`BodyWitnessMemo.sectionParts`): a section's type, under any modifiers
-/// (``isSectionType(_:)``), or `ForEach`'s value memo round a row of such a
-/// type. Both are facts about the type: the memo's
-/// ``_ValueMemoWrapping/memoizedContentType`` is its `Content`, whatever the
-/// instance. `false` means `sectionParts(of:)` answers `nil` for any child of
-/// this type.
-@MainActor
-func typeMayBeSection<V: View>(_ view: V) -> Bool {
-    unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.sectionParts, for: V.self) {
-        if isSectionType(V.self) { return true }
-        guard let memo = view as? any _ValueMemoWrapping else { return false }
-        return isSectionType(erased: memo.memoizedContentType)
+extension View {
+    /// Whether a child of this view's type may be a section — what
+    /// ``SectionParts/parts(of:)`` finds — answered once per type and kept
+    /// (`BodyWitnessMemo.sectionParts`): a section's type, under any modifiers
+    /// (``View/isSectionType``), or `ForEach`'s value memo round a row of such a
+    /// type. Both are facts about the type: the memo's
+    /// ``_ValueMemoWrapping/memoizedContentType`` is its `Content`, whatever the
+    /// instance. `false` means `SectionParts.parts(of:)` answers `nil` for any child of
+    /// this type.
+    var typeMayBeSection: Bool {
+        unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.sectionParts, for: Self.self) {
+            if Self.isSectionType { return true }
+            guard let memo = self as? any _ValueMemoWrapping else { return false }
+            return memo.memoizedContentType.isSectionType
+        }
     }
 }

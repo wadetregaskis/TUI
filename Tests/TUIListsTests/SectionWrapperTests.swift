@@ -90,12 +90,12 @@ struct SectionWrapperTests {
     @Test("Its type says it is a section", arguments: SectionWrapperCase.all)
     func typeSaysSection(_ wrapper: SectionWrapperCase) {
         func opened<V: View>(_ view: V) {
-            #expect(isSectionType(V.self), "\(V.self)")
-            #expect(typeMayBeSection(view), "\(V.self)")
+            #expect(V.isSectionType, "\(V.self)")
+            #expect(view.typeMayBeSection, "\(V.self)")
         }
         opened(wrapper.apply(section()))
         func notASection<V: View>(_ view: V) {
-            #expect(!isSectionType(V.self), "\(V.self)")
+            #expect(!V.isSectionType, "\(V.self)")
         }
         notASection(wrapper.apply(Text(verbatim: "x")))
     }

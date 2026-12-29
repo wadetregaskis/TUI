@@ -212,7 +212,7 @@ package protocol WindowedListRowExtractor {
     /// flat `List` pays one `is` check and keeps its windowed path — the same
     /// trick `View.carriesBadge` plays for `.badge(_:)`. A view of the
     /// app's own whose body is a `Section` is seen, from its types
-    /// (`isSectionRowType(_:)`); a `Section` reached only through a `Group`
+    /// (`View.isSectionRowType`); a `Section` reached only through a `Group`
     /// or an `if`/`else` is not, exactly as a badge under one is not.
     var listRowsAreSections: Bool { get }
 
@@ -482,9 +482,9 @@ extension ListRowsPassThrough {
 
     // A static property of the row type — no element is built to answer it —
     // and a row of the app's own whose body is a section is one too
-    // (`isSectionRowType(_:)`), handed over as that section by the walk.
+    // (`View.isSectionRowType`), handed over as that section by the walk.
     package var listRowsAreSections: Bool {
-        isSectionType(Content.self) || isSectionRowType(Content.self)
+        Content.isSectionType || Content.isSectionRowType
     }
 
     package func makeListRowContent(at index: Int, rowsPerElement: Int, context: RenderContext) -> LazyListRowContent {

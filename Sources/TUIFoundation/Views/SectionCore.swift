@@ -46,13 +46,13 @@ struct _SectionCore<Parent: View, Content: View, Footer: View>: View, Renderable
     /// text takes the role's styling through the cascade, and as it is
     /// otherwise.
     private func chromeContext(_ context: RenderContext, _ role: ChromeRole) -> RenderContext {
-        context.environment.drawsListSectionChrome ? sectionChromeContext(context, role) : context
+        context.environment.drawsListSectionChrome ? context.withChromeRole(role) : context
     }
 
     /// The header or footer as drawn: dropped when a `List` draws the section
     /// and it draws blank (a `Text("")`), as a list drops a blank header row.
     private func drawnChrome(_ buffer: FrameBuffer, _ context: RenderContext) -> FrameBuffer? {
-        context.environment.drawsListSectionChrome && sectionBufferIsBlank(buffer) ? nil : buffer
+        context.environment.drawsListSectionChrome && buffer.isBlank ? nil : buffer
     }
 
     /// The header as drawn in `context`.
@@ -237,13 +237,13 @@ struct _SectionCore<Parent: View, Content: View, Footer: View>: View, Renderable
 
 extension _SectionCore {
     /// The views of each part, resolved as a container taking the section
-    /// apart resolves them (`sectionPartChildren`), so the section lays out
+    /// apart resolves them (`SectionParts.children`), so the section lays out
     /// exactly what such a container would.
     private func partChildren(_ context: RenderContext) -> [[ChildView]] {
         [
-            sectionPartChildren(header, part: 0, in: context),
-            showsContent ? sectionPartChildren(content, part: 1, in: context) : [],
-            sectionPartChildren(footer, part: 2, in: context),
+            SectionParts.children(header, part: 0, in: context),
+            showsContent ? SectionParts.children(content, part: 1, in: context) : [],
+            SectionParts.children(footer, part: 2, in: context),
         ]
     }
 

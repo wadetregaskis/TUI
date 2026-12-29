@@ -139,7 +139,7 @@ extension SectionCollection {
 
         for (index, child) in children.enumerated() {
             if isEmptyMember(child) { continue }
-            guard let parts = sectionParts(of: child) else {
+            guard let parts = SectionParts.parts(of: child) else {
                 loose.append(
                     SubviewMembers.Member(
                         child: child.pinningIdentity(to: scope.identity), rowIDs: rowIDs,

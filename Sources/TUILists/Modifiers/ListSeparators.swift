@@ -263,7 +263,7 @@ nonisolated struct _ListSectionSeparatorView<Content: View>: View {
 }
 
 /// The section it is written on, under whatever modifiers are written between
-/// them (`isSectionType(_:)`), with the preference in its list's
+/// them (`View.isSectionType`), with the preference in its list's
 /// ``SectionInfo/separator``. Seen as the section it wraps by a list whose rows
 /// a `ForEach` of sections makes (`isSectionRowType`), and by the containers
 /// that take a section apart, which draw no separators: the preference does

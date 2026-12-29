@@ -186,14 +186,16 @@ extension EnvironmentValues {
 
 // MARK: - Whether a Section Stays Whole
 
-/// Whether a `Section` resolved in `context` is handed to its container whole
-/// (`ChildViewProvider/staysWhole(in:)`): in a walk that keeps sections whole
-/// (`RenderContext.keepsSectionsWhole`) — a `List`'s, the section APIs', and a
-/// pinned lazy stack's, whose own sections pin their headers and footers
-/// themselves.
-@MainActor
-func sectionStaysWhole(in context: RenderContext) -> Bool {
-    context.keepsSectionsWhole
+extension RenderContext {
+    /// Whether a `Section` resolved in this context is handed to its container whole
+    /// (`ChildViewProvider/staysWhole(in:)`): in a walk that keeps sections whole
+    /// (`RenderContext.keepsSectionsWhole`) — a `List`'s, the section APIs', and a
+    /// pinned lazy stack's, whose own sections pin their headers and footers
+    /// themselves.
+    @MainActor
+    var sectionStaysWhole: Bool {
+        keepsSectionsWhole
+    }
 }
 
 // MARK: - The Stack That Hands It Out
@@ -288,7 +290,7 @@ extension PinningStackCore {
     /// `context` with this stack's pinned-section scope and layout, when it
     /// pins, for a walk that only asks — a measure, a placement query — and so
     /// notes nothing: whether a section stays whole is decided where its
-    /// children are resolved (``sectionStaysWhole(in:)``), and every walk of a
+    /// children are resolved (``RenderContext/sectionStaysWhole``), and every walk of a
     /// pinned stack must decide it the same way.
     func withPinnedSectionScope(_ context: RenderContext) -> RenderContext {
         let context = clearingSheetSize(context)

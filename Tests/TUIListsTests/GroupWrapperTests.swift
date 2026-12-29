@@ -111,7 +111,7 @@ struct GroupWrapperTests {
     @Test("A modified section is still a section", arguments: allCases)
     func sectionStaysSection(_ wrapper: GroupWrapperCase) {
         func opened<V: View>(_ view: V) -> [String] {
-            #expect(isSectionType(V.self), "\(wrapper): \(V.self)")
+            #expect(V.isSectionType, "\(wrapper): \(V.self)")
             return renderToBuffer(List { view }.frame(width: 30, height: 6), context: makeRenderContext(width: 30, height: 6))
                 .lines.map(\.stripped)
         }

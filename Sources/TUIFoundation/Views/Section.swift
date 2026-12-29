@@ -352,17 +352,13 @@ extension _SectionHeader: View {}
     }
 }
 
-/// Returns `context` with `role` set as its chrome role, so a `List` section's
-/// header/footer text styles via the cascade (the ``ChromeRole`` defaults plus
-/// any `.chrome(...)` overrides) rather than being post-styled with fixed ANSI.
-package func sectionChromeContext(_ context: RenderContext, _ role: ChromeRole) -> RenderContext {
-    context.withDerivedEnvironment(context.environment.setting(\.chromeRole, to: role))
-}
-
-/// Whether a rendered header/footer buffer is entirely blank — so a `List`
-/// drops it rather than show an empty row (e.g. an empty `Text("")` header).
-func sectionBufferIsBlank(_ buffer: FrameBuffer) -> Bool {
-    buffer.isBlank
+extension RenderContext {
+    /// Returns this context with `role` set as its chrome role, so a `List` section's
+    /// header/footer text styles via the cascade (the ``ChromeRole`` defaults plus
+    /// any `.chrome(...)` overrides) rather than being post-styled with fixed ANSI.
+    package func withChromeRole(_ role: ChromeRole) -> RenderContext {
+        withDerivedEnvironment(environment.setting(\.chromeRole, to: role))
+    }
 }
 
 // MARK: - A List's Section Styling
@@ -384,7 +380,7 @@ extension EnvironmentValues {
     /// Set by a `List` for everything it draws. A list reads most sections as
     /// rows of its own and styles their headers itself; a section it cannot
     /// read that way — one nested in another's content, or under a modifier
-    /// that draws a `Group` whole too (`isSectionType(_:)`) — it draws as one
+    /// that draws a `Group` whole too (`View.isSectionType`) — it draws as one
     /// row, and that row's section keeps the list's styling through this, as SwiftUI styles every section of a list.
     /// Anywhere else a section is drawn as written.
     @inlinable
@@ -612,7 +608,7 @@ package struct SectionHeaderActions {
 /// selection, their tags and their badges, and the section its separators.
 /// Read directly, in the context the write gives its parts: any other
 /// wrapper, or this one round a section under one, is read through
-/// (`sectionRows(ofView:)`), which draws each part back through it as well.
+/// (`View.sectionRows`), which draws each part back through it as well.
 @MainActor extension EnvironmentModifier: SectionRowExtractor where Content: SectionRowExtractor {
     package func extractSectionInfo(context: RenderContext) -> SectionInfo {
         content.extractSectionInfo(context: contentContext(context))
@@ -735,9 +731,9 @@ package struct SectionHeaderActions {
         // and unshifted, so overlays and hit-test regions carry through.
         func renderedChrome(_ view: some View, _ role: ChromeRole, isEmptyView: Bool) -> FrameBuffer? {
             guard !isEmptyView else { return nil }
-            let buffer = TUIView.renderToBuffer(view, context: sectionChromeContext(context, role))
+            let buffer = TUIView.renderToBuffer(view, context: context.withChromeRole(role))
             // A blank header/footer is dropped (nil), not shown as an empty row.
-            return sectionBufferIsBlank(buffer) ? nil : buffer
+            return buffer.isBlank ? nil : buffer
         }
         let headerBuffer = renderedChrome(drawnHeader, .sectionHeader, isEmptyView: !hasHeader)
         let footerBuffer = renderedChrome(footer, .sectionFooter, isEmptyView: footer is EmptyView)

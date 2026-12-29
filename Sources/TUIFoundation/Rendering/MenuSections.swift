@@ -73,11 +73,11 @@ struct _MenuSectionedItems<Items: View>: View, Renderable, Layoutable, ChildView
             return resolveChildViews(from: items, context: context)
         }
         let children = resolveChildViews(from: items, context: context.keepingSectionsWhole())
-        guard children.contains(where: { sectionParts(of: $0) != nil }) else { return children }
+        guard children.contains(where: { SectionParts.parts(of: $0) != nil }) else { return children }
         var rows: [ChildView] = []
         rows.reserveCapacity(children.count)
         for child in children {
-            guard let parts = sectionParts(of: child) else {
+            guard let parts = SectionParts.parts(of: child) else {
                 rows.append(child)
                 continue
             }
@@ -106,13 +106,13 @@ struct _MenuSectionedItems<Items: View>: View, Renderable, Layoutable, ChildView
         // the children as they are, before any entry is made: making one walks
         // the child's wrappers for a `Divider`. Built for every row of every
         // inline menu and thrown away, that was 3% of a cold `menus` frame.
-        guard let first = children.firstIndex(where: { sectionParts(of: $0) != nil || $0.menuSectionDrawing(in: context) })
+        guard let first = children.firstIndex(where: { SectionParts.parts(of: $0) != nil || $0.menuSectionDrawing(in: context) })
         else { return children }
         var entries: [Entry] = children[..<first].map {
             throughWrappers($0.wrappedView, as: Divider.self) != nil ? .divider($0) : .row($0)
         }
         for child in children[first...] {
-            guard let parts = sectionParts(of: child) else {
+            guard let parts = SectionParts.parts(of: child) else {
                 if !appendSetOff(child, to: &entries, in: context) {
                     entries.append(throughWrappers(child.wrappedView, as: Divider.self) != nil ? .divider(child) : .row(child))
                 }
@@ -335,11 +335,11 @@ nonisolated package struct _MenuSectionHeader: View, Renderable, Layoutable {
     }
 
     @MainActor package func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        TUIView.renderToBuffer(setIn(context), context: sectionChromeContext(context, .sectionHeader))
+        TUIView.renderToBuffer(setIn(context), context: context.withChromeRole(.sectionHeader))
     }
 
     @MainActor package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureChild(setIn(context), proposal: proposal, context: sectionChromeContext(context, .sectionHeader))
+        measureChild(setIn(context), proposal: proposal, context: context.withChromeRole(.sectionHeader))
     }
 
     /// The header, set in past the menu's marks where it has any.

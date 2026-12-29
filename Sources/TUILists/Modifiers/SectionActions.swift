@@ -60,7 +60,7 @@ nonisolated struct _SectionActionsView<Content: View, Actions: View>: View {
 }
 
 /// A section with actions is the section it is written on, under whatever
-/// modifiers are written between them (`isSectionType(_:)`).
+/// modifiers are written between them (`View.isSectionType`).
 @MainActor extension _SectionActionsView: SectionWrapping {
     var wrappedSection: Content { content }
 

@@ -34,9 +34,9 @@ import TUIView
         // Whole, for a caller that asks a provider for its children without
         // asking first whether it stays whole.
         guard !staysWhole(in: context) else { return [ChildView(self)] }
-        return sectionPartChildren(header, part: 0, in: context)
-            + (showsContent ? sectionPartChildren(content, part: 1, in: context) : [])
-            + sectionPartChildren(footer, part: 2, in: context)
+        return SectionParts.children(header, part: 0, in: context)
+            + (showsContent ? SectionParts.children(content, part: 1, in: context) : [])
+            + SectionParts.children(footer, part: 2, in: context)
     }
 
     // The owner's O-14 (c).
@@ -51,7 +51,7 @@ import TUIView
     /// section is written out in the stack's content, so its parts keep their
     /// identities as the loop crosses the threshold.
     package func staysWhole(in context: RenderContext) -> Bool {
-        guard !sectionStaysWhole(in: context) else { return true }
+        guard !context.sectionStaysWhole else { return true }
         guard context.sectionWholeness == .loopRows, showsContent, viewMayBeLoop(Content.self) else { return false }
         let scope = context.environment.pinnedSectionScope
         let anyCount = scope.map { $0.windowsSectionLoops || $0.writesOut(sectionAt: context.identity) } ?? false
@@ -59,22 +59,23 @@ import TUIView
     }
 }
 
-/// The children one part of a section contributes: the part's own members,
-/// resolved under a step of their own below the section — the scope
-/// ``SectionParts/scopedParts(in:)`` gives the section APIs, so a header's
-/// `Text` and a content `Text` never share an identity — and pinned there, so
-/// a container drawing them keeps them where they were resolved.
-///
-/// A part that is statically `EmptyView` — a section built without a header —
-/// contributes nothing and resolves nothing.
-@MainActor
-func sectionPartChildren<Part: View>(
-    _ part: Part, part index: Int, in context: RenderContext
-) -> [ChildView] {
-    guard Part.self != EmptyView.self else { return [] }
-    let scope = context.withChildIdentity(type: Part.self, index: index)
-    return resolveChildViews(from: part, context: scope).map {
-        $0.pinningIdentity(to: scope.identity)
+extension SectionParts {
+    /// The children one part of a section contributes: the part's own members,
+    /// resolved under a step of their own below the section — the scope
+    /// ``SectionParts/scopedParts(in:)`` gives the section APIs, so a header's
+    /// `Text` and a content `Text` never share an identity — and pinned there, so
+    /// a container drawing them keeps them where they were resolved.
+    ///
+    /// A part that is statically `EmptyView` — a section built without a header —
+    /// contributes nothing and resolves nothing.
+    static func children<Part: View>(
+        _ part: Part, part index: Int, in context: RenderContext
+    ) -> [ChildView] {
+        guard Part.self != EmptyView.self else { return [] }
+        let scope = context.withChildIdentity(type: Part.self, index: index)
+        return resolveChildViews(from: part, context: scope).map {
+            $0.pinningIdentity(to: scope.identity)
+        }
     }
 }
 

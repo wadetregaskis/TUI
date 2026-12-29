@@ -98,7 +98,7 @@ struct _LazyGridSections<Content: View>: View, Renderable, Layoutable, ImageAspe
     private func hasSections(_ context: RenderContext) -> Bool {
         guard ChildKind.section.mayBeHandedOver(byView: content) else { return false }
         return resolveChildViews(from: content, context: context.keepingSectionsWhole()).contains {
-            sectionParts(of: $0) != nil
+            SectionParts.parts(of: $0) != nil
         }
     }
 

@@ -104,7 +104,7 @@ extension ChildKind {
     @MainActor
     func mayBeHandedOver<V: View>(by type: V.Type, visited: inout Set<ObjectIdentifier>) -> Bool {
         switch self {
-        case .section: if isSectionType(type) { return true }
+        case .section: if type.isSectionType { return true }
         case .keyedRow: if type is any KeyedLoop.Type { return true }
         case .menuSection, .menuMark:
             if self == .menuMark ? type is any MenuMarkDrawing.Type : type is any MenuSectionDrawing.Type { return true }

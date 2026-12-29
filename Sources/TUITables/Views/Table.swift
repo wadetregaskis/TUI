@@ -2593,11 +2593,10 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     private func sectionHeaderContext(
         _ index: Int, width: Int, height: Int, context: RenderContext
     ) -> RenderContext {
-        var header = sectionChromeContext(
-            context
-                .withChildIdentity(erasedType: _TableSectionHeader.self, index: index)
-                .withAvailableSize(width: width, height: height),
-            .sectionHeader)
+        var header = context
+            .withChildIdentity(erasedType: _TableSectionHeader.self, index: index)
+            .withAvailableSize(width: width, height: height)
+            .withChromeRole(.sectionHeader)
         // Drawn among the rows, which cast a shadowed style's shadows.
         Self.castingNoShadows(&header)
         return header

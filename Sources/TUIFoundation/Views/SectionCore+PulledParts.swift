@@ -147,7 +147,7 @@ extension _SectionCore {
         guard Part.self != EmptyView.self else { return FrameBuffer() }
         let measuring = fixedMeasureContext(proposal: ProposedViewSize(width: width, height: nil), context: context)
         var block = FrameBuffer()
-        for child in sectionPartChildren(view, part: index, in: measuring) {
+        for child in SectionParts.children(view, part: index, in: measuring) {
             let height = child.measure(proposal: ProposedViewSize(width: width, height: nil), context: measuring).height
             let drawn = child.render(width: width, height: max(0, height), context: measuring)
             block.appendVertically(

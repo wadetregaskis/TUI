@@ -334,7 +334,7 @@ package final class FlattenedRowIDs<ID: Hashable> {
     /// `sectionRow(of:)` asks, answered without building the section.
 
     static func isSection(_ child: ChildView) -> Bool {
-        typeMayBeSection(child.wrappedView)
+        child.wrappedView.typeMayBeSection
     }
 
     // MARK: Placing the loops
