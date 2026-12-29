@@ -295,7 +295,7 @@ package final class BodyKeep {
 
     @MainActor
     private func key<V: View>(_ view: V, context: RenderContext, cache: RenderCache) -> Key? {
-        guard let valueHash = viewValueHash(view, plans: cache.valueHashPlans) else { return nil }
+        guard let valueHash = cache.valueHashPlans.viewValueHash(view) else { return nil }
         return Key(
             identityHash: measureIdentityHash(context.identity, generation: context.measureGeneration),
             viewType: ObjectIdentifier(V.self), valueHash: valueHash)

@@ -284,7 +284,7 @@ extension TupleView: @MainActor Equatable where repeat each V: Equatable {
             noteConditionalArm(branch, in: providerContext)
             providerContext = providerContext.withBranchIdentity(branch)
         } else if provider.childViewsAreWorthMemoising, let cache = context.renderCache {
-            if let valueHash = viewValueHash(child, plans: cache.valueHashPlans) {
+            if let valueHash = cache.valueHashPlans.viewValueHash(child) {
                 let identityHash = RenderCache.ChildViewsKey.saltedIdentityHash(
                     for: providerContext.identity, sectionWholeness: context.sectionWholeness, spliced: true)
                 let key = RenderCache.ChildViewsKey(

@@ -8,7 +8,7 @@
 
 // Measured in PROFILE-ROUND-3 (2026-12-05).
 /// Its base, opened: the base's type, then the base by that type's plan — what
-/// any existential's payload mixes (``mixOpened(_:into:plans:)``).
+/// any existential's payload mixes (``ValueHashPlans/mixOpened(_:into:)``).
 ///
 /// Walked by its fields, as it was, an `AnyHashable` is one existential, of
 /// the standard library's own box protocol, which no opener here can name: so
@@ -33,7 +33,7 @@ extension AnyHashable: _ValueHashing {
     ) -> Bool {
         let base = unsafe pointer.assumingMemoryBound(to: Self.self).pointee.base
         func opened<Payload>(_ payload: Payload) -> Bool {
-            mixOpened(payload, into: &hash, plans: plans)
+            plans.mixOpened(payload, into: &hash)
         }
         return _openExistential(base, do: opened)
     }

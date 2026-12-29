@@ -52,7 +52,7 @@ private enum ButtonStyleOpener: ValueHashOpener {
     static var existential: Any.Type { (any ButtonStyle).self }
 
     static func mix(at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans) -> Bool {
-        func open<Style: ButtonStyle>(_ style: Style) -> Bool { mixOpened(style, into: &hash, plans: plans) }
+        func open<Style: ButtonStyle>(_ style: Style) -> Bool { plans.mixOpened(style, into: &hash) }
         return unsafe open(pointer.assumingMemoryBound(to: (any ButtonStyle).self).pointee)
     }
 }
@@ -61,7 +61,7 @@ private enum FormStyleOpener: ValueHashOpener {
     static var existential: Any.Type { (any FormStyle).self }
 
     static func mix(at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans) -> Bool {
-        func open<Style: FormStyle>(_ style: Style) -> Bool { mixOpened(style, into: &hash, plans: plans) }
+        func open<Style: FormStyle>(_ style: Style) -> Bool { plans.mixOpened(style, into: &hash) }
         return unsafe open(pointer.assumingMemoryBound(to: (any FormStyle).self).pointee)
     }
 }
@@ -70,7 +70,7 @@ private enum GaugeStyleOpener: ValueHashOpener {
     static var existential: Any.Type { (any GaugeStyle).self }
 
     static func mix(at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans) -> Bool {
-        func open<Style: GaugeStyle>(_ style: Style) -> Bool { mixOpened(style, into: &hash, plans: plans) }
+        func open<Style: GaugeStyle>(_ style: Style) -> Bool { plans.mixOpened(style, into: &hash) }
         return unsafe open(pointer.assumingMemoryBound(to: (any GaugeStyle).self).pointee)
     }
 }
@@ -79,7 +79,7 @@ private enum LabelStyleOpener: ValueHashOpener {
     static var existential: Any.Type { (any LabelStyle).self }
 
     static func mix(at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans) -> Bool {
-        func open<Style: LabelStyle>(_ style: Style) -> Bool { mixOpened(style, into: &hash, plans: plans) }
+        func open<Style: LabelStyle>(_ style: Style) -> Bool { plans.mixOpened(style, into: &hash) }
         return unsafe open(pointer.assumingMemoryBound(to: (any LabelStyle).self).pointee)
     }
 }
@@ -88,7 +88,7 @@ private enum ListStyleOpener: ValueHashOpener {
     static var existential: Any.Type { (any ListStyle).self }
 
     static func mix(at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans) -> Bool {
-        func open<Style: ListStyle>(_ style: Style) -> Bool { mixOpened(style, into: &hash, plans: plans) }
+        func open<Style: ListStyle>(_ style: Style) -> Bool { plans.mixOpened(style, into: &hash) }
         return unsafe open(pointer.assumingMemoryBound(to: (any ListStyle).self).pointee)
     }
 }
@@ -97,7 +97,7 @@ private enum MenuStyleOpener: ValueHashOpener {
     static var existential: Any.Type { (any MenuStyle).self }
 
     static func mix(at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans) -> Bool {
-        func open<Style: MenuStyle>(_ style: Style) -> Bool { mixOpened(style, into: &hash, plans: plans) }
+        func open<Style: MenuStyle>(_ style: Style) -> Bool { plans.mixOpened(style, into: &hash) }
         return unsafe open(pointer.assumingMemoryBound(to: (any MenuStyle).self).pointee)
     }
 }
@@ -106,7 +106,7 @@ private enum NavigationSplitViewStyleOpener: ValueHashOpener {
     static var existential: Any.Type { (any NavigationSplitViewStyle).self }
 
     static func mix(at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans) -> Bool {
-        func open<Style: NavigationSplitViewStyle>(_ style: Style) -> Bool { mixOpened(style, into: &hash, plans: plans) }
+        func open<Style: NavigationSplitViewStyle>(_ style: Style) -> Bool { plans.mixOpened(style, into: &hash) }
         return unsafe open(pointer.assumingMemoryBound(to: (any NavigationSplitViewStyle).self).pointee)
     }
 }
@@ -115,7 +115,7 @@ private enum PickerStyleOpener: ValueHashOpener {
     static var existential: Any.Type { (any PickerStyle).self }
 
     static func mix(at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans) -> Bool {
-        func open<Style: PickerStyle>(_ style: Style) -> Bool { mixOpened(style, into: &hash, plans: plans) }
+        func open<Style: PickerStyle>(_ style: Style) -> Bool { plans.mixOpened(style, into: &hash) }
         return unsafe open(pointer.assumingMemoryBound(to: (any PickerStyle).self).pointee)
     }
 }
@@ -124,7 +124,7 @@ private enum TextFieldStyleOpener: ValueHashOpener {
     static var existential: Any.Type { (any TextFieldStyle).self }
 
     static func mix(at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans) -> Bool {
-        func open<Style: TextFieldStyle>(_ style: Style) -> Bool { mixOpened(style, into: &hash, plans: plans) }
+        func open<Style: TextFieldStyle>(_ style: Style) -> Bool { plans.mixOpened(style, into: &hash) }
         return unsafe open(pointer.assumingMemoryBound(to: (any TextFieldStyle).self).pointee)
     }
 }
@@ -133,7 +133,7 @@ private enum ToggleStyleOpener: ValueHashOpener {
     static var existential: Any.Type { (any ToggleStyle).self }
 
     static func mix(at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans) -> Bool {
-        func open<Style: ToggleStyle>(_ style: Style) -> Bool { mixOpened(style, into: &hash, plans: plans) }
+        func open<Style: ToggleStyle>(_ style: Style) -> Bool { plans.mixOpened(style, into: &hash) }
         return unsafe open(pointer.assumingMemoryBound(to: (any ToggleStyle).self).pointee)
     }
 }

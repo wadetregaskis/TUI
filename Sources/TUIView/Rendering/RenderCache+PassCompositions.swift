@@ -116,7 +116,7 @@ extension RenderCache {
         environment comparing: PassCompositionEnvironment = .compared, tally: PassCompositionTally = .compositions,
         keepsView: Bool = true, where serves: (Composed) -> Bool = { _ in true }, _ make: () -> Composed
     ) -> Composed {
-        guard let tracker = volatileReadTracker, let valueHash = viewValueHash(view, plans: valueHashPlans)
+        guard let tracker = volatileReadTracker, let valueHash = valueHashPlans.viewValueHash(view)
         else { return make() }
         var environment: EnvironmentStamp?
         if readsLayout, comparing == .compared {
@@ -172,7 +172,7 @@ extension RenderCache {
         // serve: it is the dear part.
         guard let kept = passCompositions[key], kept.viewType == ObjectIdentifier(V.self), kept.environment == nil,
             let composed = kept.composed as? Composed, serves(composed),
-            let valueHash = viewValueHash(view, plans: valueHashPlans), kept.valueHash == valueHash
+            let valueHash = valueHashPlans.viewValueHash(view), kept.valueHash == valueHash
         else { return nil }
         count(served: true, in: tally)
         leases.use(kept.lease)

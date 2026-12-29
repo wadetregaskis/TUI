@@ -617,17 +617,17 @@ struct ValueHashPlanTests {
         // and so do two short ones, and two texts that differ only after it.
         #expect(hash("volatile-harbor") != hash("volatile-harbor!"))
         #expect(hash("a") != hash("b"))
-        #expect(viewValueHash(Text(verbatim: "a").bold(), plans: plans) != viewValueHash(Text(verbatim: "a"), plans: plans))
+        #expect(plans.viewValueHash(Text(verbatim: "a").bold()) != plans.viewValueHash(Text(verbatim: "a")))
         // Past the limit a string is hashed by its bytes, as it lies: the
         // same value alike, another apart.
-        let long = String(repeating: first, count: stringCodeUnitsHashed / first.utf8.count + 1)
+        let long = String(repeating: first, count: ValueHashPlans.stringCodeUnitsHashed / first.utf8.count + 1)
         let longCopy = long
         #expect(hash(long) != nil && hash(long) == hash(longCopy))
         #expect(hash(long) != hash(long + "!"))
         // And so does a view holding one: the grid's cells, in the check.
-        let text = try #require(viewValueHash(Text(verbatim: first), plans: plans))
-        #expect(viewValueHash(Text(verbatim: same), plans: plans) == text)
-        #expect(viewValueHash(Text(verbatim: other), plans: plans) != text)
+        let text = try #require(plans.viewValueHash(Text(verbatim: first)))
+        #expect(plans.viewValueHash(Text(verbatim: same)) == text)
+        #expect(plans.viewValueHash(Text(verbatim: other)) != text)
         withExtendedLifetime((first, same, other)) {}
     }
 

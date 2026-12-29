@@ -150,7 +150,7 @@ private struct BitfieldRow: View {
 /// Each test here builds a value in memory of its own, writes three
 /// different fills into bytes the value leaves undefined — the value is the
 /// same after each — and hashes it where it lies, through
-/// `viewValueHash(at:in:)`: a copy would not carry the fill.
+/// `RenderCache.viewValueHash(at:)`: a copy would not carry the fill.
 @MainActor
 @Suite("The value hash reads no byte a value leaves undefined")
 struct ValueHashUndefinedBytesTests {
@@ -171,7 +171,7 @@ struct ValueHashUndefinedBytesTests {
         let found = [UInt8(0xAA), 0x55, 0x00].map { fill -> Int? in
             unsafe poke(UnsafeMutableRawPointer(pointer), bytes, fill)
             unchanged = unsafe unchanged && check(pointer.pointee)
-            return unsafe viewValueHash(at: pointer, in: cache)
+            return unsafe cache.viewValueHash(at: pointer)
         }
         return (found, unchanged)
     }
@@ -184,7 +184,7 @@ struct ValueHashUndefinedBytesTests {
 
     private func hash<V: View>(_ value: V, cache: RenderCache) -> Int? {
         var copy = value
-        return withUnsafePointer(to: &copy) { unsafe viewValueHash(at: $0, in: cache) }
+        return withUnsafePointer(to: &copy) { unsafe cache.viewValueHash(at: $0) }
     }
 
     // MARK: Equal values, undefined bytes

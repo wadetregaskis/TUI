@@ -267,8 +267,8 @@ struct ValueComparisonTests {
         let firstHolder = Holder()
         let secondHolder = Holder()
         #expect(same(firstHolder, secondHolder) == true)
-        #expect(viewValueHash(firstHolder, plans: plans) != nil)
-        #expect(viewValueHash(firstHolder, plans: plans) == viewValueHash(secondHolder, plans: plans))
+        #expect(plans.viewValueHash(firstHolder) != nil)
+        #expect(plans.viewValueHash(firstHolder) == plans.viewValueHash(secondHolder))
         #expect(BodyKeep().mayKeepAcrossFrames(Holder.self))
 
         let storeA = MockStorageBackend()

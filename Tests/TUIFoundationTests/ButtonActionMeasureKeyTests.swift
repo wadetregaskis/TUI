@@ -68,18 +68,18 @@ struct ButtonActionMeasureKeyTests {
         let other = Actions(word: "Open", press: first.press, release: first.release)
         #expect(plans.plan(for: Actions.self).stepDescriptions.contains { $0.hasSuffix("action of 16 bytes") })
         #expect(
-            viewValueHash(first, plans: plans, leavingOutActions: true)
-                == viewValueHash(second, plans: plans, leavingOutActions: true))
-        #expect(viewValueHash(first, plans: plans) != viewValueHash(second, plans: plans))
+            plans.viewValueHash(first, leavingOutActions: true)
+                == plans.viewValueHash(second, leavingOutActions: true))
+        #expect(plans.viewValueHash(first) != plans.viewValueHash(second))
         #expect(
-            viewValueHash(first, plans: plans, leavingOutActions: true)
-                != viewValueHash(other, plans: plans, leavingOutActions: true))
+            plans.viewValueHash(first, leavingOutActions: true)
+                != plans.viewValueHash(other, leavingOutActions: true))
         // Undeclared, a closure is a closure, a measure's or not.
         let closures = Closures(word: "Save", press: first.press, release: nil)
         let renewed = Closures(word: "Save", press: second.press, release: nil)
         #expect(
-            viewValueHash(closures, plans: plans, leavingOutActions: true)
-                != viewValueHash(renewed, plans: plans, leavingOutActions: true))
+            plans.viewValueHash(closures, leavingOutActions: true)
+                != plans.viewValueHash(renewed, leavingOutActions: true))
     }
 
     /// The count the change removes: the second measure of an equal button,

@@ -214,7 +214,7 @@ extension RenderCache {
         // Reused addresses: the 2026-08 performance profile, §60 and §62 (§60 found
         // the erased view's box in a key).
         /// A hash of the view's value — the discriminator that makes this memo
-        /// sound. `viewValueHash(_:plans:)`.
+        /// sound. `ValueHashPlans.viewValueHash(_:leavingOutActions:)`.
         ///
         /// Identity + type + proposal is *not* enough: two different view
         /// values can share an identity within one pass (a transparent wrapper

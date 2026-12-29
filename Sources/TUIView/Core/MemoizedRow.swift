@@ -292,7 +292,7 @@ nonisolated package struct _MemoizedRow<Element: Equatable, Source, Content: Vie
     /// cast to `any Equatable` boxed the source and cost about what the
     /// build it saves did on `app-shapes/chat-eager`.
     package func buildsSameRow(as kept: Self) -> Bool {
-        guard sameBytes(build, kept.build), let mine = source as? Element, let theirs = kept.source as? Element
+        guard ValueComparison.sameBytes(build, kept.build), let mine = source as? Element, let theirs = kept.source as? Element
         else { return false }
         return mine == theirs
     }

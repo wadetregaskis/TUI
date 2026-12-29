@@ -39,7 +39,7 @@ struct ValueHashArrayDigestTests {
     private let plans = ValueHashPlans()
 
     private func hash(_ items: [AnyHashable], extra: Int = 0, leavingOutActions: Bool = false) -> Int? {
-        viewValueHash(Holder(items: items, extra: extra), plans: plans, leavingOutActions: leavingOutActions)
+        plans.viewValueHash(Holder(items: items, extra: extra), leavingOutActions: leavingOutActions)
     }
 
     @Test("The same array hashed again is served its elements' digest, and hashes the same")

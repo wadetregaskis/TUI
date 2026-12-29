@@ -129,7 +129,7 @@ extension AnyLayout: Animatable {
         static var existential: Any.Type { (any AnyLayoutBox).self }
 
         static func mix(at pointer: UnsafeRawPointer, into hash: inout UInt64, plans: ValueHashPlans) -> Bool {
-            func open<Box: AnyLayoutBox>(_ box: Box) -> Bool { mixOpened(box, into: &hash, plans: plans) }
+            func open<Box: AnyLayoutBox>(_ box: Box) -> Bool { plans.mixOpened(box, into: &hash) }
             return unsafe open(pointer.assumingMemoryBound(to: (any AnyLayoutBox).self).pointee)
         }
     }

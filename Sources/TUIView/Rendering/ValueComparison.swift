@@ -168,14 +168,16 @@ package final class ValueComparison {
     }
 }
 
-/// Whether two values lie in the same bytes. Asked only of a type every byte of
-/// which is defined (``ValueHashPlans/readsWhole(_:)``): elsewhere padding, which
-/// no store writes, would be read.
-func sameBytes<T>(_ lhs: T, _ rhs: T) -> Bool {
-    withUnsafeBytes(of: lhs) { left in
-        withUnsafeBytes(of: rhs) { right in
-            guard let leftStart = left.baseAddress, let rightStart = right.baseAddress else { return true }
-            return unsafe memcmp(leftStart, rightStart, left.count) == 0
+extension ValueComparison {
+    /// Whether two values lie in the same bytes. Asked only of a type every byte of
+    /// which is defined (``ValueHashPlans/readsWhole(_:)``): elsewhere padding, which
+    /// no store writes, would be read.
+    static func sameBytes<T>(_ lhs: T, _ rhs: T) -> Bool {
+        withUnsafeBytes(of: lhs) { left in
+            withUnsafeBytes(of: rhs) { right in
+                guard let leftStart = left.baseAddress, let rightStart = right.baseAddress else { return true }
+                return unsafe memcmp(leftStart, rightStart, left.count) == 0
+            }
         }
     }
 }

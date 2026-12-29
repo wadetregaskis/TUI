@@ -66,7 +66,7 @@ private struct WordsRow: View {
 /// the old buffer back, was served where a debug build was not (`Stress
 /// --check-counts`, `mail-idle open`, 8154 bodies against 8155, of which this
 /// is half: ARRAY-HASH). So an array is hashed by its elements, up to
-/// ``arrayElementsHashed`` of them, as a string is by its code units.
+/// ``ValueHashPlans/arrayElementsHashed`` of them, as a string is by its code units.
 @MainActor
 @Suite("An array hashes by its elements, not its buffer's address")
 struct ValueHashArrayTests {
@@ -137,10 +137,10 @@ struct ValueHashArrayTests {
     @Test("Past the limit, or of elements that bypass, an array is hashed by its bytes")
     func addressFallbacks() {
         // Past the limit: its buffer's address, the same value alike.
-        let long = Array(0...arrayElementsHashed)
+        let long = Array(0...ValueHashPlans.arrayElementsHashed)
         let longCopy = long
         #expect(hash(long) != nil && hash(long) == hash(longCopy))
-        #expect(hash(long) != hash(Array(0..<arrayElementsHashed)))
+        #expect(hash(long) != hash(Array(0..<ValueHashPlans.arrayElementsHashed)))
         // Elements with no plan: the address too, never a bypass.
         let choices: [UnplannedChoice] = [.number(1), .word(2)]
         #expect(plans.plan(for: UnplannedChoice.self).shape == .bypass)
@@ -155,9 +155,9 @@ struct ValueHashArrayTests {
         let first = WordsRow(words, runs: runs)
         let same = WordsRow(words, runs: runs)
         try #require(buffer(first.pairs) != buffer(same.pairs))
-        let firstHash = try #require(viewValueHash(first, plans: plans))
-        #expect(viewValueHash(same, plans: plans) == firstHash)
-        #expect(viewValueHash(WordsRow(["volatile"], runs: runs), plans: plans) != firstHash)
+        let firstHash = try #require(plans.viewValueHash(first))
+        #expect(plans.viewValueHash(same) == firstHash)
+        #expect(plans.viewValueHash(WordsRow(["volatile"], runs: runs)) != firstHash)
         // A comparison still reads an array of tuples, which is not
         // `Equatable`, by its fields, as before it was hashed by its elements.
         #expect(plans.comparison(for: WordsRow.self) != nil)

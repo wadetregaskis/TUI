@@ -324,7 +324,7 @@ package final class RevalidationState {
         func make<E: Equatable>(_: E.Type) -> (Any, Any) -> Bool {
             { lhs, rhs in
                 guard let left = lhs as? E, let right = rhs as? E else { return false }
-                return (comparesBytes && sameBytes(left, right)) || left == right
+                return (comparesBytes && ValueComparison.sameBytes(left, right)) || left == right
             }
         }
         let equal = make(equatable)
@@ -659,7 +659,7 @@ extension RenderCache {
     /// entry's row from its key and builds this one from `view`.
     static func isSameKey<V: Equatable>(_ kept: Any, _ view: V, comparesBytes: Bool) -> Bool {
         guard let kept = kept as? V else { return false }
-        return (comparesBytes && sameBytes(kept, view)) || kept == view
+        return (comparesBytes && ValueComparison.sameBytes(kept, view)) || kept == view
     }
 
     /// The environment half of ``recheckRow(_:rebuild:builder:of:at:environment:depth:apartFromInk:)``,

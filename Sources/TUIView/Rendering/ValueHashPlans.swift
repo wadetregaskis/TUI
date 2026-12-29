@@ -313,13 +313,13 @@ extension ValueHashPlans {
     package func valueHash<V>(at value: UnsafePointer<V>) -> Int? {
         let entry = entry(for: V.self)
         if entry.shape == .dense {
-            return unsafe hashOfRawBytes(UnsafeRawBufferPointer(start: value, count: MemoryLayout<V>.size))
+            return unsafe HashFold.hashOfRawBytes(UnsafeRawBufferPointer(start: value, count: MemoryLayout<V>.size))
         }
         armStackCheck()
         return unsafe hashByPlan(UnsafeRawPointer(value), entry)
     }
 
-    /// Readies the check ``mixOpened(_:into:plans:)`` makes before it opens
+    /// Readies the check ``mixOpened(_:into:)`` makes before it opens
     /// an existential, for the thread this runs on: every entry that runs a
     /// plan with steps calls this first, on the main actor, where the stack
     /// guard's state lives. And says whether the hash is a measure's, which
@@ -404,7 +404,7 @@ extension ValueHashPlans {
     /// when the element's type bypasses or an element cannot be hashed (an
     /// existential whose payload bypasses). `false`, the whole value unhashed,
     /// only when the stack runs short, as for an opened existential
-    /// (``mixOpened(_:into:plans:)``): a type holding an array of itself, a
+    /// (``mixOpened(_:into:)``): a type holding an array of itself, a
     /// tree's children, nests as deep as the value was built, not as its type
     /// is written.
     ///
@@ -434,7 +434,7 @@ extension ValueHashPlans {
         }
         let base = unsafe UnsafeRawPointer(first)
         if entry.shape == .dense, Int(entry.size) == stride {
-            unsafe mixDefinedRun(base, from: 0, count: elements.count * stride, into: &mixed)
+            unsafe HashFold.mixDefinedRun(base, from: 0, count: elements.count * stride, into: &mixed)
             hash = mixed
             return true
         }
@@ -508,7 +508,7 @@ extension ValueHashPlans {
     private func mix(at base: UnsafeRawPointer, entry: Entry, into hash: inout UInt64) -> Bool {
         switch entry.shape {
         case .dense:
-            unsafe mixDefinedRun(base, from: 0, count: Int(entry.size), into: &hash)
+            unsafe HashFold.mixDefinedRun(base, from: 0, count: Int(entry.size), into: &hash)
             return true
         case .bypass:
             #if TUI_VALUE_HASH_CENSUS
@@ -518,7 +518,7 @@ extension ValueHashPlans {
         case .runs, .steps:
             for place in entry.runs {
                 let run = unsafe runs[Int(place)]
-                unsafe mixDefinedRun(base, from: run.offset, count: run.count, into: &hash)
+                unsafe HashFold.mixDefinedRun(base, from: run.offset, count: run.count, into: &hash)
             }
             for place in entry.steps {
                 let step = unsafe steps[Int(place)]
@@ -533,7 +533,7 @@ extension ValueHashPlans {
                     if let optional {
                         guard unsafe optional._mixValueHash(at: at, into: &hash, plans: self) else { return false }
                     } else {
-                        unsafe mixDefinedRun(at, from: 0, count: count, into: &hash)
+                        unsafe HashFold.mixDefinedRun(at, from: 0, count: count, into: &hash)
                     }
                 }
             }
@@ -542,35 +542,37 @@ extension ValueHashPlans {
     }
 }
 
-/// Mixes the `count` bytes at `base + start` into `hash`, loading no byte
-/// outside them.
-///
-/// Every byte is covered, so equal bytes mix equal words and different bytes
-/// different ones for a given `count`: whole words, the last of them
-/// overlapping the one before when the run is not a whole number of words;
-/// under a word, two overlapping halves (or quarters, or the one byte).
-@inline(__always)
-func mixDefinedRun(_ base: UnsafeRawPointer, from start: Int, count: Int, into hash: inout UInt64) {
-    let end = start + count
-    if count >= 8 {
-        var offset = start
-        while offset + 8 <= end {
-            hash = unsafe HashFold.mix(hash, base.loadUnaligned(fromByteOffset: offset, as: UInt64.self))
-            offset += 8
+extension HashFold {
+    /// Mixes the `count` bytes at `base + start` into `hash`, loading no byte
+    /// outside them.
+    ///
+    /// Every byte is covered, so equal bytes mix equal words and different bytes
+    /// different ones for a given `count`: whole words, the last of them
+    /// overlapping the one before when the run is not a whole number of words;
+    /// under a word, two overlapping halves (or quarters, or the one byte).
+    @inline(__always)
+    static func mixDefinedRun(_ base: UnsafeRawPointer, from start: Int, count: Int, into hash: inout UInt64) {
+        let end = start + count
+        if count >= 8 {
+            var offset = start
+            while offset + 8 <= end {
+                hash = unsafe mix(hash, base.loadUnaligned(fromByteOffset: offset, as: UInt64.self))
+                offset += 8
+            }
+            if offset < end {
+                hash = unsafe mix(hash, base.loadUnaligned(fromByteOffset: end - 8, as: UInt64.self))
+            }
+        } else if count >= 4 {
+            let low = unsafe base.loadUnaligned(fromByteOffset: start, as: UInt32.self)
+            let high = unsafe base.loadUnaligned(fromByteOffset: end - 4, as: UInt32.self)
+            hash = mix(hash, UInt64(low) | UInt64(high) &<< 32)
+        } else if count >= 2 {
+            let low = unsafe base.loadUnaligned(fromByteOffset: start, as: UInt16.self)
+            let high = unsafe base.loadUnaligned(fromByteOffset: end - 2, as: UInt16.self)
+            hash = mix(hash, UInt64(low) | UInt64(high) &<< 16)
+        } else if count == 1 {
+            hash = unsafe mix(hash, UInt64(base.load(fromByteOffset: start, as: UInt8.self)))
         }
-        if offset < end {
-            hash = unsafe HashFold.mix(hash, base.loadUnaligned(fromByteOffset: end - 8, as: UInt64.self))
-        }
-    } else if count >= 4 {
-        let low = unsafe base.loadUnaligned(fromByteOffset: start, as: UInt32.self)
-        let high = unsafe base.loadUnaligned(fromByteOffset: end - 4, as: UInt32.self)
-        hash = HashFold.mix(hash, UInt64(low) | UInt64(high) &<< 32)
-    } else if count >= 2 {
-        let low = unsafe base.loadUnaligned(fromByteOffset: start, as: UInt16.self)
-        let high = unsafe base.loadUnaligned(fromByteOffset: end - 2, as: UInt16.self)
-        hash = HashFold.mix(hash, UInt64(low) | UInt64(high) &<< 16)
-    } else if count == 1 {
-        hash = unsafe HashFold.mix(hash, UInt64(base.load(fromByteOffset: start, as: UInt8.self)))
     }
 }
 
