@@ -224,6 +224,62 @@ class TestKeptBuildFolder(unittest.TestCase):
             self.assertTrue(preflight.UNDEFINED_SYMBOL.search(line), line)
 
 
+class TestSwiftNamed(unittest.TestCase):
+    """What the default build's swift built is what the gates after it check, `$SWIFT` or not."""
+
+    NAMED = ["xcrun", "--toolchain", "org.swift.640", "swift"]
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.bin = os.path.join(folder.name, "out", "Products", "Debug")
+        self.shown = mock.Mock(returncode=0, stdout=self.bin + "\n", stderr="")
+
+    def commands(self, gate):
+        """What `gate` runs, with `$SWIFT` naming a toolchain whose products are in `self.bin`."""
+        ran = []
+
+        def run(command, environment=None):
+            ran.append(command)
+            return 0, ""
+
+        with mock.patch.dict(os.environ, {"SWIFT": " ".join(self.NAMED), "TUI_RUN_WRAPPER": ""}), \
+                mock.patch.object(preflight.quick, "run", run), \
+                mock.patch.object(preflight.subprocess, "run", return_value=self.shown) as asked:
+            result = gate()
+        self.asked = [call[0][0] for call in asked.call_args_list]
+        return result, ran
+
+    def test_stress_is_the_one_that_swift_built(self):
+        for gate in (preflight.stress_counts_gate, preflight.stress_selfcheck_gate):
+            (status, detail), ran = self.commands(gate)
+            self.assertEqual((status, ran), ("fail", []))  # not another build's, when this one made none
+            self.assertIn("(build first)", detail)
+        os.makedirs(self.bin)
+        stress = os.path.join(self.bin, "Stress")
+        with open(stress, "w", encoding="utf-8"):
+            pass
+        for gate in (preflight.stress_counts_gate, preflight.stress_selfcheck_gate):
+            (status, _), ran = self.commands(gate)
+            self.assertEqual(status, "ok")
+            self.assertEqual(self.asked, [self.NAMED + ["build", "--show-bin-path"]])
+            self.assertEqual(ran[0][ran[0].index("--binary") + 1], stress)
+
+    def test_a_swift_that_cannot_say_where_fails_the_gate(self):
+        self.shown = mock.Mock(returncode=1, stdout="", stderr="error: no such toolchain\n")
+        (status, detail), _ = self.commands(preflight.stress_counts_gate)
+        self.assertEqual(status, "fail")
+        self.assertIn("no such toolchain", detail)
+
+    def test_the_builds_of_later_gates_are_by_that_swift(self):
+        for gate in (preflight.release_and_dedup_gate, preflight.solver_scope_gate):
+            _, ran = self.commands(gate)
+            builds = [command for command in ran if "build" in command]
+            self.assertTrue(builds)
+            for command in builds:
+                self.assertEqual(command[:5], self.NAMED + ["build"])
+
+
 class TestRunGatesAndPlan(unittest.TestCase):
     def test_run_gates_stops_on_first_failure_and_reports_skips(self):
         called = []

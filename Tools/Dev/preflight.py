@@ -172,6 +172,24 @@ def run_step(label, fn):
     return status
 
 
+def built_product(name):
+    """-> (the path of the product `name` of the default build, None), or (None, why there is none).
+
+    Asked of the swift that built it, as parallel_test.py asks for the test binaries: `.build/debug` is only where the
+    native build system puts them, so with `$SWIFT` naming another toolchain the gate played an older build's Stress."""
+    parallel_test = quick.parallel_test()
+    command = [*parallel_test.swift_command(), "build", "--show-bin-path"]
+    try:
+        shown = subprocess.run(command, cwd=REPO, env=parallel_test.build_environment(command, quick.env()),
+                               capture_output=True, text=True)
+    except OSError as error:
+        return None, f"`{' '.join(command)}` failed: {error}"
+    if shown.returncode != 0:
+        return None, f"`{' '.join(command)}` failed: {shown.stderr.strip()[:200]}"
+    path = os.path.join(shown.stdout.strip(), name)
+    return (path, None) if os.path.isfile(path) else (None, f"missing {quick.relative(path)} (build first)")
+
+
 # What a linker says of a symbol no object defines: wasm-ld and lld, Apple's ld, and gold or bfd.
 UNDEFINED_SYMBOL = re.compile(r"\bundefined symbols?\b|\bundefined reference to\b", re.IGNORECASE)
 
@@ -423,15 +441,16 @@ def linux_build_gate():
 
 
 def solver_scope_gate():
+    swift = quick.parallel_test().swift_command()
     scratch = os.path.join(REPO, ".build-preflight-scopes")
     return exec_cmd(
         [
-            "swift", "build", "--target", "TUI",
+            *swift, "build", "--target", "TUI",
             "-j", jobs_count(),
             "--scratch-path", scratch,
             "-Xswiftc", "-Xfrontend", "-Xswiftc", "-solver-scope-threshold=2000",
         ],
-        quick.build_env(),
+        quick.build_env(swift=swift),
     )
 
 
@@ -469,25 +488,27 @@ def one_thread_tests_gate():
 
 
 def stress_counts_gate():
-    binary = os.path.join(REPO, ".build", "debug", "Stress")
-    if not os.path.isfile(binary):
-        return "fail", "missing .build/debug/Stress (build first)"
+    binary, problem = built_product("Stress")
+    if not binary:
+        return "fail", problem
     return exec_cmd(["Tools/Stress/selfcheck-sharded.sh", "--binary", binary, "4", "check-counts"], tail_lines=30)
 
 
 def stress_selfcheck_gate():
-    binary = os.path.join(REPO, ".build", "debug", "Stress")
-    if not os.path.isfile(binary):
-        return "fail", "missing .build/debug/Stress (build first)"
+    binary, problem = built_product("Stress")
+    if not binary:
+        return "fail", problem
     env = dict(quick.env())
     env["TUI_VERIFY_RENDER_MEMO"] = "1"
     return exec_cmd(["Tools/Stress/selfcheck-sharded.sh", "--binary", binary, "4", "selfcheck"], env, tail_lines=30)
 
 
 def release_and_dedup_gate():
+    # The scripts after it look for this build with `$SWIFT` too, and would build it again with another swift's.
+    swift = quick.parallel_test().swift_command()
+    status, detail = exec_cmd([*swift, "build", "-c", "release", "-j", jobs_count()], quick.build_env(swift=swift))
     if platform.system() != "Darwin":
-        return exec_cmd(["swift", "build", "-c", "release", "-j", jobs_count()], quick.build_env())
-    status, detail = exec_cmd(["swift", "build", "-c", "release", "-j", jobs_count()], quick.build_env())
+        return status, detail
     if status != "ok":
         return status, f"release build ({detail})"
     status, detail = exec_cmd(["Tools/check-span-compatibility.sh"])
