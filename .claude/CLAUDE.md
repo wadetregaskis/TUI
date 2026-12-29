@@ -81,7 +81,8 @@
 #### What may sit at the top level
 A guideline, not a hard rule (owner, 2026-12-28). A name inside a type is shorter, since it inherits its context, and autocomplete finds it there. It
 is cheaper too: anything added or changed at file scope, `private` or not, recompiles every file downstream that uses the module, while a change to a
-type's member recompiles only the files that use the type (measured).
+type's member recompiles only the files that use the type (measured). `Tools/check-ratchets.py` counts what is left at the top level, and the counts only
+fall.
 
 1. **A function or a value goes on the type it is about**: a method or property, a static member, or a caseless `enum` for a family with no type.
 2. **Extend a type you don't own (`Int`, `String`, `View`) only when it is the true subject**: the member would make sense to someone who had never

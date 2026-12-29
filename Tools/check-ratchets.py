@@ -106,6 +106,31 @@ RATCHETS = [
         "limit": 0,
         "instead": "count a statistic with &+= (it may wrap; it must not trap)",
     },
+    # Functions, and constants and variables, at file scope: "What may sit at the top
+    # level" in CLAUDE.md. The few that belong there are SwiftUI's own (`withAnimation`,
+    # `withTransaction`) and what Swift won't have inside a type. Counted by the column
+    # they start in, as swift-format indents whatever is inside a type. The two apps
+    # that show TUI off and measure it aren't counted, nor is a script's `main.swift`.
+    {
+        "name": "functions and globals at the top level",
+        "pattern": (
+            r"^(?:@\w+(?:\([^)]*\))? )*(?:(?:public|package|internal|private|fileprivate|nonisolated"
+            r"(?:\(unsafe\))?|unsafe|weak) )*(?:func|let|var) "
+        ),
+        "code_only": True,
+        "paths": ["Sources"],
+        "exclude": r"^Sources/(Example|Stress)/|/main\.swift$",
+        "limit": 526,
+        "instead": "put it on the type it is about, or in a caseless enum",
+    },
+    {
+        "name": "environment keys at the top level",
+        "pattern": r"^(?:\w+ )*(?:struct|enum) \w+(?:<.*>)?: *(?:\w+, *)*EnvironmentKey\b",
+        "code_only": True,
+        "paths": ["Sources"],
+        "limit": 469,
+        "instead": "declare the key inside the `extension EnvironmentValues` that has its property",
+    },
 ]
 
 
@@ -211,6 +236,16 @@ def self_test():
     assert count(safes["pattern"], ["@safe struct Buffer {"], code_only=True) == 1
     assert count(safes["pattern"], ["// swiftlint:disable:next safe_escape", "@safe struct B {"], code_only=True) == 1
     assert count(safes["pattern"], ["/// Not `@safe`: see above", "@safety struct S {}"], code_only=True) == 0
+    globals_ = next(ratchet for ratchet in RATCHETS if "functions and globals" in ratchet["name"])
+    for spelled in ["func mix(_ a: Int) -> Int {", "@MainActor package func resolveTag() {", "private let gutter = 2",
+                    "nonisolated(unsafe) private var slot = 0", "@inline(__always) func f() {"]:
+        assert count(globals_["pattern"], [spelled], code_only=True) == 1, spelled
+    for unspelled in ["    func body() {", "// func gone() {", "struct S { let x = 1 }", "extension Int { func f() {} }"]:
+        assert count(globals_["pattern"], [unspelled], code_only=True) == 0, unspelled
+    keys = next(ratchet for ratchet in RATCHETS if "environment keys" in ratchet["name"])
+    assert count(keys["pattern"], ["private struct StyleKey: EnvironmentKey {"], code_only=True) == 1
+    assert count(keys["pattern"], ["nonisolated private enum StyleKey: Sendable, EnvironmentKey {"], code_only=True) == 1
+    assert count(keys["pattern"], ["    private struct StyleKey: EnvironmentKey {"], code_only=True) == 0
     print("check-ratchets: self-test passed")
     return 0
 
