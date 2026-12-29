@@ -68,10 +68,10 @@ extension Settings: OverlayScene {
     /// The settings panel's first tabs: a `TabView`'s tabs, one each — the
     /// content's, or the one in the body of a view of the app's own, as
     /// SwiftUI's documented `Settings { SettingsView() }` writes it
-    /// (`settingsTabs(of:in:)`) — or the content as one tab, named after the
+    /// (`SettingsTab.tabs(of:in:)`) — or the content as one tab, named after the
     /// app.
     package func settingsTabs(in walk: RenderContext) -> [SettingsTab] {
-        TUIFoundation.settingsTabs(of: content, in: walk) ?? [SettingsTab(title: nil, content: AnyView(content))]
+        SettingsTab.tabs(of: content, in: walk) ?? [SettingsTab(title: nil, content: AnyView(content))]
     }
 
     /// Never asked: the settings panel draws the scene's tabs.
