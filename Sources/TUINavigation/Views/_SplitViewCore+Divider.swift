@@ -22,9 +22,10 @@ struct SplitDividerMark {
     /// The colour of its rule: the accent while it shows the focus, else the
     /// border's.
     let colour: Color
-    /// The arrow that opens or hides the pane beside it, and the cell along it
-    /// the arrow is drawn in.
-    let marker: (cell: Int, glyph: String)?
+    /// The arrow that opens or hides the pane beside it. The cell along it the
+    /// arrow is drawn in is the grip's middle, known once the line is
+    /// (``_SplitPaneDividerHandler/arrowCell``).
+    let arrow: String?
     /// Whether it carries a grip at its middle.
     let grip: Bool
     /// Its focus stop, which a drag on a header row it is drawn as moves.
@@ -44,15 +45,15 @@ struct SplitDividerArrow {
 }
 
 extension _SplitViewCore {
-    /// Registers the divider after pane `index`, `length` cells long, as a
-    /// focus stop and a drag target, and says how to draw it.
+    /// Registers the divider after pane `index` as a focus stop and a drag
+    /// target, and says how to draw it.
     ///
     /// With an `arrow` (``arrow(of:hidden:collapses:edgeToggle:context:)``), the
     /// divider carries it at its middle, as a split view's leftmost divider
     /// carries a ◀: a still click on it, or Return or Space with the divider
     /// focused, does what it says.
     func registerDivider(
-        index: Int, panes: SplitPaneSizes, length: Int, arrow: SplitDividerArrow?, context: RenderContext
+        index: Int, panes: SplitPaneSizes, arrow: SplitDividerArrow?, context: RenderContext
     ) -> SplitDividerMark {
         let stateStorage = context.requiredStateStorage
         let focusID = FocusRegistration.persistFocusID(
@@ -66,7 +67,8 @@ extension _SplitViewCore {
         handler.axis = axis
         handler.canBeFocused = context.environment.isEnabled
         handler.activate = arrow?.perform
-        handler.arrowCell = arrow == nil || length <= 0 ? nil : length / 2
+        // Until the divider is drawn, which says where its arrow is.
+        handler.arrowCell = nil
         FocusRegistration.register(context: context, handler: handler, focusID: focusID)
         let isFocused = FocusRegistration.isFocused(context: context, focusID: focusID)
         FocusRegistration.publishActivationLabel(arrow?.label, context: context, isFocused: isFocused)
@@ -75,7 +77,7 @@ extension _SplitViewCore {
         return SplitDividerMark(
             focusID: focusID, handlerID: registerPointer(handler: handler, focusID: focusID, context: context),
             showsFocus: showsFocus, colour: showsFocus ? palette.accent : palette.border,
-            marker: arrow.flatMap { arrow in handler.arrowCell.map { cell in (cell: cell, glyph: arrow.glyph) } },
+            arrow: arrow?.glyph,
             grip: context.environment.splitViewDividerGrip != .hidden, handler: handler)
     }
 
@@ -136,8 +138,10 @@ extension _SplitViewCore {
     /// The divider as a rule of its own, `length` cells long: in its colour,
     /// with a grip of three `◦` at its middle and its arrow, if it has them.
     func dividerBuffer(_ mark: SplitDividerMark, length: Int) -> FrameBuffer {
+        let marker = length > 0 ? mark.arrow.map { (cell: length / 2, glyph: $0) } : nil
+        mark.handler.arrowCell = marker?.cell
         var buffer = DividerRule.buffer(
-            across: axis, length: length, colour: mark.colour, grip: mark.grip, marker: mark.marker)
+            across: axis, length: length, colour: mark.colour, grip: mark.grip, marker: marker)
         if let region = hitRegion(mark, at: (0, 0), length: length) { buffer.hitTestRegions.append(region) }
         return buffer
     }
@@ -149,7 +153,8 @@ extension _SplitViewCore {
     /// The edge is the divider's grab handle: its grip is the handle a box's
     /// resizable edge carries (``BorderGrip``), breathing while the divider
     /// holds the focus, and shown at rest unless the split's grip is hidden;
-    /// its arrow is drawn into the edge. The whole edge takes the pointer.
+    /// its arrow is drawn into the edge, at the grip's middle. The whole edge
+    /// takes the pointer.
     func drawEdgeDivider(
         _ mark: SplitDividerMark, line: SplitEdgeLine, at offset: Int, into result: inout FrameBuffer,
         environment: EnvironmentValues
@@ -164,43 +169,86 @@ extension _SplitViewCore {
             stamp(String(drawn.glyph), in: drawn.isRule ? mark.colour : border, at: cell)
         }
         let length = line.cells.count
-        let size = axis == .horizontal ? BorderGrip.Size.vertical : BorderGrip.Size.horizontal
-        let straight: Set<Character> = axis == .horizontal ? ["│", "║", "┃"] : ["─", "═", "━"]
-        if mark.grip || mark.showsFocus, length > 0 {
-            if let rawRun = Self.longestRun(in: line.cells, matching: { !$0.isRule && straight.contains($0.glyph) }) {
-                // Keep end cells untouched when the straight run reaches the
-                // split's ends (a side-only border with no corners) and there
-                // is room for the grip to stand out between them.
-                let lower = rawRun.lowerBound == 0 ? 1 : rawRun.lowerBound
-                let upper = rawRun.upperBound == length ? length - 1 : rawRun.upperBound
-                let run = lower < upper ? lower..<upper : rawRun
-                let count = min(size, run.count)
-                let start = run.lowerBound + (run.count - count) / 2
-                let glyphs = BorderGrip.Glyphs.standingOut(from: line.cells[run.lowerBound].glyph)
-                let ink = BorderGrip.ink(isFocused: mark.showsFocus, isHovered: false, environment: environment)
-                let glyph = axis == .horizontal ? glyphs.vertical : glyphs.horizontal
-                for cell in start..<(start + count) {
-                    BorderGrip.mark(glyph, cells: 1, into: &result, at: position(cell), ink: ink)
-                }
-            } else if let ruleRun = Self.longestRun(in: line.cells, matching: \.isRule) {
-                if mark.grip, let span = BorderGrip.centredSpan(in: ruleRun.count, size: 3) {
-                    for cell in span {
-                        stamp("◦", in: mark.colour, at: ruleRun.lowerBound + cell)
-                    }
-                }
-            } else if mark.showsFocus {
-                // Every cell is a box corner or tee (such as a two-row boxed
-                // split): keep the corner glyphs that join the boxes, and light
-                // them in the focused breath so the stop never goes dark.
-                let ink = BorderGrip.ink(isFocused: true, isHovered: false, environment: environment)
-                for cell in 0..<length {
-                    BorderGrip.mark(
-                        String(line.cells[cell].glyph), cells: 1, into: &result, at: position(cell), ink: ink)
-                }
+        let grip = edgeGrip(on: line, withArrow: mark.arrow != nil)
+        switch grip {
+        case .handle(let span) where mark.grip || mark.showsFocus:
+            let glyphs = BorderGrip.Glyphs.standingOut(from: line.cells[span.lowerBound].glyph)
+            let ink = BorderGrip.ink(isFocused: mark.showsFocus, isHovered: false, environment: environment)
+            let glyph = axis == .horizontal ? glyphs.vertical : glyphs.horizontal
+            for cell in span { BorderGrip.mark(glyph, cells: 1, into: &result, at: position(cell), ink: ink) }
+        case .dots(let span) where mark.grip:
+            for cell in span { stamp("◦", in: mark.colour, at: cell) }
+        case .corners where mark.showsFocus:
+            // Every cell is a box corner or tee (such as a two-row boxed
+            // split): keep the corner glyphs that join the boxes, and light
+            // them in the focused breath so the stop never goes dark.
+            let ink = BorderGrip.ink(isFocused: true, isHovered: false, environment: environment)
+            for cell in 0..<length {
+                BorderGrip.mark(String(line.cells[cell].glyph), cells: 1, into: &result, at: position(cell), ink: ink)
+            }
+        case .handle, .dots, .corners, nil:
+            break
+        }
+        // Where the grip's middle is whether or not the grip shows, so that
+        // the arrow stays where it is as the focus comes and goes.
+        if let arrow = mark.arrow, length > 0 {
+            let cell = grip?.middle ?? length / 2
+            mark.handler.arrowCell = cell
+            stamp(arrow, in: mark.colour, at: cell)
+        }
+        if let region = hitRegion(mark, at: position(0), length: length) { result.hitTestRegions.append(region) }
+    }
+
+    /// What a divider drawn over a box's edge has for its grip, and the cells
+    /// along it.
+    private enum EdgeGrip {
+        /// The handle a box's resizable edge carries, on the box's own line.
+        case handle(Range<Int>)
+        /// Three dots, on a line that is all the divider's own rule but for
+        /// the boxes' corners.
+        case dots(Range<Int>)
+        /// None fits: there is no straight line, only corners and tees.
+        case corners
+
+        /// The cell in the middle, where the divider's arrow goes.
+        var middle: Int? {
+            switch self {
+            case .handle(let span), .dots(let span): span.lowerBound + span.count / 2
+            case .corners: nil
             }
         }
-        if let marker = mark.marker, marker.cell < length { stamp(marker.glyph, in: mark.colour, at: marker.cell) }
-        if let region = hitRegion(mark, at: position(0), length: length) { result.hitTestRegions.append(region) }
+    }
+
+    /// The grip on `line`, at the middle of its longest straight run: of the
+    /// box's own line if it has any, else of the rule's. `nil` where the rule
+    /// is too short for one.
+    ///
+    /// With an arrow the grip is an odd number of cells, so that the arrow's
+    /// is its middle one.
+    private func edgeGrip(on line: SplitEdgeLine, withArrow: Bool) -> EdgeGrip? {
+        let length = line.cells.count
+        let size = axis == .horizontal ? BorderGrip.Size.vertical : BorderGrip.Size.horizontal
+        let straight: Set<Character> = axis == .horizontal ? ["│", "║", "┃"] : ["─", "═", "━"]
+        if let rawRun = Self.longestRun(in: line.cells, matching: { !$0.isRule && straight.contains($0.glyph) }) {
+            // Keep end cells untouched when the straight run reaches the
+            // split's ends (a side-only border with no corners) and there
+            // is room for the grip to stand out between them.
+            let lower = rawRun.lowerBound == 0 ? 1 : rawRun.lowerBound
+            let upper = rawRun.upperBound == length ? length - 1 : rawRun.upperBound
+            let run = lower < upper ? lower..<upper : rawRun
+            var count = min(size, run.count)
+            if withArrow, count.isMultiple(of: 2) { count -= 1 }
+            let start = run.lowerBound + (run.count - count) / 2
+            return .handle(start..<(start + count))
+        }
+        if let ruleRun = Self.longestRun(in: line.cells, matching: \.isRule) {
+            return BorderGrip.centredSpan(in: ruleRun.count, size: 3).map { span in
+                let count = withArrow && span.count.isMultiple(of: 2) ? span.count - 1 : span.count
+                let start = ruleRun.lowerBound + span.lowerBound
+                return .dots(start..<(start + count))
+            }
+        }
+        return length > 0 ? .corners : nil
     }
 
     /// The longest contiguous range of indices in `cells` matching `predicate`,

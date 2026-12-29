@@ -209,7 +209,7 @@ struct _SplitViewCore<Content: View>: View, Renderable, Layoutable {
             // Registered between the panes either side, so it is their stop
             // between theirs in the focus ring, wherever it is drawn.
             let mark = registerDivider(
-                index: index, panes: panes, length: across,
+                index: index, panes: panes,
                 arrow: arrow(of: index, hidden: hidden, collapses: collapses, edgeToggle: edgeToggle, context: context),
                 context: context)
             let join = joins[index]

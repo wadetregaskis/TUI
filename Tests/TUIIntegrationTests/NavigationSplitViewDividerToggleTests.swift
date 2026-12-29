@@ -102,6 +102,15 @@ struct NavigationSplitViewDividerToggleTests {
         #expect(column(dividers[1], in: buffer) == "   ◦◦◦   ")
     }
 
+    @Test("The ◀ is the grip's middle at every height", arguments: 1...9)
+    func arrowIsMidGrip(height: Int) throws {
+        let buffer = frame(split(Box(.all), three: false), splitContext(height: height))
+        let x = try #require(centre("◀", in: buffer))
+        let line = Array(column(x, in: buffer))
+        let grip = line.indices.filter { line[$0] != " " }
+        #expect(grip == (height < 3 ? [height / 2] : [height / 2 - 1, height / 2, height / 2 + 1]), "\(line)")
+    }
+
     @Test("A disabled split draws no arrow, and its columns keep their widths")
     func disabledDrawsNothing() {
         let enabled = frame(split(Box(.all), three: false), splitContext())

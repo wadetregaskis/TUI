@@ -951,7 +951,9 @@ extension _NavigationSplitViewCore {
 
         // Three grip dots centred vertically (fewer if the divider is short).
         let center = h / 2
-        let gripRows = Set([center - 1, center, center + 1].filter { $0 >= 0 && $0 < h })
+        // Two rows have room for two dots, but not for one either side of the ◀.
+        let gripRows = info.togglesColumn && h < 3
+            ? [] : Set([center - 1, center, center + 1].filter { $0 >= 0 && $0 < h })
         return buildHandleColumn(info: info, height: h, palette: palette, cycle: cycle) { row in
             // The leftmost divider's middle dot is its ◀ toggle.
             if info.togglesColumn, row == center { return TerminalSymbols.leftArrow }

@@ -72,6 +72,9 @@ such view, and not from the container.
 patches of solid background along it, where every dot of a cell was touched. An opaque canvas still has its ground.
 
 **A gradient with no colours draws nothing, as in SwiftUI.** It drew solid black over what was behind it.
+**The arrow on a split view's or an inspector's divider sits in the middle of its grip.** Where the divider is drawn on a box's edge, the
+grip is now an odd number of cells, with the arrow on the middle one, at every length. It used to sit a cell or two off, at the grip's end
+where the box is short. In a sidebar too short for a grip, the arrow is the grip.
 
 **`StatusBarAlignment` is no longer public.** Nothing an app could write took one. The status bar still spreads its items over its width.
 

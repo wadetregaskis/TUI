@@ -13,6 +13,7 @@ import Testing
 
 @testable import TUIAppTestSupport
 @testable import TUICore
+import TUIForms
 @testable import TUIFoundation
 @testable import TUINavigation
 import TUITabs
@@ -31,6 +32,12 @@ private func boxed(_ name: String) -> some View {
 @MainActor
 private func plain(_ name: String) -> some View {
     Text(name).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+}
+
+/// Whether an inspector shows, by reference so its binding reaches it.
+@MainActor
+private final class ShownInspector {
+    var isShown = true
 }
 
 @MainActor
@@ -143,6 +150,62 @@ struct SplitViewBoxEdgeTests {
         #expect(drawn[1][column + 1] == "t", "\(drawn.map { String($0) })")
         #expect(drawn[3][column] == "▶")
         #expect(!drawn[1][..<column].contains("│"), "no rule beside the box")
+    }
+
+    /// The divider's line `length` cells long beside an inspector at `edge`,
+    /// first to last along it, and the harness that drew it.
+    private func inspectorDivider(
+        at edge: Edge, length: Int, shown: Binding<Bool>, @ViewBuilder content: () -> some View
+    ) -> (line: [Character], cell: (Int) -> (x: Int, y: Int), harness: InputChainHarness) {
+        let isSide = edge == .leading || edge == .trailing
+        let harness = InputChainHarness(width: isSide ? 24 : length, height: isSide ? length : 12)
+        let content = content()
+        let page = {
+            plain("list").inspector(isPresented: shown) { content.inspectorColumnWidth(6) }.inspectorPlacement(edge)
+        }
+        harness.frame(page())
+        let drawn = rows(harness.frame(page()))
+        let arrows: Set<Character> = ["▶", "◀", "▲", "▼"]
+        for (y, row) in drawn.enumerated() {
+            guard let x = row.firstIndex(where: arrows.contains) else { continue }
+            if isSide { return (drawn.map { $0.indices.contains(x) ? $0[x] : " " }, { (x, $0) }, harness) }
+            return (row, { ($0, y) }, harness)
+        }
+        return ([], { _ in (0, 0) }, harness)
+    }
+
+    @Test(
+        "The inspector's arrow is the middle cell of the divider's grip, at every length and edge, and works there",
+        arguments: [Edge.leading, .trailing, .top, .bottom], ["box", "titled", "short", "rule"])
+    func inspectorArrowIsMidGrip(edge: Edge, kind: String) throws {
+        let grips: Set<Character> = ["║", "═", "◦", "▶", "◀", "▲", "▼"]
+        for length in 1...24 {
+            let panes = ShownInspector()
+            let shown = Binding(get: { panes.isShown }, set: { panes.isShown = $0 })
+            let (line, cell, harness) = inspectorDivider(at: edge, length: length, shown: shown) {
+                switch kind {
+                case "box": AnyView(boxed("t"))
+                case "titled": AnyView(Panel("Hi") { Text("t").frame(maxWidth: .infinity, maxHeight: .infinity) })
+                case "short":
+                    AnyView(
+                        Text("t").border(style: .rounded)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading))
+                default: AnyView(plain("t"))
+                }
+            }
+            let text = String(line)
+            let grip = line.indices.filter { grips.contains(line[$0]) }
+            let arrow = try #require(
+                line.firstIndex { "▶◀▲▼".contains($0) }, "\(edge) \(kind) \(length): \(text)")
+            #expect(
+                grip == Array(grip[0]...grip[grip.count - 1]) && grip[0] + grip[grip.count - 1] == 2 * arrow,
+                "\(edge) \(kind) \(length): \(text)")
+            // A still click on the arrow, where it is drawn, hides the inspector.
+            let (x, y) = cell(arrow)
+            harness.mouse(MouseEvent(button: .left, phase: .pressed, x: x, y: y))
+            harness.mouse(MouseEvent(button: .left, phase: .released, x: x, y: y))
+            #expect(!panes.isShown, "\(edge) \(kind) \(length): \(text)")
+        }
     }
 
     @Test("Grips on a split's box edge and on .userResizable sit on the enclosing surface")
