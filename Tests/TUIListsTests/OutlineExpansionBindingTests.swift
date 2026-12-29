@@ -165,18 +165,23 @@ struct OutlineExpansionBindingTests {
             "closing a closed branch moves nothing, and writes nothing")
     }
 
-    @Test("The kept rows are the same while the app's set is, and flattened again when it changes")
+    @Test("The kept rows are the same while the app's set is, and a branch it opens is put in among them")
     func keptWhileTheSetIsTheSame() {
         let model = Model(open: ["root"])
         let kept = OutlineVisibleNodes<Node, String>()
         let expansion = OutlineExpansion(model.openBinding)
         let keyPaths: [AnyKeyPath] = [\Node.id, \Node.children]
-        var flattenings = 0
+        var (flattenings, branches) = (0, 0)
         func nodes() -> [String] {
             let reading = expansion.read()
             return kept.nodes(
                 roots: tree, keyPaths: keyPaths, comparesByStorage: true, expansion: reading,
                 isSameRoot: { _, _ in false },
+                beneath: {
+                    branches += 1
+                    return OutlineGroup(tree, children: \.children) { Text(verbatim: $0.id) }
+                        .visibleNodes(of: [$0], expanded: reading.open)
+                },
                 flatten: {
                     flattenings += 1
                     return OutlineGroup(tree, children: \.children) { Text(verbatim: $0.id) }
@@ -189,9 +194,8 @@ struct OutlineExpansionBindingTests {
         #expect(flattenings == 1, "an unchanged set keeps the rows")
         model.open.insert("other")
         #expect(nodes() == ["root", "alpha", "bravo", "other", "other-one", "last"])
-        #expect(flattenings == 2)
         #expect(nodes().count == 6)
-        #expect(flattenings == 2)
+        #expect((flattenings, branches) == (1, 1), "the branch alone was walked")
     }
 
     @Test("A click on a triangle writes the set", arguments: OutlineHost.allCases)

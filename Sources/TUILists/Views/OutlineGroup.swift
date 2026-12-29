@@ -262,7 +262,12 @@ final class OutlineActivation {
     /// building no row: a stack's rows are made from it as they are drawn, and
     /// a `List` keeps it from pass to pass while nothing in it can have
     /// changed (``OutlineVisibleNodes``), building only the rows it draws.
-    func visibleNodes(expanded: Set<ID>) -> [Node] {
+    func visibleNodes(expanded: Set<ID>) -> [Node] { visibleNodes(of: roots, expanded: expanded) }
+
+    /// The nodes that show of the tree of `roots`: the outline's own, or one
+    /// branch of it by itself, which ``OutlineVisibleNodes`` puts in where the
+    /// branch opened.
+    func visibleNodes(of roots: [Data.Element], expanded: Set<ID>) -> [Node] {
         var nodes: [Node] = []
         // An explicit stack rather than recursion: a deep tree must not put the
         // render pass any nearer the stack limit than the view hierarchy
@@ -386,18 +391,18 @@ final class OutlineActivation {
 struct OutlineNode<Element, ID: Hashable> {
     let id: ID
     let element: Element
-    let depth: Int
+    var depth: Int
     let isBranch: Bool
 
     /// Carried on the node rather than re-read per row, so the flattening
     /// walk is the only thing that consults the expansion set — the row
     /// and the walk cannot disagree about which triangle to draw.
-    let isExpanded: Bool
+    var isExpanded: Bool
 
     /// The index among the visible nodes of the node this one sits under, or
     /// -1 for a root: what Left walks out to. Read off the walk, which pushed
     /// every child with it, so finding it asks nothing of the tree.
-    let parent: Int
+    var parent: Int
 }
 
 // MARK: - One row per visible node
@@ -407,7 +412,7 @@ struct OutlineNode<Element, ID: Hashable> {
     /// One child per visible node, keyed by the node's id — so a stack lays the
     /// tree out as a column of siblings, and each row's own state follows its
     /// node rather than its position. The nodes are the kept ones
-    /// (`OutlineVisibleNodes`), flattened again only when the tree or its
+    /// (`OutlineVisibleNodes`), brought up to date only when the tree or its
     /// open branches change.
     ///
     /// Taken apart by a list's own walk, among the list's other rows, each is

@@ -71,22 +71,25 @@ final class OutlineVisibleNodes<Element, ID: Hashable> {
     /// The nodes of `roots` with the branches `expansion` read open: those of
     /// the last call where nothing has changed since, else `flatten()`'s. The
     /// outline's own set and the app's are compared alike, so an unchanged set
-    /// keeps the rows, and a change flattens them again, once. `isSameRoot`
-    /// tells one lone root from another (see above).
+    /// keeps the rows. Where a few branches opened or closed over the same
+    /// roots, each one's rows are put in, from `beneath` (the nodes of that
+    /// branch as a tree of its own, itself first), or taken out, and the rest
+    /// kept (``splice(_:turning:to:beneath:)``); any other change flattens the
+    /// tree again, once. `isSameRoot` tells one lone root from another (see
+    /// above).
     func nodes(
         roots: [Element], keyPaths: [AnyKeyPath], comparesByStorage: Bool, expansion: OutlineExpansion<ID>.Reading,
-        isSameRoot: (_ kept: Element, _ root: Element) -> Bool, flatten: () -> [OutlineNode<Element, ID>]
+        isSameRoot: (_ kept: Element, _ root: Element) -> Bool, beneath: (Element) -> [OutlineNode<Element, ID>],
+        flatten: () -> [OutlineNode<Element, ID>]
     ) -> [OutlineNode<Element, ID>] {
-        if let kept = self.roots, comparesByStorage, self.keyPaths == keyPaths, kept.count == roots.count,
-            expansionSeen == expansion
-        {
+        if let kept = self.roots, comparesByStorage, self.keyPaths == keyPaths, kept.count == roots.count {
             let sameBuffer = kept.withUnsafeBufferPointer { mine in
                 roots.withUnsafeBufferPointer { theirs in unsafe mine.baseAddress == theirs.baseAddress }
             }
-            if sameBuffer {
+            if sameBuffer, turn(to: expansion, beneath: beneath) {
                 return nodes
             }
-            if roots.count == 1 && isSameRoot(kept[0], roots[0]) {
+            if !sameBuffer, roots.count == 1, isSameRoot(kept[0], roots[0]), turn(to: expansion, beneath: beneath) {
                 if !Self.elementsEqual(kept[0], roots[0]) {
                     version &+= 1
                 }
@@ -109,15 +112,43 @@ final class OutlineVisibleNodes<Element, ID: Hashable> {
         return nodes
     }
 
+    /// Brings the kept nodes to the branches `expansion` read open, over the
+    /// roots they were flattened from: `false` where they have to be flattened
+    /// again.
+    private func turn(
+        to expansion: OutlineExpansion<ID>.Reading, beneath: (Element) -> [OutlineNode<Element, ID>]
+    ) -> Bool {
+        guard let seen = expansionSeen else { return false }
+        if seen == expansion { return true }
+        guard let changed = expansion.changedIDs(since: seen),
+            Self.splice(&nodes, turning: changed, to: expansion, beneath: beneath)
+        else { return false }
+        version &+= 1
+        expansionSeen = expansion
+        rowIndex = nil
+        return true
+    }
+
     private static func elementsEqual(_ lhs: Element, _ rhs: Element) -> Bool {
         guard let left = lhs as? any Equatable, let right = rhs as? any Equatable else { return false }
         return AnyEquatableBox(left) == AnyEquatableBox(right)
     }
 
     /// The index of the row the list knows by `rowID`, where each row is named
-    /// by `names`. Found from a map made once per flattening, by the first
-    /// keystroke that asks: a frame asks nothing.
+    /// by `names`: the first of two that share a name.
+    ///
+    /// A list keyed by the nodes' own ids is looked through as it is, up to
+    /// the row. Any other is found from a map made by the first keystroke that
+    /// asks after the nodes change. Either way a frame asks nothing. A map of
+    /// a big tree's ids costs what flattening it does, and a key that opens or
+    /// closes a branch asks once and changes the nodes, so one was made for
+    /// every such key.
     func index(of rowID: AnyHashable, names: any OutlineRowNaming) -> Int? {
+        if names.idType == ObjectIdentifier(ID.self), let id = rowID.base as? ID {
+            return nodes.withUnsafeBufferPointer { nodes in
+                nodes.indices.first { unsafe nodes[$0].id == id }
+            }
+        }
         if let rowIndex, rowIndex.type == names.idType { return rowIndex.indices[rowID] }
         var indices: [AnyHashable: Int] = [:]
         indices.reserveCapacity(nodes.count)
@@ -242,6 +273,7 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
                 kept[keyPath: idOf] == root[keyPath: idOf]
                     && Self.sharesStorage(kept[keyPath: childrenOf], root[keyPath: childrenOf])
             },
+            beneath: { visibleNodes(of: [$0], expanded: reading.open) },
             flatten: { visibleNodes(expanded: reading.open) })
         return kept
     }

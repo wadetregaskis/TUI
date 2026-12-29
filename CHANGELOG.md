@@ -17,6 +17,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **`TestApp.wait` finds a toast on a busy machine.** In a big suite a wait can look at the screen only every few seconds, and its clock moved on
 a frame each time, so a wait for a toast's words could time out with the toast still fading in. It now moves on by up to a tenth of a second.
+**Opening and closing a branch of a big outline in a `List` is several times quicker.** With 50,000 rows open a Left or Right took 50 ms, and now takes 10; with
+5,000, 6 ms and now 2. A hierarchical `Table` was already as quick.
+
 **An app that has shown a large picture gives its memory back.** TUI kept two buffers the size of the largest frame it had sent for as long as the app ran:
 4 MB after the Example's Images page.
 
