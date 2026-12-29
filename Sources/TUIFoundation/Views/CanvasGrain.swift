@@ -35,6 +35,9 @@ public struct CanvasGrain: Equatable, Sendable {
     /// of the line (Apple's Terminal), so a quadrant's top would stand lower
     /// than the colour of the cell beside it.
     ///
+    /// A picture is at most 297 cells each way; a wider or taller canvas draws
+    /// glyphs.
+    ///
     /// A picture keeps at least eight pixels each way in a cell, if the terminal
     /// has them, and few more: 8 × 17 where its cell is 16 × 34. For all of
     /// them, ask for ``pixels(downsampledBy:)``.
