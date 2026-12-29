@@ -647,8 +647,8 @@ package func resolveChildViews<V: View>(from content: V, context: RenderContext)
     guard let provider = content as? ChildViewProvider, !provider.staysWhole(in: context) else {
         // A view of the app's own whose body is several views is those views,
         // at the identity it would have drawn at — the container's own, as a
-        // container's whole content (`compositeMembers(of:context:)`).
-        if V._handsOverChildren, let members = compositeMembers(of: content, context: context) {
+        // container's whole content (`compositeMembers(context:)`).
+        if V._handsOverChildren, let members = content.compositeMembers(context: context) {
             return members
         }
         return [ChildView(content)]

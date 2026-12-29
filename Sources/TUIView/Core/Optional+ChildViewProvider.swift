@@ -79,8 +79,7 @@ extension Optional: ChildViewProvider where Wrapped: View {
                 // A view of the app's own whose body is several views is those
                 // views, at the identity it would have drawn at.
                 if Wrapped._handsOverChildren,
-                    let members = compositeMembers(
-                        of: wrapped, context: context.withChildIdentity(erasedType: Wrapped.self, index: 0))
+                    let members = wrapped.compositeMembers(context: context.withChildIdentity(erasedType: Wrapped.self, index: 0))
                 {
                     return members
                 }

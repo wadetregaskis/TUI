@@ -167,7 +167,7 @@ public protocol View {
     /// }` as SwiftUI does, while a view whose body is a stack or a `Text` —
     /// almost every view — is answered `false` and kept the one child it
     /// always was, without its body being evaluated to find out
-    /// (`compositeMembers(of:context:)`).
+    /// (`compositeMembers(context:)`).
     static var _handsOverChildren: Bool { get }
 
     /// Static witness: whether this view type nominates something continuous

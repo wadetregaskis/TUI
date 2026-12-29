@@ -51,7 +51,7 @@ extension _FormElement {
         // a section, a view of the app's own — asks the walk again for what it
         // holds, so a view nested in itself through any of them is read through
         // at every level, each a descent of this walk. So it stops where the
-        // stack runs short, as `compositeMembers(of:context:)` stops: the view is
+        // stack runs short, as `compositeMembers(context:)` stops: the view is
         // then the plain row below, drawn whole, and its own descent truncates
         // under the render's guard, which counts. Unguarded, a tree of a few
         // thousand levels in a form overflowed the stack — through views of the
@@ -86,7 +86,7 @@ extension _FormElement {
         }
         if let elements = rewrappedElements(view, in: walk) { return elements }
         // A view of the app's own whose body is several views, a loop, an `if` or
-        // a section — what a stack takes apart (`compositeMembers(of:context:)`,
+        // a section — what a stack takes apart (`compositeMembers(context:)`,
         // decisions D1S, B-D1S-6) — is read through its body, as SwiftUI's form
         // reads it (measured,
         // `Tools/SwiftUIProbes/Sections and subview counting/formcomposite.swift`: such a section and such
@@ -102,7 +102,7 @@ extension _FormElement {
         // a render evaluates it — `@State` bound here, `@Environment` resolved,
         // observed — and read one step in.
         if V.formReadsThroughBody(), walk.stateStorage != nil {
-            // As a stack's members are (`compositeMembers(of:context:)`): what the
+            // As a stack's members are (`compositeMembers(context:)`): what the
             // walk hands a class property's `@Environment`s is put back after the
             // content of the composite around the form, not after these rows.
             let body = evaluateCompositeBody(of: view, context: walk)

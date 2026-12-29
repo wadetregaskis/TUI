@@ -72,7 +72,7 @@ extension ListRowsBody {
         }
         guard V.holdsListRowsInBody else { return nil }
         // A view nested in itself through sections is read through at every level,
-        // each a descent of this walk, as `compositeMembers(of:context:)` stops: the
+        // each a descent of this walk, as `compositeMembers(context:)` stops: the
         // view is then one row, drawn whole, under the render's guard.
         guard StackGuard.hasHeadroomUncounted() else {
             StackGuard.noteReadThroughStop()
@@ -97,7 +97,7 @@ extension View {
     ///
     /// A body that is several views is not looked through here: the list reads it
     /// through its child walk, which takes such a view apart into its body's views
-    /// (`compositeMembers(of:context:)`), each a row whose ids no `ForEach` here
+    /// (`compositeMembers(context:)`), each a row whose ids no `ForEach` here
     /// owns. A modifier on a loop (`ForEach(…).padding()`) is one row, though
     /// SwiftUI would draw its rows.
     ///

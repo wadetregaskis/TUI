@@ -4905,7 +4905,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // view is needed to peel off its `.badge(_:)`, and a `ForEach` spliced
         // between static rows only flattens on this path. So is a view of the
         // app's own whose body is several views, which the walk takes apart
-        // into them (`compositeMembers(of:context:)`), each a row as SwiftUI's
+        // into them (`compositeMembers(context:)`), each a row as SwiftUI's
         // are (decisions D1S, B-D1S-6).
         if content is ChildViewProvider || V.isTakenApartAsComposite {
             let extracted = extractFromChildren(of: content, context: context)

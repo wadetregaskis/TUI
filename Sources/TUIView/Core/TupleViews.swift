@@ -202,12 +202,12 @@ extension TupleView: @MainActor Equatable where repeat each V: Equatable {
         // provider, without the step below (`AnyView.erasesOneView(_:)`).
         guard let provider = child as? ChildViewProvider, !AnyView.erasesOneView(child) else {
             // A view of the app's own whose body is several views is those
-            // views (`compositeMembers(of:context:)`), resolved at the identity
+            // views (`compositeMembers(context:)`), resolved at the identity
             // it would have drawn at; any other view is one child, at the
             // STATIC position, not the flattened one — see below.
             if C._handsOverChildren {
                 let scope = context.withChildIdentity(erasedType: C.self, index: slot)
-                if let members = compositeMembers(of: child, context: scope) {
+                if let members = child.compositeMembers(context: scope) {
                     // Spliced from this slot as a provider's children are, so
                     // a keyed row among them says which slot it came from
                     // (`ChildView.spliceSlot`) and is placed with that slot's

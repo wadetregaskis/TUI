@@ -71,7 +71,7 @@ extension SettingsTab {
         guard V.hasSettingsTabs(depth: 0) else { return nil }
         // A view nested in itself through its body is read through at every
         // level, each a descent of this walk, so it stops where the stack runs
-        // short, as `compositeMembers(of:context:)` stops.
+        // short, as `compositeMembers(context:)` stops.
         guard StackGuard.hasHeadroomUncounted() else {
             StackGuard.noteReadThroughStop()
             return nil

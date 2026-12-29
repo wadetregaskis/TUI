@@ -55,7 +55,7 @@ extension View {
         if Self.self == EmptyView.self { return 0 }
         guard Self.self is any ChildViewProvider.Type else {
             // A view of the app's own whose body hands over children is what its
-            // body is (`compositeMembers(of:context:)`).
+            // body is (`compositeMembers(context:)`).
             if isCompositeHandingOverChildren {
                 return CompositeBodyDescent.counting(Self.self) { Body.typeMemberCount }
             }
@@ -136,7 +136,7 @@ package enum CompositeBodyDescent {
 extension View {
     /// Whether `Self` is a view of the app's own whose body hands over children
     /// (``View/_handsOverChildren``), which a container takes apart into its body's
-    /// views (`compositeMembers(of:context:)`) — the same test, from the type.
+    /// views (`compositeMembers(context:)`) — the same test, from the type.
     @MainActor
     package static var isCompositeHandingOverChildren: Bool {
         _handsOverChildren && Body.self != Never.self && !(Self.self is any ChildViewProvider.Type)
@@ -147,7 +147,7 @@ extension View {
     /// under wrappers that hand each member of their content a copy of themselves
     /// — a modifier (`ModifiedView`), a ``ContentRewrapping`` — at any depth of
     /// them: taken apart into its body's views as the view is, each member in a
-    /// copy of the wrappers (`compositeMembers(of:context:)`) — an effect's
+    /// copy of the wrappers (`compositeMembers(context:)`) — an effect's
     /// (`.onAppear`) keyed so it fires once (``OnceAcrossMembers``).
     @MainActor
     package static var isWrapperOverComposite: Bool {

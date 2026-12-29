@@ -36,7 +36,7 @@
 ///
 /// So is a view of the app's own whose body is several views, bare or under
 /// modifiers (`AnyView(Rows().padding())`), which a container takes apart where
-/// it meets one unerased (`compositeMembers(of:context:)`): an app that erases
+/// it meets one unerased (`compositeMembers(context:)`): an app that erases
 /// a view of its items to hand it on — a menu's items, chosen at run time —
 /// hands on its items, as SwiftUI's does.
 @MainActor extension AnyView: ChildViewProvider {
@@ -49,7 +49,7 @@
         // Its views are drawn by the container, below this identity and out
         // of its sight, so the state storage is told: a change of type drops
         // everything below (`handsOverMembers`).
-        return erasedMembers(
+        return Self.erasedMembers(
             of: erasedView, as: provider,
             context: contentContext(noting: context, comparing: true, handsOverMembers: true))
     }
@@ -73,8 +73,7 @@
     /// stack short).
     private func erasedCompositeMembers<E: View>(of erased: E, context: RenderContext) -> [ChildView]? {
         guard E.isTakenApartAsComposite else { return nil }
-        return compositeMembers(
-            of: erased, context: contentContext(noting: context, comparing: true, handsOverMembers: true))
+        return erased.compositeMembers(context: contentContext(noting: context, comparing: true, handsOverMembers: true))
     }
 
     /// Whether `erased` is a view of the app's own taken apart into its body's
@@ -96,12 +95,14 @@
     }
 }
 
-/// The children of `view`, which `provider` is — the existential opened.
-@MainActor
-private func erasedMembers<V: View>(of view: V, as provider: ChildViewProvider, context: RenderContext)
-    -> [ChildView]
-{
-    resolveChildViews(from: view, as: provider, context: context)
+extension AnyView {
+    /// The children of `view`, which `provider` is — the existential opened.
+    @MainActor
+    fileprivate static func erasedMembers<V: View>(of view: V, as provider: ChildViewProvider, context: RenderContext)
+        -> [ChildView]
+    {
+        resolveChildViews(from: view, as: provider, context: context)
+    }
 }
 
 @MainActor extension AnyView: StaticMemberCounting {

@@ -113,7 +113,7 @@ extension KeyedRowRuns {
         }
         guard view is ChildViewProvider else {
             // A view of the app's own taken apart into its body's views
-            // (`compositeMembers(of:context:)`) may hand over a loop's keyed rows,
+            // (`compositeMembers(context:)`) may hand over a loop's keyed rows,
             // which only its body, evaluated, can say: a run that cannot be counted.
             // Unless its body's type holds no loop — a heading, a pair of rows —
             // or none the container is handed, its loop in a section the walk
