@@ -419,7 +419,10 @@ struct LocalizedStringKeyTests {
         percent.locale = Locale(identifier: "en_US")
         let key: LocalizedStringKey =
             "\(word) \(2.5) \(Float(0.25)) \(UInt8(7)) \(url) \(NSNumber(value: 0.5), formatter: percent)"
-        #expect(key.arguments == ["yz", "2.5", "0.25", "7", "https://example.com/a", "50%"] as [String])
+        // The app's language writes the decimal point: "2,5" on a machine set to German.
+        let service = LocalizationService.shared
+        let (half, quarter) = (service.formatted(InterpolatedNumber(2.5)), service.formatted(InterpolatedNumber(0.25)))
+        #expect(key.arguments == ["yz", half, quarter, "7", "https://example.com/a", "50%"] as [String])
         #expect(key.swiftUIKey == "%@ %lf %f %u %@ %@")
     }
 

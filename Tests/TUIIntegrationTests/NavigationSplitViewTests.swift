@@ -470,7 +470,7 @@ struct NavigationSplitViewStyleEnvironmentTests {
         struct StyleReader: View {
             @Environment(\.navigationSplitViewStyle) var style
             var body: some View {
-                Text("\(style.sidebarProportion)")
+                Text(verbatim: "\(style.sidebarProportion)")
             }
         }
 
