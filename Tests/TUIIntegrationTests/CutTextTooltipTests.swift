@@ -14,6 +14,7 @@ import TUIApp
 import TUICore
 import TUIForms
 @testable import TUIFoundation
+import TUIGestures
 import TUIPresentation
 import TUITesting
 
@@ -273,6 +274,36 @@ struct CutTextTooltipTests {
             #expect(app.screen.contains(whole), "\(app.screen)")
             app.advance(by: .milliseconds(200))
         }
+    }
+
+    @Test("A drag has no tooltip, help's or a cut text's, until the pointer moves with no button held", arguments: [false, true])
+    func drag(ontoCutText: Bool) {
+        let help = "A tooltip of OTHER"
+        let shown = ontoCutText ? whole : help
+        let app = app {
+            Text("HANDLE").help("How to drag it").gesture(DragGesture(minimumDistance: 1).onChanged { _ in })
+            if ontoCutText { cut(.tail) } else { Text("OTHER").help(help) }
+        }
+        func send(_ phase: MousePhase, _ x: Int, _ y: Int) {
+            app.mouse(MouseEvent(button: phase == .moved ? .none : .left, phase: phase, x: x, y: y))
+        }
+        app.hover(at: CellPoint(x: 1, y: 0))
+        app.advance(by: rest)
+        #expect(app.screen.contains("How to drag it"), "precondition: help is up\n\(app.screen)")
+        send(.pressed, 1, 0)
+        app.advance(by: rest)
+        #expect(app.screen.contains("How to drag it"), "a press on its own leaves it\n\(app.screen)")
+        send(.dragged, 2, 0)
+        #expect(!app.screen.contains("How to drag it"), "the drag's first cell sends it away\n\(app.screen)")
+        send(.dragged, 2, 1)
+        app.advance(by: .seconds(3))
+        #expect(!app.screen.contains(shown), "none opens under a drag\n\(app.screen)")
+        send(.released, 2, 1)
+        app.advance(by: .seconds(3))
+        #expect(!app.screen.contains(shown), "nor where it was let go, before a move\n\(app.screen)")
+        send(.moved, 3, 1)
+        app.advance(by: rest)
+        #expect(app.screen.contains(shown), "\(app.screen)")
     }
 
     @Test("A panel's title cut to its border ends in an ellipsis, and shows the whole of itself")

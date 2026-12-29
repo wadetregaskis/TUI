@@ -233,8 +233,9 @@ package final class TooltipState {
     /// the bar's reflow, or else the one the pointer is over.
     private var pointerCandidate: Candidate? { pointerSilenced ? nil : held ?? hovered }
 
-    /// Whether a key has sent the pointer's tooltip away until the pointer
-    /// moves (``noteKeyPress()``).
+    /// Whether a key or a drag has sent the pointer's tooltip away until the
+    /// pointer moves with no button held (``noteKeyPress()``,
+    /// ``notePointerDrag()``).
     private var pointerSilenced = false
 
     /// The focused view's candidate: the one the focused control last
@@ -672,6 +673,23 @@ package final class TooltipState {
         guard !pointerSilenced, held ?? hovered != nil else { return false }
         pointerSilenced = true
         return true
+    }
+
+    /// Sends the pointer's tooltip away, and lets none open, until the pointer
+    /// moves with no button held (``notePointerMoved(toRow:)``): a drag is on
+    /// its way somewhere, and a tooltip on the way covers where it would go.
+    ///
+    /// Asked for once the pointer has moved under the button, not at the press.
+    /// A click leaves the tooltip where it is, so a toggle's says what it does
+    /// now, and a page the status bar moved up for its tooltip does not slide
+    /// back under the pointer between the press and the release.
+    ///
+    /// - Returns: Whether a tooltip the pointer had, shown or pending, went:
+    ///   the frame that takes it away is owed.
+    func notePointerDrag() -> Bool {
+        let went = pointerCandidate != nil
+        pointerSilenced = true
+        return went
     }
 
     /// Records the focused view's help text for this walk.

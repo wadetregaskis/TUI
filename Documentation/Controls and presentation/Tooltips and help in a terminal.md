@@ -215,6 +215,12 @@ the tooltip's own view, so the help stays there too
 (`WindowChromeState.tooltipRows`), until a sheet, docked or not, an alert, a
 popover or a menu is presented over the page (`TooltipState.heldPresentations`).
 
+A drag has no tooltip: from the first cell the pointer moves under a held
+button, the pointer's goes and none opens, until it moves with no button held
+(`TooltipState.notePointerDrag()`). The press alone does not send it away. The
+bar would give its rows back between the press and the release, and the view
+being clicked could slide out from under the pointer.
+
 Growing has one consequence below the layout. The bar grows *upwards*, so its
 top edge moves a row with every tooltip that comes or goes — and the frame
 diff compares a region's rows by index from wherever the region is written.

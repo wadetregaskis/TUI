@@ -427,7 +427,7 @@ package final class MouseEventDispatcher {
 
     /// Whether the cursor has left the cell it was pressed on, for the gesture
     /// currently in flight. See ``endsHeldGesture(_:)``.
-    private var pointerMovedSincePress = false
+    private(set) var pointerMovedSincePress = false
 
     /// The last press or drag report the controls were told of.
     private var lastDragReport: MouseEvent?

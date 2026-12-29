@@ -72,6 +72,9 @@ such view, and not from the container.
 patches of solid background along it, where every dot of a cell was touched. An opaque canvas still has its ground.
 
 **A gradient with no colours draws nothing, as in SwiftUI.** It drew solid black over what was behind it.
+**No tooltip opens while the pointer is dragging.** One used to open over the place a drag paused at. One that is open goes as the drag starts, and
+the next can open once the pointer moves with no button held. A click leaves a tooltip where it is.
+
 **A box's title that is too long for its border ends in an ellipsis, and shows the whole of itself as a tooltip.** It used to stop at the last
 cell there was room for. This is so for a `Panel`, a `Card`, a dialog and every other titled box, with a border or without.
 

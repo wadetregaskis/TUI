@@ -583,11 +583,13 @@ extension MouseEventDispatcher {
     /// - Parameters:
     ///   - event: The event, in the screen's coordinates.
     ///   - focusManager: The manager whose automatic choice it may end.
-    /// - Returns: Whether a handler consumed it.
+    /// - Returns: Whether a handler consumed it, or a drag sent the pointer's
+    ///   tooltip away: a frame is owed for either.
     @MainActor
     package func dispatch(_ event: MouseEvent, noting focusManager: FocusManager) -> Bool {
         let consumed = dispatch(event)
         focusManager.notePointerInput(event, consumed: consumed, regions: self)
+        if event.phase == .dragged, pointerMovedSincePress, tooltipState?.notePointerDrag() == true { return true }
         return consumed
     }
 }
