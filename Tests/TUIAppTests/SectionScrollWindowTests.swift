@@ -563,13 +563,25 @@ struct SectionScrollWindowTests {
         // shows lines never drawn, and draw them. Named in the stack's lines,
         // they were a header off: lines the section's canvas holds blank
         // placeholders on, reported drawn.
+        //
+        // Contiguous exact walks now answer with a banded slice (`sliceOriginY`),
+        // so row 0 is a focusable ring stop drawn off-band to exercise the
+        // full-height `drawnLines` relay that still serves non-contiguous walks.
         let reply = ScrollContentReply()
-        var context = makeBareRenderContext(width: 30, height: 200)
-        context.environment.scrollContentWindow = ScrollContentWindow(
+        var context = makeRenderContext(width: 30, height: 200)
+        var window = ScrollContentWindow(
             offset: 30, viewportHeight: 6, contentIdentity: nil, reply: reply)
+        window.focusEntry = .top
+        context.environment.scrollContentWindow = window
         let view = Section {
             LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(0..<40, id: \.self) { sectionRow($0, variable: true) }
+                ForEach(0..<40, id: \.self) { index in
+                    if index == 0 {
+                        Button("row 0") {}
+                    } else {
+                        sectionRow(index, variable: true)
+                    }
+                }
             }
         } header: {
             Text("header\nsecond\nthird")
@@ -584,6 +596,29 @@ struct SectionScrollWindowTests {
             lines[$0].trimmingCharacters(in: .whitespaces).isEmpty
         }
         #expect(blank.isEmpty, "named drawn, but blank: \(blank) of \(drawn)")
+    }
+
+    @Test("A contiguous unpulled exact-walk reply inside a Section relays a banded slice shifted below the header")
+    func contiguousExactWalkSliceIsShiftedBelowTheHeader() {
+        let reply = ScrollContentReply()
+        var context = makeBareRenderContext(width: 30, height: 200)
+        context.environment.scrollContentWindow = ScrollContentWindow(
+            offset: 30, viewportHeight: 6, contentIdentity: nil, reply: reply)
+        let view = Section {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(0..<40, id: \.self) { sectionRow($0, variable: true) }
+            }
+        } header: {
+            Text("header\nsecond\nthird")
+        }
+        let lines = renderToBuffer(view, context: context).lines.map(\.stripped)
+        guard let origin = reply.sliceOriginY else {
+            Issue.record("precondition: a contiguous exact-walk reply carries sliceOriginY")
+            return
+        }
+        #expect(reply.drawnLines == nil)
+        #expect(origin >= 3, "the band starts below the 3-line header: \(origin)")
+        #expect(lines.allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty }, "blank line in band: \(lines)")
     }
 
     @Test("A section that is not the scroll content's origin relays nothing: its footer is not measured for the window")
