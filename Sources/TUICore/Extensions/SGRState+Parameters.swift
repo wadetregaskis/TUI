@@ -92,7 +92,11 @@ extension SGRState {
         var first = 0
         var second = 0
         var third = 0
-        for index in 0..<needed {
+        // `while`, not `for index in 0..<needed`: in a debug build, Swift's
+        // unspecialised `Range.Iterator` allocates a coroutine frame per step,
+        // breaking `SGRAllocationTests`.
+        var index = 0
+        while index < needed {
             guard cursor < count else { return (nil, count) }
             let argStart = cursor + 1
             let (argValue, argNumeric, argEnd) =
@@ -107,6 +111,7 @@ extension SGRState {
                 valid = false
             }
             cursor = argEnd
+            index += 1
         }
         guard valid else { return (nil, cursor) }
         if selector == 5 {
