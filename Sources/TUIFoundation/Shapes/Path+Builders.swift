@@ -420,32 +420,35 @@ extension Path {
         tangent1End: CGPoint, tangent2End: CGPoint, radius: CGFloat, transform: CGAffineTransform = .identity
     ) {
         guard let start = current else { return }
-        let (p0, p1, p2) = (start, tangent1End.applying(transform), tangent2End.applying(transform))
+        // Solve the circular tangent arc in the transform's own space (pulling
+        // the current point back through `transform.inverted()`), then push the
+        // resulting line and curves forward through `transform`, matching
+        // CoreGraphics / SwiftUI under non-uniform scales and shears.
+        let (p0, p1, p2) = (start.applying(transform.inverted()), tangent1End, tangent2End)
         func unit(_ dx: CGFloat, _ dy: CGFloat) -> Direction? {
             let length = (dx * dx + dy * dy).squareRoot()
             return length > 0 ? Direction(dx: dx / length, dy: dy / length) : nil
         }
-        let scale = (abs(transform.a * transform.d - transform.b * transform.c)).squareRoot()
-        let r = radius * scale
-        guard r > 0, let u1 = unit(p0.x - p1.x, p0.y - p1.y), let u2 = unit(p2.x - p1.x, p2.y - p1.y) else {
-            addLine(to: p1)
+        guard radius > 0, let u1 = unit(p0.x - p1.x, p0.y - p1.y), let u2 = unit(p2.x - p1.x, p2.y - p1.y) else {
+            addLine(to: p1.applying(transform))
             return
         }
         let cosine = max(-1, min(1, u1.dx * u2.dx + u1.dy * u2.dy))
         let half = acos(cosine) / 2
         guard half > 1e-9, half < Double.pi / 2 - 1e-9, let bisector = unit(u1.dx + u2.dx, u1.dy + u2.dy) else {
-            addLine(to: p1)
+            addLine(to: p1.applying(transform))
             return
         }
-        let reach = r / tan(half)
+        let reach = radius / tan(half)
         let t1 = CGPoint(x: p1.x + u1.dx * reach, y: p1.y + u1.dy * reach)
         let t2 = CGPoint(x: p1.x + u2.dx * reach, y: p1.y + u2.dy * reach)
-        let centre = CGPoint(x: p1.x + bisector.dx * r / sin(half), y: p1.y + bisector.dy * r / sin(half))
+        let centre = CGPoint(x: p1.x + bisector.dx * radius / sin(half), y: p1.y + bisector.dy * radius / sin(half))
         let from = atan2(t1.y - centre.y, t1.x - centre.x)
         var sweep = atan2(t2.y - centre.y, t2.x - centre.x) - from
         if sweep > Double.pi { sweep -= 2 * Double.pi }
         if sweep < -Double.pi { sweep += 2 * Double.pi }
-        addRelativeArc(center: centre, radius: r, startAngle: .radians(from), delta: .radians(sweep))
+        addRelativeArc(
+            center: centre, radius: radius, startAngle: .radians(from), delta: .radians(sweep), transform: transform)
     }
 }
 

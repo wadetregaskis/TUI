@@ -132,6 +132,18 @@ struct PathTests {
         tangent.move(to: .zero)
         tangent.addArc(tangent1End: CGPoint(x: 10, y: 0), tangent2End: CGPoint(x: 10, y: 10), radius: 3)
         expectPath(tangent, matches: "0 0 m 7 0 l 8.65685 0 10 1.34315 10 3 c")
+        var scaledTangent = Path()
+        scaledTangent.move(to: .zero)
+        scaledTangent.addArc(
+            tangent1End: CGPoint(x: 10, y: 0), tangent2End: CGPoint(x: 10, y: 10), radius: 2,
+            transform: CGAffineTransform(scaleX: 2, y: 1))
+        expectPath(scaledTangent, matches: "0 0 m 16 0 l 18.2091 0 20 0.895431 20 2 c")
+        var translatedTangent = Path()
+        translatedTangent.move(to: CGPoint(x: 5, y: 0))
+        translatedTangent.addArc(
+            tangent1End: CGPoint(x: 10, y: 0), tangent2End: CGPoint(x: 10, y: 10), radius: 2,
+            transform: CGAffineTransform(translationX: 10, y: 0))
+        expectPath(translatedTangent, matches: "5 0 m 18 0 l 19.1046 0 20 0.895431 20 2 c")
     }
 
     @Test("An arc is cut as SwiftUI cuts it: quarter turns from its start, then what is left")
