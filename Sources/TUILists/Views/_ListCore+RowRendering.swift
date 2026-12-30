@@ -165,59 +165,17 @@ extension _ListCore {
                 0..<0
             }
 
-        /// The mark, the badge and the fill this row owes, per line (``rowClaims(over:lines:rowWidth:indicator:badgeColumns:badgeInk:)``).
-        /// Over every line but a separator's and the gap's after it, which are
-        /// drawn on the list's own ground (below).
-        func claims(over backgroundColor: Color?) -> [OpacityRegion] {
-            Self.rowClaims(
-                over: backgroundColor, lines: row.buffer.lines.count - row.content.groundLines,
-                rowWidth: rowWidth, indicator: indicator, badgeColumns: badgeColumns, badgeInk: badgeInk)
-        }
-
         // Opacity as composition §96.1: a list row's own fill.
         /// The row's content, with its fades spent against the fill the row paints
         /// under it: once for a still fill, per colour for a breath.
         let content = ListRowContent(row.buffer, background: background, palette: palette)
-
-        /// The widest content line laid in this row, read as the lines are made:
-        /// where it leaves the gutter and a cell of padding, every line is the
-        /// row's width exactly (``RenderedRow/lineWidth``).
-        var widestContent = 0
-
         /// Where the lines on the list's own ground start: the separator's
         /// rule, if it takes one, then the gap before the next row.
         let groundStart = row.buffer.lines.count - row.content.groundLines
-
-        /// The row's lines over a given background — the ONE description of what
-        /// this row looks like, called once for the frame on screen and once per
-        /// point of a pulse for the runs that replay it.
-        func lines(over backgroundColor: Color?) -> [String] {
-            let drawn = content.lines(over: backgroundColor).enumerated().map { lineIndex, line in
-                if lineIndex >= groundStart {
-                    let ground = groundLine(lineIndex - groundStart, of: row, rowWidth: rowWidth, context: context)
-                    widestContent = max(widestContent, ground.width)
-                    return ground.line
-                }
-                if let badge, lineIndex == 0 {
-                    return renderLineWithBadge(
-                        line: line, badge: badge, rowWidth: rowWidth, backgroundColor: backgroundColor,
-                        ink: badgeInk, gutter: gutter, bold: context.environment.legibilityWeight.drawsPlainBold)
-                } else {
-                    // Its width from the content's buffer, which mostly knows it:
-                    // `line` is that buffer's row, or the same cells spent on a fill.
-                    let lineLength = row.buffer.knownWidth(ofRow: lineIndex, line: line)
-                    widestContent = max(widestContent, lineLength)
-                    return renderPlainLine(
-                        line: line, lineLength: lineLength, rowWidth: rowWidth, backgroundColor: backgroundColor,
-                        gutter: lineIndex == 0 ? gutter : " ")
-                }
-            }
-            // The hairline of the row above, along this row's top — here, in
-            // the one description of the row, so every point of a pulse
-            // carries the mark the frame on screen does; a drag's copy is
-            // drawn from the row's own buffer and carries none.
-            return Self.marking(drawn, for: hairlineAbove, rowWidth: rowWidth, palette: palette, surface: context.environment.enclosingSurface)
-        }
+        var builder = RowLineBuilder(
+            row: row, rowWidth: rowWidth, indicator: indicator, badge: badge, badgeColumns: badgeColumns,
+            badgeInk: badgeInk, gutter: gutter, content: content, groundStart: groundStart,
+            hairlineAbove: hairlineAbove, context: context, palette: palette)
 
         // Opacity as composition §69.4: where a dropped run degrades.
         /// The row content's own runs, moved past the leading pad this renderer
@@ -263,26 +221,116 @@ extension _ListCore {
         // Nothing animates: a run would paint over the blank on its next tick.
         guard !state.isReturningHome else {
             return RenderedRow(
-                lines: lines(over: nil).map { String.spaces($0.strippedLength) },
+                lines: builder.lines(over: nil, in: self).map { String.spaces($0.strippedLength) },
                 pulseFrames: nil, childRuns: [])
+        }
+        if let pulsed = pulseRenderedRow(
+            builder: &builder, background: background, carried: carried,
+            droppedRunClaims: droppedRunClaims, redraw: redraw, context: context)
+        {
+            return pulsed
         }
         // Two equal ends are a still row, however many frames the cycle has — see
         // `RowBackground.pulseColors`.
-        guard let paints = background.framePaints, let timing = background.pulseTiming else {
-            let fill = background.claimableFill
-            // A reversal states its own pair and closes itself, so its lines are painted
-            // rather than handed a colour to persist under their resets; everything else
-            // takes the colour (``RowBackground/stillLines(_:)``).
-            return spentOnReversal(
-                RenderedRow(
-                    lines: background.stillLines { lines(over: $0) },
-                    pulseFrames: nil, childRuns: Self.grounding(childRuns, on: background),
-                    claims: Self.cuttingTranslucentFill(claims(over: fill), fill: fill, rowWidth: rowWidth) { lines(over: nil) },
-                    // After the lines, which set the widest; a badged line is laid out apart.
-                    contentClaims: content.claims(leaving: droppedRunClaims),
-                    lineWidth: badge == nil && widestContent <= rowWidth - 2 ? rowWidth : nil),
-                of: background, row: row, badge: badge, rowWidth: rowWidth, palette: palette)
+        let fill = background.claimableFill
+        // A reversal states its own pair and closes itself, so its lines are painted
+        // rather than handed a colour to persist under their resets; everything else
+        // takes the colour (``RowBackground/stillLines(_:)``).
+        return spentOnReversal(
+            RenderedRow(
+                lines: background.stillLines { builder.lines(over: $0, in: self) },
+                pulseFrames: nil, childRuns: Self.grounding(childRuns, on: background),
+                claims: Self.cuttingTranslucentFill(builder.claims(over: fill), fill: fill, rowWidth: rowWidth) {
+                    builder.lines(over: nil, in: self)
+                },
+                // After the lines, which set the widest; a badged line is laid out apart.
+                contentClaims: content.claims(leaving: droppedRunClaims),
+                lineWidth: badge == nil && builder.widestContent <= rowWidth - 2 ? rowWidth : nil),
+            of: background, row: row, badge: badge, rowWidth: rowWidth, palette: palette)
+    }
+
+    /// Holds the per-row state captured by ``renderRow``'s line, claim, and
+    /// pulse-frame builders.
+    @MainActor private struct RowLineBuilder {
+        let row: SelectableListRow<SelectionValue>
+        let rowWidth: Int
+        let indicator: RowSelectionIndicator
+        let badge: DrawnBadge?
+        let badgeColumns: Range<Int>
+        let badgeInk: Color
+        let gutter: String
+        let content: ListRowContent
+        let groundStart: Int
+        let hairlineAbove: ListRowSeparatorLine?
+        let context: RenderContext
+        let palette: any Palette
+        /// The widest content line laid in this row, read as the lines are made:
+        /// where it leaves the gutter and a cell of padding, every line is the
+        /// row's width exactly (``RenderedRow/lineWidth``).
+        var widestContent = 0
+
+        /// The mark, the badge and the fill this row owes, per line (``rowClaims(over:lines:rowWidth:indicator:badgeColumns:badgeInk:)``).
+        /// Over every line but a separator's and the gap's after it, which are
+        /// drawn on the list's own ground (below).
+        func claims(over backgroundColor: Color?) -> [OpacityRegion] {
+            _ListCore.rowClaims(
+                over: backgroundColor, lines: row.buffer.lines.count - row.content.groundLines,
+                rowWidth: rowWidth, indicator: indicator, badgeColumns: badgeColumns, badgeInk: badgeInk)
         }
+
+        /// The row's lines over a given background — the ONE description of what
+        /// this row looks like, called once for the frame on screen and once per
+        /// point of a pulse for the runs that replay it.
+        mutating func lines(over backgroundColor: Color?, in core: _ListCore) -> [String] {
+            let drawn = content.lines(over: backgroundColor).enumerated().map { lineIndex, line in
+                if lineIndex >= groundStart {
+                    let ground = core.groundLine(lineIndex - groundStart, of: row, rowWidth: rowWidth, context: context)
+                    widestContent = max(widestContent, ground.width)
+                    return ground.line
+                }
+                if let badge, lineIndex == 0 {
+                    return core.renderLineWithBadge(
+                        line: line, badge: badge, rowWidth: rowWidth, backgroundColor: backgroundColor,
+                        ink: badgeInk, gutter: gutter, bold: context.environment.legibilityWeight.drawsPlainBold)
+                } else {
+                    // Its width from the content's buffer, which mostly knows it:
+                    // `line` is that buffer's row, or the same cells spent on a fill.
+                    let lineLength = row.buffer.knownWidth(ofRow: lineIndex, line: line)
+                    widestContent = max(widestContent, lineLength)
+                    return core.renderPlainLine(
+                        line: line, lineLength: lineLength, rowWidth: rowWidth, backgroundColor: backgroundColor,
+                        gutter: lineIndex == 0 ? gutter : " ")
+                }
+            }
+            // The hairline of the row above, along this row's top — here, in
+            // the one description of the row, so every point of a pulse
+            // carries the mark the frame on screen does; a drag's copy is
+            // drawn from the row's own buffer and carries none.
+            return _ListCore.marking(drawn, for: hairlineAbove, rowWidth: rowWidth, palette: palette, surface: context.environment.enclosingSurface)
+        }
+
+        /// One frame of the breath, over its fill, or reversed (a 16-colour breath's
+        /// other end, or without colour, by weight) with the content's fades spent
+        /// against it.
+        mutating func frame(_ paint: RowBackground.Paint, in core: _ListCore) -> [String] {
+            core.spentOnReversedFrame(
+                paint.lines { lines(over: $0, in: core) }, of: paint, row: row, badge: badge, rowWidth: rowWidth,
+                palette: palette)
+        }
+    }
+
+    /// Builds the breathing row's ``RenderedRow`` when `background` pulses, or
+    /// returns `nil` for a still row.
+    private func pulseRenderedRow(
+        builder: inout RowLineBuilder,
+        background: RowBackground,
+        carried: (runs: [RowRun], droppedClaims: [OpacityRegion], stepping: [AnimatedCellRun]),
+        droppedRunClaims: [OpacityRegion],
+        redraw: RedrawForecast,
+        context: RenderContext
+    ) -> RenderedRow? {
+        guard let paints = background.framePaints, let timing = background.pulseTiming else { return nil }
+        let childRuns = carried.runs
         // A breathing row repaints its WHOLE line every tick, so a narrower run
         // on the same line would be overwritten by it — two animations claiming
         // one cell, and the wider one wins. The row's own runs are dropped for
@@ -303,14 +351,6 @@ extension _ListCore {
             token: "list-dropped-run-\(context.identity.path)",
             forNextStepOf: childRuns.map { ($0.clock, $0.frameTicks) })
         let step = background.stepNow % max(1, paints.count)
-        /// One frame of the breath, over its fill, or reversed (a 16-colour breath's
-        /// other end, or without colour, by weight) with the content's fades spent
-        /// against it.
-        func frame(_ paint: RowBackground.Paint) -> [String] {
-            spentOnReversedFrame(
-                paint.lines { lines(over: $0) }, of: paint, row: row, badge: badge, rowWidth: rowWidth,
-                palette: palette)
-        }
         // A list drawn again before the breath next steps would never have one of
         // its runs replayed: that render draws the row afresh, at whatever step the
         // breath has reached by then (`RedrawForecast`). So only the frame on screen
@@ -331,13 +371,13 @@ extension _ListCore {
             redraw.outruns(nextStepOf: [(timing.clock, timing.frameTicks)], in: context)
         {
             return RenderedRow(
-                lines: frame(paints[step]), pulseFrames: nil, claims: claims(over: nil),
-                contentClaims: content.claims(leaving: droppedRunClaims))
+                lines: builder.frame(paints[step], in: self), pulseFrames: nil, claims: builder.claims(over: nil),
+                contentClaims: builder.content.claims(leaving: droppedRunClaims))
         }
         // Each paint drawn once (``drawingEachPaintOnce(_:_:)``). Transposed to
         // line-major below, because that is how the runs are asked for: one run per
         // LINE, carrying that line at every point of the cycle.
-        let perStep = Self.drawingEachPaintOnce(paints, frame)
+        let perStep = Self.drawingEachPaintOnce(paints) { builder.frame($0, in: self) }
         // A breathing fill claims nothing and needs to: `accentFillPulse` spends a
         // translucent tint's alpha against the page at both ends (§29), so every
         // frame states a concrete colour. The MARK still claims — it is drawn into
@@ -352,10 +392,10 @@ extension _ListCore {
         // faded.
         return RenderedRow(
             lines: perStep[step],
-            pulseFrames: (0..<row.buffer.lines.count).map { line in perStep.map { $0[line] } },
+            pulseFrames: (0..<builder.row.buffer.lines.count).map { line in perStep.map { $0[line] } },
             pulseTiming: timing,
-            claims: claims(over: nil),
-            contentClaims: content.claims(leaving: droppedRunClaims + childRuns.flatMap(\.leftBehind)))
+            claims: builder.claims(over: nil),
+            contentClaims: builder.content.claims(leaving: droppedRunClaims + childRuns.flatMap(\.leftBehind)))
     }
 
     /// `frame` of each of a breath's `paints`, in cycle order, drawn once a paint.
