@@ -381,6 +381,7 @@ class TestSameChecksAsCI(unittest.TestCase):
 
     # Preflight's alone, each until CI has a step for it.
     LOCAL_ONLY = {
+        ("tests", "Tools/Apps"),
         ("tests", "Tools/SwiftTUIComparison"),
         ("Tools/validate-test-boundaries.sh", "--self-test"),  # Tools/Dev's tests run it in CI
     }
@@ -426,7 +427,7 @@ class TestSameChecksAsCI(unittest.TestCase):
 
     def test_every_suite_under_tools_is_run(self):
         run = self.preflights()
-        for folder in ("Tools", "Tools/Dev", "Tools/ParallelTest", "Tools/Profiling", "Tools/SwiftTUIComparison"):
+        for folder in ("Tools", "Tools/Apps", "Tools/Dev", "Tools/ParallelTest", "Tools/Profiling", "Tools/SwiftTUIComparison"):
             self.assertIn(("tests", folder), run)
 
     def test_the_suites_run_as_cis_do(self):
