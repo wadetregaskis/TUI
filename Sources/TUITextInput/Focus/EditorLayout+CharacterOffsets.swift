@@ -12,7 +12,7 @@ extension EditorLayout: TextCharacterOffsets {
     /// The line the character `offset` is on, and its column there.
     func position(ofCharacter offset: Int) -> TextEditorPosition {
         let offset = max(0, offset)
-        let line = Self.lastIndex(in: characterStarts, atOrBefore: offset)
+        let line = EditorWrittenText.lastIndex(in: characterStarts, atOrBefore: offset)
         return TextEditorPosition(line: line, column: min(offset - characterStarts[line], lines[line].count))
     }
 
@@ -100,17 +100,5 @@ extension EditorLayout: TextCharacterOffsets {
     /// own: the last line for an offset past the text.
     func line(containingUTF8Offset offset: Int) -> Int {
         lines.line(containingUTF8Offset: offset)
-    }
-
-    /// The last index of `starts`, ascending from 0, whose value is at most
-    /// `value`.
-    private static func lastIndex(in starts: [Int], atOrBefore value: Int) -> Int {
-        var low = 0
-        var high = starts.count - 1
-        while low < high {
-            let middle = (low + high + 1) / 2
-            if starts[middle] <= value { low = middle } else { high = middle - 1 }
-        }
-        return low
     }
 }

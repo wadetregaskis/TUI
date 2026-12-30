@@ -135,19 +135,7 @@ struct EditorLines: RandomAccessCollection {
         if case .buffer(let buffer) = storage {
             return buffer.line(containing: TextBuffer.Index(Swift.min(Swift.max(0, offset), buffer.utf8Count)))
         }
-        return Self.lastIndex(in: starts, atOrBefore: offset)
-    }
-
-    /// The last index of `starts`, ascending from 0, whose value is at most
-    /// `value`.
-    private static func lastIndex(in starts: [Int], atOrBefore value: Int) -> Int {
-        var low = 0
-        var high = starts.count - 1
-        while low < high {
-            let middle = (low + high + 1) / 2
-            if starts[middle] <= value { low = middle } else { high = middle - 1 }
-        }
-        return low
+        return EditorWrittenText.lastIndex(in: starts, atOrBefore: offset)
     }
 
     /// Line `index`'s bytes in ``storage``, its break left out: a CRLF's two
