@@ -280,20 +280,26 @@ struct TextMarkdownTests {
 
     @Test("Streaming long LocalizedStringKey prefixes stay within the byte cap")
     func streamingLongKeysStayWithinByteCap() {
-        let base = String(repeating: "abcdefghij", count: 2_000) // 20 KB
+        let base = String(repeating: "abcdefghij", count: 2_500) // 25 KB
         var maxMarkdownCount = 0
         var maxLocaleCount = 0
-        for step in 1...2_000 {
+        for step in 1...2_500 {
             let prefix = String(base.prefix(step * 10))
             _ = Text(LocalizedStringKey(prefix))
             #expect(MarkdownTemplate.keptBytes <= MarkdownTemplate.tableByteLimit)
             #expect(LocalizedTextSource.keptBytes <= LocalizedTextSource.tableByteLimit)
-            maxMarkdownCount = max(maxMarkdownCount, MarkdownTemplate.keptCount)
-            maxLocaleCount = max(maxLocaleCount, LocalizedTextSource.keptCount)
+            // Steps 1...999 already insert >5.1 MB (>4 MiB tableByteLimit),
+            // guaranteeing a byte-cap flush that clears any pre-existing small
+            // entries left in the process-wide memos by earlier tests in the
+            // shard. From step 1,000 onward every prefix is 10..25 KB, so 4 MiB
+            // holds at most ~414 entries; without the byte cap 2,500 steps
+            // would retain 1,024 parses and 2,500 sources.
+            if step >= 1_000 {
+                maxMarkdownCount = max(maxMarkdownCount, MarkdownTemplate.keptCount)
+                maxLocaleCount = max(maxLocaleCount, LocalizedTextSource.keptCount)
+            }
         }
-        // Without the byte cap, 2,000 growing 10..20,000-byte prefixes would
-        // retain up to 1,024 parses (~20 MB) and 2,000 sources (~20 MB).
         #expect(maxMarkdownCount < MarkdownTemplate.cacheLimit)
-        #expect(maxLocaleCount < LocalizedTextSource.limit)
+        #expect(maxLocaleCount < LocalizedTextSource.limit / 2)
     }
 }
