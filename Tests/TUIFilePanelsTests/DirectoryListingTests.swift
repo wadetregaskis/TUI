@@ -127,6 +127,27 @@ struct DirectoryListingTests {
         #expect(listed.first?.url.path == link.path + "/inner.txt")
     }
 
+    @Test("A symbolic link to a file takes its target's content type for filtering; a broken link does not")
+    func linkedFileType() throws {
+        let fixture = try FilePanelFixture()
+        defer { fixture.remove() }
+        try FileManager.default.createSymbolicLink(
+            at: fixture.url("same-ext.pdf"), withDestinationURL: fixture.url("gamma.pdf"))
+        try FileManager.default.createSymbolicLink(
+            at: fixture.url("alias-no-ext"), withDestinationURL: fixture.url("gamma.pdf"))
+        try FileManager.default.createSymbolicLink(
+            at: fixture.url("broken.pdf"), withDestinationURL: fixture.url("missing.pdf"))
+        let byName = try entries(fixture, rule: FileChoiceRule(allowedContentTypes: [.pdf]))
+        #expect(byName["same-ext.pdf"]?.isSymbolicLink == true)
+        #expect(byName["same-ext.pdf"]?.contentType.conforms(to: .pdf) == true)
+        #expect(byName["same-ext.pdf"]?.isChoosable == true)
+        #expect(byName["alias-no-ext"]?.isSymbolicLink == true)
+        #expect(byName["alias-no-ext"]?.contentType.conforms(to: .pdf) == true)
+        #expect(byName["alias-no-ext"]?.isChoosable == true)
+        #expect(byName["broken.pdf"]?.isSymbolicLink == true)
+        #expect(byName["broken.pdf"]?.isChoosable == false)
+    }
+
     @Test("A folder that cannot be read says so, by name")
     func unreadableFolder() throws {
         let fixture = try FilePanelFixture()

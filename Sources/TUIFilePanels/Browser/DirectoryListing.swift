@@ -213,6 +213,7 @@ enum DirectoryListing {
         let shortcutTarget = facts.shortcutTarget
         let isPackage = facts.isPackage
         var isDirectory = facts.isDirectory
+        var symlinkTargetExists = false
         if let shortcutTarget {
             // A shortcut is a folder where its target is, and has the type its
             // target has, so the panel's types are asked of what it leads to.
@@ -227,14 +228,23 @@ enum DirectoryListing {
             // not on WASI, where Foundation answers with the link's own path, and
             // a link to a folder listed as a file (WasmKit, 2026-11-10).
             var leadsToDirectory: ObjCBool = false
-            isDirectory =
+            symlinkTargetExists =
                 unsafe FileManager.default.fileExists(atPath: url.path, isDirectory: &leadsToDirectory)
-                && leadsToDirectory.boolValue
+            isDirectory = symlinkTargetExists && leadsToDirectory.boolValue
         }
         let isFolder = isDirectory && (!isPackage || rule.enumeratesPackages)
-        let type =
-            shortcutTarget.map { contentType(of: $0, facts: ItemFacts(), isFolder: isFolder) }
-            ?? contentType(of: url, facts: facts, isFolder: isFolder)
+        let type: UTType
+        if let shortcutTarget {
+            type = contentType(of: shortcutTarget, facts: ItemFacts(), isFolder: isFolder)
+        } else if isSymbolicLink, !isFolder {
+            // A symbolic link's own resource values report `UTType.symbolicLink`,
+            // which would fail type filters even when its target matches. Follow
+            // the link for its content type just as shortcuts do; broken links
+            // stay `.symbolicLink`.
+            type = symlinkTargetExists ? targetContentType(of: url) : .symbolicLink
+        } else {
+            type = contentType(of: url, facts: facts, isFolder: isFolder)
+        }
         let size = isFolder ? nil : facts.size
         var isChoosable = rule.allows(type, isFolder: isFolder)
         if isChoosable, let predicate = rule.urlEnabled {
@@ -262,6 +272,17 @@ enum DirectoryListing {
         let kind = FileKind.of(type, isFolder: false, isSymbolicLink: false)
         kinds[type.identifier] = kind
         return kind
+    }
+
+    /// The type of a symbolic link's target file.
+    private static func targetContentType(of url: URL) -> UTType {
+        let target = url.resolvingSymlinksInPath()
+        #if canImport(UniformTypeIdentifiers)
+            if let targetType = (try? target.resourceValues(forKeys: [.contentTypeKey]))?.contentType {
+                return targetType
+            }
+        #endif
+        return contentType(of: target, facts: ItemFacts(), isFolder: false)
     }
 
     /// The type of an item: what the file system says it is, where it says
