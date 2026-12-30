@@ -163,6 +163,30 @@ struct MaskModifierTests {
         #expect(row0Whole)
         #expect(row2Whole)
     }
+
+    @Test("A colour or gradient mask keeps the same cells at noColor without emitting colour escapes")
+    func fillAndGradientMasksWorkAtNoColor() {
+        let colorMask = Text("abcdef").mask { Color.black.frame(width: 2) }
+        let gradientMask = Text("abcdef").mask {
+            LinearGradient(
+                colors: [Color.black.opacity(1.0), Color.black.opacity(0.25)],
+                startPoint: .leading, endPoint: .trailing)
+        }
+        ColorDepth.withCurrent(.noColor) {
+            let colorLine = screen(colorMask, width: 6, height: 1).lines[0]
+            #expect(colorLine.stripped == "  cd  ")
+            #expect(!colorLine.contains("\u{1B}[38") && !colorLine.contains("\u{1B}[48"))
+
+            let gradientLine = screen(gradientMask, width: 6, height: 1).lines[0]
+            #expect(gradientLine.stripped == "abcdef")
+            #expect(!gradientLine.contains("\u{1B}[38") && !gradientLine.contains("\u{1B}[48"))
+        }
+        ColorDepth.withCap(.noColor) {
+            let cappedLine = screen(gradientMask, width: 6, height: 1).lines[0]
+            #expect(cappedLine.stripped == "abcdef")
+            #expect(!cappedLine.contains("\u{1B}[38") && !cappedLine.contains("\u{1B}[48"))
+        }
+    }
 }
 
 private extension String {

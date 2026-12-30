@@ -8,6 +8,7 @@
 //  License: MIT
 
 import TUICore
+import TUIStyling
 import TUIView
 
 extension View {
@@ -71,7 +72,17 @@ nonisolated struct _MaskView<Content: View, Mask: View>: View {
         }
         let maskBuffer: FrameBuffer
         let offset: (x: Int, y: Int)
-        switch LayerComposite.place(mask, in: buffer, alignment: alignment, context: context, modifierType: Self.self) {
+        // Render the mask at full colour depth even under `.noColor` or a low
+        // cap: the mask buffer is an offscreen coverage/alpha raster never sent
+        // to the terminal, and colour or gradient fills emit no background SGR
+        // code at `.noColor`, which would leave every filled cell looking blank.
+        let placedMask = ColorDepth.withCap(.truecolor) {
+            ColorDepth.withCurrent(.truecolor) {
+                LayerComposite.place(
+                    mask, in: buffer, alignment: alignment, context: context, modifierType: Self.self)
+            }
+        }
+        switch placedMask {
         case .baseOnly:
             // A mask with nothing in it masks everything out.
             return buffer.clearing(keeping: [])

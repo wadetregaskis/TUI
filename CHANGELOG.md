@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**`.mask` with a colour or gradient keeps its masked content without colour.** Under `NO_COLOR`, `TERM=dumb`, or a `.noColor` colour cap, a mask drawn from a `Color` or gradient emitted no background escapes and masked the whole view out; the mask is now rasterised for coverage at full depth while the masked view still honours the terminal's colour depth.
+
 **A menu bar costs less to draw.** With its menus closed, TUI drew its own items out of sight in every frame, for the names of their keys in the list of
 keyboard shortcuts. It now finds those when the list opens: a page with the standard menus draws about an eighth quicker.
 
