@@ -146,10 +146,29 @@ nonisolated public struct ProgressView<Label: View, CurrentValueLabel: View>: Vi
 
     /// How far through the timer interval `date` is — what is left of it when
     /// counting down — as a fraction of the whole.
-    @MainActor private func timerFraction(at date: Date) -> Double {
-        let span = timerEnd - timerStart
-        guard span > 0 else { return flags.contains(.countsDown) ? 0 : 1 }
-        let elapsed = min(1, max(0, (date.timeIntervalSinceReferenceDate - timerStart) / span))
+    @MainActor func timerFraction(at date: Date) -> Double {
+        guard timerEnd > timerStart else { return flags.contains(.countsDown) ? 0 : 1 }
+        let now = date.timeIntervalSinceReferenceDate
+        let elapsed: Double
+        if !(now > timerStart) {
+            elapsed = 0
+        } else if !(now < timerEnd) {
+            elapsed = 1
+        } else {
+            let span = timerEnd - timerStart
+            if span.isFinite {
+                elapsed = min(1, max(0, (now - timerStart) / span))
+            } else {
+                // Wide finite bounds (e.g. `-1e308...1e308`) overflow `timerEnd - timerStart`
+                // to `+.infinity`, turning `(now - timerStart) / span` into `0` or `NaN`.
+                let halfSpan = timerEnd * 0.5 - timerStart * 0.5
+                if halfSpan.isFinite, halfSpan > 0 {
+                    elapsed = min(1, max(0, (now * 0.5 - timerStart * 0.5) / halfSpan))
+                } else {
+                    elapsed = timerStart.isInfinite && timerEnd.isFinite ? 1 : 0
+                }
+            }
+        }
         return flags.contains(.countsDown) ? 1 - elapsed : elapsed
     }
 }

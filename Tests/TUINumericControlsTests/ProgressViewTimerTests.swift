@@ -69,4 +69,21 @@ struct ProgressViewTimerTests {
         #expect(TimeSpan.clock(seconds: 725, showsHours: true, locale: posix) == "12:05")
         #expect(TimeSpan.clock(seconds: 3723, showsHours: true, locale: posix) == "1:02:03")
     }
+
+    @Test("Wide finite timer intervals do not overflow span to infinity or invert at the end")
+    func wideFiniteIntervalFraction() {
+        let start = Date(timeIntervalSinceReferenceDate: -1e308)
+        let mid = Date(timeIntervalSinceReferenceDate: 0)
+        let end = Date(timeIntervalSinceReferenceDate: 1e308)
+
+        let up = ProgressView(timerInterval: start...end, countsDown: false)
+        #expect(up.timerFraction(at: start) == 0.0)
+        #expect(up.timerFraction(at: mid) == 0.5)
+        #expect(up.timerFraction(at: end) == 1.0)
+
+        let down = ProgressView(timerInterval: start...end, countsDown: true)
+        #expect(down.timerFraction(at: start) == 1.0)
+        #expect(down.timerFraction(at: mid) == 0.5)
+        #expect(down.timerFraction(at: end) == 0.0)
+    }
 }
