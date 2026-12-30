@@ -75,7 +75,7 @@ final class TabStripHandler: PersistedFocusable, AutomaticFocusDeclining {
         for step in 1..<rows.count {
             let target = ((row + stepSign * step) % rows.count + rows.count) % rows.count
             if let nearest = rows[target]
-                .filter({ values.indices.contains($0) && !disabledValues.contains(values[$0]) })
+                .filter({ !disabledValues.contains(values[$0]) })
                 .min(by: { abs((centers[$0] ?? 0) - cx) < abs((centers[$1] ?? 0) - cx) })
             {
                 selection.wrappedValue = values[nearest]
