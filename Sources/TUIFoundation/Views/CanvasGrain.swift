@@ -35,7 +35,9 @@ public struct CanvasGrain: Equatable, Sendable {
     /// of the line (Apple's Terminal), so a quadrant's top would stand lower
     /// than the colour of the cell beside it.
     ///
-    /// A picture is at most 297 cells each way; a wider or taller canvas draws
+    /// On Kitty virtual-placement terminals, a canvas larger than 297 cells is
+    /// tiled into strips and side-by-side bands automatically; on Sixel and
+    /// classic-placement terminals, a canvas wider than 297 columns draws
     /// glyphs.
     ///
     /// A picture keeps at least eight pixels each way in a cell, if the terminal

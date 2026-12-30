@@ -56,7 +56,7 @@ What stays in cells: `.global` and named coordinate spaces, which belong to othe
 
 Paths and images land on pixels, and what a pixel is depends on the terminal:
 
-- Where the terminal places pictures in its cell grid, a canvas is a picture, in the terminal's own pixels, or in one for each few of them where a cell has plenty. ``View/terminalGraphics(_:)`` and ``View/gradientGraphics(_:)`` turn this off for a subtree. The largest picture is 297 cells each way, so a wider or taller canvas draws glyphs, as below; to keep the pixels in a very large window, put two canvases side by side.
+- Where the terminal places pictures in its cell grid, a canvas is a picture, in the terminal's own pixels, or in one for each few of them where a cell has plenty. ``View/terminalGraphics(_:)`` and ``View/gradientGraphics(_:)`` turn this off for a subtree. On terminals with Kitty virtual placements, a canvas larger than 297 cells is tiled into strips and side-by-side bands automatically, so it stays in pixels at any size; on Sixel and classic-placement terminals, a canvas wider than 297 columns draws glyphs, as below.
 - Anywhere else, each cell draws a glyph in two colours: by default a quadrant, two pixels by two, which nearly every font has. The Windows console's default font, Consolas, has none, and there a canvas draws half blocks, two pixels a cell, one above the other.
 
 ``View/canvasGrain(_:)`` changes that. It's a TUI addition. ``CanvasGrain/pixels(downsampledBy:)`` asks for every pixel the terminal has, for a photograph, small print or an emoji's picture:
