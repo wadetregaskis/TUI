@@ -114,4 +114,31 @@ struct TransferModifierTests {
         }
         #expect(received.numbers == [7])
     }
+
+    @Test("Externally pasted NFC text does not match cached canonically equivalent NFD clipboard text")
+    func canonicalEquivalenceDoesNotReturnStaleCachedItem() {
+        let nfd = "cafe\u{0301}"
+        let nfc = "caf\u{00E9}"
+        #expect(nfd == nfc)
+        #expect(!nfd.utf8.elementsEqual(nfc.utf8))
+
+        let typed = TypedClipboard()
+        let access = ClipboardAccess(put: { _, _ in .copied }, read: { nil }, typed: typed)
+        access.copy([nfd])
+
+        // Exact same UTF-8 bytes hit the typed cache.
+        let sameBytes = access.paste(nfd, as: String.self)
+        #expect(sameBytes?.count == 1)
+        #expect(sameBytes?.first?.utf8.elementsEqual(nfd.utf8) == true)
+
+        // Canonically equivalent NFC text pasted externally must preserve its own NFC bytes.
+        let externalNFC = access.paste(nfc, as: String.self)
+        #expect(externalNFC?.count == 1)
+        #expect(externalNFC?.first?.utf8.elementsEqual(nfc.utf8) == true)
+
+        // And must not return a cached non-String typed value either.
+        access.copy([Card(name: nfd)])
+        #expect(access.paste(nfd, as: Card.self) == [Card(name: nfd)])
+        #expect(access.paste(nfc, as: Card.self) == nil)
+    }
 }

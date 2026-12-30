@@ -26,10 +26,15 @@ package final class TypedClipboard {
         self.text = text
     }
 
-    /// The values last copied, as `T`, if the clipboard still holds the text
-    /// they were copied as and every one of them is a `T`.
+    /// The values last copied, as `T`, if the clipboard still holds the exact
+    /// UTF-8 bytes they were copied as and every one of them is a `T`.
+    ///
+    /// Compared byte-for-byte rather than with Swift's `==` (Unicode canonical
+    /// equivalence): pasting externally copied NFC text after an in-app copy of
+    /// canonically equivalent NFD text must preserve the pasted NFC bytes
+    /// instead of returning the stale cached item.
     func values<T>(as type: T.Type, ifClipboardHolds current: String) -> [T]? {
-        guard current == text else { return nil }
+        guard let text, current.utf8.elementsEqual(text.utf8) else { return nil }
         let typed = values.compactMap { $0 as? T }
         return typed.count == values.count && !typed.isEmpty ? typed : nil
     }
