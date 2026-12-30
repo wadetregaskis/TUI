@@ -6,7 +6,6 @@
 
 import Foundation
 import TUIFoundation
-import TUILists
 
 // MARK: - Table Content View
 

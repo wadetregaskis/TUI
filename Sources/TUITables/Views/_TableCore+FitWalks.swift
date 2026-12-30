@@ -6,7 +6,6 @@
 
 import Foundation
 import TUIFoundation
-import TUILists
 
 extension _TableCore {
     // MARK: - Kept `.fit` walks
