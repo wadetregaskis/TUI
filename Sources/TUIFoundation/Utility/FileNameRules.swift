@@ -30,17 +30,38 @@ package enum FileNameRules {
     /// Whether `name` is one no file can have, under Windows's rules or every
     /// other platform's: the rule behind ``refuses(_:)``, posed on its input.
     package static func refuses(_ name: String, onWindows: Bool) -> Bool {
-        guard !name.isEmpty, name != ".", name != "..", !name.contains("/") else { return true }
+        // Check path separator and NUL at the UTF-8 byte level: a `/` followed
+        // by a combining mark is a single Swift `Character` not equal to `"/"`,
+        // yet the file system still splits the path at the 0x2F byte.
+        guard !name.isEmpty, name != ".", name != "..",
+            !name.utf8.contains(UInt8(ascii: "/")),
+            !name.utf8.contains(0)
+        else { return true }
         guard onWindows else { return false }
-        if name.contains(where: isForbiddenOnWindows) || name.hasSuffix(".") || name.hasSuffix(" ") { return true }
+        if name.utf8.contains(where: isForbiddenWindowsByte) || name.hasSuffix(".") || name.hasSuffix(" ") {
+            return true
+        }
         let stem = name.prefix { $0 != "." }.uppercased()
         return windowsDeviceNames.contains(stem)
     }
 
     /// Whether `character` cannot be in a file's name on Windows: one of
-    /// `<>:"/\|?*`, or a control character.
+    /// `<>:"/\|?*`, or a control character — checked per UTF-8 byte so a
+    /// combining mark attached to a forbidden ASCII scalar cannot bypass it.
     static func isForbiddenOnWindows(_ character: Character) -> Bool {
-        #"<>:"/\|?*"#.contains(character) || character.asciiValue.map { $0 < 32 } == true
+        character.utf8.contains(where: isForbiddenWindowsByte)
+    }
+
+    private static func isForbiddenWindowsByte(_ byte: UInt8) -> Bool {
+        if byte < 32 { return true }
+        switch byte {
+        case UInt8(ascii: "<"), UInt8(ascii: ">"), UInt8(ascii: ":"), UInt8(ascii: "\""),
+            UInt8(ascii: "/"), UInt8(ascii: "\\"), UInt8(ascii: "|"), UInt8(ascii: "?"),
+            UInt8(ascii: "*"):
+            return true
+        default:
+            return false
+        }
     }
 
     /// The names Windows keeps for devices, in any letter case and with any

@@ -44,4 +44,28 @@ struct FileNameRulesTests {
         #expect(FileNameRules.isForbiddenOnWindows("\u{1}"))
         for character in "aZ0 .-_é" { #expect(!FileNameRules.isForbiddenOnWindows(character)) }
     }
+
+    @Test("NUL bytes and forbidden ASCII scalars combined into multi-scalar graphemes are still refused")
+    func nulAndMultiScalarGraphemes() {
+        let withNul = "foo\u{0}bar"
+        let combinedSlash = "a/\u{0301}b"
+        let withCRLF = "a\r\nb"
+        let combinedBackslash = "a\\\u{0301}b"
+        let combinedColon = "notes:\u{0301}old"
+        // NUL is invalid on every platform (POSIX and Windows).
+        for onWindows in [false, true] {
+            #expect(FileNameRules.refuses(withNul, onWindows: onWindows))
+            // A slash followed by a combining mark is one Swift Character, not
+            // equal to "/", but is still a path separator byte on disk.
+            #expect(FileNameRules.refuses(combinedSlash, onWindows: onWindows))
+        }
+        // CRLF is a single Swift Character whose `asciiValue` is nil, and a
+        // backslash or colon with a combining mark is a single Character.
+        #expect(FileNameRules.refuses(withCRLF, onWindows: true))
+        #expect(FileNameRules.refuses(combinedBackslash, onWindows: true))
+        #expect(FileNameRules.refuses(combinedColon, onWindows: true))
+        #expect(FileNameRules.isForbiddenOnWindows(Character("\r\n")))
+        #expect(FileNameRules.isForbiddenOnWindows(Character("/\u{0301}")))
+        #expect(FileNameRules.isForbiddenOnWindows(Character(":\u{0301}")))
+    }
 }
