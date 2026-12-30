@@ -226,6 +226,60 @@ class TestKeptBuildFolder(unittest.TestCase):
                      "a.o: in function `f': undefined reference to `g'"):
             self.assertTrue(preflight.UNDEFINED_SYMBOL.search(line), line)
 
+    def release_gate(self, *builds, bin_path=None):
+        """`release_and_dedup_gate` over `builds`, each (exit code, output): (result, builds seen, debug kept, text)."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        release_dir = os.path.join(folder.name, ".build", "arm64-apple-macosx", "release")
+        stale = os.path.join(release_dir, "Foo.swift.o")
+        debug_kept = os.path.join(folder.name, ".build", "arm64-apple-macosx", "debug", "Keep.swift.o")
+        os.makedirs(release_dir)
+        os.makedirs(os.path.dirname(debug_kept))
+        for path in (stale, debug_kept):
+            with open(path, "w", encoding="utf-8"):
+                pass
+        found, answers = [], list(builds)
+        shown = mock.Mock(returncode=0, stdout=(bin_path(folder.name) if bin_path else release_dir) + "\n", stderr="")
+
+        def run(command, environment=None, light=False):
+            if "build" in command:
+                found.append(os.path.exists(stale))
+                return answers.pop(0)
+            return 0, ""
+
+        said = io.StringIO()
+        with mock.patch.object(preflight, "REPO", folder.name), \
+                mock.patch.object(preflight.platform, "system", return_value="Darwin"), \
+                mock.patch.object(preflight.subprocess, "run", return_value=shown), \
+                mock.patch.object(preflight.quick, "run", run), contextlib.redirect_stdout(said):
+            result = preflight.release_and_dedup_gate()
+        return result, found, os.path.exists(debug_kept), said.getvalue()
+
+    def test_release_undefined_symbol_wipes_release_dir_and_retries_once(self):
+        undefined = "Undefined symbols for architecture arm64:\n  \"_old\", referenced from:\n"
+        (status, _), found, debug_kept, said = self.release_gate((1, undefined), (0, "Build complete!\n"))
+        self.assertEqual((status, found, debug_kept), ("ok", [True, False], True))
+        self.assertIn(".build/arm64-apple-macosx/release may hold stale objects", said)
+
+    def test_release_undefined_symbol_still_fails_if_clean_rebuild_fails(self):
+        undefined = "Undefined symbols for architecture arm64:\n  \"_missing\", referenced from:\n"
+        (status, detail), found, debug_kept, said = self.release_gate((1, undefined), (1, undefined))
+        self.assertEqual((status, found, debug_kept), ("fail", [True, False], True))
+        self.assertIn("release build", detail)
+        self.assertIn("    Undefined symbols for architecture arm64:", said)
+
+    def test_release_other_failure_keeps_release_dir(self):
+        (status, _), found, debug_kept, _ = self.release_gate((1, "A.swift:1:2: error: cannot find 'y' in scope\n"))
+        self.assertEqual((status, found, debug_kept), ("fail", [True], True))
+
+    def test_release_bin_dir_refuses_path_outside_build_folder(self):
+        undefined = "Undefined symbols for architecture arm64:\n  \"_missing\", referenced from:\n"
+        (status, _), found, debug_kept, _ = self.release_gate(
+            (1, undefined),
+            bin_path=lambda root: os.path.join(root, "Sources"),
+        )
+        self.assertEqual((status, found, debug_kept), ("fail", [True], True))
+
 
 class TestSwiftNamed(unittest.TestCase):
     """What the default build's swift built is what the gates after it check, `$SWIFT` or not."""

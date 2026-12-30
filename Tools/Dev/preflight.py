@@ -208,19 +208,45 @@ def built_product(name):
 UNDEFINED_SYMBOL = re.compile(r"\bundefined symbols?\b|\bundefined reference to\b", re.IGNORECASE)
 
 
+def release_bin_dir(swift, environment):
+    """The release output folder `swift` builds into, if it exists inside `REPO/.build`, or None."""
+    try:
+        shown = subprocess.run(
+            [*swift, "build", "-c", "release", "--show-bin-path"],
+            cwd=REPO, env=environment, capture_output=True, text=True,
+        )
+    except OSError:
+        return None
+    if shown.returncode != 0:
+        return None
+    path = shown.stdout.strip()
+    if not path:
+        return None
+    real = os.path.realpath(path)
+    build_root = os.path.realpath(os.path.join(REPO, ".build"))
+    return real if real.startswith(build_root + os.sep) and os.path.isdir(real) else None
+
+
 def build_kept(command, environment, scratch):
     """`command`, a build into `scratch`, which is kept between runs: (exit code, output), as `quick.run` gives.
 
     SwiftPM's incremental build can miss that a module's callers need compiling again when a signature changes, and
     then the link lacks the old one's symbol: a real change failed the WebAssembly gate for a fault that wasn't in it
-    (2026-12-27). So a link that fails for an undefined symbol is tried once more in an emptied folder, where a symbol
-    that is really missing is missing again."""
+    (2026-12-27), and the same stale-object failure can hit the incremental release link. So a link that fails for an
+    undefined symbol is tried once more after emptying `scratch`, where a symbol that is really missing is missing
+    again. `scratch` may be a path, or a callable that resolves one only when a link fails that way."""
     code, out = quick.run(command, environment)
-    if code == 0 or not UNDEFINED_SYMBOL.search(out) or not os.path.isdir(scratch):
+    if code == 0 or not UNDEFINED_SYMBOL.search(out):
         return code, out
-    print(f"    undefined symbols at link: {os.path.basename(scratch)} may hold stale objects, so it is emptied and "
+    folder = scratch() if callable(scratch) else scratch
+    if not folder or not os.path.isdir(folder):
+        return code, out
+    real_folder, real_repo = os.path.realpath(folder), os.path.realpath(REPO)
+    shown = (os.path.relpath(real_folder, real_repo)
+             if real_folder.startswith(real_repo + os.sep) else os.path.basename(folder))
+    print(f"    undefined symbols at link: {shown} may hold stale objects, so it is emptied and "
           "built once more", flush=True)
-    shutil.rmtree(scratch)
+    shutil.rmtree(folder)
     return quick.run(command, environment)
 
 
@@ -596,7 +622,12 @@ def pty_smoke_gate():
 def release_and_dedup_gate():
     # The scripts after it look for this build with `$SWIFT` too, and would build it again with another swift's.
     swift = quick.parallel_test().swift_command()
-    status, detail = exec_cmd([*swift, "build", "-c", "release", "-j", jobs_count()], quick.build_env(swift=swift))
+    show_env = quick.parallel_test().build_environment(swift, quick.env())
+    status, detail = exec_cmd(
+        [*swift, "build", "-c", "release", "-j", jobs_count()],
+        quick.build_env(swift=swift),
+        scratch=lambda: release_bin_dir(swift, show_env),
+    )
     if platform.system() != "Darwin":
         return status, detail
     if status != "ok":

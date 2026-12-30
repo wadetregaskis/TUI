@@ -43,9 +43,10 @@ passes, and still names it: `preflight ok, NOT CHECKED: WebAssembly (wasm32) --b
 The last line also repeats what a gate that passed leaves to do, marked `note`: Stress counts lower than recorded, which
 want recording again while the reason is known, and a ratchet's limit above its count, which can come down.
 
-The builds for Swift 6.4, WebAssembly and Linux keep their folders (`.build-preflight-*`) from run to run. When one
-fails to link for an undefined symbol, which SwiftPM's incremental build can cause by itself after a signature changes,
-its folder is emptied and it is built once more, and says so: a failure after that is real.
+The builds for Swift 6.4, WebAssembly and Linux keep their folders (`.build-preflight-*`) from run to run, and the
+`--full` release build keeps its output folder (`.build/<triple>/release`). When one fails to link for an undefined
+symbol, which SwiftPM's incremental build can cause by itself after a signature changes, its folder is emptied and it is
+built once more, and says so: a failure after that is real.
 
 BASE defaults to where the branch left `main`, and on `main` itself to where it left `origin/main`, so the unpushed
 commits are linted (before H-56 the default there was `HEAD`, which linted only uncommitted files). A lint that found
