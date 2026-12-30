@@ -501,11 +501,13 @@ extension LocalizedStringKey: ExpressibleByStringInterpolation {
         var liveArguments: [Int: LiveTextBox] = [:]
         var styledArguments: [Int: StyledArgument] = [:]
 
+        /// Creates an empty interpolation builder sized for the expected literals and placeholders.
         public init(literalCapacity: Int, interpolationCount: Int) {
             key.reserveCapacity(literalCapacity + interpolationCount * 2)
             arguments.reserveCapacity(interpolationCount)
         }
 
+        /// Appends a literal text segment to the lookup key, escaping `%` as `%%` so printf-style substitution preserves it.
         public mutating func appendLiteral(_ literal: String) {
             // A literal `%` has to be escaped, because the key it lands in is
             // printf-shaped: the interpolations around it are `%@`, and

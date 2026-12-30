@@ -42,8 +42,11 @@ import TUICore
             self.isTruncated = isTruncated
         }
 
+        /// The index of the first line (always `0`).
         public var startIndex: Int { lines.startIndex }
+        /// One past the index of the last line.
         public var endIndex: Int { lines.endIndex }
+        /// Returns the line at `index`.
         public subscript(index: Int) -> Line { lines[index] }
 
         /// The index of a character in the text: its offset in the text's
@@ -61,7 +64,9 @@ import TUICore
             // Not `<`: an explicit `<` is one more overload in every `a < b` an importer type-checks (Q-API-1, 2026-12-13).
             @_implements(Comparable, <(_:_:))
             public static func _isLess(_ lhs: Self, _ rhs: Self) -> Bool { lhs.offset < rhs.offset }
+            /// Returns the character index `n` characters from this one.
             public func advanced(by n: Int) -> Self { Self(offset: offset + n) }
+            /// Returns the signed character distance from this index to `other`.
             public func distance(to other: Self) -> Int { other.offset - offset }
         }
 
@@ -71,12 +76,18 @@ import TUICore
         /// `ascent` 1, `descent` 0, `leading` 0 — so ``rect`` is exactly the
         /// cells covered, and its middle is the row's.
         @frozen public struct TypographicBounds: Equatable, Sendable {
+            /// Top-leading corner of the bounds, in cells.
             public var origin: CGPoint
+            /// Horizontal span of the bounds, in cells.
             public var width: CGFloat
+            /// Height above the baseline, in cells (1 for a terminal row).
             public var ascent: CGFloat
+            /// Depth below the baseline, in cells (0 for a terminal row).
             public var descent: CGFloat
+            /// Extra spacing between lines, in cells (0 for a terminal row).
             public var leading: CGFloat
 
+            /// Creates empty bounds at the origin.
             public init() {
                 origin = .zero
                 width = 0
@@ -130,8 +141,11 @@ import TUICore
                 self.width = width
             }
 
+            /// The index of the first run (always `0`).
             public var startIndex: Int { runs.startIndex }
+            /// One past the index of the last run.
             public var endIndex: Int { runs.endIndex }
+            /// Returns the run at `index`.
             public subscript(index: Int) -> Run { runs[index] }
 
             /// The cells the line covers.
@@ -163,9 +177,13 @@ import TUICore
                 self.attributes = attributes
             }
 
+            /// The index of the first glyph (always `0`).
             public var startIndex: Int { glyphs.startIndex }
+            /// One past the index of the last glyph.
             public var endIndex: Int { glyphs.endIndex }
+            /// Returns the single-glyph slice at `index`.
             public subscript(index: Int) -> RunSlice { RunSlice(run: self, indices: index..<(index + 1)) }
+            /// Returns a slice covering the glyphs in `bounds`.
             public subscript(bounds: Range<Int>) -> RunSlice { RunSlice(run: self, indices: bounds) }
 
             /// The custom attribute of type `T` on this run, or `nil`
@@ -202,14 +220,19 @@ import TUICore
             /// Which of its glyphs.
             public var indices: Range<Int>
 
+            /// Creates a slice over `indices` within `run`.
             public init(run: Run, indices: Range<Int>) {
                 self.run = run
                 self.indices = indices
             }
 
+            /// The index of the first glyph in this slice.
             public var startIndex: Int { indices.lowerBound }
+            /// One past the index of the last glyph in this slice.
             public var endIndex: Int { indices.upperBound }
+            /// Returns the single-glyph slice at `index`.
             public subscript(index: Int) -> Self { Self(run: run, indices: index..<(index + 1)) }
+            /// Returns a sub-slice covering the glyphs in `bounds`.
             public subscript(bounds: Range<Int>) -> Self { Self(run: run, indices: bounds) }
 
             /// The custom attribute of type `T` on the slice's run, or `nil`.

@@ -202,18 +202,24 @@ nonisolated public struct SubviewsCollection: View {
     public typealias Indices = Range<Int>
     public typealias SubSequence = SubviewsCollectionSlice
 
+    /// The index of the first subview (always `0`).
     public var startIndex: Int { 0 }
 
+    /// One past the index of the last subview.
     public var endIndex: Int { members.count }
 
+    /// Returns the index immediately after `i`.
     public func index(after i: Int) -> Int { i + 1 }
 
+    /// Returns the index immediately before `i`.
     public func index(before i: Int) -> Int { i - 1 }
 
+    /// Returns the subview at `position`.
     public subscript(position: Int) -> Subview {
         Subview(members: members, index: position)
     }
 
+    /// Returns a slice covering the subviews in `bounds`.
     public subscript(bounds: Range<Int>) -> SubviewsCollectionSlice {
         SubviewsCollectionSlice(members: members, bounds: bounds)
     }
@@ -253,14 +259,18 @@ nonisolated public struct SubviewsCollectionSlice: View {
     public typealias Indices = Range<Int>
     public typealias SubSequence = SubviewsCollectionSlice
 
+    /// The index of the first subview in this slice.
     public var startIndex: Int { bounds.lowerBound }
 
+    /// One past the index of the last subview in this slice.
     public var endIndex: Int { bounds.upperBound }
 
+    /// Returns the subview at `position` (in the parent collection's index space).
     public subscript(position: Int) -> Subview {
         Subview(members: members, index: position)
     }
 
+    /// Returns a sub-slice covering the subviews in `bounds`.
     public subscript(bounds: Range<Int>) -> SubviewsCollectionSlice {
         SubviewsCollectionSlice(members: members, bounds: bounds)
     }

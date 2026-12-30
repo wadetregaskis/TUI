@@ -93,10 +93,13 @@ public struct SectionCollection: RandomAccessCollection {
 
     package let sections: [SectionConfiguration]
 
+    /// The index of the first section (always `0`).
     public var startIndex: Int { sections.startIndex }
 
+    /// One past the index of the last section.
     public var endIndex: Int { sections.endIndex }
 
+    /// Returns the section configuration at `position`.
     public subscript(position: Int) -> SectionConfiguration {
         sections[position]
     }

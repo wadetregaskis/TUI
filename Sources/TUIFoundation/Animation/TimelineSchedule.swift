@@ -130,6 +130,7 @@ public struct PeriodicTimelineSchedule: TimelineSchedule, Sendable {
         self.interval = interval > 0 && interval.isFinite ? interval : 0
     }
 
+    /// Returns the periodic entries starting at the lattice point at or before `startDate` (or below the anchor if it is in the future).
     public func entries(from startDate: Date, mode: TimelineScheduleMode) -> Entries {
         // The lattice point nearest `startDate` from below — or, when the anchor
         // is still in the future, the one below the anchor. That second case is
@@ -159,6 +160,7 @@ public struct EveryMinuteTimelineSchedule: TimelineSchedule, Sendable {
     /// Creates the schedule.
     public init() {}
 
+    /// Returns minute-boundary entries starting at the top of the minute containing `startDate`.
     public func entries(from startDate: Date, mode: TimelineScheduleMode) -> Entries {
         // Floored in reference-date seconds, whose zero is itself a minute
         // boundary — so this is the top of the wall-clock minute in any time
@@ -191,6 +193,7 @@ where Entries.Element == Date {
         self.dates = dates
     }
 
+    /// Returns the supplied sequence of dates verbatim, ignoring `startDate` and `mode`.
     public func entries(from startDate: Date, mode: TimelineScheduleMode) -> Entries {
         dates
     }
@@ -295,6 +298,7 @@ public struct AnimationTimelineSchedule: TimelineSchedule, Sendable {
         return max(1, Int(ticks))
     }
 
+    /// Returns entries spaced by at least one 60 Hz frame tick from `startDate`, or an empty sequence when paused or in ``TimelineScheduleMode/lowFrequency``.
     public func entries(from startDate: Date, mode: TimelineScheduleMode) -> Entries {
         // At least one tick of 1/60 s, the shortest wait `frameTicks` paces the
         // view at anyway. An interval below a `Date`'s resolution today (about

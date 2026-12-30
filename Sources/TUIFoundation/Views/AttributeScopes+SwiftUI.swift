@@ -105,30 +105,35 @@ extension AttributeScopes.SwiftUIAttributes {
     /// The semantic font of a run of text.
     @frozen public enum FontAttribute: AttributedStringKey {
         public typealias Value = Font
+        /// The serialisation name for this attribute key.
         public static let name = "SwiftUI.Font"
     }
 
     /// The colour of a run of text.
     @frozen public enum ForegroundColorAttribute: AttributedStringKey {
         public typealias Value = Color
+        /// The serialisation name for this attribute key.
         public static let name = "SwiftUI.ForegroundColor"
     }
 
     /// The colour behind a run of text.
     @frozen public enum BackgroundColorAttribute: AttributedStringKey {
         public typealias Value = Color
+        /// The serialisation name for this attribute key.
         public static let name = "SwiftUI.BackgroundColor"
     }
 
     /// The line through a run of text.
     @frozen public enum StrikethroughStyleAttribute: AttributedStringKey {
         public typealias Value = Text.LineStyle
+        /// The serialisation name for this attribute key.
         public static let name = "SwiftUI.StrikethroughStyle"
     }
 
     /// The line under a run of text.
     @frozen public enum UnderlineStyleAttribute: AttributedStringKey {
         public typealias Value = Text.LineStyle
+        /// The serialisation name for this attribute key.
         public static let name = "SwiftUI.UnderlineStyle"
     }
 }

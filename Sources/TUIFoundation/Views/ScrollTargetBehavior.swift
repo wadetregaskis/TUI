@@ -266,10 +266,12 @@ public struct AnyScrollTargetBehavior: ScrollTargetBehavior {
         self.base = (base as? Self)?.base ?? base
     }
 
+    /// Forwards target adjustment to ``base``.
     public func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
         base.updateTarget(&target, context: context)
     }
 
+    /// Forwards property resolution to ``base``.
     public func properties(context: PropertiesContext) -> Properties {
         base.properties(context: context)
     }

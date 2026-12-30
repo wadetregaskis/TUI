@@ -129,6 +129,7 @@ package enum ParagraphLineRows {
             public typealias Value = AttributedString.LineHeight
             /// Not Core Text's own name, which its interface does not show.
             public static let name = "TUI.LineHeight"
+            /// Paragraph-scoped so edits within a paragraph keep a single line-height value.
             public static let runBoundaries: AttributedString.AttributeRunBoundaries? = .paragraph
         }
     }

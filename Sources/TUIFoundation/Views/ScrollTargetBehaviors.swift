@@ -46,6 +46,7 @@ public struct PagingScrollTargetBehavior: ScrollTargetBehavior, Equatable, Senda
     /// The default properties: SwiftUI's have no public members.
     public func properties(context: PropertiesContext) -> Properties { Properties() }
 
+    /// Snaps `target` to page boundaries along each active axis, using row-aligned steps when vertical row spans are known.
     public func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
         if context.axes.contains(.vertical) {
             let end = context.contentSize.height - context.containerSize.height
@@ -254,6 +255,7 @@ public struct ViewAlignedScrollTargetBehavior: ScrollTargetBehavior, Equatable, 
     /// The default properties: SwiftUI's have no public members.
     public func properties(context: PropertiesContext) -> Properties { Properties() }
 
+    /// Aligns `target` to the nearest target layout span along each active axis according to `anchor` and `limitBehavior`.
     public func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
         let anchor = self.anchor ?? .topLeading
         var aligned = false

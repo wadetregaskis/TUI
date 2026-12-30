@@ -53,15 +53,18 @@ public struct EventClock {
         /// On the clock events are timed on.
         fileprivate let nanoseconds: Int64
 
+        /// Returns the instant `duration` after this one on the event clock.
         public func advanced(by duration: Duration) -> Self {
             let (seconds, attoseconds) = duration.components
             return Self(nanoseconds: nanoseconds &+ seconds &* 1_000_000_000 &+ attoseconds / 1_000_000_000)
         }
 
+        /// Returns the signed duration from this instant to `other`.
         public func duration(to other: Self) -> Duration {
             .nanoseconds(other.nanoseconds - nanoseconds)
         }
 
+        /// Returns whether `lhs` occurred before `rhs` on the same app's event clock.
         public static func < (lhs: Self, rhs: Self) -> Bool {
             lhs.nanoseconds < rhs.nanoseconds
         }

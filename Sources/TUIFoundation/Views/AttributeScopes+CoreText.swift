@@ -94,6 +94,7 @@ import Foundation
             public typealias Value = AttributedString.TextAlignment
             /// Not Core Text's own name, which its interface does not show.
             public static let name = "TUI.TextAlignment"
+            /// Paragraph-scoped so edits within a paragraph keep a single alignment value.
             public static let runBoundaries: AttributedString.AttributeRunBoundaries? = .paragraph
         }
     }
@@ -154,7 +155,9 @@ extension AttributeScopes.SwiftUIAttributes {
     /// within the editor's. Where a paragraph states both, `alignment` wins.
     @frozen public enum ParagraphAlignmentAttribute: AttributedStringKey {
         public typealias Value = TextAlignment
+        /// The serialisation name for this attribute key.
         public static let name = "TUI.ParagraphAlignment"
+        /// Paragraph-scoped so edits within a paragraph keep a single alignment value.
         public static let runBoundaries: AttributedString.AttributeRunBoundaries? = .paragraph
     }
 }
