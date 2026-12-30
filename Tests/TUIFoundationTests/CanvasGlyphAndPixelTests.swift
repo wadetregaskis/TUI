@@ -330,7 +330,8 @@ struct CanvasGlyphAndPixelTests {
             context.scaleBy(x: 0, y: 0)
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(Gradient(colors: [red, blue]), startPoint: .zero, endPoint: .zero))
         }
-        _ = drawn.pixelCells(monochrome: false)
+        let allEmpty = drawn.pixelCells(monochrome: false).cells.allSatisfy(\.isEmpty)
+        #expect(allEmpty, "expected empty canvas for degenerate coordinates")
     }
 
     @Test("A canvas with no room draws nothing")
