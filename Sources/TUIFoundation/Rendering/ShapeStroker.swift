@@ -218,7 +218,10 @@ enum ShapeStroker {
         let lengths = style.dash.map { max(0, $0) }
         let pattern = lengths.count.isMultiple(of: 2) ? lengths : lengths + lengths
         let period = pattern.reduce(0, +)
-        guard !pattern.isEmpty, period > 0 else { return contours }
+        // A non-finite period (infinite entry or sum overflow) cannot be wrapped
+        // for `dashPhase`: a negative phase becomes `phase + .infinity == .infinity`
+        // and spins `while phase > 0` forever when individual entries are finite.
+        guard !pattern.isEmpty, period > 0, period.isFinite else { return contours }
         // A length that is not a number fails the `<=`: the line, unbroken.
         let walks = contours.reduce(0) { $0 + length(of: $1) } / period * CGFloat(pattern.count)
         guard lengths.reduce(0, +) >= shortestDashPattern, walks <= CGFloat(dashWalkLimit) else { return contours }

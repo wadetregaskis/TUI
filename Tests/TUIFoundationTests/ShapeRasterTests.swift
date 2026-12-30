@@ -155,6 +155,10 @@ struct ShapeRasterTests {
         // A line to the edge of the plane.
         let horizon = [Path.Contour(points: [CGPoint(x: 0, y: 4), CGPoint(x: CGFloat.greatestFiniteMagnitude, y: 4)], isClosed: false)]
         #expect(ShapeStroker.dashed(horizon, style: StrokeStyle(dash: [2, 2])) == horizon)
+        // A pattern whose period is infinite draws unbroken rather than
+        // mis-dashing or spinning on a negative phase.
+        #expect(ShapeStroker.dashed(circle, style: StrokeStyle(dash: [.infinity, 2])) == circle)
+        #expect(ShapeStroker.dashed(circle, style: StrokeStyle(dash: [1e308, 1e308], dashPhase: -1)) == circle)
         // Drawn, the fine pattern is the line.
         let line = [CGPoint(x: 0, y: 4), CGPoint(x: 10, y: 4)]
         let fine = stroked(line, StrokeStyle(lineWidth: 2, dash: [1e-6]))
