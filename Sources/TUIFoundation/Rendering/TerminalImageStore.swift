@@ -354,10 +354,7 @@ package final class TerminalImageStore {
         convertsOpaqueToRGB: Bool = false,
         pixels: () -> (bytes: [UInt8], format: KittyGraphics.PixelFormat, width: Int, height: Int)
     ) -> [String]? {
-        guard columns > 0, rows > 0,
-            columns <= KittyGraphics.maximumCellExtent,
-            rows <= KittyGraphics.maximumCellExtent
-        else { return nil }
+        guard columns > 0, rows > 0 else { return nil }
 
         // The pixels, made at most once, whether the picture goes as tiles or whole.
         var made: (bytes: [UInt8], format: KittyGraphics.PixelFormat, width: Int, height: Int)?
@@ -379,6 +376,9 @@ package final class TerminalImageStore {
         }
         // Drawn whole: the tiles it was drawn in before, if any, go.
         releaseTiles(of: token)
+        guard columns <= KittyGraphics.maximumCellExtent, rows <= KittyGraphics.maximumCellExtent else {
+            return nil
+        }
 
         return resolveSingleImage(
             token: token, wanted: wanted, bucket: bucket,

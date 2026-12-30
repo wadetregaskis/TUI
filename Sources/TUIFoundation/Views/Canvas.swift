@@ -223,7 +223,7 @@ private struct _CanvasCore<Symbols: View>: View, Renderable, Layoutable {
     /// the drawing used a colour a pixel cannot hold (the terminal's own, before
     /// it has reported it).
     private func picture(columns: Int, rows: Int, grain: CanvasGrain, context: RenderContext) -> FrameBuffer? {
-        guard columns <= KittyGraphics.maximumCellExtent, rows <= KittyGraphics.maximumCellExtent,
+        guard columns > 0, rows > 0,
             let graphics = context.gradientGraphics(token: "canvas-\(context.identity.path)")
         else { return nil }
         guard let grid = grain.pictureGrid(cellPixels: graphics.cellPixels, columns: columns, rows: rows) else {

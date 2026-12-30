@@ -300,4 +300,52 @@ struct TerminalImageStoreTileTests {
             }
         }
     #endif
+
+    @Test("Tiled pictures taller than 297 rows render every strip with strip-local row marks")
+    func tiledPictureTallerThan297Rows() {
+        let store = TerminalImageStore()
+        // 304 rows = 76 strips of 4 rows (> KittyGraphics.maximumCellExtent = 297).
+        let tall = Picture(columns: 4, rows: 304, marked: [0, 303 * 4])
+        let rows = store.placeholderRows(
+            token: "tall", signature: tall, columns: tall.columns, rows: tall.rows,
+            tiles: true, convertsOpaqueToRGB: true,
+            pixels: { (tall.bytes, .rgba, tall.width, tall.height) })
+        #expect(rows?.count == 304)
+        let pending = store.takePending()
+        #expect(count("a=t,", in: pending) >= 2, "distinct strips transmitted")
+        #expect(rows?.allSatisfy { $0.unicodeScalars.contains("\u{10EEEE}") } == true)
+        store.release(token: "tall")
+        #expect(store.imageCount == 0)
+    }
+
+    @Test("Tiled pictures wider than 297 columns split into side-by-side bands and update per band")
+    func tiledPictureWiderThan297Columns() {
+        let store = TerminalImageStore()
+        // 310 columns = band 0 (297 cols) + band 1 (13 cols), 4 rows -> 2 tiles.
+        let wide1 = Picture(columns: 310, rows: 4, marked: [0, 305])
+        let rows1 = store.placeholderRows(
+            token: "wide", signature: wide1, columns: wide1.columns, rows: wide1.rows,
+            tiles: true, convertsOpaqueToRGB: true,
+            pixels: { (wide1.bytes, .rgba, wide1.width, wide1.height) })
+        #expect(rows1?.count == 4)
+        let pending1 = store.takePending()
+        #expect(count("a=t,", in: pending1) == 2, "297-col band + 13-col band")
+        #expect(count("c=297,r=4", in: pending1) == 1)
+        #expect(count("c=13,r=4", in: pending1) == 1)
+        #expect(rows1?.allSatisfy { $0.stripped.count == 310 } == true)
+
+        // Mutate only a pixel in band 1 (column 305 -> 306): only band 1 re-transmits or edits.
+        let wide2 = Picture(columns: 310, rows: 4, marked: [0, 306])
+        let rows2 = store.placeholderRows(
+            token: "wide", signature: wide2, columns: wide2.columns, rows: wide2.rows,
+            tiles: true, convertsOpaqueToRGB: true,
+            pixels: { (wide2.bytes, .rgba, wide2.width, wide2.height) })
+        #expect(rows2?.count == 4)
+        let pending2 = store.takePending()
+        let edits2 = store.takeEdits()
+        #expect(count("a=t,", in: pending2) + count("a=f,", in: edits2) == 1, "unchanged band 0 is reused")
+
+        store.release(token: "wide")
+        #expect(store.imageCount == 0)
+    }
 }

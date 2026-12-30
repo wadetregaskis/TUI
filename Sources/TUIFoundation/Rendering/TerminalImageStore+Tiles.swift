@@ -128,10 +128,15 @@ extension TerminalImageStore {
         {
             return picture.cells
         }
-        guard rows > Self.tileRows || changesInOneTile(token: token, signature: wanted, columns: columns, rows: rows)
+        let maxCols = KittyGraphics.maximumCellExtent
+        let bandCount = (columns + maxCols - 1) / maxCols
+        guard rows > Self.tileRows || bandCount > 1
+            || changesInOneTile(token: token, signature: wanted, columns: columns, rows: rows)
         else { return nil }
         let bySixel = KittyGraphics.drawsPicturesBySixel
         guard !bySixel || KittyGraphics.sixelStripRegisters != nil else { return nil }
+        // Side-by-side column bands require Kitty virtual placeholders (`U=1`).
+        guard bandCount == 1 || (!bySixel && !KittyGraphics.drawsPicturesByClassicPlacement) else { return nil }
         let pixels = payload()
         let stride = pixels.width * pixels.format.stride
         // Pixels that don't divide into the cells, or fewer bytes than they say: drawn whole, where the
@@ -160,25 +165,9 @@ extension TerminalImageStore {
                 ? picture : nil
         }
 
-        // What each tile that changed is now; `nil` for one that hasn't.
-        var changed: [TileSignature?] = []
-        for top in Swift.stride(from: 0, to: rows, by: Self.tileRows) {
-            let height = min(Self.tileRows, rows - top)
-            let slice = (top * down * stride)..<((top + height) * down * stride)
-            if let before, Self.samePixels(in: slice, of: pixels, and: before.payload),
-                entries[before.tileTokens[changed.count]] != nil
-            {
-                changed.append(nil)
-                continue
-            }
-            let tileBytes =
-                convertsToRGB
-                ? Self.rgbBytes(droppingAlphaFrom: pixels.bytes, in: slice)
-                : Array(pixels.bytes[slice])
-            changed.append(
-                TileSignature(
-                    width: pixels.width, height: height * down, format: wantedTileFormat, bytes: tileBytes))
-        }
+        let changed = changedTileSignatures(
+            pixels: pixels, before: before, columns: columns, rows: rows, down: down,
+            bandCount: bandCount, convertsToRGB: convertsToRGB, wantedTileFormat: wantedTileFormat)
 
         // The images those tiles want that the terminal already has, pinned while the picture is sent: what moves
         // down by a tile puts those pixels in a LATER tile of this same picture, which should share the image they
@@ -187,14 +176,18 @@ extension TerminalImageStore {
         defer { for pin in pins { release(token: pin) } }
         for case (let index, let signature?) in changed.enumerated() {
             let pin = "\(token)#\(index)#pin"
+            let stripIndex = index / bandCount
+            let band = index % bandCount
+            let tileCols = bandCount == 1 ? columns : min(maxCols, columns - band * maxCols)
             let slot = Slot(
-                bucket: AnyHashable(signature.storeBucket), columns: columns,
-                rows: min(Self.tileRows, rows - index * Self.tileRows))
+                bucket: AnyHashable(signature.storeBucket), columns: tileCols,
+                rows: min(Self.tileRows, rows - stripIndex * Self.tileRows))
             if hold(imageOf: AnyImageSignature(signature), in: slot, for: pin) { pins.append(pin) }
         }
 
         guard let assembled = assembleTileStrips(
-            changed, before: before, token: token, columns: columns, rows: rows, keepsOwnPixels: keepsOwnPixels)
+            changed, before: before, token: token, columns: columns, rows: rows, bandCount: bandCount,
+            keepsOwnPixels: keepsOwnPixels)
         else { return nil }
         let (tokens, tileCells, lines) = assembled
         // A picture drawn whole before is drawn in tiles now: let go of the whole image only now that every
@@ -371,10 +364,125 @@ extension TerminalImageStore {
         }
     }
 
+    /// Computes the changed tile signatures across all strips (and horizontal
+    /// column bands when `bandCount > 1`), returning `nil` for unchanged tiles.
+    private func changedTileSignatures(
+        pixels: TilePixels, before: TiledPicture?, columns: Int, rows: Int, down: Int,
+        bandCount: Int, convertsToRGB: Bool, wantedTileFormat: KittyGraphics.PixelFormat
+    ) -> [TileSignature?] {
+        let maxCols = KittyGraphics.maximumCellExtent
+        let stride = pixels.width * pixels.format.stride
+        let across = pixels.width / columns
+        var changed: [TileSignature?] = []
+        for top in Swift.stride(from: 0, to: rows, by: Self.tileRows) {
+            let height = min(Self.tileRows, rows - top)
+            if bandCount == 1 {
+                let slice = (top * down * stride)..<((top + height) * down * stride)
+                if let before, Self.samePixels(in: slice, of: pixels, and: before.payload),
+                    entries[before.tileTokens[changed.count]] != nil
+                {
+                    changed.append(nil)
+                    continue
+                }
+                let tileBytes =
+                    convertsToRGB
+                    ? Self.rgbBytes(droppingAlphaFrom: pixels.bytes, in: slice)
+                    : Array(pixels.bytes[slice])
+                changed.append(
+                    TileSignature(
+                        width: pixels.width, height: height * down, format: wantedTileFormat, bytes: tileBytes))
+            } else {
+                let yRange = (top * down)..<((top + height) * down)
+                for band in 0..<bandCount {
+                    let bandColStart = band * maxCols
+                    let bandCols = min(maxCols, columns - bandColStart)
+                    let bandPixelWidth = bandCols * across
+                    let xByteOffset = bandColStart * across * pixels.format.stride
+                    let bandRowBytes = bandPixelWidth * pixels.format.stride
+                    if let before,
+                        Self.sameBandPixels(
+                            xByteOffset: xByteOffset, rowBytes: bandRowBytes, fullStride: stride, yRange: yRange,
+                            of: pixels, and: before.payload),
+                        entries[before.tileTokens[changed.count]] != nil
+                    {
+                        changed.append(nil)
+                        continue
+                    }
+                    let tileBytes = Self.extractBandBytes(
+                        from: pixels.bytes, format: pixels.format, convertsToRGB: convertsToRGB,
+                        xByteOffset: xByteOffset, bandPixelWidth: bandPixelWidth, fullStride: stride, yRange: yRange)
+                    changed.append(
+                        TileSignature(
+                            width: bandPixelWidth, height: height * down, format: wantedTileFormat, bytes: tileBytes))
+                }
+            }
+        }
+        return changed
+    }
+
+    /// Whether a horizontal band's pixels in `yRange` match between `new` and `old`.
+    private static func sameBandPixels(
+        xByteOffset: Int, rowBytes: Int, fullStride: Int, yRange: Range<Int>,
+        of new: TilePixels, and old: TilePixels
+    ) -> Bool {
+        new.bytes.withUnsafeBytes { newBytes in
+            old.bytes.withUnsafeBytes { oldBytes in
+                guard let newStart = newBytes.baseAddress, let oldStart = oldBytes.baseAddress else { return false }
+                for y in yRange {
+                    let offset = y * fullStride + xByteOffset
+                    if unsafe memcmp(newStart + offset, oldStart + offset, rowBytes) != 0 { return false }
+                }
+                return true
+            }
+        }
+    }
+
+    /// Extracts a horizontal band's pixel rows (optionally dropping alpha from RGBA to RGB).
+    private static func extractBandBytes(
+        from source: [UInt8], format: KittyGraphics.PixelFormat, convertsToRGB: Bool,
+        xByteOffset: Int, bandPixelWidth: Int, fullStride: Int, yRange: Range<Int>
+    ) -> [UInt8] {
+        let height = yRange.count
+        if convertsToRGB {
+            let outCount = bandPixelWidth * height * 3
+            return unsafe [UInt8](unsafeUninitializedCapacity: outCount) { dst, count in
+                source.withUnsafeBufferPointer { src in
+                    var write = 0
+                    for y in yRange {
+                        let rowStart = y * fullStride + xByteOffset
+                        for x in 0..<bandPixelWidth {
+                            let s = rowStart + x * 4
+                            unsafe dst[write] = unsafe src[s]
+                            unsafe dst[write + 1] = unsafe src[s + 1]
+                            unsafe dst[write + 2] = unsafe src[s + 2]
+                            write += 3
+                        }
+                    }
+                }
+                count = outCount
+            }
+        }
+        let bandRowBytes = bandPixelWidth * format.stride
+        let outCount = bandRowBytes * height
+        return unsafe [UInt8](unsafeUninitializedCapacity: outCount) { dst, count in
+            source.withUnsafeBytes { src in
+                guard let srcBase = src.baseAddress, let dstBase = dst.baseAddress else { return }
+                let dstRaw = UnsafeMutableRawPointer(dstBase)
+                for (rowIdx, y) in yRange.enumerated() {
+                    let srcOff = y * fullStride + xByteOffset
+                    unsafe (dstRaw + rowIdx * bandRowBytes)
+                        .copyMemory(from: srcBase + srcOff, byteCount: bandRowBytes)
+                }
+            }
+            count = outCount
+        }
+    }
+
     private func assembleTileStrips(
         _ changed: [TileSignature?], before: TiledPicture?, token: String,
-        columns: Int, rows: Int, keepsOwnPixels: Bool
+        columns: Int, rows: Int, bandCount: Int, keepsOwnPixels: Bool
     ) -> (tokens: [String], tileCells: [[String]], lines: [String])? {
+        let maxCols = KittyGraphics.maximumCellExtent
         var lines: [String] = []
         lines.reserveCapacity(rows)
         var tokens: [String] = []
@@ -386,20 +494,38 @@ extension TerminalImageStore {
             guard let signature else {
                 let kept = before?.tileCells[index] ?? []
                 tileCells.append(kept)
-                lines += kept
+                if bandCount == 1 { lines += kept }
                 continue
             }
-            let stripRows = min(Self.tileRows, rows - index * Self.tileRows)
+            let stripIndex = index / bandCount
+            let band = index % bandCount
+            let stripRows = min(Self.tileRows, rows - stripIndex * Self.tileRows)
+            let tileCols = bandCount == 1 ? columns : min(maxCols, columns - band * maxCols)
             guard let planned = planTileStrip(
                 token: tileToken, signature: signature, wanted: AnyImageSignature(signature),
-                columns: columns, rows: stripRows, keepsOwnPixels: keepsOwnPixels, into: &batch)
+                columns: tileCols, rows: stripRows, keepsOwnPixels: keepsOwnPixels, into: &batch)
             else {
                 for made in tokens { release(token: made) }
                 releaseTiles(of: token)
                 return nil
             }
             tileCells.append(planned)
-            lines += planned
+            if bandCount == 1 { lines += planned }
+        }
+        if bandCount > 1 {
+            let stripCount = changed.count / bandCount
+            for stripIndex in 0..<stripCount {
+                let stripRows = min(Self.tileRows, rows - stripIndex * Self.tileRows)
+                let base = stripIndex * bandCount
+                for r in 0..<stripRows {
+                    var rowText = ""
+                    for band in 0..<bandCount {
+                        let bandRows = tileCells[base + band]
+                        if r < bandRows.count { rowText += bandRows[r] }
+                    }
+                    lines.append(rowText)
+                }
+            }
         }
         guard commitStripBatch(batch, tokens: tokens, of: token) else { return nil }
         return (tokens, tileCells, lines)
