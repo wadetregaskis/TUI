@@ -525,4 +525,35 @@ struct EndOfRenderPassFocusNotificationTests {
         #expect(manager.currentFocusedID == "row")
         #expect(repaints == 0, "or the loop re-renders forever and the pulse never advances")
     }
+
+    @Test("Lazy focus-identity lookup resolves latest registration and invalidates on ID change, prune, and clear")
+    func focusIdentityIndexMaintainsInvariants() {
+        let manager = FocusManager()
+        let first = MockFocusable(id: "shared")
+        let second = MockFocusable(id: "shared")
+        let idFirst = ViewIdentity(path: "root/a")
+        let idSecond = ViewIdentity(path: "root/b")
+        let idMoved = ViewIdentity(path: "root/c")
+
+        manager.beginRenderPass()
+        manager.noteFocusIdentity(idFirst, for: first, focusID: "shared", cachedIn: nil)
+        manager.noteFocusIdentity(idSecond, for: second, focusID: "shared", cachedIn: nil)
+        // Builds lazy index; latest registration wins.
+        #expect(manager.renderedIdentity(ofFocusID: "shared") == idSecond)
+
+        // Updating an existing handler to a new focusID drops the old mapping.
+        manager.noteFocusIdentity(idMoved, for: second, focusID: "renamed", cachedIn: nil)
+        #expect(manager.renderedIdentity(ofFocusID: "renamed") == idMoved)
+        #expect(manager.renderedIdentity(ofFocusID: "shared") == idFirst)
+
+        // Next pass registers only `second`; pruning removes `first`.
+        manager.beginRenderPass()
+        manager.noteFocusIdentity(idMoved, for: second, focusID: "renamed", cachedIn: nil)
+        manager.endRenderPass()
+        #expect(manager.renderedIdentity(ofFocusID: "renamed") == idMoved)
+        #expect(manager.renderedIdentity(ofFocusID: "shared") == nil)
+
+        manager.clear()
+        #expect(manager.renderedIdentity(ofFocusID: "renamed") == nil)
+    }
 }

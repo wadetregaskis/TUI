@@ -177,6 +177,14 @@ public final class FocusManager {
     var focusIdentities: [ObjectIdentifier: FocusIdentityEntry] = [:]
     var focusIdentityOrder: UInt64 = 0
 
+    /// Lazy reverse index from focus id to the latest-registered handler id in
+    /// ``focusIdentities``. Built on first lookup by focus id, maintained
+    /// incrementally while present, and dropped at ``beginRenderPass()``,
+    /// ``pruneFocusRegistry()`` (when stale handlers are removed) and
+    /// ``clear()`` so a render pass that never looks up by id hashes only
+    /// handler pointers during registration.
+    var focusIdentitiesByID: [String: ObjectIdentifier]?
+
     /// The cache holding the buffers that draw those controls, so a focus move
     /// can drop the ones at either end of it — through its link, since the
     /// cache is not owned here, and a weak reference would put every retain and
@@ -823,6 +831,7 @@ extension FocusManager {
         // cached renders of the control that held it, and it needs this map to
         // find them.
         focusIdentities.removeAll()
+        focusIdentitiesByID = nil
     }
 
     /// Focuses a specific element.
@@ -1482,6 +1491,7 @@ extension FocusManager {
         // is NOT cleared here — a body-top read must resolve against last frame's
         // mapping before this frame's `.focused` modifiers re-register.
         focusRenderGeneration &+= 1
+        if focusIdentitiesByID != nil { focusIdentitiesByID = nil }
         // activeSectionID and focusedID are intentionally preserved.
         // They will be validated after the render pass re-registers sections.
     }

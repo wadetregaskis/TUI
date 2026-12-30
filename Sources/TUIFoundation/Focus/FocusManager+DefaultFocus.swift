@@ -181,6 +181,7 @@ extension FocusManager {
             staleHandlers.append(handlerID)
         }
         for handlerID in staleHandlers { focusIdentities.removeValue(forKey: handlerID) }
+        if !staleHandlers.isEmpty { focusIdentitiesByID = nil }
         pruneFocusHandoffs()
     }
 
@@ -217,15 +218,22 @@ extension FocusManager {
 
     /// Last-registered identity entry for `focusID` across live handlers.
     private func focusIdentityEntry(for focusID: String) -> FocusIdentityEntry? {
-        var best: FocusIdentityEntry?
-        for entry in focusIdentities.values where entry.focusID == focusID {
-            if let existing = best {
-                if entry.order > existing.order { best = entry }
-            } else {
-                best = entry
+        if focusIdentitiesByID == nil {
+            var index: [String: ObjectIdentifier] = [:]
+            index.reserveCapacity(focusIdentities.count)
+            for (handlerID, entry) in focusIdentities {
+                if let existingID = index[entry.focusID],
+                    let existing = focusIdentities[existingID],
+                    existing.order > entry.order
+                {
+                    continue
+                }
+                index[entry.focusID] = handlerID
             }
+            focusIdentitiesByID = index
         }
-        return best
+        guard let handlerID = focusIdentitiesByID?[focusID] else { return nil }
+        return focusIdentities[handlerID]
     }
 
     /// Records where `handler` (answering to `focusID`) rendered, and the cache
@@ -236,7 +244,15 @@ extension FocusManager {
     ) {
         renderCacheHandle = cache?.handle
         focusIdentityOrder &+= 1
-        focusIdentities[ObjectIdentifier(handler)] = FocusIdentityEntry(
+        let handlerID = ObjectIdentifier(handler)
+        if focusIdentitiesByID != nil {
+            if let previous = focusIdentities[handlerID], previous.focusID != focusID {
+                focusIdentitiesByID = nil
+            } else {
+                focusIdentitiesByID?[focusID] = handlerID
+            }
+        }
+        focusIdentities[handlerID] = FocusIdentityEntry(
             handler: handler, focusID: focusID, identity: identity, generation: focusRenderGeneration,
             drawnBelow: drawnBelow, order: focusIdentityOrder)
     }
