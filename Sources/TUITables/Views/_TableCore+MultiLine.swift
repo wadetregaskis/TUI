@@ -95,6 +95,36 @@ extension _TableCore {
         }
 
         let persistedFocusID = persistedFocusID(context)
+        let (handler, tableHasFocus, newRaisedRow) = prepareMultiLineHandler(
+            persistedFocusID: persistedFocusID, contentHeight: contentHeight,
+            showsScrollbar: showsScrollbar, stateStorage: stateStorage, context: context, heightOf: heightOf)
+        raisedRow = newRaisedRow
+
+        let window = resolveMultiLineWindow(
+            handler: handler, contentHeight: contentHeight, context: context, layoutOf: layoutOf)
+        let (bar, composed) = composeMultiLineWindow(
+            handler: handler, window: window, tableHasFocus: tableHasFocus,
+            layout: (columnWidths, headers, innerWidth, contentHeight),
+            showsScrollbar: showsScrollbar,
+            callbacks: (layoutOf, heightOf),
+            render: (context, palette))
+        return publishAndBuildMultiLineState(
+            window: window, composed: composed, bar: bar, handler: handler,
+            persistedFocusID: persistedFocusID,
+            geometry: (columnWidths, innerWidth, gutter, showsScrollbar),
+            layoutOf: layoutOf, context: context)
+    }
+
+    /// Fetches and configures the handler, settles scroll position, binds
+    /// selection, engages focus, and decides which row (if any) draws raised.
+    private func prepareMultiLineHandler(
+        persistedFocusID: String,
+        contentHeight: Int,
+        showsScrollbar: Bool,
+        stateStorage: StateStorage,
+        context: RenderContext,
+        heightOf: @escaping (Int) -> Int
+    ) -> (handler: ItemListHandler<Value.ID>, tableHasFocus: Bool, raisedRow: Int?) {
         // As on the single-line path (`fetchedHandler`): a hovering drag's
         // landing slot is a line nothing left to make room for, so the rows
         // are budgeted the content area minus it and
@@ -174,8 +204,17 @@ extension _TableCore {
         // the status bar's Return verb, and sets `isFocusEngaged`, none of
         // which are focus EFFECTS.
         let tableHasFocus = context.indicatesFocus(handler.engageFocus(context: context, focusID: persistedFocusID))
-        raisedRow = raiseBackgroundProminence(handler: handler, tableHasFocus: tableHasFocus, context: context)
+        let raisedRow = raiseBackgroundProminence(handler: handler, tableHasFocus: tableHasFocus, context: context)
+        return (handler, tableHasFocus, raisedRow)
+    }
 
+    /// Resolves and publishes the visible row window clipped to `contentHeight`.
+    private func resolveMultiLineWindow(
+        handler: ItemListHandler<Value.ID>,
+        contentHeight: Int,
+        context: RenderContext,
+        layoutOf: (Int) -> MultiLineRowLayout
+    ) -> ScrollRowWindow {
         let window = ScrollRowWindow.resolve(
             scrollOffset: handler.scrollOffset, count: data.count,
             contentHeight: contentHeight, topClip: handler.scrollTopClipLines,
@@ -189,8 +228,27 @@ extension _TableCore {
         // The window may have absorbed a top clip (or a whole first row) that
         // an indicator would otherwise have announced — the rows are drawn
         // from ITS position, so the mouse mapping must measure from it too.
-        let topClip = window.topClip
         publishMultiLineWindow(handler: handler, range: window.range, context: context)
+        return window
+    }
+
+    /// Builds the scrollbar column (when shown or overlaid) and composes the
+    /// visible multi-line rows.
+    private func composeMultiLineWindow(
+        handler: ItemListHandler<Value.ID>,
+        window: ScrollRowWindow,
+        tableHasFocus: Bool,
+        layout: (columnWidths: [Int], headers: [Int], innerWidth: Int, contentHeight: Int),
+        showsScrollbar: Bool,
+        callbacks: (layoutOf: (Int) -> MultiLineRowLayout, heightOf: (Int) -> Int),
+        render: (context: RenderContext, palette: any Palette)
+    ) -> (
+        bar: ClaimingColumn,
+        composed: (
+            lines: [String], runs: [AnimatedCellRun], claims: [OpacityRegion],
+            payload: _TableRowPayload, rowsEnd: Int, bars: (overlaid: Int?, beside: Int?)
+        )
+    ) {
         // The bar is metered in LINES, like the `List`'s over multi-line rows:
         // its extent is the whole wrapped height and its offset the lines
         // above the window. That total is the one thing this path otherwise
@@ -200,16 +258,36 @@ extension _TableCore {
         let bar =
             showsScrollbar || handler.overlaysScrollbar
             ? multiLineScrollbarCells(
-                window: window, contentHeight: contentHeight,
-                height: heightOf, handler: handler, columnWidths: columnWidths, headers: headers,
-                context: context, palette: palette)
+                window: window, contentHeight: layout.contentHeight,
+                height: callbacks.heightOf, handler: handler, columnWidths: layout.columnWidths,
+                headers: layout.headers, context: render.context, palette: render.palette)
             : ClaimingColumn()
         let composed = composeMultiLineRows(
             window: window, handler: handler, tableHasFocus: tableHasFocus,
-            rows: MultiLineRowLayouts(columnWidths: columnWidths, layout: layoutOf),
-            innerWidth: innerWidth,
-            contentHeight: contentHeight, bar: bar, context: context)
+            rows: MultiLineRowLayouts(columnWidths: layout.columnWidths, layout: callbacks.layoutOf),
+            innerWidth: layout.innerWidth,
+            contentHeight: layout.contentHeight, bar: bar, context: render.context)
+        return (bar, composed)
+    }
 
+    /// Publishes drawn row bands on render passes and packages the multi-line
+    /// render result and state.
+    private func publishAndBuildMultiLineState(
+        window: ScrollRowWindow,
+        composed: (
+            lines: [String], runs: [AnimatedCellRun], claims: [OpacityRegion],
+            payload: _TableRowPayload, rowsEnd: Int, bars: (overlaid: Int?, beside: Int?)
+        ),
+        bar: ClaimingColumn,
+        handler: ItemListHandler<Value.ID>,
+        persistedFocusID: String,
+        geometry: (columnWidths: [Int], innerWidth: Int, gutter: Int, showsScrollbar: Bool),
+        layoutOf: (Int) -> MultiLineRowLayout,
+        context: RenderContext
+    ) -> (
+        lines: [String], runs: [AnimatedCellRun], claims: [OpacityRegion],
+        payload: _TableRowPayload, state: PopulatedRenderState
+    ) {
         // ONE answer, named once, for everything that has to agree with what
         // `composeMultiLineRows` just drew — `window.showsAbove` rather than the
         // handler's `hasContentAbove`, which is false for a top clip inside
@@ -217,7 +295,7 @@ extension _TableCore {
         let indicatorLines = window.reservesAbove ? 1 : 0
         let bands = multiLineRowBands(
             handler: handler,
-            parts: onScreenRowParts(window.range, layout: layoutOf, topClip: topClip),
+            parts: onScreenRowParts(window.range, layout: layoutOf, topClip: window.topClip),
             // The row block's DRAWN end, not the content area's. The heights are
             // whole rows below the top clip, and the row straddling the budget is
             // drawn short — `ScrollRowWindow.fill` admits it so the viewport fills
@@ -244,11 +322,12 @@ extension _TableCore {
             state: PopulatedRenderState(
                 handler: handler, focusID: persistedFocusID, visibleRange: window.range,
                 scrollOffsetAbove: indicatorLines, drawnBands: bands,
-                hasScrollbar: showsScrollbar || composed.bars.overlaid != nil,
+                hasScrollbar: geometry.showsScrollbar || composed.bars.overlaid != nil,
                 overlaidScrollbarColumn: composed.bars.overlaid, besideScrollbarColumn: composed.bars.beside,
-                columnWidths: columnWidths, rowContentWidth: tableContentWidth(columnWidths, within: innerWidth, gutter: gutter),
+                columnWidths: geometry.columnWidths,
+                rowContentWidth: tableContentWidth(geometry.columnWidths, within: geometry.innerWidth, gutter: geometry.gutter),
                 uniformLineWidth: multiLineUniformWidth(
-                    columnWidths, innerWidth: innerWidth, window: window,
+                    geometry.columnWidths, innerWidth: geometry.innerWidth, window: window,
                     barWidth: bar.isEmpty || handler.overlaysScrollbar ? nil : bar.width, context: context),
                 firstCellLines: firstCellLines(window, layout: layoutOf, handler: handler, lineCount: composed.rowsEnd, context: context)
             )
