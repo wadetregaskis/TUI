@@ -143,6 +143,30 @@ struct AnsiAwareScannerTests {
         #expect(!mixed.truncatedToWidth(8).hasSuffix(reset))
     }
 
+    @Test("Word-boundary tail truncation trims spaces across non-reset escapes")
+    func wordBoundaryTailTruncationTrimsSpacesAcrossEscapes() {
+        let red = "\u{1B}[31m"
+        let green = "\u{1B}[32m"
+        let reset = "\u{1B}[0m"
+        let styled = "\(red)hello \(green) world\(reset)"
+        let cut = styled.truncatedToWidth(9, mode: .tail, atWordBoundary: true)
+        #expect(cut.stripped == "hello…", "got \(cut.debugDescription)")
+        #expect(cut.hasSuffix(reset), "got \(cut.debugDescription)")
+
+        // A reset shields the blank before it, matching `droppingTrailingSpaces`.
+        let resetShielded = "\(red)hello \(reset) world"
+        let shieldedCut = resetShielded.truncatedToWidth(9, mode: .tail, atWordBoundary: true)
+        #expect(shieldedCut.stripped == "hello …", "got \(shieldedCut.debugDescription)")
+
+        // An OSC 8 hyperlink close between spaces stays intact while the space before it goes.
+        let openLink = "\u{1B}]8;;https://example.com\u{07}"
+        let closeLink = "\u{1B}]8;;\u{07}"
+        let linked = "\(openLink)hello \(closeLink) world"
+        let linkedCut = linked.truncatedToWidth(9, mode: .tail, atWordBoundary: true)
+        #expect(linkedCut.stripped == "hello…", "got \(linkedCut.debugDescription)")
+        #expect(linkedCut.contains(closeLink), "got \(linkedCut.debugDescription)")
+    }
+
     @Test("Head truncation preserves styling and closes open runs")
     func headTruncationPreservesStyling() {
         let reset = "\u{1B}[0m"

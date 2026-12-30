@@ -202,17 +202,7 @@ extension String {
             return String(s[s.startIndex..<end])
         }
         let segments = s.ansiSegments()
-        var trailing = segments.count
-        walk: while trailing > 0 {
-            switch segments[trailing - 1] {
-            case .visible(" "): break
-            // Not a colour: an escape sequence of the line (`ANSISegment.ansi`).
-            case .ansi(let seq, let isSGR) where !(isSGR && Self.isSGRReset(seq)):  // swiftlint:disable:this framework_colour_literal
-                break
-            default: break walk
-            }
-            trailing -= 1
-        }
+        let trailing = trailingSpacesStart(in: segments, before: segments.count)
         guard segments[trailing...].contains(where: isVisibleSpace) else { return s }
         var out = ""
         for (index, segment) in segments.enumerated() where index < trailing || !isVisibleSpace(segment) {
@@ -248,20 +238,37 @@ extension String {
         return false
     }
 
-    /// Keeps `segments[..<limit]` with trailing spaces removed while preserving
-    /// preceding SGR sequences and balancing any open OSC 8 hyperlink; returns
-    /// `nil` when no visible non-space character remains.
-    private static func trimTailSegments(_ segments: [ANSISegment], before limit: Int) -> String? {
-        var end = limit
-        while end > 0, isVisibleSpace(segments[end - 1]) {
-            end -= 1
+    /// The index where trailing spaces (and non-reset escapes interleaved
+    /// with or following them) begin in `segments[..<limit]`.
+    private static func trailingSpacesStart(in segments: [ANSISegment], before limit: Int) -> Int {
+        var trailing = limit
+        walk: while trailing > 0 {
+            switch segments[trailing - 1] {
+            case .visible(" "): break
+            // Not a colour: an escape sequence of the line (`ANSISegment.ansi`).
+            case .ansi(let seq, let isSGR) where !(isSGR && Self.isSGRReset(seq)):  // swiftlint:disable:this framework_colour_literal
+                break
+            default: break walk
+            }
+            trailing -= 1
         }
-        guard segments[..<end].contains(where: { isVisibleNonSpace($0) }) else {
+        return trailing
+    }
+
+    /// Keeps `segments[..<limit]` with trailing spaces removed (looking past
+    /// non-reset escapes up to a reset, matching ``droppingTrailingSpaces(_:)``)
+    /// while preserving preceding and trailing non-reset escapes and balancing
+    /// any open OSC 8 hyperlink; returns `nil` when no visible non-space
+    /// character remains.
+    private static func trimTailSegments(_ segments: [ANSISegment], before limit: Int) -> String? {
+        let trailing = trailingSpacesStart(in: segments, before: limit)
+        guard segments[..<trailing].contains(where: { isVisibleNonSpace($0) }) else {
             return nil
         }
         var out = ""
         var link = HyperlinkScan()
-        for segment in segments[..<end] {
+        for (index, segment) in segments[..<limit].enumerated()
+        where index < trailing || !isVisibleSpace(segment) {
             switch segment {
             case .visible(let ch):
                 out.append(ch)
