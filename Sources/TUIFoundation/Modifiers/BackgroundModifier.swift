@@ -128,7 +128,7 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
             if resolved.alpha == 0 { return buffer }
             var filledBuffer = buffer.replacingLines(
                 buffer.lines.enumerated().map {
-                    filled($1.padToVisibleWidth(width, knownVisibleWidth: buffer.knownWidth(ofRow: $0, line: $1)), with: resolved.opaqueSpelling)
+                    Self.filled($1.padToVisibleWidth(width, knownVisibleWidth: buffer.knownWidth(ofRow: $0, line: $1)), with: resolved.opaqueSpelling)
                 }, width: width, uniformWidth: true)
             // The rectangle is exactly what was painted: every row was padded to
             // `width` just above, so the claim and the paint agree by
@@ -151,7 +151,7 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
             // The content's runs are drawn on this fill wherever a frame leaves a
             // cell bare, and a replay has no line to read that off: the same fill
             // on their grounds (`AnimatedCellRun.ground`).
-            filledBuffer.paintRunGrounds { _, ground in filled(ground, with: resolved.opaqueSpelling) }
+            filledBuffer.paintRunGrounds { _, ground in Self.filled(ground, with: resolved.opaqueSpelling) }
             // An opaque fill is the backdrop of every fade inside it, so they are
             // spent here, against it (§96). Carried up, `Text("x").opacity(0.3)
             // .background(.blue)` met the blue at the root as the faded label's
@@ -186,6 +186,70 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
         // of it, hoisted or not.
         let alphaShape: RampSampler.AlphaShape =
             paint.isOpaqueThroughout ? .opaque : sampler.alphaShape
+        var painter = RowPainter(sampler: sampler, palette: palette, alphaShape: alphaShape, width: width)
+        let opaque = if case .opaque = alphaShape { true } else { false }
+        // Two samples a cell behind the content's bare cells, where they can
+        // show (decisions B95); `nil` everywhere else, which costs this check.
+        var halfRows = GradientHalfRows(paint: paint, sampler: sampler, opaque: opaque, extent: extent, context: context)
+        let lines = buffer.lines.enumerated().map { row, line in
+            let padded = line.padToVisibleWidth(width, knownVisibleWidth: buffer.knownWidth(ofRow: row, line: line))
+            return halfRows?.row(
+                padded, row: row, width: width,
+                oneSample: { painter.paintedRow($0, row: $1) },
+                escape: { painter.escape(forEntry: $0) })
+                ?? painter.paintedRow(padded, row: row)
+        }
+
+        // Background colouring is a styling pass — content stays in
+        // place (no horizontal or vertical shift), so overlays and
+        // hit-test regions carry through unshifted. Using the bare
+        // FrameBuffer(lines:) initializer here would silently drop
+        // the child's regions, breaking clicks on any control with a
+        // .background() modifier applied to it.
+        var ramped = buffer.replacingLines(lines, width: width, uniformWidth: true)
+        // FIELD claims only, as the flat arm makes: the content's own ink is
+        // already in these lines and a background says nothing about it.
+        //
+        // Said of the ramp alone, cell by cell, as the flat arm's are (§105).
+        let said = Self.saidOfTheRamp(
+            for: alphaShape, rowAlphas: painter.rowFieldAlphas, over: buffer, sampler: sampler, width: width,
+            palette: palette, escape: { painter.escape(forEntry: $0) }, mode: paint.blendMode)
+        if !opaque { ramped.opacityRegions += said }
+        // And each run's ground, painted as its row was over the run's columns —
+        // the ramp's cells differ across a row, so each piece gets its own entry,
+        // exactly as the row's did (`AnimatedCellRun.ground`).
+        ramped.paintRunGrounds { run, ground in
+            guard sampler.variesAcrossRow else {
+                return Self.filled(ground, with: sampler.colour(row: run.offsetY).resolve(with: palette).opaqueSpelling)
+            }
+            let columns = run.offsetX..<(run.offsetX + run.width)
+            let under = sampler.runs(row: run.offsetY, cells: width).compactMap { piece -> (columns: Range<Int>, entry: Int)? in
+                let kept = piece.columns.clamped(to: columns)
+                guard !kept.isEmpty else { return nil }
+                return ((kept.lowerBound - run.offsetX)..<(kept.upperBound - run.offsetX), piece.entry)
+            }
+            return painter.painted(ground, over: under, width: run.width)
+        }
+        // An opaque ramp is the backdrop of every fade inside it, as a flat fill
+        // is (§96), and a different one under each cell: the fade is spent over
+        // the ramp alone, painted as the content was.
+        guard opaque else { return ramped }
+        let blank = String.spaces(width)
+        var spent = ramped.resolvingOpacity(
+            onOpaqueFill: { FrameBuffer(lines: buffer.lines.indices.map { painter.paintedRow(blank, row: $0) }) },
+            unpainted: buffer.lines, surface: palette.background, palette: palette)
+        // As the flat arm's: an opaque ramp's mode, after the fades inside it are spent.
+        spent.opacityRegions += said
+        return spent
+    }
+
+    /// Holds the ramp state shared across rows while ``filling(_:with:context:owner:picturing:)``
+    /// paints a background: the lazily built escape table and the per-row alpha claims.
+    @MainActor private struct RowPainter {
+        let sampler: RampSampler
+        let palette: any Palette
+        let alphaShape: RampSampler.AlphaShape
+        let width: Int
         /// The alphas themselves, not `Double(alpha) / 255`: the division belongs in
         /// `OpacityRegion.claim`, which is the one place a claim is derived, and this
         /// was one of three sites doing it by hand.
@@ -205,10 +269,11 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
         // what `band`'s own note measured as the entire cost of
         // `.gradientExtent(.subtree)`.
         var escapes: [String?] = []
+
         /// The background escape for ramp entry `entry`, from the table above —
         /// reused by every later run, and every later ROW, that lands on the same
         /// entry.
-        func escape(forEntry entry: Int) -> String {
+        mutating func escape(forEntry entry: Int) -> String {
             if escapes.isEmpty {
                 escapes = [String?](repeating: nil, count: sampler.ramp.count)
             }
@@ -227,6 +292,7 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
             escapes[entry] = built
             return built
         }
+
         /// `cells` — `width` of them — cut at `runs`' boundaries and each piece
         /// filled with its entry: a row of the content, or a run's ground.
         ///
@@ -237,7 +303,7 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
         /// All the cuts at once: a smooth ramp changes colour at nearly every
         /// column, and slicing one run at a time rebuilt this row's segment list
         /// and rescanned it from the first byte for each of them.
-        func painted(_ cells: String, over runs: [(columns: Range<Int>, entry: Int)], width: Int) -> String {
+        mutating func painted(_ cells: String, over runs: [(columns: Range<Int>, entry: Int)], width: Int) -> String {
             var result = ""
             // What THIS path emits, which is not two bytes a cell: a run per
             // cell, each an SGR introducer (~19 bytes at truecolor) plus a
@@ -271,69 +337,20 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
                 })
             return result + ANSIRenderer.reset
         }
+
         /// Row `row` of the content — or of nothing but the ramp — painted.
-        func paintedRow(_ padded: String, row: Int) -> String {
+        mutating func paintedRow(_ padded: String, row: Int) -> String {
             guard sampler.variesAcrossRow else {
                 // One colour for the whole row: the same single persistent-fill
                 // this modifier has always emitted, and no per-cell work at all.
                 let colour = sampler.colour(row: row).resolve(with: palette)
                 if case .perRow = alphaShape { rowFieldAlphas.append(colour.alpha) }
-                return filled(padded, with: colour.opaqueSpelling)
+                return BackgroundModifier.filled(padded, with: colour.opaqueSpelling)
             }
             // Otherwise the row is cut at the ramp's own boundaries and each
             // piece filled.
             return painted(padded, over: sampler.runs(row: row, cells: width), width: width)
         }
-        let opaque = if case .opaque = alphaShape { true } else { false }
-        // Two samples a cell behind the content's bare cells, where they can
-        // show (decisions B95); `nil` everywhere else, which costs this check.
-        var halfRows = GradientHalfRows(paint: paint, sampler: sampler, opaque: opaque, extent: extent, context: context)
-        let lines = buffer.lines.enumerated().map { row, line in
-            let padded = line.padToVisibleWidth(width, knownVisibleWidth: buffer.knownWidth(ofRow: row, line: line))
-            return halfRows?.row(padded, row: row, width: width, oneSample: paintedRow, escape: escape) ?? paintedRow(padded, row: row)
-        }
-
-        // Background colouring is a styling pass — content stays in
-        // place (no horizontal or vertical shift), so overlays and
-        // hit-test regions carry through unshifted. Using the bare
-        // FrameBuffer(lines:) initializer here would silently drop
-        // the child's regions, breaking clicks on any control with a
-        // .background() modifier applied to it.
-        var ramped = buffer.replacingLines(lines, width: width, uniformWidth: true)
-        // FIELD claims only, as the flat arm makes: the content's own ink is
-        // already in these lines and a background says nothing about it.
-        //
-        // Said of the ramp alone, cell by cell, as the flat arm's are (§105).
-        let said = Self.saidOfTheRamp(
-            for: alphaShape, rowAlphas: rowFieldAlphas, over: buffer, sampler: sampler, width: width,
-            palette: palette, escape: escape(forEntry:), mode: paint.blendMode)
-        if !opaque { ramped.opacityRegions += said }
-        // And each run's ground, painted as its row was over the run's columns —
-        // the ramp's cells differ across a row, so each piece gets its own entry,
-        // exactly as the row's did (`AnimatedCellRun.ground`).
-        ramped.paintRunGrounds { run, ground in
-            guard sampler.variesAcrossRow else {
-                return filled(ground, with: sampler.colour(row: run.offsetY).resolve(with: palette).opaqueSpelling)
-            }
-            let columns = run.offsetX..<(run.offsetX + run.width)
-            let under = sampler.runs(row: run.offsetY, cells: width).compactMap { piece -> (columns: Range<Int>, entry: Int)? in
-                let kept = piece.columns.clamped(to: columns)
-                guard !kept.isEmpty else { return nil }
-                return ((kept.lowerBound - run.offsetX)..<(kept.upperBound - run.offsetX), piece.entry)
-            }
-            return painted(ground, over: under, width: run.width)
-        }
-        // An opaque ramp is the backdrop of every fade inside it, as a flat fill
-        // is (§96), and a different one under each cell: the fade is spent over
-        // the ramp alone, painted as the content was.
-        guard opaque else { return ramped }
-        let blank = String.spaces(width)
-        var spent = ramped.resolvingOpacity(
-            onOpaqueFill: { FrameBuffer(lines: buffer.lines.indices.map { paintedRow(blank, row: $0) }) },
-            unpainted: buffer.lines, surface: palette.background, palette: palette)
-        // As the flat arm's: an opaque ramp's mode, after the fades inside it are spent.
-        spent.opacityRegions += said
-        return spent
     }
 
     /// `claim` with `paint`'s mode on it — an opaque claim over `width` ×
@@ -503,7 +520,7 @@ nonisolated package struct BackgroundModifier<S: ShapeStyle>: BufferModifier {
     /// so child content that emits its own ANSI resets — Text, a Slider's track,
     /// a Toggle's brackets — doesn't punch holes in the fill. A final reset
     /// closes the run so the colour doesn't bleed past the line.
-    @MainActor private func filled(_ string: String, with color: Color) -> String {
+    @MainActor private static func filled(_ string: String, with color: Color) -> String {
         ANSIRenderer.applyPersistentBackground(string, color: color) + ANSIRenderer.reset
     }
 }
