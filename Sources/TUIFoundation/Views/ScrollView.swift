@@ -434,7 +434,7 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
     ///     `contentExtents`' horizontal answer, which walks every row. Metering
     ///     the axis from the buffer instead is what made a wide row outside the
     ///     band unreachable, and what kept the rows from being windowed at all.
-    private func syncHorizontalAxis(
+    func syncHorizontalAxis(
         handler: ScrollViewHandler, wantsHorizontal: Bool,
         bufferWidth: Int, contentExtentWidth: Int, contentWidth: Int, context: RenderContext
     ) {
@@ -487,7 +487,7 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
     /// only (a measure pass must neither resolve nor clear it). When the
     /// edge indicators replace the viewport's first/last line, the request is
     /// stamped with one row of headroom per edge: `ScrollChrome.edgeInset`.
-    private func consumedSeek(
+    func consumedSeek(
         handler: ScrollViewHandler, edgeInset: Int, context: RenderContext
     ) -> ScrollToRequest? {
         guard !context.isMeasuring else { return nil }
@@ -701,42 +701,12 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
             viewportHeight: contentViewportHeight,
             allowances: pageOverscrollAllowances(context.environment, overflowing: overflowing), context: context)
 
-        // What places the frame before the content is drawn, in order: a
-        // written anchor, a glide in flight, a bound position's edge or offset
-        // (see the helper), and the tail seek they and End leave.
         let contentViewport = CellSize(width: contentWidth, height: contentViewportHeight)
-        let (requested, movedByApp, seekingTail) = placeBeforeDrawing(handler: handler, viewport: contentViewport, context: context)
-        let wasGluedToBottom =
-            isGluedToBottom(handler: handler, context: context) || seekingTail
-        // The opening frame is glued by definition (see `isGluedToBottom`) but
-        // its offset is still 0, so move it to the tail BEFORE the content
-        // renders, as End does — the height is known, because the app's first
-        // frame measured the page before drawing it. Rendered at 0 and re-glued
-        // afterwards, the jump is the whole content: the band drawn at 0 covers
-        // none of the tail, and `coverSnappedViewport` has to render it again
-        // there. Until the full walk under 256 rows reported the lines it drew,
-        // nothing could see that, and the frame showed blank lines where the
-        // newest rows belong; now it is the second render this placement spares.
-        // With no walk beforehand (a view rendered directly) the height is
-        // still 0, so is `maxOffset`, and this changes nothing.
-        if wasGluedToBottom, !handler.hasOpened, !context.isMeasuring {
-            handler.scrollOffset = handler.maxOffset
-        }
-        // The opening frame is now spent: from here on the `.sizeChanges`
-        // anchor governs. Render passes only — a measure must not consume it.
-        // It is also when the view appeared, where a flash of its indicators
-        // on appearing starts.
-        if !context.isMeasuring { handler.open(atNanos: context.environment.frameNowNanos) }
-
-        // The chrome's indicator answer, here and below, and never the
-        // environment's: only the chrome knows the viewport is too short for the
-        // pair, and a seek that charged a line for an indicator the frame does not
-        // draw landed its row one line down.
-        // Then, where a size forced another offset on an earlier frame and this
-        // one is at a new size, the offset the person chose (`Scroll anchoring.md` §6).
-        let pendingSeek = resumingChosenPosition(
-            seek: consumedSeek(handler: handler, edgeInset: chrome.edgeInset, context: context), handler: handler,
-            viewport: viewportSize, contentWidth: contentWidth, placed: requested || wasGluedToBottom, context: context)
+        let (requested, movedByApp, wasGluedToBottom) = openAndGlue(
+            handler: handler, viewport: contentViewport, context: context)
+        let pendingSeek = resolveSeek(
+            handler: handler, edgeInset: chrome.edgeInset, viewport: viewportSize,
+            contentWidth: contentWidth, placed: requested || wasGluedToBottom, context: context)
         // Where the walk stood before the content rendered, for every drawing
         // of it after the first: a band that does not cover the offset the
         // frame settles on (`coverSnappedViewport`), and a correction of a
@@ -758,47 +728,13 @@ struct _ScrollViewCore<Content: View>: View, Renderable, Layoutable {
         var drawing = ScrollContentDrawing(
             buffer: firstDrawing.buffer, slice: firstDrawing.slice, drawnLines: firstDrawing.drawnLines,
             placement: firstDrawing.placement)
-        let seekIsLanding = spendSeekRequest(handler: handler, context: context)
-        // A sliced reply (Stage 6): the buffer holds only the rendered band;
-        // the content height comes from the metadata (estimated suffixes and
-        // all — the §3 scrollbar trade), and every content-space consumer
-        // below rebases by the slice origin. An estimated total is surfaced
-        // in the indicators as an approximate count.
-        recordContentHeight(
-            of: drawing, handler: handler, contentWidth: contentWidth, placed: seekOffset != nil || requested || wasGluedToBottom, context: context)
-        // The content rendered AT the request's offset; adopt it, dropping
-        // any overscroll excursion with it — the slide drawn later would
-        // otherwise move the row the seek aimed at. (The bottom re-glue
-        // below must not fight it — scrolling away IS the release,
-        // expressed programmatically.) Made inside an animation, a request
-        // glides there instead, from where the view stands; a hold jumps.
-        if let seekOffset {
-            adoptSeek(
-                seekOffset, request: firstDrawing.seek?.isHold == true ? nil : pendingSeek, isLanding: seekIsLanding,
-                handler: handler, viewport: contentViewport, context: context)
-        } else if wasGluedToBottom {
-            // Re-glue against the REAL rendered height: the content rendered
-            // at the offset the frame began with — for a followed view, the
-            // tail as last drawn — and this frame's tail is further down by
-            // whatever arrived, grew taller, or the viewport lost. The band's
-            // margin absorbs a row of that; `coverSnappedViewport` below draws
-            // the band again at the new tail when it does not.
-            handler.scrollOffset = handler.maxOffset
-        }
-        syncHorizontalAxis(
-            handler: handler, wantsHorizontal: wantsHorizontal,
-            bufferWidth: drawing.buffer.width, contentExtentWidth: contentExtent.width,
-            contentWidth: contentWidth, context: context)
-        // Re-clamp the offset against the now-known content height — but only on
-        // the real render pass. A measure pass may be offered a larger height
-        // than the ScrollView finally renders into (e.g. when it shares space
-        // with fixed siblings like a trailing footer), so clamping against that
-        // measure-time viewport computes too small a `maxOffset` and pulls the
-        // offset back every frame, making the content's last screenful
-        // unreachable. The render pass runs last and clamps with the true
-        // viewport, so legitimate clamping (content grew/shrank) still happens.
-        // Mirrors _ListCore / Table.
-        if !context.isMeasuring { handler.clampScrollOffset() }
+        clampAndReglue(
+            drawing: drawing,
+            seek: (seekOffset, firstDrawing.seek?.isHold == true ? nil : pendingSeek),
+            handler: handler,
+            canvas: (contentViewport, wantsHorizontal, contentExtent.width),
+            placement: (requested, wasGluedToBottom),
+            context: context)
 
         // A seek's offset, or a designated row's, wins over the reveal; the
         // top-row hold's moved with the content, and a focus move made in the
