@@ -409,7 +409,7 @@ struct PixelQuantiser {
             palette: target.palette, colours: tables.colours, bucket: tables.bucket,
             answers: tables.answers, trusted: tables.trusted)
         unsafe buffer[row + x] = unsafe Self.entry(tables.colours, entry, alpha: pixel.a)
-        guard entry >= 0, entry < axes.lightness.count else { return }
+        guard entry >= 0, unsafe (entry < axes.lightness.count) else { return }
         // Weighted by the pixel's own coverage, for the reason
         // `carriedError(from:to:neutral:)` gives: a transparent pixel has no
         // colour to quantise, so the error it appears to make is an artefact

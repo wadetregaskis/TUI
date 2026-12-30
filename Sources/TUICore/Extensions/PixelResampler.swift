@@ -251,9 +251,9 @@ package enum PixelResampler {
         window: (width: Int, rows: Int),
         buffers: (lines: UnsafeMutablePointer<Float>, sum: UnsafeMutablePointer<Float>, output: UnsafeMutablePointer<UInt8>)
     ) {
-        let (pixels, bytesPerPixel, rowBytes) = source
+        let (pixels, bytesPerPixel, rowBytes) = unsafe source
         let (windowWidth, rowCount) = window
-        let (lines, sum, output) = buffers
+        let (lines, sum, output) = unsafe buffers
         let rowFloats = windowWidth * 4
         let localColumns = 0..<windowWidth
         // Which source row each of the two filtered rows holds; none yet.
