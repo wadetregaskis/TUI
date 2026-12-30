@@ -63,8 +63,7 @@ extension TextFieldHandler {
 
         copyToClipboard(selectedText)
         pushUndoState()
-        deleteRangeWithoutUndo(range)
-        clearSelection()
+        if deleteRangeWithoutUndo(range) { clearSelection() }
     }
 
     /// Pastes text from the system clipboard at the cursor position.

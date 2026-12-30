@@ -102,9 +102,9 @@ extension TextFieldHandler {
     /// to replace. A binding that refuses the edit leaves the caret and the
     /// selection as they were.
     ///
-    /// - Returns: The text written, whether or not the binding took it.
+    /// - Returns: The text written, and whether the binding took it.
     @discardableResult
-    func replaceSelection(with inserted: String) -> String {
+    func replaceSelection(with inserted: String) -> (text: String, accepted: Bool) {
         var (updated, caret) = (text.wrappedValue, cursorPosition)
         if let block, !block.columns.isEmpty {
             (updated, caret) = textRemoving(block)
@@ -119,10 +119,11 @@ extension TextFieldHandler {
         // sign or a skin-tone modifier merges into the character before it.
         let caretAfter = (updated[..<index] + inserted).count
         updated.insert(contentsOf: inserted, at: index)
-        if write(updated) {
+        let accepted = write(updated)
+        if accepted {
             clearSelection()
             cursorPosition = caretAfter
         }
-        return updated
+        return (updated, accepted)
     }
 }

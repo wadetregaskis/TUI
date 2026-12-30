@@ -77,6 +77,33 @@ struct RejectedEditCaretTests {
         #expect(field.cursorPosition == 4)
     }
 
+    @Test("Backspace, Delete, and Cut over a linear selection the binding refuses keep the selection")
+    func deleteAndCutLinearSelection() {
+        for action in [
+            { (field: TextFieldHandler) in _ = field.handleKeyEvent(KeyEvent(key: .backspace)) },
+            { (field: TextFieldHandler) in _ = field.handleKeyEvent(KeyEvent(key: .delete)) },
+            { (field: TextFieldHandler) in field.cutSelection() },
+        ] {
+            let (field, box) = frozenField("12345", caret: 4)
+            field.selectionAnchor = 1
+            action(field)
+            #expect(box.text == "12345")
+            #expect(field.selectionAnchor == 1)
+            #expect(field.cursorPosition == 4)
+        }
+    }
+
+    @Test("Ctrl-O in a vertical field the binding refuses keeps the selection and caret")
+    func openLineRefused() {
+        let (field, box) = frozenField("12345", caret: 4)
+        field.wrapWidth = 10
+        field.selectionAnchor = 1
+        field.openLine()
+        #expect(box.text == "12345")
+        #expect(field.selectionAnchor == 1)
+        #expect(field.cursorPosition == 4)
+    }
+
     @Test("Deleting a block selection the binding refuses keeps the block and caret")
     func deleteBlock() {
         let (field, box) = frozenField("abcd\nefgh", caret: 3)

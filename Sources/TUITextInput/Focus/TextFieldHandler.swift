@@ -595,12 +595,16 @@ extension TextFieldHandler {
     /// Used internally when undo state has already been pushed.
     ///
     /// - Parameter range: The range of characters to delete.
-    func deleteRangeWithoutUndo(_ range: Range<Int>) {
+    /// - Returns: Whether the binding accepted the change.
+    @discardableResult
+    func deleteRangeWithoutUndo(_ range: Range<Int>) -> Bool {
         var current = text.wrappedValue
         let startIndex = current.index(current.startIndex, offsetBy: range.lowerBound)
         let endIndex = current.index(current.startIndex, offsetBy: range.upperBound)
         current.removeSubrange(startIndex..<endIndex)
-        if write(current) { cursorPosition = range.lowerBound }
+        guard write(current) else { return false }
+        cursorPosition = range.lowerBound
+        return true
     }
 
     /// Extends selection one character to the left.
@@ -1009,11 +1013,13 @@ extension TextFieldHandler {
     /// If text is selected, the selection is replaced with the character.
     ///
     /// - Parameter char: The character to insert.
+    /// - Returns: Whether the binding accepted the edit.
     @MainActor
-    func insertCharacter(_ char: Character) {
+    @discardableResult
+    func insertCharacter(_ char: Character) -> Bool {
         guard textContentType?.isAllowed(char) ?? true else {
             bell?.ring()
-            return
+            return false
         }
 
         resetSuggestionNavigation()
@@ -1024,7 +1030,7 @@ extension TextFieldHandler {
         defer { noteTyped() }
 
         let current = text.wrappedValue
-        let updated = replaceSelection(with: String(char))
+        let (updated, accepted) = replaceSelection(with: String(char))
 
         // Diagnostic (TUI_DEBUG_FOCUS=1): identify which @State
         // we actually wrote through. Bindings don't carry identity,
@@ -1036,6 +1042,7 @@ extension TextFieldHandler {
               pre wrappedValue: \(focusLogText(current))
               post wrappedValue: \(focusLogText(updated))
             """)
+        return accepted
     }
 
     /// Deletes the character before the cursor (backspace).
@@ -1053,8 +1060,7 @@ extension TextFieldHandler {
         }
         if let range = selectionRange {
             pushUndoState()
-            deleteRangeWithoutUndo(range)
-            clearSelection()
+            if deleteRangeWithoutUndo(range) { clearSelection() }
             noteTyped()
             return
         }
@@ -1082,8 +1088,7 @@ extension TextFieldHandler {
         }
         if let range = selectionRange {
             pushUndoState()
-            deleteRangeWithoutUndo(range)
-            clearSelection()
+            if deleteRangeWithoutUndo(range) { clearSelection() }
             return
         }
 

@@ -273,8 +273,7 @@ extension TextFieldHandler {
         let start =
             block.flatMap { active in !active.columns.isEmpty ? blockSpans(active).first?.lowerBound : nil }
             ?? selectionRange?.lowerBound ?? cursorPosition
-        insertCharacter("\n")
-        cursorPosition = start
+        if insertCharacter("\n") { cursorPosition = start }
     }
 
     // MARK: - Lines
