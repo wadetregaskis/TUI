@@ -6,6 +6,7 @@
 
 import Foundation
 import TUIFoundation
+import TUIView
 
 // MARK: - Selection Mode
 
@@ -2102,13 +2103,12 @@ extension ItemListHandler {
     /// 129 reads and a scan of every id: O(n), each read maybe a build of its
     /// row, wherever the list is scrolled.
     func index(of id: SelectionValue, near origin: Int) -> Int? {
-        for distance in 0...64 {
-            for candidate in distance == 0 ? [origin] : [origin - distance, origin + distance]
-            where self.id(at: candidate) == id {
-                return candidate
-            }
+        let count = idAt != nil ? itemCount : itemIDs.count
+        guard let found = RowIDLookup.findIndex(of: id, count: count, near: origin, idAt: self.id(at:)) else {
+            return nil
         }
-        return index(of: id)
+        if idAt != nil { lastFoundRow = (id, found) }
+        return found
     }
 
     /// ``itemIDs`` and ``selectableIndices``, together.

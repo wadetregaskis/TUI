@@ -1131,10 +1131,11 @@ extension AnchoredWindowFrame: ScrollFillColumn {
         return nil
     }
 
-    /// Memo hit, else one key scan (never builds a row view). Shared by the
+    /// Memo hit, else one probed lookup (never builds a row view). Shared by the
     /// anchored and uniform paths (focus targets and scrollTo seeks alike).
     func resolveOrdinal(
-        forKey key: String, children: ChildViewCollection, state: StackWindowState
+        forKey key: String, id: AnyHashable? = nil, near origin: Int? = nil,
+        children: ChildViewCollection, state: StackWindowState
     ) -> Int? {
         if let memoised = state.rowOrdinalMemo[key],
             memoised < children.count, children.key(at: memoised) == key
@@ -1146,6 +1147,6 @@ extension AnchoredWindowFrame: ScrollFillColumn {
             while first > 0, children.key(at: first - 1) == key { first -= 1 }
             return first
         }
-        return children.seekOrdinal(forKey: key)
+        return children.seekOrdinal(forKey: key, id: id, near: origin)
     }
 }

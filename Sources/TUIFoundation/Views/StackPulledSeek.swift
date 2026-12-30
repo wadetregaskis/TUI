@@ -61,7 +61,9 @@ enum PulledSeek {
             guard let ordinal = pulledChild(holding: focusID, frame: frame, context: frame.context) else { return nil }
             if frame.isPulled(ordinal) { return handPulledSeek(seek, to: ordinal, frame: frame, window: window) }
             target = NestedSeekTarget(ordinal: ordinal, y: 0, height: frame.height(of: ordinal))
-        } else if let own = resolveOrdinal(forKey: seek.key, children: frame.children, state: frame.state) {
+        } else if let own = resolveOrdinal(
+            forKey: seek.key, id: seek.id?.value, children: frame.children, state: frame.state
+        ) {
             target = NestedSeekTarget(ordinal: own, y: 0, height: frame.height(of: own))
         } else {
             guard

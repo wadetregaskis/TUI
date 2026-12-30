@@ -27,6 +27,7 @@
 //  License: MIT
 
 import TUICore
+import TUIView
 
 /// The row at the top of the viewport when a windowed stack last drew a frame
 /// — what ``ScrollWindowHold/topRow`` keeps in place on the next one.
@@ -248,18 +249,9 @@ struct RowKeys {
     /// nowhere — the top row removed, or its id changed — costs 130 reads and
     /// a scan of every key: O(n), every row of a stack scrolled anywhere.
     func ordinal(of rowKey: String, runIndex: Int, near origin: Int) -> Int? {
-        var found: Int?
-        search: for distance in 0...64 {
-            for candidate in [origin - distance, origin + distance] where self[candidate] == rowKey {
-                found = candidate
-                break search
-            }
+        guard let first = RowIDLookup.findIndex(of: rowKey, count: count, near: origin, idAt: { self[$0] }) else {
+            return nil
         }
-        if found == nil {
-            found = (0..<count).first { self[$0] == rowKey }
-        }
-        guard var first = found else { return nil }
-        while self[first - 1] == rowKey { first -= 1 }
         var ordinal = first
         while ordinal - first < runIndex, self[ordinal + 1] == rowKey { ordinal += 1 }
         return ordinal

@@ -124,25 +124,33 @@ package struct ChildViewCollection {
 
     // Deferred identity's cost: the design doc's §12 ("Locating things without
     // drawing them", the identity tax).
-    /// The first ordinal whose stable key matches, or `nil`.
+    /// The first ordinal whose stable key (or typed `id`, when provided and of
+    /// the collection's own id type) matches, or `nil`.
     ///
-    /// Linear over keys — Ω(n) worst case, the honestly-unavoidable
-    /// id→ordinal cost of deferred identity — but it
-    /// touches only keys, never building a row when the provider supplies
-    /// them.
-    package func firstOrdinal(forKey key: String) -> Int? {
-        for ordinal in 0..<count where self.key(at: ordinal) == key {
-            return ordinal
+    /// Probes head, optional `±64` ring around `origin`, tail, integer
+    /// direct/offset, and monotonic `Comparable` binary search via
+    /// ``RowIDLookup`` before falling back to a linear scan, never building a
+    /// row when the provider supplies keys or ids.
+    package func firstOrdinal(
+        forKey key: String, id: AnyHashable? = nil, near origin: Int? = nil
+    ) -> Int? {
+        guard !isEmpty else { return nil }
+        if let id, let anyIDAt, let sample = anyIDAt(0),
+            Swift.type(of: sample.base) == Swift.type(of: id.base)
+        {
+            return RowIDLookup.findIndex(of: id, count: count, near: origin, idAt: anyIDAt)
         }
-        return nil
+        return RowIDLookup.findIndex(of: key, count: count, near: origin, idAt: self.key(at:))
     }
 
     /// The first ordinal a `scrollTo` of `key` names (`ChildView.matchesSeekKey`):
-    /// a `ForEach` row's by its key, never building a row when the provider
-    /// supplies keys; any other child's by its `.id(_:)` too, which only a
-    /// built child can tell.
-    package func seekOrdinal(forKey key: String) -> Int? {
-        if keyAt != nil { return firstOrdinal(forKey: key) }
+    /// a `ForEach` row's by its typed id or key, never building a row when the
+    /// provider supplies keys; any other child's by its `.id(_:)` too, which
+    /// only a built child can tell.
+    package func seekOrdinal(
+        forKey key: String, id: AnyHashable? = nil, near origin: Int? = nil
+    ) -> Int? {
+        if keyAt != nil { return firstOrdinal(forKey: key, id: id, near: origin) }
         for ordinal in 0..<count where build(ordinal).matchesSeekKey(key) {
             return ordinal
         }

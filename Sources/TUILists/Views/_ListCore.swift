@@ -6,6 +6,7 @@
 
 import Foundation
 import TUIFoundation
+import TUIView
 
 // `_ListCore` is a single cohesive render core (the windowed row source, the
 // list core, and the content view that draws it) whose pieces are tightly
@@ -268,10 +269,10 @@ final class RowSource<SelectionValue: Hashable>: ListRowSeparatorDeciding {
 
     /// The first row a ``ScrollViewProxy/scrollTo(_:anchor:)`` key names: a
     /// `ForEach` row by its element's id, which is its row id, stringified as
-    /// identity keys are. Asks every row's type until it finds one — once, for
-    /// a request, never on an ordinary frame.
+    /// identity keys are. Uses ``RowIDLookup`` probes before falling back to a
+    /// linear scan — once, for a request, never on an ordinary frame.
     func index(ofScrollKey key: String) -> Int? {
-        (0..<count).first { scrollKey(at: $0) == key }
+        RowIDLookup.findIndex(of: key, count: count, idAt: scrollKey(at:))
     }
 
     /// ``index(ofScrollKey:)``, and where no row's id is the key, the first
@@ -287,17 +288,24 @@ final class RowSource<SelectionValue: Hashable>: ListRowSeparatorDeciding {
     // tablo's report, of a `Table`: ~1.1 s a `scrollTo` at a million rows
     // (debug); a `List` spelled its rows' keys alike.
     /// The row a scroll request names: ``index(ofScrollTarget:)`` by its key,
-    /// but where the request was made with an id of exactly the rows' own id
-    /// type (``ownIDType``), its rows' ids are compared with it instead, as a
-    /// key of an id that is not a string, an integer or a UUID is its
-    /// description and its hash, spelled for each row until the row turns up.
+    /// but where the request was made with an id of the rows' id type, its
+    /// rows' ids are probed directly with ``RowIDLookup`` rather than spelling
+    /// every row's key to compare with ``ScrollToRequest/key``.
     /// No two ids of one type share a key, so a row no id matches is one no
     /// key would have, and the search goes on to the rows' tags.
     func index(of request: ScrollToRequest) -> Int? {
-        if namesRowsByOwnID, let wanted = request.id?.value, let ownIDType, let firstRowWithOwnID,
-            Swift.type(of: wanted.base) == ownIDType
-        {
-            return firstRowWithOwnID(wanted) ?? index(holdingTag: request.key)
+        if let wanted = request.id?.value {
+            if namesRowsByOwnID, let ownIDType, let firstRowWithOwnID,
+                Swift.type(of: wanted.base) == ownIDType
+            {
+                return firstRowWithOwnID(wanted) ?? index(holdingTag: request.key)
+            }
+            if let sample = scrollID(at: 0),
+                Swift.type(of: sample.base) == Swift.type(of: wanted.base)
+            {
+                return RowIDLookup.findIndex(of: wanted, count: count, idAt: scrollID(at:))
+                    ?? index(holdingTag: request.key)
+            }
         }
         return index(ofScrollTarget: request.key)
     }
@@ -328,6 +336,7 @@ final class RowSource<SelectionValue: Hashable>: ListRowSeparatorDeciding {
     /// id ``index(ofScrollKey:)`` finds it by, or `nil` for a section's
     /// header or footer.
     func scrollID(at index: Int) -> AnyHashable? {
+        guard index >= 0, index < count else { return nil }
         if let own = ownID(at: index) { return own }
         guard case .content(let id) = typeAt(index) else { return nil }
         return AnyHashable(id)

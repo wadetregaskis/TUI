@@ -19,7 +19,7 @@ import TUIView
         _ seek: ScrollToRequest, children: ChildViewCollection, state: StackWindowState, context: RenderContext
     ) -> Int? {
         guard let focusID = seek.focusID else {
-            return resolveOrdinal(forKey: seek.key, children: children, state: state)
+            return resolveOrdinal(forKey: seek.key, id: seek.id?.value, children: children, state: state)
         }
         return targetOrdinal(for: focusID, children: children, state: state, context: context)
     }

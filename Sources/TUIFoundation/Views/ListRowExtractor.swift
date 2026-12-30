@@ -452,7 +452,7 @@ extension ListRowsPassThrough {
     // An element's first row: each of its rows says the element's id.
     package func listRow(withOwnID id: AnyHashable, rowsPerElement: Int) -> Int? {
         guard let wanted = id.base as? ID,
-            let offset = data.lazy.map({ elementID(of: $0) }).enumerated().first(where: { $0.element == wanted })?.offset
+            let offset = RowIDLookup.findIndex(of: wanted, count: data.count, idAt: { elementID(of: element(at: $0)) })
         else { return nil }
         return rowsPerElement > 1 ? offset * rowsPerElement : offset
     }
