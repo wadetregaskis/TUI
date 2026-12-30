@@ -9,6 +9,15 @@
 
 import TUIChrome
 import TUIFoundation
+import TUIView
+
+/// Thin `View` wrapper carrying a `Scene` into `RenderContext.keepingCoveredScreen`
+/// so `ValueHashPlans` compares the scene's own stored fields while nothing
+/// above wrote, and re-checks strictly if a write above invalidated the scene.
+private struct HeldWindowScene<S: Scene>: View {
+    let scene: S
+    var body: Never { fatalError("HeldWindowScene is a key for keepingCoveredScreen, never rendered") }
+}
 
 extension ScenePresenter {
     /// Draws the open windows of `scene` as the policy places them, and returns
@@ -85,7 +94,9 @@ extension ScenePresenter {
         return WindowEditMode(box: box)
     }
 
-    /// Draws `window`, held behind the one in front, into nothing.
+    /// Draws `window`, held behind the one in front, into nothing — skipping the
+    /// hidden render while nothing the window read or holds has changed
+    /// (`RenderContext.keepingCoveredScreen`).
     private func renderHeld(
         _ window: OpenWindow, scene: some Scene, context: RenderContext,
         environment: (SceneConfiguration) -> EnvironmentValues?
@@ -97,11 +108,25 @@ extension ScenePresenter {
         // walk, which no code runs in: drawn all the same, so it keeps its
         // state.
         held.environment = environment(entry.configuration) ?? context.environment
-        let backdrop = self.context(for: window, entry: entry, from: held).isolatedForBackground()
-        _ = backdrop.withThrowawayFrameDemand { hidden in scene.renderSceneTree(context: hidden) }
-        // Its presenters held the backdrop's focus manager as a presentation
-        // holds the live one: a modal one is still up behind the window in front.
-        window.showsModalPresentation = Self.showsModalPresentation(backdrop.environment.focusManager)
+        let place = self.context(for: window, entry: entry, from: held)
+        place.keepingCoveredScreen(
+            AnyView(HeldWindowScene(scene: scene)),
+            declaration: nil,
+            path: UInt64(bitPattern: Int64(window.serial))
+        ) {
+            let backdrop = place.isolatedForBackground()
+            let mayRest = backdrop.withThrowawayFrameDemand { hidden in
+                _ = scene.renderSceneTree(context: hidden)
+                return hidden.environment.volatileReadTracker?.mayRestWhileCovered ?? false
+            }
+            // Its presenters held the backdrop's focus manager as a presentation
+            // holds the live one: a modal one is still up behind the window in front.
+            // On a skipped clean frame `showsModalPresentation` keeps its last value;
+            // any write presenting or dismissing a modal in the covered window
+            // invalidates this entry and re-runs this closure.
+            window.showsModalPresentation = Self.showsModalPresentation(backdrop.environment.focusManager)
+            return mayRest
+        }
     }
 
     // B-O9-4.
