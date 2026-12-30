@@ -6,11 +6,11 @@
 
 import TUICore
 
-private struct TransactionKey: EnvironmentKey {
-    static var defaultValue: Transaction { Transaction() }
-}
-
 extension EnvironmentValues {
+    private struct TransactionKey: EnvironmentKey {
+        static var defaultValue: Transaction { Transaction() }
+    }
+
     // Not public. Could be public, read-only, if a drawn view needs the frame's transaction or clock and
     // `Animatable` or `TimelineView` cannot serve.
     /// The transaction the change being rendered was made under.

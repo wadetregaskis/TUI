@@ -6,11 +6,11 @@
 
 import TUICore
 
-private struct IsFocusedKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    private struct IsFocusedKey: EnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether the nearest focusable ancestor holds the focus — mirrors
     /// SwiftUI's `\.isFocused`.
     ///

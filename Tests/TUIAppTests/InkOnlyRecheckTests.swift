@@ -5,7 +5,7 @@
 //  slot, the tint — and its buffer is drawn again in the new ink
 //  (SIDEBAR-GRAD). Stress `gradients` rotates a ramp every frame, and every
 //  row under it used to be measured again on every frame, its size's re-check
-//  refused on `ForegroundStyleKey`.
+//  refused on `EnvironmentValues.ForegroundStyleKey`.
 //
 //  Created by Wade Tregaskis
 //  License: MIT

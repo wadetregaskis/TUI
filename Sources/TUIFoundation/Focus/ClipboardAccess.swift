@@ -124,11 +124,11 @@ package struct ClipboardAccess {
     }
 }
 
-private struct ClipboardAccessKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static var defaultValue: ClipboardAccess { .unavailable }
-}
-
 extension EnvironmentValues {
+    private struct ClipboardAccessKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static var defaultValue: ClipboardAccess { .unavailable }
+    }
+
     /// The clipboard the copy, cut and paste commands read and write — the
     /// running app's ``ClipboardWriter``, unless a test hands its subtree
     /// another, for the reason ``ClipboardAccess`` gives. A text field or

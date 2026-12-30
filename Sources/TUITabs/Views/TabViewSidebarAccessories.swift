@@ -145,11 +145,11 @@ struct _InheritedTabViewSidebarAccessories {
     var toolbar: AnyView?
 }
 
-private struct InheritedTabViewSidebarAccessoriesKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static var defaultValue: _InheritedTabViewSidebarAccessories { _InheritedTabViewSidebarAccessories() }
-}
-
 extension EnvironmentValues {
+    private struct InheritedTabViewSidebarAccessoriesKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static var defaultValue: _InheritedTabViewSidebarAccessories { _InheritedTabViewSidebarAccessories() }
+    }
+
     /// What the sidebar tab view this is in the content of draws around its
     /// tabs, for a sidebar tab view nested here.
     var inheritedTabViewSidebarAccessories: _InheritedTabViewSidebarAccessories {

@@ -4,7 +4,7 @@
 //  A runtime service is the running application's object. The environment
 //  hands out `nil` when there is no application, and never a SHARED instance.
 //
-//  It used to hand out shared ones — `StatusBarKey.defaultValue` and four
+//  It used to hand out shared ones — `EnvironmentValues.StatusBarKey.defaultValue` and four
 //  siblings were `static let defaultValue = SomeClass()` — so every render
 //  that had not been given a real service mutated the same object. That is
 //  invisible until two of them run at once: two tests rendering sheets in

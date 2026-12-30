@@ -4,99 +4,6 @@
 //  Created by LAYERED.work
 //  License: MIT
 
-// MARK: - Localization Service
-
-// MARK: - Lifecycle Manager
-
-/// EnvironmentKey for view lifecycle tracking (appear/disappear/task).
-private struct LifecycleKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static var defaultValue: LifecycleManager? { nil }
-}
-
-// MARK: - Key Event Dispatcher
-
-// Made `@usableFromInline` in module split step A3.
-/// EnvironmentKey for key event handler registration and dispatch.
-///
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct KeyEventDispatcherKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    @usableFromInline static var defaultValue: KeyEventDispatcher? { nil }
-}
-
-// MARK: - Mouse Event Dispatcher
-
-// Made `@usableFromInline` in module split step A3.
-/// EnvironmentKey for mouse event handler registration and dispatch.
-///
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct MouseEventDispatcherKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    @usableFromInline static var defaultValue: MouseEventDispatcher? { nil }
-}
-
-// MARK: - Animation Scheduler
-
-/// EnvironmentKey for the run loop's animation scheduler. An animating view
-/// declares how often it wants re-rendering through it (see
-/// ``RenderContext/requestAnimation(token:frameTicks:)``)
-/// and the scheduler coalesces those declarations so one render serves them all.
-///
-/// `nil` outside the live run loop — e.g. `ViewRenderer`'s one-off snapshot path,
-/// which renders a single static frame and schedules no animation.
-private struct AnimationSchedulerKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static let defaultValue: AnimationScheduler? = nil
-}
-
-// MARK: - Synthesised Key Event Dispatch
-
-/// EnvironmentKey for the synthesised-key path: a closure
-/// that routes a ``KeyEvent`` through the full
-/// ``InputHandler`` 5-layer chain. See ``TUIContext/
-/// synthesizeKeyEvent`` for the rationale and consumer.
-///
-/// The closure is typed `@MainActor` because every caller
-/// (``RenderLoop``, ``StatusBar``'s mouse handler) and the
-/// only producer (``AppRunner/run()``) all run on the main
-/// actor; the annotation also satisfies `Sendable` for the
-/// static `defaultValue` storage.
-private struct SynthesizeKeyEventKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static let defaultValue: (@MainActor (KeyEvent) -> Void)? = nil
-}
-
-// MARK: - Preference Storage
-
-// Made `@usableFromInline` in module split step A3.
-/// EnvironmentKey for preference value collection during rendering.
-///
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct PreferenceStorageKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    @usableFromInline static var defaultValue: PreferenceStorage? { nil }
-}
-
-// MARK: - Pulse Phase
-
-/// EnvironmentKey for the focus indicator breathing animation phase.
-private struct PulsePhaseKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static let defaultValue: Double = 0
-}
-
-// MARK: - Cursor Timer
-
-/// EnvironmentKey for TextField/SecureField cursor blink animation.
-private struct CursorTimerKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    // `CursorTimer` is `@MainActor`, hence implicitly `Sendable`.
-    static let defaultValue: CursorTimer? = nil
-}
-
-// MARK: - Focus Indicator
-
-// MARK: - Terminal image store
-
 // MARK: - EnvironmentValues Extensions
 
 extension EnvironmentValues {
@@ -117,6 +24,11 @@ extension EnvironmentValues {
         localizationService.currentLanguage
     }
 
+    /// EnvironmentKey for view lifecycle tracking (appear/disappear/task).
+    private struct LifecycleKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static var defaultValue: LifecycleManager? { nil }
+    }
+
     /// View lifecycle tracking (appear, disappear, task management).
     package var lifecycle: LifecycleManager? {
         get { self[LifecycleKey.self] }
@@ -124,6 +36,16 @@ extension EnvironmentValues {
             self[LifecycleKey.self] = newValue
             lifecycleChannelToken = newValue.map(ObjectIdentifier.init)
         }
+    }
+
+    // Made `@usableFromInline` in module split step A3.
+    /// EnvironmentKey for key event handler registration and dispatch.
+    ///
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct KeyEventDispatcherKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        @usableFromInline static var defaultValue: KeyEventDispatcher? { nil }
     }
 
     // Getter made `@inlinable` in module split step A3.
@@ -142,6 +64,20 @@ extension EnvironmentValues {
             self[KeyEventDispatcherKey.self] = newValue
             keyChannelToken = newValue.map(ObjectIdentifier.init)
         }
+    }
+
+    /// EnvironmentKey for the synthesised-key path: a closure
+    /// that routes a ``KeyEvent`` through the full
+    /// ``InputHandler`` 5-layer chain. See
+    /// ``TUIContext/synthesizeKeyEvent`` for the rationale and consumer.
+    ///
+    /// The closure is typed `@MainActor` because every caller
+    /// (``RenderLoop``, ``StatusBar``'s mouse handler) and the
+    /// only producer (``AppRunner/run()``) all run on the main
+    /// actor; the annotation also satisfies `Sendable` for the
+    /// static `defaultValue` storage.
+    private struct SynthesizeKeyEventKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static let defaultValue: (@MainActor (KeyEvent) -> Void)? = nil
     }
 
     /// Dispatches a synthesised ``KeyEvent`` through the full
@@ -163,6 +99,16 @@ extension EnvironmentValues {
     package var eventClockNanos: (() -> UInt64)? {
         guard let dispatcher = mouseEventDispatcher else { return nil }
         return { [weak dispatcher] in dispatcher?.nowNanos() ?? 0 }
+    }
+
+    // Made `@usableFromInline` in module split step A3.
+    /// EnvironmentKey for mouse event handler registration and dispatch.
+    ///
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct MouseEventDispatcherKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        @usableFromInline static var defaultValue: MouseEventDispatcher? { nil }
     }
 
     /// Mouse event handler registration and dispatch.
@@ -252,10 +198,31 @@ extension EnvironmentValues {
         set { self[DragAndDropSessionKey.self] = newValue }
     }
 
+    /// EnvironmentKey for the run loop's animation scheduler. An animating view
+    /// declares how often it wants re-rendering through it (see
+    /// ``RenderContext/requestAnimation(token:frameTicks:)``)
+    /// and the scheduler coalesces those declarations so one render serves them all.
+    ///
+    /// `nil` outside the live run loop — e.g. `ViewRenderer`'s one-off snapshot path,
+    /// which renders a single static frame and schedules no animation.
+    private struct AnimationSchedulerKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static let defaultValue: AnimationScheduler? = nil
+    }
+
     /// The run loop's animation scheduler, or `nil` outside the live loop.
     package var animationScheduler: AnimationScheduler? {
         get { self[AnimationSchedulerKey.self] }
         set { self[AnimationSchedulerKey.self] = newValue }
+    }
+
+    // Made `@usableFromInline` in module split step A3.
+    /// EnvironmentKey for preference value collection during rendering.
+    ///
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct PreferenceStorageKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        @usableFromInline static var defaultValue: PreferenceStorage? { nil }
     }
 
     /// Preference value collection during rendering.
@@ -271,6 +238,11 @@ extension EnvironmentValues {
         set { self[PreferenceStorageKey.self] = newValue }
     }
 
+    /// EnvironmentKey for the focus indicator breathing animation phase.
+    private struct PulsePhaseKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static let defaultValue: Double = 0
+    }
+
     /// The current breathing animation phase (0-1) for the focus indicator.
     ///
     /// This is per-frame volatile: it changes every render without clearing the
@@ -283,6 +255,12 @@ extension EnvironmentValues {
             return self[PulsePhaseKey.self]
         }
         set { self[PulsePhaseKey.self] = newValue }
+    }
+
+    /// EnvironmentKey for TextField/SecureField cursor blink animation.
+    private struct CursorTimerKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        // `CursorTimer` is `@MainActor`, hence implicitly `Sendable`.
+        static let defaultValue: CursorTimer? = nil
     }
 
     /// The cursor timer for TextField/SecureField animations.

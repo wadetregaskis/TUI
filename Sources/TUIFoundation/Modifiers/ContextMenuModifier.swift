@@ -578,13 +578,13 @@ private enum ContextMenuKeyRegistrar {
 
 // MARK: - App context menu presence
 
-/// Render-neutral flag set when an explicit app `.contextMenu` wraps the subtree,
-/// so built-in secondary-click menus (such as an image's "Copy Image") yield to it.
-private struct HasAppContextMenuKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static let defaultValue = false
-}
-
 extension EnvironmentValues {
+    /// Render-neutral flag set when an explicit app `.contextMenu` wraps the subtree,
+    /// so built-in secondary-click menus (such as an image's "Copy Image") yield to it.
+    private struct HasAppContextMenuKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether an enclosing `.contextMenu` handles secondary clicks in this subtree.
     package var hasAppContextMenu: Bool {
         get { self[HasAppContextMenuKey.self] }

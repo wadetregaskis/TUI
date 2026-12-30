@@ -6,44 +6,14 @@
 
 import TUICore
 
-// MARK: - State Storage
-
-/// EnvironmentKey for the persistent `@State` value storage.
-private struct StateStorageKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static var defaultValue: StateStorage? { nil }
-}
-
-// MARK: - Render Cache
-
-/// EnvironmentKey for memoised subtree rendering results.
-private struct RenderCacheKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static var defaultValue: RenderCache? { nil }
-}
-
-// MARK: - Key Channels
-
-/// EnvironmentKey for the identity of the key channels in force.
-private struct KeyChannelTokenKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static let defaultValue: ObjectIdentifier? = nil
-}
-
-/// EnvironmentKey for the identity of the lifecycle manager in force.
-private struct LifecycleChannelTokenKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static let defaultValue: ObjectIdentifier? = nil
-}
-
-// MARK: - Active Focus Section
-
-// MARK: - Backdrop
-
-/// EnvironmentKey for whether this render draws a backdrop.
-private struct DrawsBackdropKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static let defaultValue = false
-}
-
 // MARK: - EnvironmentValues Extensions
 
 extension EnvironmentValues {
+
+    /// EnvironmentKey for the identity of the key channels in force.
+    private struct KeyChannelTokenKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static let defaultValue: ObjectIdentifier? = nil
+    }
 
     /// Which key channels registrations here go into: the `ObjectIdentifier`
     /// of the key event dispatcher in force, or `nil` without one.
@@ -56,6 +26,11 @@ extension EnvironmentValues {
     package var keyChannelToken: ObjectIdentifier? {
         get { self[KeyChannelTokenKey.self] }
         set { self[KeyChannelTokenKey.self] = newValue }
+    }
+
+    /// EnvironmentKey for the identity of the lifecycle manager in force.
+    private struct LifecycleChannelTokenKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static let defaultValue: ObjectIdentifier? = nil
     }
 
     /// Which lifecycle manager presence registrations here go into: the
@@ -89,6 +64,11 @@ extension EnvironmentValues {
         set { self[ActiveFocusSectionKey.self] = newValue }
     }
 
+    /// EnvironmentKey for whether this render draws a backdrop.
+    private struct DrawsBackdropKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static let defaultValue = false
+    }
+
     /// Whether this subtree is drawn as a BACKDROP: the page beneath a modal,
     /// a navigation stack's covered root — every control drawn unfocused and
     /// registering with a focus manager that focuses nothing. Set by the TUI
@@ -104,10 +84,20 @@ extension EnvironmentValues {
         set { self[DrawsBackdropKey.self] = newValue }
     }
 
+    /// EnvironmentKey for the persistent `@State` value storage.
+    private struct StateStorageKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static var defaultValue: StateStorage? { nil }
+    }
+
     /// The persistent `@State` value storage indexed by `ViewIdentity`.
     package var stateStorage: StateStorage? {
         get { self[StateStorageKey.self] }
         set { self[StateStorageKey.self] = newValue }
+    }
+
+    /// EnvironmentKey for memoised subtree rendering results.
+    private struct RenderCacheKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static var defaultValue: RenderCache? { nil }
     }
 
     /// Cache for memoised subtree rendering results.

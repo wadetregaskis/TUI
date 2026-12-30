@@ -66,18 +66,18 @@ package final class FocusStopPictures {
     }
 }
 
-/// EnvironmentKey for the pictures a focused focus stop gathers from its
-/// content.
-///
-/// Render-neutral, as ``EnvironmentValues/focusStopHelp`` is, for the same
-/// reason: a new one is handed down each frame the stop holds the focus, and
-/// compared by identity it would keep every memo inside the stop from serving.
-/// A picture that posts into it declares a render side effect instead.
-private struct FocusStopPicturesKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static let defaultValue: FocusStopPictures? = nil
-}
-
 extension EnvironmentValues {
+    /// EnvironmentKey for the pictures a focused focus stop gathers from its
+    /// content.
+    ///
+    /// Render-neutral, as ``EnvironmentValues/focusStopHelp`` is, for the same
+    /// reason: a new one is handed down each frame the stop holds the focus, and
+    /// compared by identity it would keep every memo inside the stop from serving.
+    /// A picture that posts into it declares a render side effect instead.
+    private struct FocusStopPicturesKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static let defaultValue: FocusStopPictures? = nil
+    }
+
     /// Where a picture drawn inside a focused `.focusable()` view leaves the
     /// way to open its Copy Image menu, for that view's Shift+F10, or `nil`
     /// outside one.

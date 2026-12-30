@@ -265,14 +265,6 @@ extension OpenURLAction: _LatestHandlerEnvironmentValue {
 
 // MARK: - Environment Key
 
-/// Environment key for this machine's URL opener — `nil` where no context's
-/// services reached the environment.
-/// Render neutral: what opens a URL is asked when a URL is opened, and no picture
-/// depends on it, so a view's kept picture never has to be checked against it.
-private struct URLOpenerKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static let defaultValue: GatedURLOpener? = nil
-}
-
 extension EnvironmentValues {
     /// Environment key for the open-URL action.
     private struct OpenURLActionKey: EnvironmentKey {
@@ -337,6 +329,14 @@ extension EnvironmentValues {
     package var urlOpening: URLOpeningChoice {
         get { self[URLOpeningChoiceKey.self] }
         set { self[URLOpeningChoiceKey.self] = newValue }
+    }
+
+    /// Environment key for this machine's URL opener — `nil` where no context's
+    /// services reached the environment.
+    /// Render neutral: what opens a URL is asked when a URL is opened, and no picture
+    /// depends on it, so a view's kept picture never has to be checked against it.
+    private struct URLOpenerKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static let defaultValue: GatedURLOpener? = nil
     }
 
     /// This machine's URL opener (``URLOpenerBackend``), published from the

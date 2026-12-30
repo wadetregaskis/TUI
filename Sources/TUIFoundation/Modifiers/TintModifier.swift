@@ -90,24 +90,24 @@ struct TintedPalette: DerivedPalette {
 
 // MARK: - tint environment
 
-/// Environment key for the cascading tint colour (SwiftUI's `\.tint`).
-private struct TintKey: EnvironmentKey, _InkEnvironmentKey {
-    static let defaultValue: Color? = nil
-}
-
-/// Environment key for the tint as it was stated, resolved: a ramp where it
-/// was one.
-private struct TintPaintKey: EnvironmentKey, _InkEnvironmentKey {
-    static let defaultValue: Paint? = nil
-}
-
 extension EnvironmentValues {
+    /// Environment key for the cascading tint colour (SwiftUI's `\.tint`).
+    private struct TintKey: EnvironmentKey, _InkEnvironmentKey {
+        static let defaultValue: Color? = nil
+    }
+
     /// The tint colour applied to this subtree, if any (set via
     /// ``View/tint(_:)-(S?)``). The accent affordance of controls follows it:
     /// a gradient's middle colour, for a gradient.
     public var tint: Color? {
         get { self[TintKey.self] }
         set { self[TintKey.self] = newValue }
+    }
+
+    /// Environment key for the tint as it was stated, resolved: a ramp where it
+    /// was one.
+    private struct TintPaintKey: EnvironmentKey, _InkEnvironmentKey {
+        static let defaultValue: Paint? = nil
     }
 
     // Gradients: `Gradients where a colour is accepted.md` §5.

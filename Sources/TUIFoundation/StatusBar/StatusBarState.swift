@@ -1080,17 +1080,17 @@ extension StatusBarState {
 
 // MARK: - StatusBar Environment Key
 
-// Module split step A3.
-/// Environment key for accessing the status bar state.
-///
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct StatusBarKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    @usableFromInline static var defaultValue: StatusBarState? { nil }
-}
-
 extension EnvironmentValues {
+    // Module split step A3.
+    /// Environment key for accessing the status bar state.
+    ///
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct StatusBarKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        @usableFromInline static var defaultValue: StatusBarState? { nil }
+    }
+
     /// The status bar state for the current application.
     ///
     /// The channel `.statusBarItems` and TUI's controls declare into.

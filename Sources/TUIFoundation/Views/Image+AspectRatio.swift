@@ -6,26 +6,14 @@
 
 import Foundation
 
-// MARK: - Environment Keys
-
-/// Environment key for the image content mode.
-private struct ImageContentModeKey: EnvironmentKey {
-    static let defaultValue: ContentMode? = nil
-}
-
-/// Environment key for an explicit aspect ratio override.
-private struct ImageAspectRatioKey: EnvironmentKey {
-    static let defaultValue: Double? = nil
-}
-
-/// Environment key for the view the aspect ratio in force is written on.
-private struct ImageAspectOwnerKey: EnvironmentKey {
-    static let defaultValue: ViewIdentity? = nil
-}
-
 // MARK: - EnvironmentValues
 
 extension EnvironmentValues {
+    /// Environment key for the image content mode.
+    fileprivate struct ImageContentModeKey: EnvironmentKey {
+        static let defaultValue: ContentMode? = nil
+    }
+
     /// The content mode for image scaling: the one
     /// ``View/aspectRatio(_:contentMode:)`` set, or `.fit`.
     package var imageContentMode: ContentMode {
@@ -40,12 +28,22 @@ extension EnvironmentValues {
         self[ImageContentModeKey.self]
     }
 
+    /// Environment key for an explicit aspect ratio override.
+    fileprivate struct ImageAspectRatioKey: EnvironmentKey {
+        static let defaultValue: Double? = nil
+    }
+
     /// An explicit aspect ratio override for images (width/height).
     ///
     /// When `nil`, the source image's natural aspect ratio is used.
     package var imageAspectRatio: Double? {
         get { self[ImageAspectRatioKey.self] }
         set { self[ImageAspectRatioKey.self] = newValue }
+    }
+
+    /// Environment key for the view the aspect ratio in force is written on.
+    fileprivate struct ImageAspectOwnerKey: EnvironmentKey {
+        static let defaultValue: ViewIdentity? = nil
     }
 
     /// The view ``imageContentMode`` and ``imageAspectRatio`` are written on,
@@ -89,9 +87,9 @@ extension RenderContext {
     /// Writes only what is set, which is seldom.
     mutating func endImageAspect() {
         guard environment.imageAspectOwner != nil else { return }
-        environment[ImageContentModeKey.self] = nil
-        environment[ImageAspectRatioKey.self] = nil
-        environment[ImageAspectOwnerKey.self] = nil
+        environment[EnvironmentValues.ImageContentModeKey.self] = nil
+        environment[EnvironmentValues.ImageAspectRatioKey.self] = nil
+        environment[EnvironmentValues.ImageAspectOwnerKey.self] = nil
     }
 }
 

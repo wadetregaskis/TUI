@@ -63,18 +63,18 @@ package final class FocusStopHelp {
     package init() {}
 }
 
-/// EnvironmentKey for the help a focused focus stop gathers from its content.
-///
-/// Render-neutral: a mailbox the helps inside post into, and nothing draws
-/// from it. A new one is handed down each frame the stop holds the focus, and
-/// compared by identity it would have kept every memo inside a focused stop
-/// from serving; a help that posts into it declares a render side effect
-/// instead, so nothing that posted is stored.
-private struct FocusStopHelpKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static let defaultValue: FocusStopHelp? = nil
-}
-
 extension EnvironmentValues {
+    /// EnvironmentKey for the help a focused focus stop gathers from its content.
+    ///
+    /// Render-neutral: a mailbox the helps inside post into, and nothing draws
+    /// from it. A new one is handed down each frame the stop holds the focus, and
+    /// compared by identity it would have kept every memo inside a focused stop
+    /// from serving; a help that posts into it declares a render side effect
+    /// instead, so nothing that posted is stored.
+    private struct FocusStopHelpKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static let defaultValue: FocusStopHelp? = nil
+    }
+
     /// Where a `help(_:)` drawn inside a focused `.focusable()` view leaves its
     /// text for that view, or `nil` outside one.
     ///

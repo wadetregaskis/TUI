@@ -11,25 +11,25 @@
 
 // MARK: - Focus Manager Environment Key
 
-// Made `@usableFromInline` in module split step A3.
-/// Environment key for the focus manager.
-///
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct FocusManagerKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    // No shared default instance — consistent with the other runtime services
-    // (lifecycle, keyEventDispatcher, mouseEventDispatcher are all nil-default
-    // Optionals). A single shared default would let every context that doesn't
-    // install its own focus manager register into the SAME manager, leaking
-    // focus state across isolated renders (and across parallel test contexts).
-    // The real app installs one via `RenderLoop.makeRenderContext`; a nil manager
-    // means "no focus system", so controls render unfocused and nothing
-    // auto-focuses.
-    @usableFromInline static var defaultValue: FocusManager? { nil }
-}
-
 extension EnvironmentValues {
+    // Made `@usableFromInline` in module split step A3.
+    /// Environment key for the focus manager.
+    ///
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct FocusManagerKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        // No shared default instance — consistent with the other runtime services
+        // (lifecycle, keyEventDispatcher, mouseEventDispatcher are all nil-default
+        // Optionals). A single shared default would let every context that doesn't
+        // install its own focus manager register into the SAME manager, leaking
+        // focus state across isolated renders (and across parallel test contexts).
+        // The real app installs one via `RenderLoop.makeRenderContext`; a nil manager
+        // means "no focus system", so controls render unfocused and nothing
+        // auto-focuses.
+        @usableFromInline static var defaultValue: FocusManager? { nil }
+    }
+
     /// The focus manager for managing keyboard focus, or `nil` when no focus
     /// system is installed (an isolated/measure render, a dimmed backdrop, or a
     /// test that doesn't exercise focus). The live app always installs one.

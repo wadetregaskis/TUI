@@ -60,20 +60,20 @@ extension ShapeStyle where Self == Color {
 
 // MARK: - Hierarchical levels
 
-private struct SecondaryForegroundStyleKey: EnvironmentKey, _InkEnvironmentKey {
-    static let defaultValue: Paint? = nil
-}
-
-private struct TertiaryForegroundStyleKey: EnvironmentKey, _InkEnvironmentKey {
-    static let defaultValue: Paint? = nil
-}
-
 extension EnvironmentValues {
+    private struct SecondaryForegroundStyleKey: EnvironmentKey, _InkEnvironmentKey {
+        static let defaultValue: Paint? = nil
+    }
+
     /// The secondary level ``View/foregroundStyle(_:_:)`` named, or `nil` to
     /// derive it from the primary.
     var secondaryForegroundStyle: Paint? {
         get { self[SecondaryForegroundStyleKey.self] }
         set { self[SecondaryForegroundStyleKey.self] = newValue }
+    }
+
+    private struct TertiaryForegroundStyleKey: EnvironmentKey, _InkEnvironmentKey {
+        static let defaultValue: Paint? = nil
     }
 
     /// The tertiary level ``View/foregroundStyle(_:_:_:)`` named, or `nil` to

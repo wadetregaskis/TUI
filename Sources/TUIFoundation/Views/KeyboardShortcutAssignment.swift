@@ -115,11 +115,11 @@ final class KeyboardShortcutAssignment {
 
 // MARK: - Environment
 
-private struct KeyboardShortcutRegistryKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static var defaultValue: KeyboardShortcutRegistry? { nil }
-}
-
 extension EnvironmentValues {
+    private struct KeyboardShortcutRegistryKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static var defaultValue: KeyboardShortcutRegistry? { nil }
+    }
+
     /// The app's semantic-shortcut registry (nil outside a running app).
     package var keyboardShortcutRegistry: KeyboardShortcutRegistry? {
         get { self[KeyboardShortcutRegistryKey.self] }

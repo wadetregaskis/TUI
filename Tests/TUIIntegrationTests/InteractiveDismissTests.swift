@@ -39,7 +39,7 @@ struct InteractiveDismissTests {
         environment.focusManager = FocusManager()
         environment.applyRuntimeServices(from: tui)
         environment.terminalWidth = width
-        // A status bar of this frame's own. `StatusBarKey`'s default value is a
+        // A status bar of this frame's own. `EnvironmentValues.StatusBarKey`'s default value is a
         // SHARED instance, so without this every test in the suite registers
         // into the same object and a parallel neighbour's "dismiss" is read as
         // this one's. And `RenderLoop` wires the focus manager at the start of

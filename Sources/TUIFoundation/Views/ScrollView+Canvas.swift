@@ -22,11 +22,11 @@ package struct ScrollViewportSize: Sendable, Hashable {
     package var height: Int
 }
 
-private struct ScrollViewportSizeKey: EnvironmentKey {
-    static let defaultValue: ScrollViewportSize? = nil
-}
-
 extension EnvironmentValues {
+    private struct ScrollViewportSizeKey: EnvironmentKey {
+        static let defaultValue: ScrollViewportSize? = nil
+    }
+
     /// The innermost enclosing ``ScrollView``'s visible viewport size — see
     /// ``ScrollViewportSize``.
     ///

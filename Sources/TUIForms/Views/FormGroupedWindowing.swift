@@ -127,13 +127,13 @@ final class _FormSectionLoopReading {
     }
 }
 
-/// EnvironmentKey for ``EnvironmentValues/formSectionLoopReading``. A
-/// per-walk channel, not drawn from: render-neutral.
-private struct FormSectionLoopReadingKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static var defaultValue: _FormSectionLoopReading? { nil }
-}
-
 extension EnvironmentValues {
+    /// EnvironmentKey for ``EnvironmentValues/formSectionLoopReading``. A
+    /// per-walk channel, not drawn from: render-neutral.
+    private struct FormSectionLoopReadingKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static var defaultValue: _FormSectionLoopReading? { nil }
+    }
+
     /// The note a grouped form's walk keeps while it leaves its sections'
     /// loops unread (``_FormSectionLoopReading``); `nil` for every other walk.
     var formSectionLoopReading: _FormSectionLoopReading? {

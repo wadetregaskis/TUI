@@ -175,12 +175,12 @@ public struct RefreshAction: Equatable, Sendable {
 
 // MARK: - Environment key
 
-private struct RefreshKey: EnvironmentKey {
-    /// No enclosing `.refreshable`, so there is nothing to refresh.
-    static let defaultValue: RefreshAction? = nil
-}
-
 extension EnvironmentValues {
+    private struct RefreshKey: EnvironmentKey {
+        /// No enclosing `.refreshable`, so there is nothing to refresh.
+        static let defaultValue: RefreshAction? = nil
+    }
+
     /// The refresh action from the nearest enclosing
     /// ``View/refreshable(action:)``, or `nil` if there is none.
     public var refresh: RefreshAction? {

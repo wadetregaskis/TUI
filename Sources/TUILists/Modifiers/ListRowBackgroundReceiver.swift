@@ -127,6 +127,15 @@ enum ListRowBackgroundReporter {
 }
 
 extension EnvironmentValues {
+    /// Render-neutral, as ``RowEditRestrictions``' key is: a new report each row
+    /// is a mailbox the row posts into, not something it draws from. Whether a
+    /// receiver is there at all does change the drawing (no fill), but a table
+    /// installs one on every cell it draws and a `List` clears it on every row,
+    /// so no view is drawn under both.
+    private struct ListRowBackgroundReceiverKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static let defaultValue: ListRowBackgroundReceiver? = nil
+    }
+
     /// Where a `.listRowBackground(_:)` colour goes instead of being drawn:
     /// see ``ListRowBackgroundReceiver``. `nil` outside a table's cells, and in
     /// a `List`'s rows, which report theirs to the list
@@ -143,13 +152,4 @@ extension EnvironmentValues {
     mutating func drawingItsOwnRowBackgrounds() {
         if listRowBackgroundReceiver != nil { listRowBackgroundReceiver = nil }
     }
-}
-
-/// Render-neutral, as ``RowEditRestrictions``' key is: a new report each row
-/// is a mailbox the row posts into, not something it draws from. Whether a
-/// receiver is there at all does change the drawing (no fill), but a table
-/// installs one on every cell it draws and a `List` clears it on every row,
-/// so no view is drawn under both.
-private struct ListRowBackgroundReceiverKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static let defaultValue: ListRowBackgroundReceiver? = nil
 }

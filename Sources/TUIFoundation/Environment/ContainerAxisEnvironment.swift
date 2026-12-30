@@ -48,11 +48,11 @@ struct ContainerRelationship: Equatable {
     }
 }
 
-private struct ContainerAxisKey: EnvironmentKey {
-    static let defaultValue = ContainerRelationship()
-}
-
 extension EnvironmentValues {
+    fileprivate struct ContainerAxisKey: EnvironmentKey {
+        static let defaultValue = ContainerRelationship()
+    }
+
     /// The axis of the stack laying this view out, or `nil` outside one.
     ///
     /// Set by the stack cores on the context they hand their children, and
@@ -151,7 +151,7 @@ extension RenderContext {
         if published != inForce {
             if let derivations = renderCache?.revalidation.derivedEnvironments, let tag = published.derivationTag {
                 copy.environment = derivations.deriving(
-                    from: environment, key: ObjectIdentifier(ContainerAxisKey.self), tag: tag
+                    from: environment, key: ObjectIdentifier(EnvironmentValues.ContainerAxisKey.self), tag: tag
                 ) { $0.containerRelationship = published }
             } else {
                 copy.environment.containerRelationship = published

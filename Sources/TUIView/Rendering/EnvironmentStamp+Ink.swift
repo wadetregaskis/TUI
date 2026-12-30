@@ -11,7 +11,7 @@
 //  below it when it changes (`keepingSizes: true`). The re-check did not know
 //  it. On Stress `gradients`, whose subtree ramp rotates with the tick, every
 //  one of the 392 rows under the ramp failed its size's re-check on
-//  `ForegroundStyleKey` every frame, and the scroll view measured all of them
+//  `EnvironmentValues.ForegroundStyleKey` every frame, and the scroll view measured all of them
 //  again before drawing them: 30.7% of the frame (SIDEBAR-GRAD, 2026-12-05).
 //
 //  Created by Wade Tregaskis

@@ -8,21 +8,21 @@ import TUIStyling
 
 // MARK: - Foreground Style Environment
 
-// Made `@usableFromInline` in module split step A3.
-/// Environment key for the foreground style.
-///
-/// When set via `.foregroundStyle(_:)` on any View, this value propagates
-/// down through the view hierarchy. Child views can read it from the
-/// render context to apply the colour.
-///
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct ForegroundStyleKey: EnvironmentKey, _InkEnvironmentKey {
-    @usableFromInline static let defaultValue: Paint? = nil
-}
-
 extension EnvironmentValues {
+    // Made `@usableFromInline` in module split step A3.
+    /// Environment key for the foreground style.
+    ///
+    /// When set via `.foregroundStyle(_:)` on any View, this value propagates
+    /// down through the view hierarchy. Child views can read it from the
+    /// render context to apply the colour.
+    ///
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct ForegroundStyleKey: EnvironmentKey, _InkEnvironmentKey {
+        @usableFromInline static let defaultValue: Paint? = nil
+    }
+
     /// What text and other content is painted with.
     ///
     /// Set via `.foregroundStyle(_:)` on any View; `nil` means nothing has
@@ -132,12 +132,12 @@ extension View {
 
 // MARK: - Background Style Environment
 
-/// Environment key for the default background style.
-private struct BackgroundStyleKey: EnvironmentKey, _InkEnvironmentKey {
-    static let defaultValue: Paint? = nil
-}
-
 extension EnvironmentValues {
+    /// Environment key for the default background style.
+    private struct BackgroundStyleKey: EnvironmentKey, _InkEnvironmentKey {
+        static let defaultValue: Paint? = nil
+    }
+
     /// What ``View/background()`` and ``BackgroundStyle`` paint with.
     ///
     /// Set via ``View/backgroundStyle(_:)-(S)``; `nil` means nothing has been

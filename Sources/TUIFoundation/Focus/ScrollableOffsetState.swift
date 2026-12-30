@@ -385,7 +385,7 @@ package struct WheelEdgeHold {
 
     /// The grace duration in nanoseconds; 0 chains immediately (the original
     /// behaviour). Synced from the environment by the owning view each frame.
-    package var delayNanos: UInt64 = ScrollChainingDelayKey.defaultValue.clampedNanoseconds
+    package var delayNanos: UInt64 = EnvironmentValues.ScrollChainingDelayKey.defaultValue.clampedNanoseconds
 
     /// Monotonic clock, injectable for tests. The owning view sets it each
     /// frame to the clock wheel ticks arrive on (``adopt(_:)``).
@@ -929,19 +929,19 @@ extension ScrollableOffsetState {
 
 // MARK: - Environment
 
-// Made `@usableFromInline` in module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct ScrollChainingDelayKey: EnvironmentKey {
-    // Two seconds. 500 ms let blocked ticks spill to the enclosing scroller too
-    // soon in use: a scroll that reached a nested list's edge went on to move the
-    // page. The window is counted from the first blocked tick; a tick that moves
-    // the content re-arms it. `WheelEdgeHold.delayNanos` starts from this value.
-    @usableFromInline static let defaultValue: Duration = .seconds(2)
-}
-
 extension EnvironmentValues {
+    // Made `@usableFromInline` in module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct ScrollChainingDelayKey: EnvironmentKey {
+        // Two seconds. 500 ms let blocked ticks spill to the enclosing scroller too
+        // soon in use: a scroll that reached a nested list's edge went on to move the
+        // page. The window is counted from the first blocked tick; a tick that moves
+        // the content re-arms it. `WheelEdgeHold.delayNanos` starts from this value.
+        @usableFromInline static let defaultValue: Duration = .seconds(2)
+    }
+
     // Not public. The value behind the modifier of the same name, and public when that is.
     /// How long a nested scroller holds blocked wheel ticks at its edge
     /// before they chain to the enclosing scroller.

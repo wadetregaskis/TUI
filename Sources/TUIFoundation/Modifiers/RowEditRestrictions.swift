@@ -467,6 +467,14 @@ package final class RowEditRestrictions {
 }
 
 extension EnvironmentValues {
+    // `@usableFromInline` since module split step A3.
+    /// `@usableFromInline`, so internal rather than `private`, with its default: the
+    /// `@inlinable` accessor reads it.
+    @usableFromInline
+    struct RowEditRestrictionsKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        @usableFromInline static let defaultValue: RowEditRestrictions? = nil
+    }
+
     /// Where a row states the edits (and selection) it refuses. Installed by
     /// `_ListCore`.
     @inlinable
@@ -474,12 +482,4 @@ extension EnvironmentValues {
         get { self[RowEditRestrictionsKey.self] }
         set { self[RowEditRestrictionsKey.self] = newValue }
     }
-}
-
-// `@usableFromInline` since module split step A3.
-/// `@usableFromInline`, so internal rather than `private`, with its default: the
-/// `@inlinable` accessor reads it.
-@usableFromInline
-struct RowEditRestrictionsKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    @usableFromInline static let defaultValue: RowEditRestrictions? = nil
 }

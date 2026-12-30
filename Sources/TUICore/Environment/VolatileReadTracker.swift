@@ -435,11 +435,11 @@ package enum SizeHold: Equatable {
     }
 }
 
-private struct VolatileReadTrackerKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static var defaultValue: VolatileReadTracker? { nil }
-}
-
 extension EnvironmentValues {
+    private struct VolatileReadTrackerKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static var defaultValue: VolatileReadTracker? { nil }
+    }
+
     /// The active volatile-read tracker, if a value-memoizing view installed
     /// one for its subtree.
     ///

@@ -251,12 +251,12 @@ package final class AutoRepeatTimer {
 
 // MARK: - The clock a control's timer waits on
 
-/// What the auto-repeat timers of the controls beneath wait on.
-private struct AutoRepeatClockKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
-    static let defaultValue: any Clock<Duration> = SuspendingClock()
-}
-
 extension EnvironmentValues {
+    /// What the auto-repeat timers of the controls beneath wait on.
+    private struct AutoRepeatClockKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
+        static let defaultValue: any Clock<Duration> = SuspendingClock()
+    }
+
     /// The clock the auto-repeat of a `Button`, `Stepper`, `Slider` or date
     /// picker made beneath waits its delays on (``AutoRepeatTimer``): the
     /// machine's, unless a test hands in one it steps (`TestClock`).
