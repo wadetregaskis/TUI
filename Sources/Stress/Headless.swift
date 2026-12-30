@@ -279,6 +279,19 @@ enum Headless {
     /// share of the scenarios and sessions (``selfcheckPlan(_:shard:)``).
     @MainActor
     static func selfcheck(_ config: StressConfig, fullLength: Bool = false, shard: Shard? = nil) -> Int {
+        // Draw at 24-bit colour as `TestApp` and `--check-counts` do: a parent
+        // environment with `TERM=dumb` (an IDE or subshell runner) would
+        // otherwise latch `ColorDepth.current` to `.noColor`, turning opaque
+        // painted canvases (`app-shapes/picture-scroll`) into a static
+        // silhouette block. Sessions that test specific depths (`ThemesSession`)
+        // still override this per frame via their own `ColorDepth.withCurrent`.
+        ColorDepth.withCurrent(.truecolor) {
+            selfcheckBody(config, fullLength: fullLength, shard: shard)
+        }
+    }
+
+    @MainActor
+    private static func selfcheckBody(_ config: StressConfig, fullLength: Bool, shard: Shard?) -> Int {
         let clock = StressClock()
         var failures = 0
         let plan = selfcheckPlan(config, shard: shard)

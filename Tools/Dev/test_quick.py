@@ -392,5 +392,13 @@ class TestRemembersWarnings(unittest.TestCase):
         self.assertGreater(os.path.getmtime(self.warned), 1_000_000)
 
 
+class TestEnv(unittest.TestCase):
+    def test_strips_dumb_term_and_keeps_real_term(self):
+        with mock.patch.dict(os.environ, {"TERM": "dumb"}, clear=False):
+            self.assertNotIn("TERM", quick.env())
+        with mock.patch.dict(os.environ, {"TERM": "xterm-256color"}, clear=False):
+            self.assertEqual(quick.env().get("TERM"), "xterm-256color")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

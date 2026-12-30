@@ -55,6 +55,10 @@ WARNED = os.path.join(REPO, ".build", ".warned-files")
 
 def env():
     environment = dict(os.environ)
+    if environment.get("TERM") == "dumb":
+        # Match parallel_test.py: a parent environment with TERM=dumb (e.g. an IDE or subshell runner)
+        # latches ColorDepth to .noColor instead of the headless default (.truecolor).
+        del environment["TERM"]
     if "DEVELOPER_DIR" not in environment and os.path.isdir(XCODE):
         environment["DEVELOPER_DIR"] = XCODE
     if os.name != "nt":
