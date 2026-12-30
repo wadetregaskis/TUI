@@ -765,7 +765,7 @@ extension AppRunner {
             // Terminal resize (SIGWINCH): rewrite every line at the new size.
             if signals.consumeResizeFlag() {
                 frameTrace?.note(.resize)
-                renderer.invalidateDiffCache()
+                renderer.invalidateDiffCache(debounceProbes: true)
                 pacer.requestRender()
             }
 
@@ -956,7 +956,7 @@ extension AppRunner {
     /// loop has them.
     private func applyWindowSizeReport(renderer: RenderLoop<A>) -> Bool {
         guard terminal.consumeWindowSizeReport() else { return false }
-        renderer.invalidateDiffCache()
+        renderer.invalidateDiffCache(debounceProbes: true)
         return true
     }
 

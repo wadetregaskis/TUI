@@ -454,7 +454,9 @@ Used only for emoji chrome and skin tones.
   used. **Every** attached client must be recognised, or the emoji chrome goes.
 - **Hooks, no polling:** self-cleaning global hooks (index = PID) on attach, detach, session change and
   `client-light-theme` / `client-dark-theme` send SIGWINCH (`TerminalHost.installTmuxThemeChangeHooks()`), which triggers
-  an async `list-clients`. Whether the theme hooks fire on a real change is unmeasured.
+  an async `list-clients` and colour re-query after a 150 ms trailing-edge resize debounce (so a window-edge drag sends
+  one exchange instead of one per step, and a standalone client-change SIGWINCH is answered ~150 ms later). Whether the
+  theme hooks fire on a real change is unmeasured.
 
 ### Through-tmux results
 

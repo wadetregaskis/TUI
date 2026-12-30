@@ -373,6 +373,52 @@ struct TerminalColorRequestWiringTests {
                 "a host that has answered nothing was asked again anyway")
         }
     }
+
+    @Test("A 60-step resize drag debounces colour probes to one trailing-edge exchange")
+    func resizeBurstDebouncesColorProbes() async {
+        // Without debouncing, 60 resize steps with instant terminal replies send 60 queries.
+        let unthrottled = RenderLoopHarness()
+        let unthrottledLoop = unthrottled.loop(FrameProbeApp(), isTmux: true)
+        unthrottledLoop.render()
+        unthrottledLoop.noteVolunteeredColorReplies([], sawStatusFence: true)
+        let baselineStart = unthrottled.terminal.writtenOutput.count
+        for _ in 0..<60 {
+            unthrottledLoop.invalidateDiffCache(debounceProbes: false)
+            unthrottledLoop.noteVolunteeredColorReplies([], sawStatusFence: true)
+        }
+        let unthrottledQueries = unthrottled.terminal.writtenOutput[baselineStart...]
+            .filter { $0 == TerminalColorQuery.nativeRequest }.count
+        #expect(unthrottledQueries == 60)
+
+        // With debouncing, 60 resize steps send 0 queries during the burst and 1 after it settles.
+        let harness = RenderLoopHarness()
+        let loop = harness.loop(FrameProbeApp(), isTmux: true)
+        loop.resizeProbeDebouncer.delayNanos = 15_000_000
+        loop.render()
+        loop.noteVolunteeredColorReplies([], sawStatusFence: true)
+        let startCount = harness.terminal.writtenOutput.count
+        for _ in 0..<60 {
+            loop.invalidateDiffCache(debounceProbes: true)
+        }
+        let duringBurst = harness.terminal.writtenOutput[startCount...]
+            .filter { $0 == TerminalColorQuery.nativeRequest }.count
+        #expect(duringBurst == 0, "no colour query should fire while resizes keep arriving")
+
+        while loop.resizeProbeDebouncer.isPendingForTesting { await Task.yield() }
+        let afterSettle = harness.terminal.writtenOutput[startCount...]
+            .filter { $0 == TerminalColorQuery.nativeRequest }.count
+        #expect(afterSettle == 1, "a 60-step resize burst must collapse to one colour query")
+
+        // An immediate invalidation (e.g. SIGCONT) cancels a pending debounce and fires once.
+        loop.noteVolunteeredColorReplies([], sawStatusFence: true)
+        let beforeImmediate = harness.terminal.writtenOutput.count
+        loop.invalidateDiffCache(debounceProbes: true)
+        loop.invalidateDiffCache(debounceProbes: false)
+        #expect(!loop.resizeProbeDebouncer.isPendingForTesting)
+        let afterImmediate = harness.terminal.writtenOutput[beforeImmediate...]
+            .filter { $0 == TerminalColorQuery.nativeRequest }.count
+        #expect(afterImmediate == 1)
+    }
 }
 
 /// What the request is for: tmux's answer, which arrives long after the frame

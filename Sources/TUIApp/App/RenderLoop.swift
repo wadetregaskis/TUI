@@ -389,6 +389,10 @@ internal final class RenderLoop<A: App> {
     lazy var colorQueries = TerminalColorRequester(
         isTmux: isTmux, send: { [terminal] request in terminal.write(request) })
 
+    /// Collapses resize-drag bursts into a single trailing-edge capability and
+    /// colour probe (``invalidateDiffCache(debounceProbes:)``).
+    let resizeProbeDebouncer = ResizeProbeDebouncer()
+
     /// The environment snapshot from the previous frame.
     ///
     /// Compared after `buildEnvironment()` each frame. When the snapshot
@@ -1130,26 +1134,6 @@ extension RenderLoop {
     /// frame then states its styling rather than carrying it over.
     func forgetTerminalStyling() {
         diffWriter.forgetTerminalStyling()
-    }
-
-    func invalidateDiffCache() {
-        invalidateScreen()
-        // A SIGWINCH is also our signal that the tmux CLIENT may have changed —
-        // either a real resize (attaching from a different-sized terminal), or
-        // the synthetic one our tmux hooks send for a SAME-size attach/detach
-        // (see `TerminalHost.installTmuxClientChangeHooks`). Re-ask tmux which
-        // terminals are watching — asynchronously: frames keep rendering with
-        // the previous answer, and if the new one differs the screen is fully
-        // invalidated and redrawn when it lands.
-        clientCapabilities.refresh()
-        // And for the same reason the COLOURS may be a different terminal's: the
-        // screen is thrown away on a resize, on a resumed suspend, and on the
-        // client change those hooks turn into a SIGWINCH. Ask again — written
-        // and not waited for, and not asked at all of a terminal that has never
-        // said anything about its colours unless this is tmux, where the client
-        // that was silent may not be the client attached now. See
-        // `TerminalColorRequester`.
-        colorQueries.screenInvalidated(terminalHasAnswered: terminalColors.hasAnsweredAboutColors)
     }
 
     /// What the attached terminal(s) can render this frame: the emoji-chrome

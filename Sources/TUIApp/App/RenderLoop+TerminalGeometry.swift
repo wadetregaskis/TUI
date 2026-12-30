@@ -65,6 +65,98 @@ extension RenderLoop {
         classicPictures.invalidate()
         sixelPictures.invalidate()
     }
+
+    /// Invalidates the diff cache, forcing a full repaint on the next render,
+    /// and immediately re-asks tmux and the terminal for their current
+    /// capabilities and colours.
+    func invalidateDiffCache() {
+        invalidateDiffCache(debounceProbes: false)
+    }
+
+    /// Invalidates the diff cache, forcing a full repaint on the next render,
+    /// and re-asks tmux and the terminal for their current capabilities and
+    /// colours. Pass `debounceProbes: true` on `SIGWINCH` / resize bursts so a
+    /// window-edge drag collapses to one trailing-edge exchange.
+    func invalidateDiffCache(debounceProbes: Bool) {
+        invalidateScreen()
+        if debounceProbes {
+            resizeProbeDebouncer.schedule { [weak self] in self?.runResizeProbes() }
+        } else {
+            resizeProbeDebouncer.cancel()
+            runResizeProbes()
+        }
+    }
+
+    /// Runs the capability and colour probes owed after a screen invalidation
+    /// (`SIGWINCH`, resumed suspend, or tmux client-change hook).
+    func runResizeProbes() {
+        // A SIGWINCH is also our signal that the tmux CLIENT may have changed —
+        // either a real resize (attaching from a different-sized terminal), or
+        // the synthetic one our tmux hooks send for a SAME-size attach/detach
+        // (see `TerminalHost.installTmuxClientChangeHooks`). Re-ask tmux which
+        // terminals are watching — asynchronously: frames keep rendering with
+        // the previous answer, and if the new one differs the screen is fully
+        // invalidated and redrawn when it lands.
+        clientCapabilities.refresh()
+        // And for the same reason the COLOURS may be a different terminal's: the
+        // screen is thrown away on a resize, on a resumed suspend, and on the
+        // client change those hooks turn into a SIGWINCH. Ask again — written
+        // and not waited for, and not asked at all of a terminal that has never
+        // said anything about its colours unless this is tmux, where the client
+        // that was silent may not be the client attached now. See
+        // `TerminalColorRequester`.
+        colorQueries.screenInvalidated(terminalHasAnswered: terminalColors.hasAnsweredAboutColors)
+    }
+}
+
+/// Collapses a burst of resize signals (`SIGWINCH` or in-band resize reports)
+/// into a single trailing-edge capability and colour probe once resizes pause
+/// for ``delayNanos`` (150 ms by default).
+@MainActor
+internal final class ResizeProbeDebouncer {
+    /// Trailing-edge silence window for resize bursts: 150 ms. Long enough to
+    /// collapse a continuous window-edge drag into one exchange, short enough
+    /// that a standalone tmux client-change `SIGWINCH` is answered promptly.
+    static let defaultDelayNanos: UInt64 = 150_000_000
+
+    /// Injectable silence window for tests.
+    var delayNanos: UInt64
+
+    private var generation = 0
+    private var pendingTask: Task<Void, Never>?
+
+    init(delayNanos: UInt64 = defaultDelayNanos) {
+        self.delayNanos = delayNanos
+    }
+
+    /// Whether a debounced probe is waiting to fire, for tests to settle on.
+    var isPendingForTesting: Bool { pendingTask != nil }
+
+    /// Schedules `action` to run after ``delayNanos`` with no further calls.
+    func schedule(_ action: @escaping @MainActor () -> Void) {
+        guard delayNanos > 0 else {
+            cancel()
+            action()
+            return
+        }
+        generation &+= 1
+        let expected = generation
+        let delay = delayNanos
+        pendingTask?.cancel()
+        pendingTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: delay)
+            guard let self, !Task.isCancelled, self.generation == expected else { return }
+            self.pendingTask = nil
+            action()
+        }
+    }
+
+    /// Cancels any pending debounced probe.
+    func cancel() {
+        generation &+= 1
+        pendingTask?.cancel()
+        pendingTask = nil
+    }
 }
 
 /// One frame's reading of the terminal's size and cell geometry.
