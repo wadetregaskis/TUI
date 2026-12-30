@@ -228,34 +228,7 @@ extension FrameBuffer {
         var column = columns.lowerBound
         var lastSourceCell: RowCell?
         while column < columns.upperBound {
-            // A nil column is the continuation of a wide source character —
-            // but the walk advances by what it EMITS, so reaching one means
-            // the character did NOT claim it: the glyph yielded its contest
-            // (or the region is at zero) and a narrow replacement took only
-            // its start column. The continuation must then yield on its own —
-            // skipping it left the span a column short per yielded character,
-            // and the splice then replaced too few columns and let unfaded
-            // source glyphs through. It yields as a space wearing the
-            // character's own styling, so the blend's ordinary rules apply.
-            var cell =
-                sourceCells[column]
-                ?? RowCell(
-                    character: " ", style: lastSourceCell?.style ?? SGRState(),
-                    foreground: lastSourceCell?.foreground,
-                    background: lastSourceCell?.background,
-                    isReversed: lastSourceCell?.isReversed ?? false,
-                    // The character's whole field, including whether it states
-                    // the terminal's own: a wide glyph's second column read the
-                    // ground where the first read the record under a stated 49.
-                    statesTerminalField: lastSourceCell?.statesTerminalField ?? false,
-                    // With no character of the source before it — a frame that has
-                    // drawn nothing yet, narrower than its run — the blank has said
-                    // nothing about its field, and the splice draws it over the
-                    // ground: the ground's to fill. Taken as naming none, it took the
-                    // surface, and the faded frame put the page where the line has
-                    // the painter's field.
-                    leavesFieldUnsaid: lastSourceCell?.leavesFieldUnsaid ?? true)
-            if sourceCells[column] != nil { lastSourceCell = cell }
+            var cell = Self.spanCell(from: sourceCells, at: column, lastSourceCell: &lastSourceCell)
             let (painted, statesTheTerminals) = Self.takingRecordedField(
                 &cell, underStatedDefault: statedDefaultFieldCells?[column], ground: fieldCells?[column])
             // Bounds-checked rather than trusted: a negative shift is legal —
@@ -263,161 +236,252 @@ extension FrameBuffer {
             let behindColumn = column + destinationShift
             var behind =
                 behindCells.indices.contains(behindColumn) ? behindCells[behindColumn] : nil
-            var coverage = alpha(column)
-            // Under a material's field what is behind shows as its field alone,
-            // its glyph dropped — the field its box averaged, where the frost
-            // averages (§111): one flag test a covered cell.
-            if let frosting = coverage, frosting.frosts {
-                behind = frosting.frostField.map(Self.frosted(field:)) ?? behind.map(Self.frosted)
-            }
-            // A compositor reads a layer's stated 49 as naming no field, and fills it
-            // with the field under its column (`String.paintedOver(background:)`): the
-            // cell unfaded shows the base's field wherever the base has one. Faded, it
-            // is the same cell, and is blended as that field, which it is at every
-            // alpha. Read as the terminal's own, it was mixed with the terminal's page
-            // once the terminal had reported one — a label on `Color.default` faded in
-            // a `ZStack` over red came out between the two, and at one it was on the
-            // red (`Opacity as composition` §95). Over a base with no field of its own
-            // it stays the terminal's, as it does unfaded. Over a REVERSED one the
-            // composite fills it with the field the reversal shows, its ink, which is
-            // what `behind` holds as its field (`cells(in:)` exchanges the two): left
-            // the terminal's own there, a label on `Color.default` faded just under one
-            // over inverted text was a hole the colour of the reported page in the
-            // middle of the block, where unfaded it is on the block.
-            if fillingStatedTerminalField, statesTheTerminals, coverage != nil, let behind,
-                let field = behind.background
-            {
-                Self.fill(&cell, with: field)
-                cell.statesTerminalField = false
-            }
-            // A frame is not the line its painters' claims were cut to: one frame
-            // leaves a cell's field to the innermost painter where the drawn one
-            // stated its own, or the other way round (a block caret's two frames).
-            // So each frame says which, of the painter's field under it: the one it
-            // shows where its cell took that painter's colour from the records, and
-            // beneath its own, in that colour, where it shows another (§105).
-            //
-            // The records hold the painter's colour only where no painter inside it
-            // reached the cell first: an OPAQUE painter between them (a `.background`,
-            // a `.listRowBackground`) puts its own colour in the ground, and a bare
-            // cell shows that colour over the translucent field, as the line's cell
-            // does, whose claim names the translucent colour beneath it. And a stated
-            // 49 an opaque persistent painter lets through is filled by the
-            // translucent painter itself where it composites, so there the frame's
-            // cell shows the translucent field while the ground holds the opaque one.
-            // So a cell shows the painter's field only where the colour it took is
-            // the painter's: the one its claim names, or, where the claim is about
-            // the field the line's cell SHOWS, the one the drawn line spells there.
-            // Taken for the painter's wherever a cell took the ground, the bare cells
-            // of a run inside the opaque painter replayed on it mixed at the
-            // translucent alpha; and taken for it only where a cell took the ground,
-            // the frame stating 49 inside a `.background` inside a translucent
-            // `.listRowBackground` replayed on the colour's opaque spelling.
-            if fieldsFrom != nil, let adjusted = coverage, !adjusted.painterFields.isEmpty {
-                coverage = Self.placingInnermostPainter(
-                    adjusted, under: cell, painted: painted, ground: fieldCells?[column]
-                ) {
-                    if drawnCells == nil {
-                        drawnCells = drawnLine.map {
-                            cells(in: $0, through: columns.upperBound, defaultForeground: defaultForeground, surface: surface)
-                        } ?? []
-                    }
-                    return drawnCells?.indices.contains(column) == true ? drawnCells?[column] : nil
-                }
-            }
+            let coverage = Self.adjustedSpanCoverage(
+                alpha(column), cell: &cell, behind: &behind,
+                context: (column, columns.upperBound, statesTheTerminals, painted, fillingStatedTerminalField),
+                fields: (fieldsFrom != nil, fieldCells?[column], drawnLine, surface, defaultForeground),
+                drawnCells: &drawnCells)
             var blended = blend(
                 source: cell, destination: behind, alpha: coverage,
                 surface: surface, defaultForeground: defaultForeground)
-            // A change the display cannot represent is not drawn as a change.
-            // See `settled(_:replacing:)`.
-            if coverage != nil {
-                // Against what the destination SHOWS, not what it names: a
-                // cell with no background of its own is not transparent to the
-                // terminal, it is the surface — which is the whole reason the
-                // arithmetic above reads it that way too. Comparing against
-                // `nil` skipped exactly the cells the fault was reported on.
-                let foreground = Self.settled(
-                    blended.foreground, replacing: behind?.foreground ?? defaultForeground)
-                let background = Self.settled(
-                    blended.background, replacing: behind?.background ?? surface)
-                if foreground != blended.foreground || background != blended.background {
-                    blended.foreground = foreground
-                    blended.background = background
-                    blended.style =
-                        blended.style
-                        .settingForeground(foreground)
-                        .settingBackground(background)
-                }
-            }
-            // Inside a span, "no background" cannot be left unsaid. SGR 49 is
-            // the TERMINAL's default — white on a light profile — and a span is
-            // spliced into a row that opened with the PAGE's, so a cell emitted
-            // as 49 stops inheriting the row and shows the terminal instead.
-            // The arithmetic above already reads a missing background as
-            // `surface` (that is what `behind` is); the answer has to say so
-            // too. Reported as the spaces of a faded label punching white cells
-            // through the band underneath it.
-            //
-            // Only for columns a region actually covers: an uncovered column
-            // passes the source through, and the source is part of a row that
-            // has not been taken apart. (A stated 49 among them is spelled 49,
-            // the parse having put it in the cell's style: re-emitted as the
-            // shortest change, it could come out as a reset, which puts the
-            // row's page back in its place.)
-            //
-            // Stated only where the caller says the row is what shows: a compositor
-            // inside the tree leaves it unsaid, since what is behind a cell its base
-            // shows no field for is whatever is behind the compositor, which is not
-            // known there (`resolvingOpacity(over:at:surface:palette:statingTheSurface:buildingRuns:)`).
-            if statingTheSurface, coverage != nil, blended.background == nil {
-                blended.background = surface
-                blended.style = blended.style.settingBackground(surface)
-            }
-            // A picture behind: its cells name an image the terminal holds, and the
-            // blend above read the image's id as a colour. They draw a copy of the
-            // picture with this layer already applied (`Terminal graphics
-            // protocols.md` §14). Read from the cell as it was, not the frost's
-            // stand-in for it.
-            blended = picture(cell, over: behindCells, at: behindColumn, alpha: coverage, surface: surface, ink: defaultForeground, images: images) ?? blended
-            // A revealed DESTINATION character can be wide, and the walk
-            // advances by what it emits: a two-column character from a
-            // one-column decision would swallow the next source column's own
-            // answer — a cell the region might not even cover. Emitting it
-            // whole is safe only when the source's character here has the
-            // same footprint (those continuation columns were already
-            // nobody's decision) and the footprint fits inside the span.
-            // Anywhere else one column of the destination's FIELD stands in:
-            // half a glyph cannot be drawn, and the field is what the cell
-            // shows wherever its glyph cannot be.
-            let width = max(1, blended.character.terminalWidth)
-            if width > 1, blended.character != cell.character,
-                width != max(1, cell.character.terminalWidth)
-                    || column + width > columns.upperBound
-            {
-                blended.character = " "
-            }
-            // Only where a reversed cell reached this column, on either side: a fill
-            // merely stated as the terminal's foreground is spelled here as it is
-            // outside a composite, so the two never disagree.
-            if cell.isReversed || behind?.isReversed == true {
-                blended = Self.spelledWithReverseWhereNeeded(blended)
-            }
-            // The span goes into a row the writer has yet to finish, which puts
-            // the field around it back after every reset: a cell that names no
-            // field after one that did — one the span passes over, which a reset
-            // had put on that field — is spelled from a reset. As the shortest
-            // change, `ESC[49m` wherever only the field and the ink moved, it
-            // took the terminal's own field (`Opacity as composition` §94).
-            span += blended.style.rendered(changingFrom: emitted, resetRestoresAField: true)
-            span.append(blended.character)
-            emitted = blended.style
-            column += max(1, blended.character.terminalWidth)
+            blended = Self.finishedBlendedCell(
+                blended, cell: cell, behind: behind, behindCells: behindCells,
+                context: (column, behindColumn, columns.upperBound, coverage, surface, defaultForeground),
+                options: (statingTheSurface, images))
+            column += Self.emitBlendedCell(blended, into: &span, emitted: &emitted)
         }
         // Close the span rather than leaving its styling open: `splicing`
         // restores the line's own state where the span ends, and an open
         // background would otherwise reach the cell after it.
         span += SGRState().rendered(changingFrom: emitted)
         return span
+    }
+
+    @inline(__always)
+    private static func spanCell(
+        from sourceCells: [RowCell?], at column: Int, lastSourceCell: inout RowCell?
+    ) -> RowCell {
+        // A nil column is the continuation of a wide source character —
+        // but the walk advances by what it EMITS, so reaching one means
+        // the character did NOT claim it: the glyph yielded its contest
+        // (or the region is at zero) and a narrow replacement took only
+        // its start column. The continuation must then yield on its own —
+        // skipping it left the span a column short per yielded character,
+        // and the splice then replaced too few columns and let unfaded
+        // source glyphs through. It yields as a space wearing the
+        // character's own styling, so the blend's ordinary rules apply.
+        let cell =
+            sourceCells[column]
+            ?? RowCell(
+                character: " ", style: lastSourceCell?.style ?? SGRState(),
+                foreground: lastSourceCell?.foreground,
+                background: lastSourceCell?.background,
+                isReversed: lastSourceCell?.isReversed ?? false,
+                // The character's whole field, including whether it states
+                // the terminal's own: a wide glyph's second column read the
+                // ground where the first read the record under a stated 49.
+                statesTerminalField: lastSourceCell?.statesTerminalField ?? false,
+                // With no character of the source before it — a frame that has
+                // drawn nothing yet, narrower than its run — the blank has said
+                // nothing about its field, and the splice draws it over the
+                // ground: the ground's to fill. Taken as naming none, it took the
+                // surface, and the faded frame put the page where the line has
+                // the painter's field.
+                leavesFieldUnsaid: lastSourceCell?.leavesFieldUnsaid ?? true)
+        if sourceCells[column] != nil { lastSourceCell = cell }
+        return cell
+    }
+
+    @inline(__always)
+    private static func adjustedSpanCoverage(
+        _ initial: CellAlpha?,
+        cell: inout RowCell,
+        behind: inout RowCell?,
+        context: (
+            column: Int, upperBound: Int, statesTheTerminals: Bool,
+            painted: Color?, fillingStatedTerminalField: Bool
+        ),
+        fields: (
+            hasFieldsFrom: Bool, ground: RowCell?, drawnLine: String?,
+            surface: Color, defaultForeground: Color
+        ),
+        drawnCells: inout [RowCell?]?
+    ) -> CellAlpha? {
+        var coverage = initial
+        // Under a material's field what is behind shows as its field alone,
+        // its glyph dropped — the field its box averaged, where the frost
+        // averages (§111): one flag test a covered cell.
+        if let frosting = coverage, frosting.frosts {
+            behind = frosting.frostField.map(Self.frosted(field:)) ?? behind.map(Self.frosted)
+        }
+        // A compositor reads a layer's stated 49 as naming no field, and fills it
+        // with the field under its column (`String.paintedOver(background:)`): the
+        // cell unfaded shows the base's field wherever the base has one. Faded, it
+        // is the same cell, and is blended as that field, which it is at every
+        // alpha. Read as the terminal's own, it was mixed with the terminal's page
+        // once the terminal had reported one — a label on `Color.default` faded in
+        // a `ZStack` over red came out between the two, and at one it was on the
+        // red (`Opacity as composition` §95). Over a base with no field of its own
+        // it stays the terminal's, as it does unfaded. Over a REVERSED one the
+        // composite fills it with the field the reversal shows, its ink, which is
+        // what `behind` holds as its field (`cells(in:)` exchanges the two): left
+        // the terminal's own there, a label on `Color.default` faded just under one
+        // over inverted text was a hole the colour of the reported page in the
+        // middle of the block, where unfaded it is on the block.
+        if context.fillingStatedTerminalField, context.statesTheTerminals, coverage != nil, let behind,
+            let field = behind.background
+        {
+            Self.fill(&cell, with: field)
+            cell.statesTerminalField = false
+        }
+        // A frame is not the line its painters' claims were cut to: one frame
+        // leaves a cell's field to the innermost painter where the drawn one
+        // stated its own, or the other way round (a block caret's two frames).
+        // So each frame says which, of the painter's field under it: the one it
+        // shows where its cell took that painter's colour from the records, and
+        // beneath its own, in that colour, where it shows another (§105).
+        //
+        // The records hold the painter's colour only where no painter inside it
+        // reached the cell first: an OPAQUE painter between them (a `.background`,
+        // a `.listRowBackground`) puts its own colour in the ground, and a bare
+        // cell shows that colour over the translucent field, as the line's cell
+        // does, whose claim names the translucent colour beneath it. And a stated
+        // 49 an opaque persistent painter lets through is filled by the
+        // translucent painter itself where it composites, so there the frame's
+        // cell shows the translucent field while the ground holds the opaque one.
+        // So a cell shows the painter's field only where the colour it took is
+        // the painter's: the one its claim names, or, where the claim is about
+        // the field the line's cell SHOWS, the one the drawn line spells there.
+        // Taken for the painter's wherever a cell took the ground, the bare cells
+        // of a run inside the opaque painter replayed on it mixed at the
+        // translucent alpha; and taken for it only where a cell took the ground,
+        // the frame stating 49 inside a `.background` inside a translucent
+        // `.listRowBackground` replayed on the colour's opaque spelling.
+        if fields.hasFieldsFrom, let adjusted = coverage, !adjusted.painterFields.isEmpty {
+            coverage = Self.placingInnermostPainter(
+                adjusted, under: cell, painted: context.painted, ground: fields.ground
+            ) {
+                if drawnCells == nil {
+                    drawnCells = fields.drawnLine.map {
+                        cells(
+                            in: $0, through: context.upperBound,
+                            defaultForeground: fields.defaultForeground, surface: fields.surface)
+                    } ?? []
+                }
+                return drawnCells?.indices.contains(context.column) == true ? drawnCells?[context.column] : nil
+            }
+        }
+        return coverage
+    }
+
+    @inline(__always)
+    private static func finishedBlendedCell(
+        _ initial: RowCell,
+        cell: RowCell,
+        behind: RowCell?,
+        behindCells: ArraySlice<RowCell?>,
+        context: (
+            column: Int, behindColumn: Int, upperBound: Int,
+            coverage: CellAlpha?, surface: Color, defaultForeground: Color
+        ),
+        options: (statingTheSurface: Bool, images: TerminalImageStore?)
+    ) -> RowCell {
+        var blended = initial
+        // A change the display cannot represent is not drawn as a change.
+        // See `settled(_:replacing:)`.
+        if context.coverage != nil {
+            // Against what the destination SHOWS, not what it names: a
+            // cell with no background of its own is not transparent to the
+            // terminal, it is the surface — which is the whole reason the
+            // arithmetic above reads it that way too. Comparing against
+            // `nil` skipped exactly the cells the fault was reported on.
+            let foreground = Self.settled(
+                blended.foreground, replacing: behind?.foreground ?? context.defaultForeground)
+            let background = Self.settled(
+                blended.background, replacing: behind?.background ?? context.surface)
+            if foreground != blended.foreground || background != blended.background {
+                blended.foreground = foreground
+                blended.background = background
+                blended.style =
+                    blended.style
+                    .settingForeground(foreground)
+                    .settingBackground(background)
+            }
+        }
+        // Inside a span, "no background" cannot be left unsaid. SGR 49 is
+        // the TERMINAL's default — white on a light profile — and a span is
+        // spliced into a row that opened with the PAGE's, so a cell emitted
+        // as 49 stops inheriting the row and shows the terminal instead.
+        // The arithmetic above already reads a missing background as
+        // `surface` (that is what `behind` is); the answer has to say so
+        // too. Reported as the spaces of a faded label punching white cells
+        // through the band underneath it.
+        //
+        // Only for columns a region actually covers: an uncovered column
+        // passes the source through, and the source is part of a row that
+        // has not been taken apart. (A stated 49 among them is spelled 49,
+        // the parse having put it in the cell's style: re-emitted as the
+        // shortest change, it could come out as a reset, which puts the
+        // row's page back in its place.)
+        //
+        // Stated only where the caller says the row is what shows: a compositor
+        // inside the tree leaves it unsaid, since what is behind a cell its base
+        // shows no field for is whatever is behind the compositor, which is not
+        // known there (`resolvingOpacity(over:at:surface:palette:statingTheSurface:buildingRuns:)`).
+        if options.statingTheSurface, context.coverage != nil, blended.background == nil {
+            blended.background = context.surface
+            blended.style = blended.style.settingBackground(context.surface)
+        }
+        // A picture behind: its cells name an image the terminal holds, and the
+        // blend above read the image's id as a colour. They draw a copy of the
+        // picture with this layer already applied (`Terminal graphics
+        // protocols.md` §14). Read from the cell as it was, not the frost's
+        // stand-in for it.
+        blended =
+            picture(
+                cell, over: behindCells, at: context.behindColumn, alpha: context.coverage,
+                surface: context.surface, ink: context.defaultForeground, images: options.images)
+            ?? blended
+        // A revealed DESTINATION character can be wide, and the walk
+        // advances by what it emits: a two-column character from a
+        // one-column decision would swallow the next source column's own
+        // answer — a cell the region might not even cover. Emitting it
+        // whole is safe only when the source's character here has the
+        // same footprint (those continuation columns were already
+        // nobody's decision) and the footprint fits inside the span.
+        // Anywhere else one column of the destination's FIELD stands in:
+        // half a glyph cannot be drawn, and the field is what the cell
+        // shows wherever its glyph cannot be.
+        let width = max(1, blended.character.terminalWidth)
+        if width > 1, blended.character != cell.character,
+            width != max(1, cell.character.terminalWidth)
+                || context.column + width > context.upperBound
+        {
+            blended.character = " "
+        }
+        // Only where a reversed cell reached this column, on either side: a fill
+        // merely stated as the terminal's foreground is spelled here as it is
+        // outside a composite, so the two never disagree.
+        if cell.isReversed || behind?.isReversed == true {
+            blended = Self.spelledWithReverseWhereNeeded(blended)
+        }
+        return blended
+    }
+
+    @inline(__always)
+    private static func emitBlendedCell(
+        _ blended: RowCell, into span: inout String, emitted: inout SGRState
+    ) -> Int {
+        // The span goes into a row the writer has yet to finish, which puts
+        // the field around it back after every reset: a cell that names no
+        // field after one that did — one the span passes over, which a reset
+        // had put on that field — is spelled from a reset. As the shortest
+        // change, `ESC[49m` wherever only the field and the ink moved, it
+        // took the terminal's own field (`Opacity as composition` §94).
+        span += blended.style.rendered(changingFrom: emitted, resetRestoresAField: true)
+        span.append(blended.character)
+        emitted = blended.style
+        return max(1, blended.character.terminalWidth)
     }
 
     // "Opacity as composition" §95.
@@ -703,6 +767,19 @@ extension FrameBuffer {
         guard alpha.layer > 0 else {
             return destination ?? RowCell(character: " ", style: SGRState())
         }
+        let channels = Self.blendedLayerChannels(
+            source: source, destination: destination, mode: mode, alpha: alpha,
+            surface: surface, defaultForeground: defaultForeground)
+        return Self.finalizedLayerCell(
+            source: source, destination: destination, mode: mode, alpha: alpha,
+            channels: channels, surface: surface)
+    }
+
+    @inline(__always)
+    private static func blendedLayerChannels(
+        source: RowCell, destination: RowCell?, mode: BlendMode, alpha: CellAlpha,
+        surface: Color, defaultForeground: Color
+    ) -> (sourcePaintsInk: Bool, sourceInk: Color?, foreground: Color?, background: Color?, destinationField: Color) {
         // Each channel blends with its own counterpart and nothing else: ink
         // toward ink, field toward field. This is the whole model — the two
         // never mix, so nothing has to estimate how much of a cell a glyph
@@ -806,7 +883,21 @@ extension FrameBuffer {
                 $0.blending(mode, at: alpha.layer * alpha.field, over: destinationField, linearLight: alpha.linearLight)
             }
                 ?? destination?.background
+        return (sourcePaintsInk, sourceInk, foreground, background, destinationField)
+    }
 
+    @inline(__always)
+    private static func finalizedLayerCell(
+        source: RowCell,
+        destination: RowCell?,
+        mode: BlendMode,
+        alpha: CellAlpha,
+        channels: (sourcePaintsInk: Bool, sourceInk: Color?, foreground: Color?, background: Color?, destinationField: Color),
+        surface: Color
+    ) -> RowCell {
+        let (sourcePaintsInk, sourceInk, foreground, background, destinationField) = channels
+        let destinationPaintsInk =
+            destination.map { $0.character != " " || $0.style.paintsInkOnBlankCell } ?? false
         // Only the glyph needs a DECISION, because a cell can hold one and
         // the contest is between GLYPHS: the cell shows whichever side paints
         // one, and where both do, ½ decides. A side painting no glyph is not a
