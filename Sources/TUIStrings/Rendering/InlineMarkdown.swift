@@ -114,8 +114,32 @@ package enum InlineMarkdown {
 
     /// The spans `source` parses to, adjacent spans of equal style merged.
     package static func parse(_ source: [Atom]) -> [Span] {
-        var parser = InlineMarkdownParser(source: source)
+        var parser = InlineMarkdownParser(source: normalizingLineEndings(source))
         return parser.run()
+    }
+
+    /// CommonMark §2.2 line-ending normalisation: `\r\n` and bare `\r` become
+    /// `\n` before parsing, matching Foundation's `AttributedString(markdown:)`.
+    /// Returns `source` untouched (zero allocation) when it contains no `\r`.
+    private static func normalizingLineEndings(_ source: [Atom]) -> [Atom] {
+        guard source.contains(where: { $0.is("\r") }) else { return source }
+        var normalized: [Atom] = []
+        normalized.reserveCapacity(source.count)
+        var index = 0
+        while index < source.count {
+            if source[index].is("\r") {
+                normalized.append(.scalar("\n"))
+                if index + 1 < source.count, source[index + 1].is("\n") {
+                    index += 2
+                } else {
+                    index += 1
+                }
+            } else {
+                normalized.append(source[index])
+                index += 1
+            }
+        }
+        return normalized
     }
 
     /// The spans `string` parses to, for a source with no arguments.

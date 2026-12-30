@@ -83,6 +83,9 @@ struct InlineMarkdownReferenceTests {
         ("[a]: https://x.com\n", ""),
         ("[a]: <https://x.com>", "«[a]: »«https://x.com»→https://x.com"),
         ("[a]: https://x.com\n[a][a][a][", "«aa»→https://x.com«[»"),
+        ("[a]: https://x.com\r\n[a]", "«a»→https://x.com"),
+        ("[a]:\r\nhttps://x.com\r\n[a]", "«a»→https://x.com"),
+        ("[a]: https://x.com\r[a]", "«a»→https://x.com"),
     ]
 
     @Test("Each reads as Foundation reads it", arguments: cases)
