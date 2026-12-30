@@ -49,6 +49,8 @@ struct EnvironmentClassAuditTests {
         "FocusStopHelp": "mailbox: helps drawn inside a focused .focusable() post into it, declaring a render side effect; nothing draws from it",
         "FocusStopPictures":
             "mailbox: pictures drawn inside a focused .focusable() post their menus' openers into it, declaring a render side effect; nothing draws from it",
+        "FocusableStopCapture":
+            "mailbox: an inner .focusable() posts its focus ID into it, declaring a render side effect; nothing draws from it",
         // A sheet's write into it as it draws presented can never be skipped by
         // a serve: the presented sheet is an overlay in its presenter's buffer,
         // which `RenderCache.isStorable` refuses, and it declares unreplayable
@@ -97,8 +99,6 @@ struct EnvironmentClassAuditTests {
         // search field's scope picker. Whether a memo between the two can skip
         // a reader whose box changed is not established (hunt FENV-11, 2026-11-28).
         "DialogSuppression": "provider-kept (@State), its label and binding refreshed each body; read by a dialog as it draws",
-        "FocusableStopCapture":
-            "per-render box created by ContextMenuModifier so an inner .focusable() shares its Tab stop; read during child render, not retained by memos",
         "SearchScopeBar": "provider-kept (@State), its picker refreshed each body; read by the searchable's field as it draws",
         // Declared neutral at the key (EnvironmentStampTests lists them).
         "AnimationScheduler": "neutral key", "CursorTimer": "neutral key", "FocusManager": "neutral key",

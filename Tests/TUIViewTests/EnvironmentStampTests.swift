@@ -341,6 +341,8 @@ struct EnvironmentStampTests {
         "RowEditRestrictionsKey": "a mailbox views post into and never draw from",
         "FocusStopHelpKey": "a mailbox views post into and never draw from; a help that posts is never stored",
         "FocusStopPicturesKey": "a mailbox views post into and never draw from; a picture that posts is never stored",
+        "EnclosingContextMenuFocusCaptureKey":
+            "a mailbox an inner .focusable() posts its focus ID into and never draws from; one that posts is never stored",
         "KeyEventDispatcherKey": "a per-walk channel: registrations are journalled and replayed into the one in force",
         "MouseEventDispatcherKey": "a per-walk channel: registrations are journalled and replayed into the one in force",
         "KeyChannelTokenKey": "a per-walk channel: registrations are journalled and replayed into the one in force",

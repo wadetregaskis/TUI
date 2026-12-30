@@ -187,7 +187,14 @@ nonisolated struct FocusableModifier<Content: View>: View {
             }
         }
         contentContext.environment.outerFocusStop = focusID.map { OuterFocusStop(id: $0, identity: context.identity) }
-        if let focusID { context.environment.enclosingContextMenuFocusCapture?.share(focusID, at: context.identity) }
+        if let focusID,
+            context.environment.enclosingContextMenuFocusCapture?.share(focusID, at: context.identity) == true
+        {
+            // A render side effect: a memo between here and the enclosing
+            // `ContextMenuModifier` must not serve a frame that would not share
+            // the stop again (see `EnclosingContextMenuFocusCaptureKey`).
+            context.environment.volatileReadTracker?.recordRenderSideEffect()
+        }
         contentContext.environment.enclosingContextMenuFocusCapture = nil
 
         var buffer = TUIView.renderToBuffer(content, context: contentContext)
@@ -432,12 +439,15 @@ final class FocusableStopCapture {
     }
 
     /// Shares the stop `focusID`, of a view at `identity`, if that is the
-    /// menu's whole content and none is shared yet.
-    func share(_ focusID: String, at identity: ViewIdentity) {
+    /// menu's whole content and none is shared yet. Returns `true` when the
+    /// stop was recorded.
+    @discardableResult
+    func share(_ focusID: String, at identity: ViewIdentity) -> Bool {
         guard self.focusID == nil,
             identity.isWholeContent(of: content, withoutEntering: { $0 is any ImageAspectEnding.Type })
-        else { return }
+        else { return false }
         self.focusID = focusID
+        return true
     }
 }
 
@@ -467,7 +477,13 @@ extension EnvironmentValues {
         set { self[OuterFocusStopKey.self] = newValue }
     }
 
-    private struct EnclosingContextMenuFocusCaptureKey: EnvironmentKey {
+    /// Render-neutral: a mailbox an inner `.focusable()` posts its focus ID
+    /// into, and nothing draws from it. A new box is handed down each frame
+    /// `ContextMenuModifier` renders, and compared by identity it kept every
+    /// memo inside `.contextMenu` from serving; a `.focusable()` that posts
+    /// into it declares a render side effect instead, so nothing that posted
+    /// is stored.
+    private struct EnclosingContextMenuFocusCaptureKey: EnvironmentKey, _RenderNeutralEnvironmentKey {
         static let defaultValue: FocusableStopCapture? = nil
     }
 

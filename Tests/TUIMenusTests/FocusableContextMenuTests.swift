@@ -118,4 +118,82 @@ struct FocusableContextMenuTests {
         #expect(opening.count == 2, "\(opening)")
         #expect(opening.values.count { $0 } == 1, "\(opening)")
     }
+
+    @Test("An equatable view inside .contextMenu is served from cache when its parent recomposes")
+    func equatableViewInsideContextMenuIsMemoServed() {
+        @MainActor final class Counter { var bodies = 0 }
+        struct RowBody: View, @MainActor Equatable {
+            let title: String
+            let counter: Counter
+            static func == (lhs: Self, rhs: Self) -> Bool {
+                lhs.title == rhs.title && lhs.counter === rhs.counter
+            }
+            var body: some View {
+                counter.bodies += 1
+                return Text(title)
+            }
+        }
+        struct Host: View {
+            @State private var tick = 0
+            let counter: Counter
+            var body: some View {
+                VStack {
+                    Button("Tick \(tick)") { tick += 1 }
+                    RowBody(title: "Static Row", counter: counter)
+                        .equatable()
+                        .contextMenu { Button("Copy") {} }
+                }
+            }
+        }
+
+        let counter = Counter()
+        let app = TestApp(width: 40, height: 10) { Host(counter: counter) }
+        #expect(app.screen.contains("Tick 0"))
+        // Let initial focus settlement finish on frame 2.
+        app.press(.enter)
+        #expect(app.screen.contains("Tick 1"))
+        let settled = counter.bodies
+
+        // Recompose the parent 4 more times; RowBody's inputs and environment
+        // are unchanged, so its memo serves without re-evaluating body.
+        for _ in 0..<4 {
+            app.press(.enter)
+        }
+        #expect(app.screen.contains("Tick 5"))
+        #expect(
+            counter.bodies == settled,
+            "expected RowBody to be served from cache, got \(counter.bodies - settled) extra body evaluations")
+    }
+
+    @Test("A focusable equatable wrapper inside .contextMenu still shares one stop across recompositions")
+    func focusableCompositeInsideContextMenuSharesOneStopAcrossRecompositions() {
+        struct FocusableLeaf: View, Equatable {
+            var body: some View {
+                Text("graph").focusable()
+            }
+        }
+        struct Host: View {
+            @State private var tick = 0
+            var body: some View {
+                VStack {
+                    FocusableLeaf()
+                        .equatable()
+                        .contextMenu { Button("Copy") {} }
+                    Button("Tick \(tick)") { tick += 1 }
+                }
+            }
+        }
+
+        let app = TestApp(width: 40, height: 10) { Host() }
+        // Tab moves directly from FocusableLeaf to Tick button (1 stop, not 2).
+        app.press(.tab)
+        app.press(.enter)
+        #expect(app.screen.contains("Tick 1"))
+
+        // After parent recomposition, Tab back wraps to FocusableLeaf and
+        // Shift+F10 opens its context menu on that single shared stop.
+        app.press(.tab)
+        app.press(.f10, modifiers: .shift)
+        #expect(app.screen.contains("Copy"), "Shift+F10 should still open context menu after recomposition:\n\(app.screen.text)")
+    }
 }
