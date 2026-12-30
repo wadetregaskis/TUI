@@ -31,6 +31,7 @@ public struct AnimatableValues<each Value: VectorArithmetic>: VectorArithmetic {
         self.value = (repeat each value)
     }
 
+    /// The zero vector: each element's own `zero` value.
     public static var zero: Self {
         Self(repeat (each Value).zero)
     }
@@ -61,10 +62,12 @@ public struct AnimatableValues<each Value: VectorArithmetic>: VectorArithmetic {
         return true
     }
 
+    /// Scales every element in place by `rhs`.
     public mutating func scale(by rhs: Double) {
         value = (repeat (each value).scaled(by: rhs))
     }
 
+    /// The sum of each element's `magnitudeSquared`.
     public var magnitudeSquared: Double {
         var total = 0.0
         for element in repeat each value {

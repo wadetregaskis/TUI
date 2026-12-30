@@ -93,6 +93,7 @@ public enum ImageLoadError: Error, LocalizedError, CustomStringConvertible {
         }
     }
 
+    /// A localised message describing the error, matching ``description``.
     public var errorDescription: String? { description }
 }
 
@@ -123,10 +124,16 @@ public struct PlatformImageLoader: ImageLoader {
 
     public init() {}
 
+    /// Loads an image from a file path with no pixel count limit.
+    ///
+    /// Forwards to ``loadImage(from:maxPixelCount:)-(String,_)``.
     public func loadImage(from path: String) throws -> RGBAImage {
         try loadImage(from: path, maxPixelCount: nil)
     }
 
+    /// Loads an image from raw bytes with no pixel count limit.
+    ///
+    /// Forwards to ``loadImage(from:maxPixelCount:)-(Data,_)``.
     public func loadImage(from data: Data) throws -> RGBAImage {
         try loadImage(from: data, maxPixelCount: nil)
     }

@@ -410,27 +410,41 @@ public struct Color: Sendable, Hashable {
     /// ```
     public enum Semantic {
         // Background colors
+        /// The palette's primary screen background (``Palette/background``).
         public static let background = Color(value: .semantic(.background))
+        /// The palette's status bar background (``Palette/statusBarBackground``), defaulting to ``appHeaderBackground``.
         public static let statusBarBackground = Color(value: .semantic(.statusBarBackground))
+        /// The palette's header bar background (``Palette/appHeaderBackground``).
         public static let appHeaderBackground = Color(value: .semantic(.appHeaderBackground))
+        /// The palette's surface for overlays, sheets, and popovers (``Palette/overlayBackground``).
         public static let overlayBackground = Color(value: .semantic(.overlayBackground))
 
         // Foreground colors
+        /// The palette's primary text and foreground colour (``Palette/foreground``).
         public static let foreground = Color(value: .semantic(.foreground))
+        /// The palette's secondary text colour for supporting labels (``Palette/foregroundSecondary``).
         public static let foregroundSecondary = Color(value: .semantic(.foregroundSecondary))
+        /// The palette's tertiary text colour for subtle chrome and hints (``Palette/foregroundTertiary``).
         public static let foregroundTertiary = Color(value: .semantic(.foregroundTertiary))
+        /// The palette's faintest text colour for disabled or muted elements (``Palette/foregroundQuaternary``).
         public static let foregroundQuaternary = Color(value: .semantic(.foregroundQuaternary))
 
         // Accent colors
+        /// The palette's accent colour for highlights and active controls (``Palette/accent``).
         public static let accent = Color(value: .semantic(.accent))
 
         // Status colors
+        /// The palette's success status colour (``Palette/success``).
         public static let success = Color(value: .semantic(.success))
+        /// The palette's warning status colour (``Palette/warning``).
         public static let warning = Color(value: .semantic(.warning))
+        /// The palette's error status colour (``Palette/error``).
         public static let error = Color(value: .semantic(.error))
+        /// The palette's informational status colour (``Palette/info``).
         public static let info = Color(value: .semantic(.info))
 
         // UI element colors
+        /// The palette's border and divider colour (``Palette/border``).
         public static let border = Color(value: .semantic(.border))
     }
 

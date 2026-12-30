@@ -43,7 +43,9 @@ public final class TestClock: Clock {
     public struct Instant: InstantProtocol {
         fileprivate var offset: Duration
 
+        /// Returns the instant `duration` after this one on the test clock.
         public func advanced(by duration: Duration) -> Self { Self(offset: offset + duration) }
+        /// Returns the signed duration from this instant to `other`.
         public func duration(to other: Self) -> Duration { other.offset - offset }
         // Not `<`: an explicit `<` is one more overload in every `a < b` an importer type-checks (Q-API-1, 2026-12-13).
         @_implements(Comparable, <(_:_:))
