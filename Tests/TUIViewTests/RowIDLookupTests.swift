@@ -78,11 +78,15 @@ struct RowIDLookupTests {
 
     @Test("Monotonic Comparable binary search handles ascending and descending non-integer ids")
     func monotonicBinarySearch() {
+        func paddedID(_ value: Int) -> String {
+            let digits = String(value)
+            return "id-" + String(repeating: "0", count: max(0, 5 - digits.count)) + digits
+        }
         let count = 10_000
         var reads = 0
         let ascending = RowIDLookup.findIndex(of: "id-04321", count: count) { index in
             reads += 1
-            return String(format: "id-%05d", index)
+            return paddedID(index)
         }
         #expect(ascending == 4_321)
         #expect(reads < 40)
@@ -90,7 +94,7 @@ struct RowIDLookupTests {
         reads = 0
         let descending = RowIDLookup.findIndex(of: AnyHashable("id-04321"), count: count) { index in
             reads += 1
-            return AnyHashable(String(format: "id-%05d", count - 1 - index))
+            return AnyHashable(paddedID(count - 1 - index))
         }
         #expect(descending == count - 1 - 4_321)
         #expect(reads < 40)
