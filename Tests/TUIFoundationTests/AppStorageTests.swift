@@ -65,6 +65,21 @@ struct SanitizedProcessNameTests {
             #expect(!sanitized.isEmpty)
         }
     }
+
+    @Test("Forbidden ASCII bytes combined with combining marks or C0 controls are still stripped")
+    func stripsCombinedForbiddenScalarsAndControls() {
+        let combinedSlash = "foo/\u{0301}bar"
+        let combinedBackslash = "foo\\\u{0301}bar"
+        let combinedColon = "foo:\u{0301}bar"
+        let withControl = "foo\u{01}bar"
+        for raw in [combinedSlash, combinedBackslash, combinedColon, withControl] {
+            let sanitized = sanitizedProcessName(raw)
+            #expect(!sanitized.utf8.contains(UInt8(ascii: "/")), "\(raw)")
+            #expect(!sanitized.utf8.contains(UInt8(ascii: "\\")), "\(raw)")
+            #expect(!sanitized.utf8.contains(UInt8(ascii: ":")), "\(raw)")
+            #expect(!sanitized.utf8.contains(where: { $0 < 32 }), "\(raw)")
+        }
+    }
 }
 
 // MARK: - JSONFileStorage

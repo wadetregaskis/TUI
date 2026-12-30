@@ -23,8 +23,22 @@ import Foundation
 ///
 /// `package` for TUIFoundation's tests, which check it directly.
 package func sanitizedProcessName(_ name: String) -> String {
-    let forbidden = Set<Character>(["/", "\\", "\0", ":", "<", ">", "\"", "|", "?", "*"])
-    var sanitized = String(name.filter { !forbidden.contains($0) })
+    // Filter at the Unicode scalar level so a forbidden ASCII scalar followed
+    // by a combining mark (e.g. `"/\u{0301}"`) cannot bypass the check as a
+    // single Swift `Character`, and drop C0 control characters (`< 0x20`).
+    var scalars = String.UnicodeScalarView()
+    scalars.reserveCapacity(name.unicodeScalars.count)
+    for scalar in name.unicodeScalars {
+        let value = scalar.value
+        if value < 0x20 { continue }
+        switch value {
+        case 0x2F, 0x5C, 0x3A, 0x3C, 0x3E, 0x22, 0x7C, 0x3F, 0x2A:  // / \ : < > " | ? *
+            continue
+        default:
+            scalars.append(scalar)
+        }
+    }
+    var sanitized = String(scalars)
     while sanitized.contains("..") {
         sanitized = sanitized.replacingOccurrences(of: "..", with: "")
     }
