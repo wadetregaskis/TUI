@@ -48,8 +48,7 @@ struct GradientForegroundTests {
             guard let end = rest.firstIndex(of: "m") else { break }
             let body = rest[rest.index(rest.startIndex, offsetBy: 2)..<end]
             if let range = body.range(of: "38;2;") {
-                current = String(body[range.upperBound...].prefix { $0 != ";" || true })
-                current = current.split(separator: ";").prefix(3).joined(separator: ";")
+                current = body[range.upperBound...].split(separator: ";").prefix(3).joined(separator: ";")
             } else if body == "0" {
                 current = "—"
             }

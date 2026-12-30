@@ -96,8 +96,8 @@ struct BuiltInSettingEffectTests {
     /// The first line of `ScrollPage` on screen.
     private func firstLine(_ app: TestApp) -> String? {
         app.screen.lines.first { $0.contains("line ") }.flatMap { row in
-            row.range(of: "line ").map { String(row[$0.lowerBound...].prefix { $0 != " " || true }.prefix(7)) }
-        }.map { $0.trimmingCharacters(in: .whitespaces) }
+            row.range(of: "line ").map { "line " + row[$0.upperBound...].prefix { $0 != " " } }
+        }
     }
 
     // MARK: The Text Cursor
