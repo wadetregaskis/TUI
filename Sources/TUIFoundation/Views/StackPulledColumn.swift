@@ -203,26 +203,29 @@ private enum PulledPlace {
         return window
     }
 
-    /// Answers the column that pulled the exact walk (this file) as a band
+    /// Answers the scroll view (or the column that pulled this stack) as a band
     /// of its `total` lines — the rows from the first `rendersRow` draws to
-    /// the last, which its canvas holds (those between blank placeholders) —
-    /// and where the viewport's top fell in its lines, after a seek or the
-    /// top-row hold moved it (``ScrollContentReply/pulledPosition``); and
-    /// returns that band, `nil` when the walk is not pulled, or draws no row.
-    /// A column of several's loop within the threshold is pulled so
-    /// (``bandsItsFewRows(context:)``, H-71f).
-    static func answerPulledExactWalk(
+    /// the last — when `window.reply` is present and either the walk is pulled
+    /// or `rendersRow` is a single contiguous run (no off-band `ringOnly` gap
+    /// that would leave blank placeholders inside `slice`). Returns that band,
+    /// or `nil` when the walk must emit a full-height canvas.
+    static func answerExactWalkBand(
         _ rendersRow: [Bool], slots: [RowSlot], window: ScrollContentWindow, total: Int
     ) -> ClosedRange<Int>? {
-        guard window.isPulled, let reply = window.reply else { return nil }
-        let band = rendersRow.firstIndex(of: true).flatMap { first in rendersRow.lastIndex(of: true).map { first...$0 } }
+        guard let reply = window.reply else { return nil }
+        let band = rendersRow.firstIndex(of: true).flatMap { first in
+            rendersRow.lastIndex(of: true).map { first...$0 }
+        }
+        if !window.isPulled {
+            guard let band, rendersRow[band].allSatisfy({ $0 }) else { return nil }
+        }
         reply.drawnLines = nil
-        reply.sliceOriginY = band.map { slots[$0.lowerBound].y - slots[$0.lowerBound].spacingBefore } ?? 0
+        reply.sliceOriginY = band.map { slots[$0.lowerBound].y - max(0, slots[$0.lowerBound].spacingBefore) } ?? 0
         reply.sliceTotalHeight = total
         reply.sliceTotalIsEstimate = false
         reply.sliceHoldsFirstRow = band.map { $0.lowerBound == 0 } ?? true
         reply.sliceHoldsLastRow = band.map { $0.upperBound == slots.count - 1 } ?? true
-        reply.pulledPosition = window.offset
+        if window.isPulled { reply.pulledPosition = window.offset }
         return band
     }
 

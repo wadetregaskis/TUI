@@ -1065,9 +1065,11 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         var zOrder = WindowedZOrder()
         var result = FrameBuffer()
         var pendingEmptyHeight = 0
-        // Pulled, the canvas is the band from the first row drawn to the last,
-        // and the column that pulled it is told so (`answerPulledExactWalk`).
-        let band = Self.answerPulledExactWalk(rendersRow, slots: slots, window: window, total: walkedTotal)
+        // When a reply channel is present (and either pulled or contiguous),
+        // the canvas is only the drawn band from the first drawn row to the
+        // last, rather than a full-height canvas of blank placeholders
+        // (`answerExactWalkBand`).
+        let band = Self.answerExactWalkBand(rendersRow, slots: slots, window: window, total: walkedTotal)
         for (index, slot) in slots.enumerated() {
             // A gap above is part of the row's slot; a negative one pulls the
             // slot, the whole row, up over the row before it.
@@ -1129,7 +1131,7 @@ nonisolated package struct _VStackCore<Content: View>: View, Renderable, Layouta
         // stack's top, where the rows were placed from.
         return fade.finish(
             drawingOver: zOrder.finish(result, context: context),
-            shiftedUpBy: band.map { slots[$0.lowerBound].y - slots[$0.lowerBound].spacingBefore } ?? 0,
+            shiftedUpBy: band.map { slots[$0.lowerBound].y - max(0, slots[$0.lowerBound].spacingBefore) } ?? 0,
             isRow: WindowedRow.isAmong(children, under: context.identity))
     }
 
