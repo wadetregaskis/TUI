@@ -358,4 +358,82 @@ struct TerminalImageStoreRecurringStripTests {
         let perTurnCells = withRetention.steadyCellBytes / 16
         #expect(perTurnCells * 10 < editBoxBytes, "cell switch (\(perTurnCells) B) vs edit (\(editBoxBytes) B)")
     }
+
+    @Test("Sparse unsampled edits in a large strip do not falsely trigger recurring-strip retention")
+    func sparseUnsampledEditsDoNotTriggerFalseRecurrence() {
+        // 24x4 strip at 16x16 px/cell = 384x64 RGB = 73,728 bytes (> 4,096 B, so TileSignature
+        // samples 256 evenly spaced 8-byte words every ~289 bytes).
+        let cols = 24
+        let rows = 4
+        let width = 384
+        let height = 64
+        let rowBytes = width * 3
+        let totalBytes = rowBytes * height
+        let sampleCount = 256
+        let lastWord = totalBytes - 8
+
+        // Build a set of byte offsets covered by any of the 256 sampled 8-byte words.
+        var sampled = [Bool](repeating: false, count: totalBytes)
+        for i in 0..<sampleCount {
+            let offset = (i * lastWord) / (sampleCount - 1)
+            for b in offset..<(offset + 8) { sampled[b] = true }
+        }
+        // Pick unsampled pixels spaced every 24px across rows 2 and 58 so the edit box
+        // is not split by `splitColumnIntervals` and spans >= 25% of the strip while
+        // every mutated byte lies strictly between TileSignature's 256 sampled words.
+        var mutatedOffsets: [Int] = []
+        for row in [2, 58] {
+            for col in stride(from: 6, to: width - 6, by: 24) {
+                let target = row * rowBytes + col * 3
+                var pos = target
+                while pos + 3 <= (row + 1) * rowBytes {
+                    if !sampled[pos] && !sampled[pos + 1] && !sampled[pos + 2] {
+                        mutatedOffsets.append(pos)
+                        break
+                    }
+                    pos += 3
+                }
+            }
+        }
+        #expect(mutatedOffsets.count >= 20)
+
+        struct FrameSig: ImageStoreSignature {
+            let id: Int
+            var storeBucket: Int { id }
+        }
+        let base = [UInt8](repeating: 0x20, count: totalBytes)
+        let sig0 = TerminalImageStore.TileSignature(width: width, height: height, format: .rgb, bytes: base)
+
+        KittyGraphics.withSupport(true, compression: false) {
+            KittyGraphics.withEditsPictures(true) {
+                let store = TerminalImageStore()
+                var totalEditBytes = 0
+                var totalFreshBytes = 0
+                for frame in 0..<6 {
+                    var pixels = base
+                    let v = UInt8(10 + frame * 37)
+                    for (idx, pos) in mutatedOffsets.enumerated() {
+                        pixels[pos] = v &+ UInt8(truncatingIfNeeded: idx)
+                    }
+                    let sig = TerminalImageStore.TileSignature(width: width, height: height, format: .rgb, bytes: pixels)
+                    // Confirm our fixture genuinely collides on TileSignature's sampled hash.
+                    #expect(sig.hash == sig0.hash)
+                    _ = store.placeholderRows(
+                        token: "sparse", signature: FrameSig(id: frame + 1), columns: cols, rows: rows, tiles: true,
+                        pixels: { (pixels, .rgb, width, height) })
+                    let pending = store.takePending()
+                    let edits = store.takeEdits()
+                    _ = store.takeDeletes()
+                    if frame >= 2 {
+                        totalFreshBytes += pending.utf8.count
+                        totalEditBytes += edits.utf8.count
+                    }
+                }
+                // Every frame is distinct: must stay on in-place edits with zero false recurring retention.
+                #expect(totalFreshBytes == 0, "unexpected whole-strip retransmits: \(totalFreshBytes) B vs edits \(totalEditBytes) B")
+                #expect(totalEditBytes > 0)
+                #expect(store.recurringCache.retainedBytes == 0)
+            }
+        }
+    }
 }

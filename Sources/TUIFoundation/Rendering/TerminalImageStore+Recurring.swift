@@ -39,9 +39,13 @@ extension TerminalImageStore {
     struct RecurringStripState {
         var columns: Int
         var rows: Int
-        /// Last ``TerminalImageStore/recurringDigestWindow`` `TileSignature.hash`
-        /// values this token moved away from (oldest first).
-        var recentDigests: [Int] = []
+        /// Last ``TerminalImageStore/recurringDigestWindow`` exact full-strip
+        /// digests (``TerminalImageStore/exactStripDigest(_:)``) this token
+        /// moved away from (oldest first).
+        var recentDigests: [UInt64] = []
+        /// Exact digest of the strip's current pixels after an in-place edit,
+        /// avoiding re-hashing `old` on the next frame's edit check.
+        var lastExactDigest: UInt64?
         /// Whether this token is currently retaining prior images instead of
         /// overwriting them in place.
         var isRecurring = false
@@ -94,10 +98,54 @@ extension TerminalImageStore {
         return true
     }
 
+    /// Full-strip 64-bit digest over every byte of `bytes`, used for recurring-strip
+    /// detection so sparse edits between `TileSignature`'s 256 sampled offsets cannot
+    /// collide and falsely trigger whole-image recurring retention.
+    static func exactStripDigest(_ bytes: [UInt8]) -> UInt64 {
+        let prime1: UInt64 = 0x9E37_79B1_85EB_CA87
+        let prime2: UInt64 = 0xC2B2_AE3D_27D4_EB4F
+        let prime3: UInt64 = 0x1656_67B1_9E37_79F9
+        var h0: UInt64 = UInt64(truncatingIfNeeded: bytes.count) &* prime1
+        var h1: UInt64 = prime2
+        var h2: UInt64 = prime3
+        var h3: UInt64 = prime1 ^ prime2
+        bytes.withUnsafeBytes { raw in
+            let count = raw.count
+            var offset = 0
+            while offset + 32 <= count {
+                let w0 = unsafe raw.loadUnaligned(fromByteOffset: offset, as: UInt64.self)
+                let w1 = unsafe raw.loadUnaligned(fromByteOffset: offset + 8, as: UInt64.self)
+                let w2 = unsafe raw.loadUnaligned(fromByteOffset: offset + 16, as: UInt64.self)
+                let w3 = unsafe raw.loadUnaligned(fromByteOffset: offset + 24, as: UInt64.self)
+                h0 = (h0 ^ (w0 &* prime2)) &* prime1
+                h1 = (h1 ^ (w1 &* prime3)) &* prime2
+                h2 = (h2 ^ (w2 &* prime1)) &* prime3
+                h3 = (h3 ^ (w3 &* prime2)) &* prime1
+                offset += 32
+            }
+            while offset + 8 <= count {
+                let w = unsafe raw.loadUnaligned(fromByteOffset: offset, as: UInt64.self)
+                h0 = (h0 ^ (w &* prime2)) &* prime1
+                offset += 8
+            }
+            while offset < count {
+                let b = UInt64(unsafe raw[offset])
+                h1 = (h1 ^ (b &* prime3)) &* prime2
+                offset += 1
+            }
+        }
+        var h = h0 ^ (h1 << 7 | h1 >> 57) ^ (h2 << 19 | h2 >> 45) ^ (h3 << 31 | h3 >> 33)
+        h ^= h >> 30
+        h &*= 0xBF58_476D_1CE4_E5B9
+        h ^= h >> 27
+        h &*= 0x94D0_49BB_1331_11EB
+        return h ^ (h >> 31)
+    }
+
     /// Decides whether `token`'s transition from `old` to `new` should decline
     /// in-place editing so `old` can be retained in the terminal for recurring
-    /// reuse. Records `old.hash` in `token`'s recent digest window with zero
-    /// extra hashing (`TileSignature.hash` is already computed).
+    /// reuse. Uses ``exactStripDigest(_:)`` over every byte so sparse edits that
+    /// miss `TileSignature`'s 256 sampled words never falsely match a prior frame.
     func shouldDeferEditToRecurring(
         token: String, old: TileSignature, new: TileSignature, slot: Slot, boxes: [PixelBox]
     ) -> Bool {
@@ -114,21 +162,26 @@ extension TerminalImageStore {
                 columns: slot.columns, rows: slot.rows, lastActivityFrame: currentFrame, lastRecurredFrame: currentFrame)
         state.lastActivityFrame = currentFrame
 
-        let matchedRecent = state.recentDigests.contains(new.hash)
+        let oldDigest = state.lastExactDigest ?? Self.exactStripDigest(old.bytes)
+        let newDigest = Self.exactStripDigest(new.bytes)
+        let matchedRecent = state.recentDigests.contains(newDigest)
         let largeEnough = Self.isLargeRecurringEdit(boxes: boxes, new: new, slot: slot)
 
-        recordRecentDigest(old.hash, into: &state)
+        recordRecentDigest(oldDigest, into: &state)
 
         if matchedRecent, largeEnough {
             state.isRecurring = true
             state.lastRecurredFrame = currentFrame
+            state.lastExactDigest = nil
             recurringCache.states[token] = state
             return true
         }
         if state.isRecurring, largeEnough {
+            state.lastExactDigest = nil
             recurringCache.states[token] = state
             return true
         }
+        state.lastExactDigest = newDigest
         recurringCache.states[token] = state
         return false
     }
@@ -188,11 +241,14 @@ extension TerminalImageStore {
                     columns: slot.columns, rows: slot.rows,
                     lastActivityFrame: currentFrame, lastRecurredFrame: currentFrame)
             state.lastActivityFrame = currentFrame
-            if state.recentDigests.contains(new.hash) {
+            let oldDigest = state.lastExactDigest ?? Self.exactStripDigest(old.bytes)
+            let newDigest = Self.exactStripDigest(new.bytes)
+            if state.recentDigests.contains(newDigest) {
                 state.isRecurring = true
                 state.lastRecurredFrame = currentFrame
             }
-            recordRecentDigest(old.hash, into: &state)
+            recordRecentDigest(oldDigest, into: &state)
+            state.lastExactDigest = newDigest
             recurringCache.states[token] = state
         }
 
@@ -238,7 +294,8 @@ extension TerminalImageStore {
                 let prevTile = prevImage.signature.value as? TileSignature
             {
                 if var state = recurringCache.states[token] {
-                    recordRecentDigest(prevTile.hash, into: &state)
+                    recordRecentDigest(Self.exactStripDigest(prevTile.bytes), into: &state)
+                    state.lastExactDigest = nil
                     state.lastActivityFrame = currentFrame
                     recurringCache.states[token] = state
                 }
@@ -291,7 +348,7 @@ extension TerminalImageStore {
         }
     }
 
-    private func recordRecentDigest(_ digest: Int, into state: inout RecurringStripState) {
+    private func recordRecentDigest(_ digest: UInt64, into state: inout RecurringStripState) {
         if let idx = state.recentDigests.firstIndex(of: digest) {
             state.recentDigests.remove(at: idx)
         }
