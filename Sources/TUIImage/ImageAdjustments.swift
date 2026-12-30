@@ -64,9 +64,10 @@ public struct ImageAdjustments: Sendable, Hashable {
         let safeBlack = blackPoint.isFinite ? min(0.99, max(0, blackPoint)) : 0
         let safeHighlights = highlights.isFinite ? min(1, max(-1, highlights)) : 0
         let safeContrast = contrast.isFinite ? min(1, max(-1, contrast)) : 0
-        var tone = value * pow(2, safeExposure)
+        var tone = value > 0 ? value * pow(2, safeExposure) : 0
         if !tone.isFinite { tone = safeExposure > 0 ? 1 : 0 }
         tone = max(0, (tone - safeBlack) / (1 - safeBlack))
+        if !tone.isFinite { tone = 1 }
         if tone > 0.5 { tone = 0.5 + (tone - 0.5) * (1 + safeHighlights) }
         tone = 0.5 + (tone - 0.5) * (1 + safeContrast)
         return tone.isFinite ? min(1, max(0, tone)) : 0

@@ -80,4 +80,15 @@ struct ImageAdjustmentsTests {
             #expect(image.pixels[0].a == 255)
         }
     }
+
+    @Test("Extreme positive exposure keeps pure black at 0 and still flattens under contrast -1")
+    func extremeExposurePreservesBlackAndContrast() {
+        // 0 * pow(2, 1024) overflows pow to +.infinity and yields NaN; black must stay black.
+        #expect(adjusted(0, ImageAdjustments(exposure: 1024)) == 0)
+        #expect(adjusted(1, ImageAdjustments(exposure: 1024)) == 255)
+        // Wide finite exposure + blackPoint overflows `(tone - black) / (1 - black)` to +.infinity;
+        // contrast -1 must still flatten every tone to mid-grey (128), not drop to black (0).
+        let flattened = ImageAdjustments(exposure: 1023, blackPoint: 0.5, contrast: -1)
+        #expect(adjusted(255, flattened) == 128)
+    }
 }
