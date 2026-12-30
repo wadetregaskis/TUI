@@ -46,4 +46,28 @@ struct GradientNaNAndSpanTests {
             #expect(rgb.red > 50 && rgb.red < 220, "expected mid-grey, got \(rgb)")
         }
     }
+
+    @Test("Gradient.color(at:) ignores NaN-location stops instead of returning the NaN stop's color")
+    func gradientColorIgnoresNaNLocationStops() {
+        let gradient = Gradient(stops: [
+            .init(color: .rgb(255, 0, 0), location: 0.0),
+            .init(color: .rgb(0, 255, 0), location: 1.0),
+            .init(color: .rgb(0, 0, 255), location: .nan),
+        ])
+        #expect(gradient.color(at: 0.0) == .rgb(255, 0, 0))
+        #expect(gradient.color(at: 1.0) == .rgb(0, 255, 0))
+        let mid = gradient.color(at: 0.5).rgbComponents
+        #expect(mid != nil)
+        if let mid {
+            #expect(mid.red > 100 && mid.green > 100 && mid.blue == 0, "expected red-green midpoint, got \(mid)")
+        }
+
+        // Single finite stop + NaN stop holds the finite stop's color everywhere.
+        let singleFinite = Gradient(stops: [
+            .init(color: .rgb(200, 100, 50), location: 0.4),
+            .init(color: .rgb(0, 0, 255), location: .nan),
+        ])
+        #expect(singleFinite.color(at: 0.0) == .rgb(200, 100, 50))
+        #expect(singleFinite.color(at: 0.8) == .rgb(200, 100, 50))
+    }
 }

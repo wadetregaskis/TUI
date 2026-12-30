@@ -268,21 +268,24 @@ extension Gradient {
     /// The evaluation itself, against a list already known to be in order — so
     /// a caller sampling many cells orders once rather than per cell.
     private static func color(at phase: Double, in list: [Stop], space: ColorSpace) -> Color {
-        guard let first = list.first else { return .rgb(0, 0, 0) }
-        guard list.count > 1 else { return first.color }
+        // `ordered` sorts NaN-location stops last, so valid stops form a contiguous prefix.
+        let validCount = list.firstIndex(where: \.location.isNaN) ?? list.count
+        let active = list[..<validCount]
+        guard let first = active.first else { return list.first?.color ?? .rgb(0, 0, 0) }
+        guard active.count > 1 else { return first.color }
         guard phase > first.location else { return first.color }
-        guard let last = list.last, phase < last.location else { return list[list.count - 1].color }
+        guard let last = active.last, phase < last.location else { return active[active.count - 1].color }
 
         // The last segment whose start is at or before `phase`. Searching from
         // the END is what makes a hard edge work: stops sharing a location
         // leave zero-length segments, and the later one has to win from that
         // point on.
-        var index = list.count - 2
-        while index > 0 && list[index].location > phase { index -= 1 }
-        while index < list.count - 2 && list[index + 1].location <= phase { index += 1 }
+        var index = active.count - 2
+        while index > 0 && active[index].location > phase { index -= 1 }
+        while index < active.count - 2 && active[index + 1].location <= phase { index += 1 }
 
-        let lower = list[index]
-        let upper = list[index + 1]
+        let lower = active[index]
+        let upper = active[index + 1]
         let span = upper.location - lower.location
         guard span > 0 else { return upper.color }
         let local: Double
