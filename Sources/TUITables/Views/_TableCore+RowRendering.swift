@@ -553,8 +553,10 @@ extension _TableCore {
         var payload = _TableRowPayload()
 
         /// This row between section headers' lines: `above` before its own lines
-        /// and `below` after them, everything indexed by line moved past the
-        /// lines above. A header line draws no background and never breathes.
+        /// and `below` after them, with `pulseFrames` and `claims` moved past the
+        /// lines above. Callers that attach section headers (`_TableCore+SectionHeaders.swift`)
+        /// shift `payload` by `above.count` before calling this, so `payload` is
+        /// left as given here. A header line draws no background and never breathes.
         ///
         /// Each header line is padded to `width`, the row's: a header draws
         /// its own width (a `Text("Fruits")` six cells), and nothing after

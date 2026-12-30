@@ -145,7 +145,7 @@ extension AppRunner {
         // terminal is reporting the right events by the time any
         // input is processed. The mode is re-evaluated each frame
         // (and only re-emitted when it actually changes) — see the
-        // re-apply step inside the main loop below.
+        // re-apply step inside `finishFrame`.
         terminal.applyMouseSupport(.standard)
 
         // Register for state changes: wake the (possibly idle-blocked) loop.
@@ -207,8 +207,8 @@ extension AppRunner {
         // driver quits on.
         let stopStallWatchdog = startStallWatchdog(wakingLoop: stdinArrival)
 
-        // Initial render, with an alternate signal stack under it (see the
-        // loop's first line).
+        // Initial render, with an alternate signal stack under it (see
+        // `runLoopTurn`'s first line).
         FatalSignalTerminalRestore.provideAlternateStack()
         pacer.render(now: MonotonicClock.nowNanoseconds, renderOneFrame)
         let tmuxHooks = startTmuxHooks(renderer: renderer)

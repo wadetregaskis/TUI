@@ -14,7 +14,7 @@ extension _TableCore {
     /// The render path for a table with multi-line cells. Rows can be taller than
     /// one line, so the visible window, the scroll bounds, focus-reveal, and the
     /// click mapping are all line-aware (driven by per-row heights). The
-    /// single-line path above is left completely untouched.
+    /// single-line path (`_TableCore+Populated.swift`) is left completely untouched.
     ///
     /// Marks the rows it can't show with a scrollbar when `showsScrollbar`, "N
     /// more above/below" indicator lines otherwise — the same choice every other
