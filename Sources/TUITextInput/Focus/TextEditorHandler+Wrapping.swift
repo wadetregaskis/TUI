@@ -74,7 +74,8 @@ extension TextEditorHandler {
     ///   goes to the text's start or end — the arrows' and Ctrl-P's and N's,
     ///   not a page's, which stops at the first or last row.
     func moveByRows(_ delta: Int, in rows: WrappedRows, pastTheEnds: Bool) {
-        var target = caretRow(in: rows) + delta
+        let row = caretRow(in: rows)
+        var target = row + delta
         // Down onto a paragraph's blank rows goes on to the next text row; up
         // onto them, to the row they belong to (``moveToRow(_:in:)``).
         if delta > 0, rows.contains(row: target) { target = rows.textRow(atOrAfter: target) }
@@ -90,6 +91,12 @@ extension TextEditorHandler {
             return
         }
         moveToRow(target, in: rows)
+        if delta > 0, target > row {
+            let (line, rowInLine) = rows.location(ofRow: target)
+            if rows.lines[line].rows[rowInLine].start == cursorColumn {
+                caretLean = .downstream
+            }
+        }
     }
 
     /// Puts the caret on `row`, at the column it keeps — an offset whose caret

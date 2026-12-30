@@ -127,6 +127,26 @@ struct TextInputEdgeCaseBugTests {
         #expect(handler.caretLean == .downstream, "Down arrow from end of wrapped row must move caretLean downstream")
     }
 
+    @Test("Soft-wrap Down arrow from end of wrapped row in TextEditor moves caretLean downstream")
+    func textEditorSoftWrapDownArrowFromEndOfWrappedRowMovesDownstream() {
+        var text = "abcd efgh"
+        let binding = Binding(get: { text }, set: { text = $0 })
+        let handler = TextEditorHandler(focusID: "editor", text: binding)
+        handler.wrapWidth = 5
+        // Column 5 is the wrap boundary between "abcd " (row 0) and "efgh" (row 1).
+        handler.cursorLine = 0
+        handler.cursorColumn = 5
+        handler.caretLean = .upstream
+        handler.desiredColumn = 0
+
+        let rows = handler.wrappedRows()!
+        #expect(handler.caretRow(in: rows) == 0)
+
+        _ = handler.handleKeyEvent(KeyEvent(key: .down))
+        #expect(handler.caretLean == .downstream, "Down arrow from end of wrapped row must move caretLean downstream")
+        #expect(handler.caretRow(in: rows) == 1)
+    }
+
     @Test("SecureField propagates declinesAutomaticFocus from environment to its TextFieldHandler")
     func secureFieldSyncsDeclinesAutomaticFocus() {
         var secret = ""
