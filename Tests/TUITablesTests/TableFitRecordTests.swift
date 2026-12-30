@@ -39,6 +39,8 @@ struct TableFitRecordTests {
     /// cell draws with no row changing.
     private final class Format: @unchecked Sendable {
         var suffix = ""
+        /// Another spelling for some names.
+        var spellings: [String: String] = [:]
     }
 
     private struct Row: Identifiable, Sendable, Equatable {
@@ -62,7 +64,7 @@ struct TableFitRecordTests {
                 calls.count += 1
                 // Row 150 reads the model: a row no frame draws and no record names.
                 let note = row.id == 150 ? model?.note ?? "" : ""
-                return Text(verbatim: row.name + format.suffix + note)
+                return Text(verbatim: (format.spellings[row.name] ?? row.name) + format.suffix + note)
             }
             .width(.fit)
             TableColumn("ID") { (row: Row) in Text(verbatim: "\(row.id)") }
@@ -140,6 +142,18 @@ struct TableFitRecordTests {
         let drawn = frame(table(data, calls: calls), in: context)
         #expect(calls.count < 40, "read \(calls.count) cells for one edited row")
         #expect(drawn == cold(data), "the column drew at a width a cold table does not")
+    }
+
+    @Test("An edit in the frame that changes what every cell draws from walks them all")
+    func editWithAnotherFormat() {
+        var data = rows(200)
+        data[100].name = "abc"
+        let format = Format()
+        let context = settled(data, format: format)
+        // The widest row narrower, though still wider than the rest were, and one out of sight wider than it.
+        format.spellings = ["Wolfgang": "Wolf", "abc": "Maximilian Augustus"]
+        data[50].name = "a"
+        #expect(frame(table(data, format: format), in: context) == cold(data, format: format))
     }
 
     @Test("Edits in place one after another, of rows at random, draw as a cold table does")

@@ -7460,8 +7460,11 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
     /// And after an edit in place the rows it `changed`, whether or not
     /// anything was cleared: every other row is at most the runner-up, so the
     /// widest of those read is the widest of all wherever it is at least that.
-    /// What they read is held with the walks' leases, not the challenge's,
-    /// which the next challenge, reading other rows, lets go.
+    /// Not where the widest row was not edited and is another width: something
+    /// every cell may draw from has changed with the rows, and an edit that
+    /// walked them all used to put that right. What they read is held with the
+    /// walks' leases, not the challenge's, which the next challenge, reading
+    /// other rows, lets go.
     private func challengeFitRecord(
         _ record: inout _TableFitRecord, of column: _TableColumnSpec<Value>, drawn: Range<Int>, changed: [Int],
         header: Int, cappedAt cap: Int?, context: RenderContext
@@ -7492,6 +7495,12 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
             }
             readFitCells(of: column, at: ordinals, cappedAt: cap, context: context) { ordinal, width in
                 guard max(header, width) < limit else {
+                    known = false
+                    return false
+                }
+                // The widest row, not among those edited, and another width: what the
+                // cells draw from besides their rows has changed, for rows not read too.
+                if !changed.isEmpty, ordinal == widestOrdinal, width != record.widest, !changed.contains(ordinal) {
                     known = false
                     return false
                 }
