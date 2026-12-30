@@ -7,7 +7,6 @@
 //  License: MIT
 
 import Foundation
-import Synchronization
 
 // Hunt H-93: the page's field alone had been 7.4% of a page of 200 fields.
 /// The rungs of the surface ladder a palette has derived — its field, its
@@ -65,7 +64,10 @@ enum SurfaceLadderMemo {
         let rung: Rung
     }
 
-    private static let cache = Mutex<[Key: Color]>([:])
+    // Process-wide memo of a pure function. Key: resolved page, chrome tone, text, colour depth,
+    // terminal colour report, and rung (everything the ladder walk reads). Bound: 512 entries
+    // (a few dozen palettes' worth of rungs at a depth). Dropped: emptied whole when full.
+    private static let cache = FlushingMemo<Key, Color>(limit: 512)
 
     /// Told of every walk of the ladder (`Palette.surfaceWalk`), while a task
     /// binds it: the test seam that counts what a render asks of the ladder
@@ -78,12 +80,6 @@ enum SurfaceLadderMemo {
     /// `derive` runs outside the lock: it is a pure function of `key`, so two
     /// threads deriving the same key at once store the same answer.
     static func surface(for key: Key, derive: () -> Color) -> Color {
-        if let known = cache.withLock({ $0[key] }) { return known }
-        let answer = derive()
-        cache.withLock { cache in
-            if cache.count > 512 { cache.removeAll(keepingCapacity: true) }
-            cache[key] = answer
-        }
-        return answer
+        cache.value(for: key, make: derive)
     }
 }

@@ -9,7 +9,6 @@
 //  License: MIT
 
 import Foundation
-import Synchronization
 
 /// Bounded pure-function memo for ``DateTextSource`` `.date` and `.time`
 /// formatting, avoiding constructing a fresh `DateFormatter` on every body
@@ -30,7 +29,13 @@ private enum DateStyleFormatMemo {
         let minimumDaysInFirstWeek: Int
     }
 
-    private static let cache = Mutex<[Key: String]>([:])
+    // Process-wide memo of a pure function. Key: timestamp bits, date/time styles,
+    // locale identifier (plus Darwin hour cycle), calendar identifier, firstWeekday,
+    // minimumDaysInFirstWeek, and time zone identifier + offset at `date` — everything
+    // `DateFormatter` reads for standard locales/calendars (non-Darwin bypasses
+    // `.autoupdatingCurrent` because its live settings can drift without changing its
+    // identifier). Bound: 256 entries. Dropped: emptied whole when full.
+    private static let cache = FlushingMemo<Key, String>(limit: 256)
 
     static func formatted(
         date: Date,
@@ -71,13 +76,9 @@ private enum DateStyleFormatMemo {
                 minimumDaysInFirstWeek: calendar.minimumDaysInFirstWeek
             )
         #endif
-        if let hit = cache.withLock({ $0[key] }) { return hit }
-        let result = buildString(date: date, dateStyle: dateStyle, timeStyle: timeStyle, in: environment)
-        cache.withLock { cache in
-            if cache.count >= 256 { cache.removeAll(keepingCapacity: true) }
-            cache[key] = result
+        return cache.value(for: key) {
+            buildString(date: date, dateStyle: dateStyle, timeStyle: timeStyle, in: environment)
         }
-        return result
     }
 
     private static func buildString(

@@ -5,7 +5,6 @@
 //  License: MIT
 
 import Foundation
-import Synchronization
 
 extension Color {
     /// The phase of a breath of `count` frames at `frame`: 1 at frame 0 (the bright
@@ -123,13 +122,13 @@ extension Color {
         let key = PulseRampKey(
             dim: dim, bright: bright, depth: depth, samples: samples,
             terminalColorsGeneration: terminalColorsGeneration)
-        if let cached = pulseRampCache.withLock({ $0[key] }) { return cached }
+        if let cached = pulseRampCache.lookup(key) { return cached }
 
         if depth == .palette256, case .palette256(let dimIndex) = dim.value,
             case .palette256(let brightIndex) = bright.value, dimIndex >= 16, brightIndex >= 16
         {
             let answer = cubeRamp(from: dimIndex, to: brightIndex)
-            rememberPulseRamp(answer, for: key)
+            pulseRampCache.store(answer, for: key)
             return answer
         }
 
@@ -164,7 +163,7 @@ extension Color {
         // Dropping the greys can empty a ramp whose whole span was off-hue.
         // A steady bright beats a grey flicker.
         let answer = ramp.isEmpty ? [bright] : Self.monotonicInLightness(ramp, at: depth)
-        rememberPulseRamp(answer, for: key)
+        pulseRampCache.store(answer, for: key)
         return answer
     }
 
@@ -287,28 +286,18 @@ extension Color {
         let terminalColorsGeneration: Int
     }
 
-    // A process-wide memo of a pure function. Key: everything `pulseRamp` reads, which is its four arguments
-    // and the generation of the terminal's reported colours, since an end that is the terminal's own measures
-    // as what was reported. Bound: `pulseRampLimit` ramps, of at most 4,097 colours each. Dropped: whole, by
-    // the one function that stores (`rememberPulseRamp`), when it is full.
-    private static let pulseRampCache = Mutex<[PulseRampKey: [Color]]>([:])
-
     /// The most ramps kept. A backstop against unbounded growth, not a working-set estimate: a real app has
     /// a handful of accents at a handful of depths. Same shape as `ScrollbarColors.track`'s cap.
     static let pulseRampLimit = 128
 
-    /// Keeps `ramp` for `key`, emptying the memo first where it is full: the only store, so no path can
-    /// skip the cap (the 256-colour cube's did, and kept a ramp for every generation of the terminal's
-    /// colours).
-    private static func rememberPulseRamp(_ ramp: [Color], for key: PulseRampKey) {
-        pulseRampCache.withLock { cache in
-            if cache.count > pulseRampLimit { cache.removeAll(keepingCapacity: true) }
-            cache[key] = ramp
-        }
-    }
+    // Process-wide memo of a pure function. Key: everything `pulseRamp` reads — its four arguments and the
+    // generation of the terminal's reported colours, since an end that is the terminal's own measures as what
+    // was reported. Bound: `pulseRampLimit` (128) ramps, of at most 4,097 colours each. Dropped: emptied whole
+    // when full.
+    private static let pulseRampCache = FlushingMemo<PulseRampKey, [Color]>(limit: pulseRampLimit)
 
     /// How many ramps are kept, for the test of the cap.
-    static var pulseRampsKept: Int { pulseRampCache.withLock { $0.count } }
+    static var pulseRampsKept: Int { pulseRampCache.count }
 
     /// This colour as the terminal will actually draw it at `depth`.
     func rendered(at depth: ColorDepth) -> Color {

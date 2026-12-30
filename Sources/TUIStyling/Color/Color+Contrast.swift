@@ -12,7 +12,6 @@
 //  License: MIT
 
 import Foundation
-import Synchronization
 
 /// Bounded pure-function memo for ``Color/flooring(atLeast:against:asRendered:)``
 /// when the initial contrast check fails (e.g. disabled button labels). Keyed
@@ -41,17 +40,17 @@ private enum ContrastFloorMemo {
         }
     }
 
-    private static let cache = Mutex<[Key: Color]>([:])
+    // Process-wide memo of a pure function. Key: packed foreground/background/target RGBs,
+    // `asRendered` flag, and minimum contrast ratio — everything the contrast walk reads.
+    // Bound: 512 entries (a few dozen palette role pairs). Dropped: emptied whole when full.
+    private static let cache = FlushingMemo<Key, Color>(limit: 512)
 
     static func lookup(_ key: Key) -> Color? {
-        cache.withLock { $0[key] }
+        cache.lookup(key)
     }
 
     static func store(_ color: Color, for key: Key) {
-        cache.withLock { cache in
-            if cache.count >= 512 { cache.removeAll(keepingCapacity: true) }
-            cache[key] = color
-        }
+        cache.store(color, for: key)
     }
 }
 

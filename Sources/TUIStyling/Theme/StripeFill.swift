@@ -9,7 +9,6 @@
 //  License: MIT
 
 import Foundation
-import Synchronization
 
 extension Palette {
     /// What an alternating row's stripe paints over `ground` at `depth`, or `nil`
@@ -163,7 +162,11 @@ struct StripeInputs: Hashable {
     let terminal: TerminalColors
     let roles: PaletteRoleSnapshot
 
-    private static let cache = Mutex<[Self: Color?]>([:])
+    // Process-wide memo of a pure function. Key: ground, resolved ground, colour depth,
+    // terminal colour report, and palette role snapshot (everything stripe selection reads).
+    // Bound: 256 entries (a handful of palettes over a handful of grounds at one depth).
+    // Dropped: emptied whole when full.
+    private static let cache = FlushingMemo<Self, Color?>(limit: 256)
 
     /// Told of every stripe chosen rather than served, while a task binds it:
     /// the test seam that counts what a render's stripes cost
@@ -174,14 +177,10 @@ struct StripeInputs: Hashable {
     /// the lock: it is a pure function of `inputs`, so two threads choosing for
     /// the same inputs at once store the same answer.
     static func stripe(for inputs: Self, choose: () -> Color?) -> Color? {
-        if let known = cache.withLock({ $0[inputs] }) { return known }
-        choiceReporter?()
-        let answer = choose()
-        cache.withLock { cache in
-            if cache.count > 256 { cache.removeAll(keepingCapacity: true) }
-            cache[inputs] = .some(answer)
+        cache.value(for: inputs) {
+            choiceReporter?()
+            return choose()
         }
-        return answer
     }
 }
 
@@ -200,18 +199,15 @@ private struct StripeKey: Hashable {
         UInt32(rgb.red) << 16 | UInt32(rgb.green) << 8 | UInt32(rgb.blue)
     }
 
-    private static let cache = Mutex<[Self: Color?]>([:])
+    // Process-wide memo of a pure function. Key: packed ground/target/text RGBs, colour depth,
+    // 16-colour slot table, and row fills (everything `choose` reads).
+    // Bound: 64 entries (a handful of coarse-terminal palettes and grounds).
+    // Dropped: emptied whole when full.
+    private static let cache = FlushingMemo<Self, Color?>(limit: 64)
 
     /// The stripe for `key`, chosen once and kept.
     static func chosen(_ key: Self) -> Color? {
-        if let known = cache.withLock({ $0[key] }) { return known }
-        let answer = key.choose()
-        cache.withLock { cache in
-            // A backstop against unbounded growth, as `RowFills.ruled`'s has.
-            if cache.count > 64 { cache.removeAll(keepingCapacity: true) }
-            cache[key] = .some(answer)
-        }
-        return answer
+        cache.value(for: key) { key.choose() }
     }
 
     /// An entry the terminal paints, as the colour that spells it and its RGB.

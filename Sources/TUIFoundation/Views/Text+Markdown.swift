@@ -9,7 +9,6 @@
 //  License: MIT
 
 import Foundation
-import Synchronization
 
 @MainActor extension Text {
     /// A key's text with its Markdown applied: the plain text, and the runs
@@ -339,25 +338,19 @@ nonisolated struct MarkdownTemplate: Sendable {
     /// occasional re-parse.
     static let cacheLimit = 1024
 
-    /// Behind a lock, as the source a `Text` of a key keeps is
-    /// (`LocalizedTextSource`): the parse is a pure function of what it is
-    /// filed under, and a `Text` may be made anywhere.
-    private static let cache = Mutex<[CacheKey: Self]>([:])
+    /// Process-wide memo of a pure function. Key: template string and whether the
+    /// key carries arguments (everything `init(parsing:for:)` reads). Bound:
+    /// `cacheLimit` (1024) parses. Dropped: emptied whole when full.
+    private static let cache = FlushingMemo<CacheKey, Self>(limit: cacheLimit)
 
     /// How many parses are kept, for the tests.
-    @MainActor static var keptCount: Int { cache.withLock { $0.count } }
+    @MainActor static var keptCount: Int { cache.count }
 
     /// The parse of `template` as `key` reads it: the kept one, or one made
     /// now and kept.
     nonisolated static func parsed(_ template: String, for key: LocalizedStringKey) -> Self {
         let cacheKey = CacheKey(template: template, hasArguments: !key.arguments.isEmpty)
-        if let kept = cache.withLock({ $0[cacheKey] }) { return kept }
-        let parsed = Self(parsing: template, for: key)
-        cache.withLock { cache in
-            if cache.count >= cacheLimit { cache.removeAll(keepingCapacity: true) }
-            cache[cacheKey] = parsed
-        }
-        return parsed
+        return cache.value(for: cacheKey) { Self(parsing: template, for: key) }
     }
 }
 

@@ -12,6 +12,7 @@
 //  License: MIT
 
 import Foundation
+import Synchronization
 import Testing
 
 @testable import TUIBitmaps
@@ -260,22 +261,27 @@ struct AssetCatalogTests {
             let bundle = try #require(Bundle(path: made.path))
             #expect(AssetCatalog.colorSet(named: "Brand", in: bundle) == nil, "precondition: nothing uncompiled")
 
-            let brand = Color("Brand", bundle: bundle)
-            #expect(components(brand, in: .light) == [204, 102, 51, 255] as [Float])
-            #expect(components(brand, in: .dark) == [16, 128, 255, 255] as [Float], "not chosen where it is drawn")
+            let lookups = Mutex<[String: Int]>([:])
+            let reporter = TaskLocalReporter<String> { name in lookups.withLock { $0[name, default: 0] += 1 } }
+            let brand = CompiledCatalog.$colorLookupReporter.withValue(reporter) {
+                let first = Color("Brand", bundle: bundle)
+                #expect(components(first, in: .light) == [204, 102, 51, 255] as [Float])
+                #expect(components(first, in: .dark) == [16, 128, 255, 255] as [Float], "not chosen where it is drawn")
+                #expect(Color("NoSuchColour", bundle: bundle) == .clear)
+                // A body names its colour every frame: AppKit is asked once.
+                for _ in 0..<3 {
+                    _ = Color("Brand", bundle: bundle)
+                    _ = Color("NoSuchColour", bundle: bundle)
+                }
+                return first
+            }
             // Held in a local: `.uncompiled().1` lets the temporary directory go
             // before the colour is read from it, and macOS 26 then finds nothing.
             let (uncompiled, uncompiledBundle) = try TemporaryBundle.uncompiled()
             defer { withExtendedLifetime(uncompiled) {} }
             #expect(brand == Color("Brand", bundle: uncompiledBundle), "a pair is one colour")
-            #expect(Color("NoSuchColour", bundle: bundle) == .clear)
-            // A body names its colour every frame: AppKit is asked once.
-            for _ in 0..<3 {
-                _ = Color("Brand", bundle: bundle)
-                _ = Color("NoSuchColour", bundle: bundle)
-            }
-            #expect(CompiledCatalog.colorLookupCount(named: "Brand", in: bundle) == 1)
-            #expect(CompiledCatalog.colorLookupCount(named: "NoSuchColour", in: bundle) == 1, "a miss is asked again")
+            #expect(lookups.withLock { $0["Brand"] } == 1)
+            #expect(lookups.withLock { $0["NoSuchColour"] } == 1, "a miss is asked again")
 
             let image = Image("Logo", bundle: bundle)
             let decoded = try #require(image.decoded, "the compiled image was not found")

@@ -10,7 +10,6 @@
 
 #if canImport(AppKit)
     import AppKit
-    import Synchronization
     import TUIBitmaps
     import TUIFoundation
 
@@ -123,16 +122,21 @@
             let isDark: Bool
         }
 
-        private struct Kept {
-            var pictures: [Key: Picture?] = [:]
-            var colors: [Key: Color?] = [:]
+        /// Process-wide memo of compiled-catalogue pictures. Key: bundle path,
+        /// resource name, and dark-mode flag (everything `picture(named:in:)`
+        /// reads). Bound: 256 entries (including misses). Dropped: emptied whole
+        /// when full.
+        private static let pictures = FlushingMemo<Key, Picture?>(limit: 256)
 
-            /// How many times each colour was asked of AppKit — for the test that
-            /// a colour is read once, not every frame. One count per colour kept.
-            var colorLookups: [Key: Int] = [:]
-        }
+        /// Process-wide memo of compiled-catalogue colours. Key: bundle path,
+        /// colour name, and dark-mode flag (everything `color(named:in:)` reads).
+        /// Bound: 256 entries (including misses). Dropped: emptied whole when full.
+        private static let colors = FlushingMemo<Key, Color?>(limit: 256)
 
-        private static let kept = Mutex(Kept())
+        /// Told of every colour lookup asked of AppKit rather than served from
+        /// the memo, while a task binds it: the test seam that verifies a colour
+        /// is read once, not every frame (`AssetCatalogTests`).
+        @TaskLocal static var colorLookupReporter: TaskLocalReporter<String>?
 
         /// The colour `name` in `bundle`'s compiled catalogue, or `nil` where
         /// it has none: both its variants, chosen where it is drawn, or where
@@ -140,23 +144,14 @@
         /// variants are chosen by (which is why the key has the scheme in it).
         static func color(named name: String, in bundle: Bundle) -> Color? {
             let key = Key(bundlePath: bundle.bundlePath, name: name, isDark: Color.catalogColorScheme == .dark)
-            if let known = kept.withLock({ $0.colors[key] }) { return known }
-            var color: Color?
-            if let named = NSColor(named: name, bundle: bundle) {
-                appearance.performAsCurrentDrawingAppearance { color = Color(nsColor: named) }
+            return colors.value(for: key) {
+                colorLookupReporter?(name)
+                var color: Color?
+                if let named = NSColor(named: name, bundle: bundle) {
+                    appearance.performAsCurrentDrawingAppearance { color = Color(nsColor: named) }
+                }
+                return color
             }
-            kept.withLock { kept in
-                kept.colorLookups[key, default: 0] += 1
-                kept.colors[key] = .some(color)
-            }
-            return color
-        }
-
-        /// How many times the colour `name` in `bundle` has been asked of
-        /// AppKit, in the current colour scheme.
-        static func colorLookupCount(named name: String, in bundle: Bundle) -> Int {
-            let key = Key(bundlePath: bundle.bundlePath, name: name, isDark: Color.catalogColorScheme == .dark)
-            return kept.withLock { $0.colorLookups[key] ?? 0 }
         }
 
         /// The appearance a catalogue's light and dark variants are chosen
@@ -168,22 +163,22 @@
         static func picture(named name: String, in bundle: Bundle) -> Picture? {
             let isDark = Color.catalogColorScheme == .dark
             let key = Key(bundlePath: bundle.bundlePath, name: name, isDark: isDark)
-            if let known = kept.withLock({ $0.pictures[key] }) { return known }
-            var picture: Picture?
-            // The largest representation, as TUI's own reader takes an image
-            // set's largest file: a catalogue keeps one per scale.
-            if let image = bundle.image(forResource: name), image.size.width > 0,
-                let largest = image.representations.max(by: { $0.pixelsWide < $1.pixelsWide })
-            {
-                appearance.performAsCurrentDrawingAppearance {
-                    var rect = CGRect(origin: .zero, size: image.size)
-                    if let cgImage = unsafe largest.cgImage(forProposedRect: &rect, context: nil, hints: nil) {
-                        picture = Picture(image: cgImage, scale: CGFloat(cgImage.width) / image.size.width)
+            return pictures.value(for: key) {
+                var picture: Picture?
+                // The largest representation, as TUI's own reader takes an image
+                // set's largest file: a catalogue keeps one per scale.
+                if let image = bundle.image(forResource: name), image.size.width > 0,
+                    let largest = image.representations.max(by: { $0.pixelsWide < $1.pixelsWide })
+                {
+                    appearance.performAsCurrentDrawingAppearance {
+                        var rect = CGRect(origin: .zero, size: image.size)
+                        if let cgImage = unsafe largest.cgImage(forProposedRect: &rect, context: nil, hints: nil) {
+                            picture = Picture(image: cgImage, scale: CGFloat(cgImage.width) / image.size.width)
+                        }
                     }
                 }
+                return picture
             }
-            kept.withLock { $0.pictures[key] = .some(picture) }
-            return picture
         }
     }
 #endif
