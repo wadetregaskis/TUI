@@ -131,9 +131,9 @@ struct StressLocalizationParityTests {
     }
 
     @Test("No Stress translation was left as its English text")
-    func translationsAreNotCopies() {
+    func translationsAreNotCopies() throws {
         let (tables, _) = Self.loadTables()
-        guard let english = tables["en"] else { return }
+        let english = try #require(tables["en"], "no English table found in Stress localization files")
         for (language, table) in tables.sorted(by: { $0.key < $1.key }) where language != "en" {
             let shared = Set(table.keys).intersection(english.keys)
             let identical = shared.count { table[$0] == english[$0] }

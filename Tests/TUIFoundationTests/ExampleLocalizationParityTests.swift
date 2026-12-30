@@ -60,13 +60,13 @@ struct ExampleLocalizationParityTests {
     }
 
     @Test("No Example translation was left as its English text")
-    func translationsAreNotCopies() {
+    func translationsAreNotCopies() throws {
         // A key present but untranslated is the same defect wearing a disguise,
         // and copy-pasting the English block is the obvious way to "fix" a
         // parity failure. Proper nouns and API spellings legitimately match, so
         // this bounds the *proportion* rather than forbidding any single one.
         let (tables, _) = Self.loadTables()
-        guard let english = tables["en"] else { return }
+        let english = try #require(tables["en"], "no English table found in the generated fragments")
         for (language, table) in tables.sorted(by: { $0.key < $1.key }) where language != "en" {
             let shared = Set(table.keys).intersection(english.keys)
             let identical = shared.count { table[$0] == english[$0] }

@@ -71,12 +71,12 @@ struct FrameworkLocalizationParityTests {
     }
 
     @Test("No framework translation was left as its English text")
-    func translationsAreNotCopies() {
+    func translationsAreNotCopies() throws {
         // Proper nouns, "OK" and numbers legitimately match English, so this
         // bounds a proportion — overall, and per key family, where a family
         // pasted from English would hide in the overall figure.
         let tables = Self.loadTables()
-        guard let english = tables["en"] else { return }
+        let english = try #require(tables["en"], "no English table")
         let families = Dictionary(grouping: english.keys, by: Self.family(of:))
         for (language, table) in tables.sorted(by: { $0.key < $1.key }) where language != "en" {
             let identical = english.keys.count { table[$0] == english[$0] }
@@ -92,11 +92,11 @@ struct FrameworkLocalizationParityTests {
     }
 
     @Test("Every translation keeps English's placeholders")
-    func placeholdersSurvive() {
+    func placeholdersSurvive() throws {
         // A translation that drops `%@` drops the name, the count or the path
         // it stands for; one that adds one prints whatever comes next.
         let tables = Self.loadTables()
-        guard let english = tables["en"] else { return }
+        let english = try #require(tables["en"], "no English table")
         func placeholders(_ text: String) -> Int { text.components(separatedBy: "%@").count - 1 }
         for (language, table) in tables.sorted(by: { $0.key < $1.key }) where language != "en" {
             let wrong = english.keys.filter { key in
@@ -107,12 +107,12 @@ struct FrameworkLocalizationParityTests {
     }
 
     @Test("Every counted phrase has both plural forms")
-    func pluralFamiliesAreWhole() {
+    func pluralFamiliesAreWhole() throws {
         // The counted keys are `stem.one` and `stem.other`, chosen by the CLDR
         // plural category of the count (`TimeSpan.pluralCategory`). A stem with
         // one form alone reads its key for a count in the other.
         let tables = Self.loadTables()
-        guard let english = tables["en"] else { return }
+        let english = try #require(tables["en"], "no English table")
         let suffixes = [".one", ".other"]
         let stems = Set(english.keys.compactMap { key in
             suffixes.first { key.hasSuffix($0) }.map { String(key.dropLast($0.count)) }
