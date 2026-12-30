@@ -364,7 +364,7 @@ struct ButtonTests {
     }
 
     @Test("Hover .exited restores Button's un-hovered tint")
-    func hoverExitRestoresTint() {
+    func hoverExitRestoresTint() throws {
         let context = createTestContext()
         let dispatcher = context.environment.mouseEventDispatcher!
         dispatcher.setActiveSupport(.full)
@@ -378,7 +378,7 @@ struct ButtonTests {
         let pre = ansiRendered(view, context: context)
         let regions = renderToBuffer(view, context: context).hitTestRegions
         dispatcher.setRegions(regions)
-        guard let buttonRegion = regions.first else { return }
+        let buttonRegion = try #require(regions.first, "expected a hit-test region from the button")
 
         // Enter
         _ = dispatcher.dispatch(
