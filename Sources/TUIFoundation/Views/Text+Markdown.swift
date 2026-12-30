@@ -9,6 +9,7 @@
 //  License: MIT
 
 import Foundation
+import Synchronization
 
 @MainActor extension Text {
     /// A key's text with its Markdown applied: the plain text, and the runs
@@ -333,24 +334,52 @@ nonisolated struct MarkdownTemplate: Sendable {
 
     /// The most parses kept: a backstop against an app that makes keys at
     /// runtime, not a working-set estimate — an app's Markdown templates are
-    /// a handful. A flat cap, emptied when full, as `TextWrapping`'s memos
-    /// are: an entry is small, and tracking recency would cost more than the
-    /// occasional re-parse.
+    /// a handful. A flat cap (both by entry count and by estimated bytes,
+    /// mirroring ``TextWrapping/tableByteLimit``), emptied when full: short
+    /// entries are small, and the byte cap stops a streaming multi-kilobyte
+    /// `LocalizedStringKey` from retaining tens of megabytes of keys and spans.
     static let cacheLimit = 1024
+
+    /// Maximum estimated bytes held by ``cache`` before flushing whole.
+    static let tableByteLimit = 4 << 20
+
+    private struct CacheTable {
+        var entries: [CacheKey: MarkdownTemplate] = [:]
+        var bytes = 0
+    }
 
     /// Process-wide memo of a pure function. Key: template string and whether the
     /// key carries arguments (everything `init(parsing:for:)` reads). Bound:
-    /// `cacheLimit` (1024) parses. Dropped: emptied whole when full.
-    private static let cache = FlushingMemo<CacheKey, Self>(limit: cacheLimit)
+    /// `cacheLimit` (1024) parses and `tableByteLimit` (4 MiB) estimated bytes.
+    /// Dropped: emptied whole when either bound is reached.
+    private static let cache = Mutex(CacheTable())
 
     /// How many parses are kept, for the tests.
-    @MainActor static var keptCount: Int { cache.count }
+    @MainActor static var keptCount: Int { cache.withLock { $0.entries.count } }
+
+    /// Estimated bytes currently kept in ``cache``, for the tests.
+    @MainActor static var keptBytes: Int { cache.withLock { $0.bytes } }
 
     /// The parse of `template` as `key` reads it: the kept one, or one made
     /// now and kept.
     nonisolated static func parsed(_ template: String, for key: LocalizedStringKey) -> Self {
         let cacheKey = CacheKey(template: template, hasArguments: !key.arguments.isEmpty)
-        return cache.value(for: cacheKey) { Self(parsing: template, for: key) }
+        if let hit = cache.withLock({ $0.entries[cacheKey] }) { return hit }
+        let parsed = Self(parsing: template, for: key)
+        // Each entry holds the template string in the key plus the parsed
+        // spans' text slices (~2x the template's UTF-8 bytes) and overhead.
+        let entryBytes = template.utf8.count * 2 + 128
+        cache.withLock { table in
+            if table.entries[cacheKey] == nil {
+                if table.entries.count >= cacheLimit || table.bytes + entryBytes > tableByteLimit {
+                    table.entries.removeAll(keepingCapacity: true)
+                    table.bytes = 0
+                }
+                table.entries[cacheKey] = parsed
+                table.bytes += entryBytes
+            }
+        }
+        return parsed
     }
 }
 

@@ -84,10 +84,31 @@ package final class LocalizedTextSource: Equatable, Sendable {
     /// of one memo miss each for what was in it.
     static let limit = 4_096
 
+    /// Maximum estimated bytes held by ``kept`` before flushing whole
+    /// (mirrors ``TextWrapping/tableByteLimit``): stops streaming data-driven
+    /// `LocalizedStringKey` values from retaining tens of megabytes.
+    static let tableByteLimit = 4 << 20
+
+    private struct KeptTable {
+        var entries: [Filed: LocalizedTextSource] = [:]
+        var bytes = 0
+    }
+
+    /// Process-wide memo of a pure function (interning equal sources). Key:
+    /// key string, arguments, table name, bundle, language, locale, framework
+    /// flag. Bound: `limit` (4,096) entries and `tableByteLimit` (4 MiB)
+    /// estimated bytes. Dropped: emptied whole when either bound is reached.
+    ///
     /// Behind a lock, not the main actor: a `Text` of a literal may be made
     /// anywhere (`Text` is built in free functions, on other actors), and this
     /// is the one thing its initialiser touches beyond its own bytes.
-    private static let kept = Mutex<[Filed: LocalizedTextSource]>([:])
+    private static let kept = Mutex(KeptTable())
+
+    /// How many sources are kept, for the tests.
+    @MainActor static var keptCount: Int { kept.withLock { $0.entries.count } }
+
+    /// Estimated bytes currently kept in ``kept``, for the tests.
+    @MainActor static var keptBytes: Int { kept.withLock { $0.bytes } }
 
     /// The most UTF-8 bytes a `String` keeps in its own bytes, with no buffer
     /// of its own: 15 on a 64-bit platform, 10 on a 32-bit one.
@@ -136,13 +157,18 @@ package final class LocalizedTextSource: Equatable, Sendable {
         let filed = Filed(
             key: key, tableName: tableName, bundle: bundle.map(ObjectIdentifier.init), language: language,
             locale: locale, isFramework: isFramework)
+        let entryBytes = key.key.utf8.count + 128
         return Self.kept.withLock { kept in
-            if let source = kept[filed] { return source }
+            if let source = kept.entries[filed] { return source }
             let source = LocalizedTextSource(
                 key: key, tableName: tableName, bundle: bundle, language: language, locale: locale,
                 isFramework: isFramework)
-            if kept.count >= limit { kept.removeAll(keepingCapacity: true) }
-            kept[filed] = source
+            if kept.entries.count >= limit || kept.bytes + entryBytes > tableByteLimit {
+                kept.entries.removeAll(keepingCapacity: true)
+                kept.bytes = 0
+            }
+            kept.entries[filed] = source
+            kept.bytes += entryBytes
             return source
         }
     }

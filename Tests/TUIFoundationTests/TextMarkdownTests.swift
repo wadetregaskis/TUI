@@ -277,4 +277,23 @@ struct TextMarkdownTests {
             #expect(MarkdownTemplate.keptCount <= MarkdownTemplate.cacheLimit)
         }
     }
+
+    @Test("Streaming long LocalizedStringKey prefixes stay within the byte cap")
+    func streamingLongKeysStayWithinByteCap() {
+        let base = String(repeating: "abcdefghij", count: 2_000) // 20 KB
+        var maxMarkdownCount = 0
+        var maxLocaleCount = 0
+        for step in 1...2_000 {
+            let prefix = String(base.prefix(step * 10))
+            _ = Text(LocalizedStringKey(prefix))
+            #expect(MarkdownTemplate.keptBytes <= MarkdownTemplate.tableByteLimit)
+            #expect(LocalizedTextSource.keptBytes <= LocalizedTextSource.tableByteLimit)
+            maxMarkdownCount = max(maxMarkdownCount, MarkdownTemplate.keptCount)
+            maxLocaleCount = max(maxLocaleCount, LocalizedTextSource.keptCount)
+        }
+        // Without the byte cap, 2,000 growing 10..20,000-byte prefixes would
+        // retain up to 1,024 parses (~20 MB) and 2,000 sources (~20 MB).
+        #expect(maxMarkdownCount < MarkdownTemplate.cacheLimit)
+        #expect(maxLocaleCount < LocalizedTextSource.limit)
+    }
 }
