@@ -17,8 +17,10 @@ for a caller that passes `tiles: true`: `Canvas`, gradient backgrounds and views
 tracks (`TrackRenderer`: block progress bars, sliders). Those are the pictures that are redrawn as they change.
 
 - A picture taller than one tile (`tileRows`, 4 rows of cells) whose pixels divide exactly into its cells is cut into
-  tiles, each as wide as the picture. Each tile goes through the ordinary path under its own token, `"<token>#<index>"`, with a
-  `TileSignature`: its own bytes, hashed.
+  tiles, each as wide as the picture (or split horizontally into bands of at most 297 columns on Kitty virtual-placement
+  terminals when wider than `KittyGraphics.maximumCellExtent`, since each strip already indexes its own rows from 0).
+  Each tile goes through the ordinary path under its own token, `"<token>#<index>"`, with a `TileSignature`: its own
+  bytes, hashed.
 - A shorter picture is sent whole at first, so that equal ones (a list of the same gradient) share an image without
   their pixels being made or hashed. Where the terminal edits pictures, its first change makes it one tile, and each
   change after that is [edited in place](#edited-in-place): a board drawn in bands, a progress bar, a slider's track.
@@ -84,9 +86,11 @@ sends. So where the terminal can draw over a picture it holds (`a=f,r=1,X=1`, wi
 its cells, and only the pixels that changed are sent: the smallest box that holds every one of them, deflated
 (`TerminalImageStore+Edits.swift`).
 
-**Compressed quickly** (2026-12-23). What takes the last frame's place, as an edit or under a new id, is deflated at
-zlib's level 3; a picture sent for the first time at 6 (`SystemZlib.Effort`). Three of fun's games at 193 × 66 cells
-in Ghostty, 160 strips each, zlib alone, for one strip:
+**Compressed quickly** (2026-12-23; large-payload probe 2026-12-30). What takes the last frame's place, as an edit or
+under a new id, is deflated at zlib's level 3; a picture sent for the first time at 6 (`SystemZlib.Effort`), except
+payloads over 256 KB, which probe a 64 KB middle slice at level 3 first and send raw if it shrinks by less than 10%
+(high-entropy photographs) or deflate whole at level 3 otherwise. Three of fun's games at 193 × 66 cells in Ghostty,
+160 strips each, zlib alone, for one strip:
 
 | Game | Raw | Level 6 | Level 3 | Level 1 |
 |---|---|---|---|---|
