@@ -205,12 +205,9 @@ extension GraphicsContext {
         }
         if !sampler.variesDownColumn {
             let row0 = sampler.rowTerm(0)
-            let columns = (0..<target.width).map { x in
+            return .byColumn { x in
                 resolve(sampler.entry(column: x - originX, rowTerm: row0))
             }
-            return .byColumn(columns, fallback: { x in
-                resolve(sampler.entry(column: x - originX, rowTerm: row0))
-            })
         }
         return .sampled { x, y in
             resolve(sampler.entry(column: x - originX, rowTerm: sampler.rowTerm(y - originY)))
@@ -245,8 +242,7 @@ extension GraphicsContext {
                 return .byRow { y in sample(0, y) }
             }
             if dy == 0 {
-                let columns = (0..<target.width).map { sample($0, 0) }
-                return .byColumn(columns, fallback: { sample($0, 0) })
+                return .byColumn { x in sample(x, 0) }
             }
         }
         return .sampled(sample)
@@ -289,14 +285,18 @@ extension GraphicsContext {
 
     /// The ramp at evenly spaced phases: the stops' colours as pixels once, not
     /// once a pixel. As many as a channel has steps, and the one clear pixel
-    /// for a ramp of no stops, which paints nothing.
+    /// for a ramp of no stops, which paints nothing. Cached on ``surface`` for
+    /// the duration of one canvas render so repeated fills with the same
+    /// gradient reuse the table.
     private func rampTable(_ gradient: Gradient, linear: Bool) -> [CanvasRGBA] {
         guard !gradient.stops.isEmpty else { return [.clear] }
-        let steps = 256
-        return (0..<steps).map { step in
-            let phase = Double(step) / Double(steps - 1)
-            guard linear else { return surface.pixel(of: gradient.color(at: phase)) }
-            return linearSample(gradient, at: phase)
+        return surface.rampTable(for: gradient, linear: linear) {
+            let steps = 256
+            return (0..<steps).map { step in
+                let phase = Double(step) / Double(steps - 1)
+                guard linear else { return surface.pixel(of: gradient.color(at: phase)) }
+                return linearSample(gradient, at: phase)
+            }
         }
     }
 

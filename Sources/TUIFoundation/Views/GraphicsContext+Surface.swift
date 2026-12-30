@@ -188,6 +188,30 @@ extension GraphicsContext {
         /// has none of its own: the cells can spell it, as a pixel cannot.
         private(set) var spelling: [UInt32: Color] = [:]
 
+        /// Key for ``rampTables``: the gradient (its stops and colour space)
+        /// and whether it mixes in linear light. `palette` and `colorDepth` are
+        /// fixed for the surface's lifetime.
+        private struct RampKey: Hashable {
+            let gradient: Gradient
+            let linear: Bool
+        }
+
+        /// Per-canvas memo of 256-step gradient ramp tables.
+        /// Key: `(gradient, linear)` — everything `rampTable(_:linear:)` reads
+        /// beyond `Surface.palette` (fixed for the surface). Bound: 64 entries
+        /// (cleared when full). Dropped: with this `Surface` at render end.
+        private var rampTables: [RampKey: [CanvasRGBA]] = [:]
+        private static let rampTableLimit = 64
+
+        func rampTable(for gradient: Gradient, linear: Bool, build: () -> [CanvasRGBA]) -> [CanvasRGBA] {
+            let key = RampKey(gradient: gradient, linear: linear)
+            if let cached = rampTables[key] { return cached }
+            let table = build()
+            if rampTables.count >= Self.rampTableLimit { rampTables.removeAll(keepingCapacity: true) }
+            rampTables[key] = table
+            return table
+        }
+
         private var lastSerial = 0
 
         /// How many glyphs paints have asked the share of their cell they hide

@@ -34,7 +34,7 @@ struct CanvasRGBA: Equatable, Sendable {
 enum CanvasSource {
     case flat(CanvasRGBA)
     case byRow((_ y: Int) -> CanvasRGBA)
-    case byColumn([CanvasRGBA], fallback: (_ x: Int) -> CanvasRGBA)
+    case byColumn((_ x: Int) -> CanvasRGBA)
     case sampled((_ x: Int, _ y: Int) -> CanvasRGBA)
     case blocks(CanvasBlocks)
 
@@ -43,8 +43,7 @@ enum CanvasSource {
         switch self {
         case .flat(let colour): .flat(transform(colour))
         case .byRow(let row): .byRow { transform(row($0)) }
-        case .byColumn(let columns, let fallback):
-            .byColumn(columns.map(transform), fallback: { transform(fallback($0)) })
+        case .byColumn(let column): .byColumn { transform(column($0)) }
         case .sampled(let sample): .sampled { transform(sample($0, $1)) }
         case .blocks(let blocks):
             if let mapped = blocks.mapped(transform) { .blocks(mapped) } else { .sampled { transform(blocks.colour($0, $1)) } }
@@ -486,8 +485,8 @@ final class CanvasRaster {
             }
         case .byRow(let rowColour):
             paintByRow(job, rowColour: rowColour)
-        case .byColumn(let columns, let fallback):
-            paintByColumn(job, columns: columns, fallback: fallback)
+        case .byColumn(let columnColour):
+            paintByColumn(job, columnColour: columnColour)
         case .sampled(let sample):
             bytes.withUnsafeMutableBytes { bytes in
                 CoverageScan.rows(of: shifted, evenOdd: evenOdd, width: boxWidth, height: boxHeight, samples: samples) { row, runs in
@@ -638,14 +637,14 @@ final class CanvasRaster {
         }
     }
 
-    private func paintByColumn(_ job: ScanJob, columns: [CanvasRGBA], fallback: (_ x: Int) -> CanvasRGBA) {
+    private func paintByColumn(_ job: ScanJob, columnColour: (_ x: Int) -> CanvasRGBA) {
         var slice: [CanvasRGBA] = []
         slice.reserveCapacity(job.boxWidth)
         var packed: [UInt8] = []
         packed.reserveCapacity(job.boxWidth * 4)
         var allOpaque = true
         for x in job.box.minX..<job.box.maxX {
-            let colour = x >= 0 && x < columns.count ? columns[x] : fallback(x)
+            let colour = columnColour(x)
             slice.append(colour)
             packed.append(colour.red)
             packed.append(colour.green)

@@ -180,6 +180,40 @@ struct CanvasPaintOracleTests {
         #expect(raster.bytes == Array(repeating: [UInt8]([1, 2, 3, 4]), count: 15).flatMap(\.self))
     }
 
+    @Test("Repeated, distinct, and linear-colour gradient fills match independent draws byte for byte")
+    func gradientRampMemoAndLazyColumnsMatch() {
+        let warm = Gradient(colors: [.rgb(220, 80, 20), .rgb(40, 20, 10)])
+        let cool = Gradient(colors: [.rgb(20, 120, 240), .rgb(10, 30, 80)])
+        let rects: [(CGRect, Gradient, Bool, GraphicsContext.GradientOptions)] = [
+            (CGRect(x: 0, y: 0, width: 4, height: 4), warm, true, []),
+            (CGRect(x: 4, y: 0, width: 4, height: 4), warm, true, []),
+            (CGRect(x: 8, y: 0, width: 4, height: 4), warm, false, [.linearColor]),
+            (CGRect(x: 12, y: 0, width: 4, height: 4), cool, false, []),
+        ]
+        let combined = canvasSurface(columns: 16, rows: 2) { context, _ in
+            for (rect, gradient, upright, options) in rects {
+                let start = CGPoint(x: rect.minX, y: rect.minY)
+                let end = upright ? CGPoint(x: rect.minX, y: rect.maxY) : CGPoint(x: rect.maxX, y: rect.minY)
+                context.fill(Path(rect), with: .linearGradient(gradient, startPoint: start, endPoint: end, options: options))
+            }
+        }
+        // Each shape drawn on its own fresh surface (no shared ramp cache) must match its slice of `combined`.
+        for (rect, gradient, upright, options) in rects {
+            let single = canvasSurface(columns: 16, rows: 2) { context, _ in
+                let start = CGPoint(x: rect.minX, y: rect.minY)
+                let end = upright ? CGPoint(x: rect.minX, y: rect.maxY) : CGPoint(x: rect.maxX, y: rect.minY)
+                context.fill(Path(rect), with: .linearGradient(gradient, startPoint: start, endPoint: end, options: options))
+            }
+            let minX = Int(rect.minX) * combined.grid.across
+            let maxX = Int(rect.maxX) * combined.grid.across
+            for y in 0..<combined.raster.height {
+                for x in minX..<maxX {
+                    #expect(combined.raster[x, y] == single.raster[x, y], "mismatch at (\(x), \(y))")
+                }
+            }
+        }
+    }
+
     // MARK: Fixtures
 
     /// What a paint is drawn with.
@@ -211,13 +245,11 @@ struct CanvasPaintOracleTests {
                         alpha: y.isMultiple(of: 3) ? 255 : UInt8(truncatingIfNeeded: y * 17))
                 }
             case 4:
-                .byColumn(
-                    (0..<width).map { x in
-                        CanvasRGBA(
-                            red: UInt8(truncatingIfNeeded: x * 7), green: 80, blue: UInt8(truncatingIfNeeded: x * 3),
-                            alpha: x.isMultiple(of: 2) ? 255 : UInt8(truncatingIfNeeded: x * 19))
-                    },
-                    fallback: { _ in .clear })
+                .byColumn { x in
+                    CanvasRGBA(
+                        red: UInt8(truncatingIfNeeded: x * 7), green: 80, blue: UInt8(truncatingIfNeeded: x * 3),
+                        alpha: x.isMultiple(of: 2) ? 255 : UInt8(truncatingIfNeeded: x * 19))
+                }
             default:
                 .sampled { x, y in
                     CanvasRGBA(

@@ -286,7 +286,7 @@ extension CanvasSource {
         switch self {
         case .flat(let flat): flat
         case .byRow(let row): row(y)
-        case .byColumn(let columns, let fallback): x >= 0 && x < columns.count ? columns[x] : fallback(x)
+        case .byColumn(let column): column(x)
         case .sampled(let sample): sample(x, y)
         case .blocks(let blocks): blocks.colour(x, y)
         }

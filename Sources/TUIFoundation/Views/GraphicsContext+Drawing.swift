@@ -189,9 +189,9 @@ extension GraphicsContext {
             var total = 0
             for y in (row * grid.down)..<((row + 1) * grid.down) { total += Int(rowColour(y).alpha) }
             return Double(total) / Double(255 * grid.down)
-        case .byColumn:
+        case .byColumn(let columnColour):
             var total = 0
-            for x in (column * grid.across)..<((column + 1) * grid.across) { total += Int(source.colour(x, 0).alpha) }
+            for x in (column * grid.across)..<((column + 1) * grid.across) { total += Int(columnColour(x).alpha) }
             return Double(total) / Double(255 * grid.across)
         case .sampled, .blocks:
             var total = 0
