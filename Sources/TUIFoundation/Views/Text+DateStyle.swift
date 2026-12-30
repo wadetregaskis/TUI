@@ -30,11 +30,13 @@ private enum DateStyleFormatMemo {
     }
 
     // Process-wide memo of a pure function. Key: timestamp bits, date/time styles,
-    // locale identifier (plus Darwin hour cycle), calendar identifier, firstWeekday,
-    // minimumDaysInFirstWeek, and time zone identifier + offset at `date` — everything
-    // `DateFormatter` reads for standard locales/calendars (non-Darwin bypasses
-    // `.autoupdatingCurrent` because its live settings can drift without changing its
-    // identifier). Bound: 256 entries. Dropped: emptied whole when full.
+    // resolved locale identifier (plus Darwin hour cycle), resolved calendar
+    // identifier, firstWeekday, minimumDaysInFirstWeek, and time zone identifier +
+    // offset at `date` — everything `DateFormatter` reads. Autoupdating locale and
+    // calendar are resolved to their current fixed snapshots before keying so the
+    // memo is active for default environments on every platform (Darwin, Linux,
+    // Windows) while still tracking live locale/time-zone changes.
+    // Bound: 256 entries. Dropped: emptied whole when full.
     private static let cache = FlushingMemo<Key, String>(limit: 256)
 
     static func formatted(
@@ -43,20 +45,16 @@ private enum DateStyleFormatMemo {
         timeStyle: DateFormatter.Style,
         in environment: LiveTextEnvironment
     ) -> String {
-        #if !canImport(Darwin)
-            if environment.locale == .autoupdatingCurrent || environment.calendar == .autoupdatingCurrent {
-                return buildString(date: date, dateStyle: dateStyle, timeStyle: timeStyle, in: environment)
-            }
-        #endif
-        let calendar = environment.calendar
+        let locale = environment.locale == .autoupdatingCurrent ? Locale.current : environment.locale
+        let calendar = environment.calendar == .autoupdatingCurrent ? Calendar.current : environment.calendar
         let timeZone = calendar.timeZone
         #if canImport(Darwin)
             let key = Key(
                 timeIntervalBits: date.timeIntervalSinceReferenceDate.bitPattern,
                 dateStyle: dateStyle.rawValue,
                 timeStyle: timeStyle.rawValue,
-                localeIdentifier: environment.locale.identifier,
-                hourCycle: environment.locale.hourCycle,
+                localeIdentifier: locale.identifier,
+                hourCycle: locale.hourCycle,
                 calendarIdentifier: calendar.identifier,
                 timeZoneIdentifier: timeZone.identifier,
                 timeZoneOffset: timeZone.secondsFromGMT(for: date),
@@ -68,7 +66,7 @@ private enum DateStyleFormatMemo {
                 timeIntervalBits: date.timeIntervalSinceReferenceDate.bitPattern,
                 dateStyle: dateStyle.rawValue,
                 timeStyle: timeStyle.rawValue,
-                localeIdentifier: environment.locale.identifier,
+                localeIdentifier: locale.identifier,
                 calendarIdentifier: calendar.identifier,
                 timeZoneIdentifier: timeZone.identifier,
                 timeZoneOffset: timeZone.secondsFromGMT(for: date),
@@ -77,7 +75,7 @@ private enum DateStyleFormatMemo {
             )
         #endif
         return cache.value(for: key) {
-            buildString(date: date, dateStyle: dateStyle, timeStyle: timeStyle, in: environment)
+            buildString(date: date, dateStyle: dateStyle, timeStyle: timeStyle, locale: locale, calendar: calendar)
         }
     }
 
@@ -85,12 +83,13 @@ private enum DateStyleFormatMemo {
         date: Date,
         dateStyle: DateFormatter.Style,
         timeStyle: DateFormatter.Style,
-        in environment: LiveTextEnvironment
+        locale: Locale,
+        calendar: Calendar
     ) -> String {
         let formatter = DateFormatter()
-        formatter.locale = environment.locale
-        formatter.calendar = environment.calendar
-        formatter.timeZone = environment.calendar.timeZone
+        formatter.locale = locale
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
         formatter.dateStyle = dateStyle
         formatter.timeStyle = timeStyle
         return formatter.string(from: date)

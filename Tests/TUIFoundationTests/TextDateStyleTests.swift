@@ -169,4 +169,29 @@ struct TextDateStyleTests {
         #expect(String(data: encoded, encoding: .utf8) == #"{"storage":2}"#)
         #expect(try JSONDecoder().decode(Text.DateStyle.self, from: Data(#"{"storage":4}"#.utf8)) == .timer)
     }
+
+    @Test("Default autoupdating locale and calendar match DateFormatter on .date and .time")
+    func autoupdatingEnvironmentFormatsConsistently() {
+        let defaultEnv = LiveTextEnvironment(EnvironmentValues())
+        let sample = Date(timeIntervalSinceReferenceDate: 700_000_000)
+
+        let expectedDate = DateFormatter()
+        expectedDate.locale = Locale.current
+        expectedDate.calendar = Calendar.current
+        expectedDate.timeZone = Calendar.current.timeZone
+        expectedDate.dateStyle = .long
+        expectedDate.timeStyle = .none
+
+        let expectedTime = DateFormatter()
+        expectedTime.locale = Locale.current
+        expectedTime.calendar = Calendar.current
+        expectedTime.timeZone = Calendar.current.timeZone
+        expectedTime.dateStyle = .none
+        expectedTime.timeStyle = .short
+
+        #expect(DateStyleSource(date: sample, style: .date).text(at: sample, in: defaultEnv) == expectedDate.string(from: sample))
+        #expect(DateStyleSource(date: sample, style: .time).text(at: sample, in: defaultEnv) == expectedTime.string(from: sample))
+        // Repeated read hits memo and returns identical output.
+        #expect(DateStyleSource(date: sample, style: .time).text(at: sample, in: defaultEnv) == expectedTime.string(from: sample))
+    }
 }
