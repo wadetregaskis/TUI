@@ -35,19 +35,14 @@ struct MenuKeyTests {
     @Test("The Menu key opens a focused view's context menu, and closes it, as Shift+F10 does")
     func menuKeyTogglesAContextMenu() {
         let app = TestApp(MenuKeyApp(), width: 30, height: 10)
-        var now: Int64 = 0
-        func frame() {
-            now += 16_666_667
-            app.frame(atNanos: now)
-        }
         func shows(_ text: String) -> Bool { app.screen.contains(text) }
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         app.send(KeyEvent(key: .menu))
-        frame()
+        app.stepFrame()
         #expect(shows("Cut"), "\(app.screen.lines.joined(separator: "\n"))")
         app.send(KeyEvent(key: .menu))
-        frame()
+        app.stepFrame()
         #expect(!shows("Cut"), "\(app.screen.lines.joined(separator: "\n"))")
     }
 }

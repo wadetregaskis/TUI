@@ -143,15 +143,10 @@ struct RowContextMenuTeardownTests {
     private func openRowMenuTeardownRestoresFocus(_ mode: TeardownMode) throws {
         let model = TeardownModel()
         let app = TestApp(TeardownApp(model, mode: mode), width: 60, height: 14)
-        var now: Int64 = 0
-        func frame() {
-            now += 16_666_667
-            app.frame(atNanos: now)
-        }
-        frame()
+        app.stepFrame()
         // Focus the Table/List section (second sibling section after OTHER).
         app.send(KeyEvent(key: .f6))
-        frame()
+        app.stepFrame()
 
         // Open the row context menu via secondary click on item2.
         let pos = try #require(
@@ -161,7 +156,7 @@ struct RowContextMenuTeardownTests {
             }.first)
         app.send(MouseEvent(button: .right, phase: .pressed, x: pos.0, y: pos.1))
         app.send(MouseEvent(button: .right, phase: .released, x: pos.0, y: pos.1))
-        frame()
+        app.stepFrame()
         #expect(app.screen.lines.contains { $0.contains("sel [2]") })
 
         switch mode {
@@ -170,14 +165,14 @@ struct RowContextMenuTeardownTests {
         case .featureTogglesOffTable, .featureTogglesOffList, .selectionTogglesOffList:
             model.offerMenu = false
         }
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(!app.screen.lines.contains { $0.contains("sel [2]") }, "menu should dismiss")
 
         // Space must act on the Table/List (not jump to OTHER, and not stay stuck on a torn-down menu section).
         let beforeSelection = model.selection
         app.send(KeyEvent(key: .space))
-        frame()
+        app.stepFrame()
         #expect(model.otherTaps == 0, "focus jumped back to first section (OTHER)")
         if mode != .selectionTogglesOffList {
             #expect(model.selection != beforeSelection, "Table/List did not regain keyboard focus after menu teardown")

@@ -55,22 +55,17 @@ struct SheetItemSwitchDismissTests {
     func switchIsNotADismissal() {
         let model = SheetModel()
         let app = TestApp(Page(model: model), width: 40, height: 12)
-        var now: Int64 = 0
-        func frame() {
-            now += 16_666_667
-            app.frame(atNanos: now)
-        }
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(app.screen.styledLines.contains { $0.contains("sheet A") }, "\(app.screen.styledLines)")
         model.item = Item(id: "B")
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(app.screen.styledLines.contains { $0.contains("sheet B") }, "\(app.screen.styledLines)")
         #expect(model.dismissals == 0, "switching the item ran onDismiss")
         model.item = nil
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(model.dismissals == 1)
     }
 }

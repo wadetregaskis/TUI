@@ -70,15 +70,10 @@ struct ClosedPresenterStatePruneTests {
     @Test("A frame that changed nothing skips the state prune's walk under a closed presenter", arguments: Presenter.allCases)
     func closedPresenterLeavesThePruneIdle(_ presenter: Presenter) {
         let app = TestApp(PruneApp(presenter), width: 40, height: 30)
-        var now: Int64 = 0
-        func frame() {
-            now += 16_666_667
-            app.frame(atNanos: now)
-        }
-        for _ in 0..<3 { frame() }
+        for _ in 0..<3 { app.stepFrame() }
         #expect(app.screen.contains("counter 19"))
         let before = app.services.stateStorage.pruneCounts
-        for _ in 0..<3 { frame() }
+        for _ in 0..<3 { app.stepFrame() }
         let after = app.services.stateStorage.pruneCounts
         #expect(after.prunes - before.prunes == 3)
         #expect(after.walks - before.walks == 0, "\(presenter): the state prune \(after.delta(since: before)) idle frames")

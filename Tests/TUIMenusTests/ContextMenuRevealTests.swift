@@ -75,18 +75,13 @@ struct ContextMenuRevealTests {
     @Test("Tab down a list of rows with context menus keeps the focused row on the screen", arguments: [true, false])
     func tabKeepsTheFocusedRowVisible(lazy: Bool) {
         let app = TestApp(DocumentsApp(lazy: lazy), width: 30, height: 12)
-        var now: Int64 = 0
-        func frame() {
-            now += 16_666_667
-            app.frame(atNanos: now)
-        }
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(app.screen.contains("▶ document #0"), "precondition: the first row has the focus")
         for tab in 1...8 {
             app.send(KeyEvent(key: .tab))
-            frame()
-            frame()
+            app.stepFrame()
+            app.stepFrame()
             #expect(
                 app.screen.contains("▶ document #\(tab)"),
                 "after \(tab) Tabs the focused row, #\(tab), is not on the screen: \(app.screen.lines)")

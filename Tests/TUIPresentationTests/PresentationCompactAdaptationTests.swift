@@ -208,23 +208,18 @@ struct PresentationCompactAdaptationTests {
         let (log, flag) = (SheetLog(), Flag())
         let isPresented = Binding(get: { flag.value }, set: { flag.value = $0 })
         let app = TestApp(SheetPage(log: log, isPresented: isPresented), width: 40, height: 12)
-        var now: Int64 = 0
-        func frame() {
-            now += 16_666_667
-            app.frame(atNanos: now)
-        }
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(log.contentAppearances == 1)
         log.vertical = .compact
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(log.contentAppearances == 1, "the sheet's content was made anew when it became a cover")
         #expect(log.dismissals == 0, "becoming a cover ran onDismiss")
         #expect(app.screen.styledLines.contains { $0.contains("detail") }, "the cover is not drawn: \(app.screen.styledLines)")
         app.send(KeyEvent(key: .escape))
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(flag.value == false)
         #expect(log.dismissals == 1)
     }
@@ -234,21 +229,16 @@ struct PresentationCompactAdaptationTests {
         let (classes, flag) = (SizeClasses(), Flag())
         let isPresented = Binding(get: { flag.value }, set: { flag.value = $0 })
         let app = TestApp(Page(classes: classes, isPresented: isPresented), width: 40, height: 12)
-        var now: Int64 = 0
-        func frame() {
-            now += 16_666_667
-            app.frame(atNanos: now)
-        }
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(classes.appearances == 1)
         classes.horizontal = .compact
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(classes.appearances == 1, "the presenting view was made anew when its popover became a sheet")
         #expect(app.screen.styledLines.contains { $0.contains("detail") }, "the sheet is not drawn: \(app.screen.styledLines)")
         app.send(KeyEvent(key: .escape))
-        frame()
+        app.stepFrame()
         #expect(flag.value == false, "Escape did not dismiss the sheet the popover became")
     }
 }

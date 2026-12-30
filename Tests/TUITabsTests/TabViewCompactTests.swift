@@ -103,21 +103,16 @@ struct TabViewCompactTests {
     func contentKeepsItsPlace() {
         let classes = Classes()
         let app = TestApp(Page(classes: classes), width: 50, height: 10)
-        var now: Int64 = 0
-        func frame() {
-            now += 16_666_667
-            app.frame(atNanos: now)
-        }
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(classes.appearances == 1)
         classes.horizontal = .compact
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(app.screen.contains("INBOX BODY"), "\(app.screen.styledLines)")
         classes.horizontal = .regular
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(classes.appearances == 1, "the tab's content was made anew when the size class changed")
     }
 }

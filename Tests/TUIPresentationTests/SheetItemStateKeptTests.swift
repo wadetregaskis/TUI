@@ -76,42 +76,37 @@ struct SheetItemStateKeptTests {
     func backToAKeepsItsState() {
         let model = EditorModel()
         let app = TestApp(Page(model: model), width: 40, height: 12)
-        var now: Int64 = 0
-        func frame() {
-            now += 16_666_667
-            app.frame(atNanos: now)
-        }
         func shows(_ text: String) -> Bool { app.screen.styledLines.contains { $0.contains(text) } }
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(app.focusedID == "up-A", "sanity: the sheet's first control takes the focus")
         _ = app.press(.enter, times: 2)
         _ = app.press(.tab)
-        frame()
+        app.stepFrame()
         #expect(shows("A count=2"), "sanity: \(app.screen.styledLines)")
         #expect(app.focusedID == "other-A", "sanity")
 
         model.item = Item(id: "B")
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(shows("B count=0"), "B opened with another item's state: \(app.screen.styledLines)")
         _ = app.press(.enter)
 
         model.item = Item(id: "A")
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(shows("A count=2"), "A's count was lost while B was shown: \(app.screen.styledLines)")
         #expect(app.focusedID == "other-A", "the focus did not go back to where it was in A")
         #expect(model.appearances["A"] == 2, "A's onAppear did not run again on its return, as a tab's does")
         #expect(model.dismissals == 0, "switching the item ran onDismiss")
 
         model.item = nil
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(model.dismissals == 1)
         model.item = Item(id: "A")
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(shows("A count=0"), "presented again after a dismissal, A kept its count: \(app.screen.styledLines)")
     }
 }

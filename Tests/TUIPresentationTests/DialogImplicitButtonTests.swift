@@ -77,17 +77,12 @@ struct DialogImplicitButtonTests {
     func okCloses() {
         let flag = Flag()
         let app = TestApp(Page(flag: flag), width: 60, height: 12)
-        var now: Int64 = 0
-        func frame() {
-            now += 16_666_667
-            app.frame(atNanos: now)
-        }
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(app.screen.contains("OK"), "\(app.screen.lines)")
         _ = app.send(KeyEvent(key: .enter))
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(flag.value == false, "Return did not close the alert through its OK")
     }
 }

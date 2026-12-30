@@ -74,26 +74,21 @@ struct PopoverReturnKeyTests {
     func popoverContentHearsItsKeys() {
         PopoverReturnApp.log.entries = []
         let app = TestApp(PopoverReturnApp(), width: 40, height: 12)
-        var now: Int64 = 0
-        func frame() {
-            now += 16_666_667
-            app.frame(atNanos: now)
-        }
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         app.send(KeyEvent(key: .enter))
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(app.screen.styledLines.contains { $0.contains("POPOVER") }, "precondition: shown")
         app.send(KeyEvent(key: .tab))
-        frame()
+        app.stepFrame()
         #expect(app.focusedID?.hasPrefix("focusable-") == true, "precondition: the focus is inside the popover")
         app.send(KeyEvent(character: "x"))
-        frame()
+        app.stepFrame()
         app.send(KeyEvent(key: .enter))
-        frame()
+        app.stepFrame()
         app.send(KeyEvent(character: "y"))
-        frame()
+        app.stepFrame()
         #expect(PopoverReturnApp.log.entries == ["x", "return"], "\(PopoverReturnApp.log.entries)")
     }
 }

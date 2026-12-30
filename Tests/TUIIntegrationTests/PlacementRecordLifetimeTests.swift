@@ -66,21 +66,16 @@ struct PlacementRecordLifetimeTests {
     func scrolledRowsAreForgotten() {
         let model = ScrolledListModel()
         let app = TestApp(ScrolledListApp(model: model), width: 30, height: 20)
-        var now: Int64 = 0
-        func frame() {
-            now += 16_666_667
-            app.frame(atNanos: now)
-        }
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         let placements = app.services.stateStorage.placements
         let atRest = placements.count
         #expect(atRest > 10, "precondition: the rows on screen are remembered (\(atRest))")
         var most = atRest
         for y in stride(from: 50, through: 3_000, by: 50) {
             model.position.scrollTo(y: y)
-            frame()
-            frame()
+            app.stepFrame()
+            app.stepFrame()
             most = max(most, placements.count)
         }
         #expect(

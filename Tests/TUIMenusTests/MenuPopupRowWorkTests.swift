@@ -62,17 +62,12 @@ struct MenuPopupRowWorkTests {
     func labelsPerDown() {
         let counter = Counter()
         let app = TestApp(LongMenuApp(counter: counter, count: 500), width: 80, height: 24)
-        var now: Int64 = 0
-        func frame() {
-            now += 16_666_667
-            app.frame(atNanos: now)
-        }
         func key(_ key: Key) {
             app.send(KeyEvent(key: key))
-            frame()
+            app.stepFrame()
         }
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         key(.space)
         #expect(app.screen.contains("Item 0"), "\(app.screen.lines.joined(separator: "\n"))")
         key(.down)

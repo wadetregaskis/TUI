@@ -64,24 +64,19 @@ struct ScrollWindowHoldAppTests {
     func loadEarlierKeepsThePlace() {
         let feed = Feed()
         let app = TestApp(FeedApp(feed), width: 30, height: 10)
-        var now: Int64 = 0
-        func frame() {
-            now += 16_666_667
-            app.frame(atNanos: now)
-        }
         func screen() -> [String] { app.screen.lines }
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         for _ in 0..<5 {
             app.send(MouseEvent(button: .scrollDown, phase: .scrolled, x: 2, y: 3))
-            frame()
+            app.stepFrame()
         }
         let before = screen()
         #expect(
             !before.contains { $0.contains("message 100") } && before.contains { $0.contains("message 1") },
             "precondition: scrolled down from the first message \(before)")
         feed.ids.insert(contentsOf: 80..<100, at: 0)
-        frame()
+        app.stepFrame()
         #expect(screen() == before, "before: \(before)\nafter:  \(screen())")
     }
 }

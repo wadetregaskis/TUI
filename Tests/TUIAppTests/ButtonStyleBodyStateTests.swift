@@ -58,19 +58,14 @@ struct ButtonStyleBodyStateTests {
         let app = TestApp(width: 30, height: 3) {
             Button("Go") {}.buttonStyle(CountingStyle(probe: probe))
         }
-        var now: Int64 = 0
-        func frame() {
-            now += 16_666_667
-            app.frame(atNanos: now)
-        }
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         let focused = app.focusedID
         #expect(focused?.hasPrefix("button-") == true, "\(String(describing: focused))")
         let binding = try #require(probe.count)
         binding.wrappedValue = 7
-        frame()
-        frame()
+        app.stepFrame()
+        app.stepFrame()
         #expect(app.screen.lines.contains { $0.contains("Go#7") }, "\(app.screen.lines)")
         #expect(app.focusedID == focused)
     }

@@ -31,6 +31,13 @@ extension TestApp {
         headless.frame(atNanos: nanos, date: date)
     }
 
+    /// Draws one frame `nanos` after the last frame drawn (default: one 60 Hz
+    /// frame), for tests that step the app frame by frame without keeping a
+    /// separate clock.
+    func stepFrame(by nanos: Int64 = 16_666_667, date: Date = FrameClock.nowDate) {
+        frame(atNanos: headless.lastFrameNanos + nanos, date: date)
+    }
+
     /// Delivers a key and draws nothing, for a test of what the next frame
     /// shows; nor does reading the screen after it.
     /// - Returns: Whether something took it.
