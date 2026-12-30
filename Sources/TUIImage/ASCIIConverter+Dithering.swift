@@ -352,6 +352,7 @@ struct PixelQuantiser {
         let carryWidth = width + 2
         var carry = [Double](repeating: 0, count: carryWidth * 3)
         var next = [Double](repeating: 0, count: carryWidth * 3)
+        let target = (palette: palette, strength: strength, floor: floor, ceiling: ceiling)
         unsafe withTables { colours, bucket, answers, trusted in
             lightness.withUnsafeBufferPointer { lightness in
                 greenRed.withUnsafeBufferPointer { greenRed in
@@ -361,42 +362,11 @@ struct PixelQuantiser {
                                 let row = y * width
                                 for index in next.indices { next[index] = 0 }
                                 for x in 0..<width {
-                                    let pixel = unsafe buffer[row + x]
-                                    let lab = Color.oklab(red: pixel.r, green: pixel.g, blue: pixel.b)
-                                    let slot = (x + 1) * 3
-                                    let wantedL = min(max(lab.l + carry[slot], floor.l), ceiling.l)
-                                    let wantedA = min(max(lab.a + carry[slot + 1], floor.a), ceiling.a)
-                                    let wantedB = min(max(lab.b + carry[slot + 2], floor.b), ceiling.b)
-                                    let wanted = Color.fromOKLab(l: wantedL, a: wantedA, b: wantedB)
-                                    let entry = unsafe Self.index(
-                                        of: RGBA(r: wanted.red, g: wanted.green, b: wanted.blue),
-                                        palette: palette, colours: colours, bucket: bucket,
-                                        answers: answers, trusted: trusted)
-                                    unsafe buffer[row + x] = unsafe Self.entry(colours, entry, alpha: pixel.a)
-                                    guard entry >= 0, entry < lightness.count else { continue }
-                                    // Weighted by the pixel's own coverage, for the
-                                    // reason `carriedError(from:to:neutral:)` gives: a
-                                    // transparent pixel has no colour to quantise, so
-                                    // the error it appears to make is an artefact and
-                                    // diffusing it smears the visible neighbours of
-                                    // every hard alpha edge. Exactly 1 at full
-                                    // coverage, so nothing opaque moves. §41.2.
-                                    let weight = (Double(Int(pixel.a)) / 255) * strength
-                                    let errL = unsafe (wantedL - lightness[entry]) * weight
-                                    let errA = unsafe (wantedA - greenRed[entry]) * weight
-                                    let errB = unsafe (wantedB - blueYellow[entry]) * weight
-                                    carry[slot + 3] += errL * 7 / 16
-                                    carry[slot + 4] += errA * 7 / 16
-                                    carry[slot + 5] += errB * 7 / 16
-                                    next[slot - 3] += errL * 3 / 16
-                                    next[slot - 2] += errA * 3 / 16
-                                    next[slot - 1] += errB * 3 / 16
-                                    next[slot] += errL * 5 / 16
-                                    next[slot + 1] += errA * 5 / 16
-                                    next[slot + 2] += errB * 5 / 16
-                                    next[slot + 3] += errL / 16
-                                    next[slot + 4] += errA / 16
-                                    next[slot + 5] += errB / 16
+                                    unsafe Self.diffuse(
+                                        pixelAt: x, row: row, into: buffer, target: target,
+                                        tables: (colours, bucket, answers, trusted),
+                                        axes: (lightness, greenRed, blueYellow),
+                                        carry: &carry, next: &next)
                                 }
                                 swap(&carry, &next)
                             }
@@ -404,6 +374,61 @@ struct PixelQuantiser {
                     }
                 }
             }
+        }
+    }
+
+    /// One pixel's OKLab quantisation and Floyd–Steinberg error spread into
+    /// `carry` (current row) and `next` (row below).
+    @inline(__always)
+    private static func diffuse(
+        pixelAt x: Int, row: Int, into buffer: UnsafeMutableBufferPointer<RGBA>,
+        target: (
+            palette: ASCIIPalette, strength: Double,
+            floor: (l: Double, a: Double, b: Double), ceiling: (l: Double, a: Double, b: Double)
+        ),
+        tables: (
+            colours: UnsafeBufferPointer<RGBA>, bucket: UnsafeBufferPointer<UInt8>,
+            answers: UnsafeBufferPointer<UInt8>, trusted: UnsafeBufferPointer<Bool>
+        ),
+        axes: (
+            lightness: UnsafeBufferPointer<Double>, greenRed: UnsafeBufferPointer<Double>,
+            blueYellow: UnsafeBufferPointer<Double>
+        ),
+        carry: inout [Double], next: inout [Double]
+    ) {
+        let (floor, ceiling) = (target.floor, target.ceiling)
+        let pixel = unsafe buffer[row + x]
+        let lab = Color.oklab(red: pixel.r, green: pixel.g, blue: pixel.b)
+        let slot = (x + 1) * 3
+        let wantedL = min(max(lab.l + carry[slot], floor.l), ceiling.l)
+        let wantedA = min(max(lab.a + carry[slot + 1], floor.a), ceiling.a)
+        let wantedB = min(max(lab.b + carry[slot + 2], floor.b), ceiling.b)
+        let wanted = Color.fromOKLab(l: wantedL, a: wantedA, b: wantedB)
+        let entry = unsafe Self.index(
+            of: RGBA(r: wanted.red, g: wanted.green, b: wanted.blue),
+            palette: target.palette, colours: tables.colours, bucket: tables.bucket,
+            answers: tables.answers, trusted: tables.trusted)
+        unsafe buffer[row + x] = unsafe Self.entry(tables.colours, entry, alpha: pixel.a)
+        guard entry >= 0, entry < axes.lightness.count else { return }
+        // Weighted by the pixel's own coverage, for the reason
+        // `carriedError(from:to:neutral:)` gives: a transparent pixel has no
+        // colour to quantise, so the error it appears to make is an artefact
+        // and diffusing it smears the visible neighbours of every hard alpha
+        // edge. Exactly 1 at full coverage, so nothing opaque moves. §41.2.
+        let weight = (Double(Int(pixel.a)) / 255) * target.strength
+        let errL = unsafe (wantedL - axes.lightness[entry]) * weight
+        let errA = unsafe (wantedA - axes.greenRed[entry]) * weight
+        let errB = unsafe (wantedB - axes.blueYellow[entry]) * weight
+        for channel in 0..<3 {
+            let error = switch channel {
+            case 0: errL
+            case 1: errA
+            default: errB
+            }
+            carry[slot + 3 + channel] += error * 7 / 16
+            next[slot - 3 + channel] += error * 3 / 16
+            next[slot + channel] += error * 5 / 16
+            next[slot + 3 + channel] += error / 16
         }
     }
 
