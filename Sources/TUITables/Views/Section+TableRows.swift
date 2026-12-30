@@ -136,10 +136,10 @@ where
         if let header = content.header as? any _TableSectionHeaderView {
             rows.appendSectionHeader(header.sectionHeader(isExpanded: content.isExpanded))
         } else {
-            appendTableRows(content.header, to: &rows)
+            rows.append(content.header)
         }
-        if content.showsContent { appendTableRows(content.content, to: &rows) }
-        appendTableRows(content.footer, to: &rows)
+        if content.showsContent { rows.append(content.content) }
+        rows.append(content.footer)
     }
 }
 

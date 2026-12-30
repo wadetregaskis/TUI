@@ -143,7 +143,7 @@ struct TableOutlineRowsTwinTests {
     func traitsByRow() throws {
         let model = Model()
         let outline = _TableOutline(
-            tree: tableRows(of: Rows(nodes: tree, model: model)).branch,
+            tree: _TableRowList(of: Rows(nodes: tree, model: model)).branch,
             expansion: OutlineExpansion(StateBox([])))
         let traits = try #require(outline.traits)
         #expect(traits.count == outline.values.count)
@@ -164,7 +164,7 @@ struct TableOutlineRowsTwinTests {
             }
         }
         let outline = _TableOutline(
-            tree: tableRows(of: Leaves()).branch, expansion: OutlineExpansion(StateBox([])))
+            tree: _TableRowList(of: Leaves()).branch, expansion: OutlineExpansion(StateBox([])))
         #expect(outline.values.map(\.id) == ["folder", "one", "two"])
         let traits = try #require(outline.traits)
         let disabled = outline.values.indices.filter { traits[$0].selectionDisabled == true }
@@ -178,7 +178,7 @@ struct TableOutlineRowsTwinTests {
         let box = StateBox<Set<String>>(open)
         let expansion = OutlineExpansion<Node.ID>(box)
         let rows: _TableOutline<Node> = _TableOutline(
-            tree: tableRows(of: Rows(nodes: tree, model: model)).branch, expansion: expansion)
+            tree: _TableRowList(of: Rows(nodes: tree, model: model)).branch, expansion: expansion)
         let roots: _TableOutline<Node> = _TableOutlineCache<Node>().outline(
             of: _TableOutlineRoots(tree, children: \Node.children), expansion: expansion)
         #expect(rows.values.map(\Node.id) == roots.values.map(\Node.id))

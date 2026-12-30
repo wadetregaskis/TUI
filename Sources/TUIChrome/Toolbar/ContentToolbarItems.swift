@@ -62,7 +62,9 @@ nonisolated struct _ContentToolbarRows: View {
 
     @MainActor var body: some View {
         // No context: this body's own scope observes what the items read.
-        let shown = toolbarItems(of: content, in: nil).filter { !$0.customization.isHiddenByApp && !$0.isTitleMenu && $0.defaultKind == nil }
+        let shown = _ToolbarItemCollector(of: content, in: nil).items.filter {
+            !$0.customization.isHiddenByApp && !$0.isTitleMenu && $0.defaultKind == nil
+        }
         let top = shown.filter { $0.placement.bar == .top }
         let bottom = shown.filter { $0.placement.bar == .bottom }
         VStack(alignment: .leading, spacing: 0) {

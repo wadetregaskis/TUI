@@ -131,7 +131,7 @@ extension TableColumnContent {
     /// checked rather than assumed: content whose body names another row type
     /// contributes nothing (and trips an assertion in a debug build).
     public static func _appendColumns(_ content: Self, to columns: inout _TableColumnList<TableRowValue>) {
-        let body = tableColumns(of: content.tableColumnBody)
+        let body = _TableColumnList(of: content.tableColumnBody).specs
         guard let typed = body as? [_TableColumnSpec<TableRowValue>] else {
             assertionFailure(
                 "\(Self.self)'s tableColumnBody has rows of another type than its TableRowValue")
@@ -141,35 +141,30 @@ extension TableColumnContent {
     }
 }
 
-/// The columns `content` declares, in order, flattened for the renderer.
 @MainActor
-func tableColumns<Content: TableColumnContent>(
-    of content: Content
-) -> [_TableColumnSpec<Content.TableRowValue>] {
-    var columns = _TableColumnList<Content.TableRowValue>()
-    Content._appendColumns(content, to: &columns)
-    return columns.specs
-}
+extension _TableColumnList {
+    /// The columns `content` declares, in order, flattened for the renderer.
+    init<Content: TableColumnContent>(of content: Content) where Content.TableRowValue == RowValue {
+        self.init()
+        append(content)
+    }
 
-/// Appends `content`'s columns to `columns`.
-@MainActor
-func appendTableColumns<Content: TableColumnContent>(
-    _ content: Content, to columns: inout _TableColumnList<Content.TableRowValue>
-) {
-    Content._appendColumns(content, to: &columns)
-}
+    /// Appends `content`'s columns.
+    mutating func append<Content: TableColumnContent>(_ content: Content) where Content.TableRowValue == RowValue {
+        Content._appendColumns(content, to: &self)
+    }
 
-/// Appends `content`'s columns to `columns`, placed one `step` further into the
-/// column closure's structure than the content around it: a tuple position
-/// (`"/2"`), an `if`'s branch, a loop's element.
-@MainActor
-func appendTableColumns<Content: TableColumnContent>(
-    _ content: Content, to columns: inout _TableColumnList<Content.TableRowValue>, at step: String
-) {
-    let outer = columns.place
-    columns.place += step
-    Content._appendColumns(content, to: &columns)
-    columns.place = outer
+    /// Appends `content`'s columns, placed one `step` further into the column
+    /// closure's structure than the content around it: a tuple position
+    /// (`"/2"`), an `if`'s branch, a loop's element.
+    mutating func append<Content: TableColumnContent>(
+        _ content: Content, at step: String
+    ) where Content.TableRowValue == RowValue {
+        let outer = place
+        place += step
+        append(content)
+        place = outer
+    }
 }
 
 // MARK: - Never
@@ -207,7 +202,7 @@ extension Optional where Wrapped: TableColumnContent {
         _ content: Self, to columns: inout _TableColumnList<Wrapped.TableRowValue>
     ) {
         guard let content else { return }
-        appendTableColumns(content, to: &columns)
+        columns.append(content)
     }
 }
 
@@ -242,7 +237,7 @@ extension Group where Content: TableColumnContent {
     public static func _appendColumns(
         _ content: Self, to columns: inout _TableColumnList<Content.TableRowValue>
     ) {
-        appendTableColumns(content.content, to: &columns)
+        columns.append(content.content)
     }
 }
 
@@ -281,8 +276,8 @@ where
         _ content: Self, to columns: inout _TableColumnList<TrueContent.TableRowValue>
     ) {
         switch content {
-        case .trueContent(let content): appendTableColumns(content, to: &columns, at: "/if")
-        case .falseContent(let content): appendTableColumns(content, to: &columns, at: "/else")
+        case .trueContent(let content): columns.append(content, at: "/if")
+        case .falseContent(let content): columns.append(content, at: "/else")
         }
     }
 }

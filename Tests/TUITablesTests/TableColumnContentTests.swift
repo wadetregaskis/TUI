@@ -168,12 +168,12 @@ struct TableColumnContentTests {
     func sortUsingComparator() {
         var order = [SortDescriptor(\Row.size)]
         let binding = Binding(get: { order }, set: { order = $0 })
-        let columns = tableColumns(
+        let columns = _TableColumnList(
             of: TableColumnBuilder<Row, SortDescriptor<Row>>.buildBlock(
                 TableColumn("Name", sortUsing: SortDescriptor(\Row.name)) { (row: Row) in Text(row.name) },
                 TableColumn("Size", sortUsing: SortDescriptor(\Row.size)) { (row: Row) in
                     Text(verbatim: "\(row.size)")
-                }))
+                })).specs
         let model = _TableSortModel(binding)
         // The primary sort is the Size column's, ascending.
         #expect(model.primaryOrder(columns[1].sortComparator!) == .forward)
@@ -196,7 +196,7 @@ struct TableColumnContentTests {
         (.numeric, .trailing), (.numeric(Locale.NumberingSystem("arab")), .trailing),
     ])
     func alignmentPlacement(_ alignment: TableColumnAlignment, _ expected: HorizontalAlignment) {
-        let columns = tableColumns(of: TableColumn("Name", value: \Row.name).alignment(alignment))
+        let columns = _TableColumnList(of: TableColumn("Name", value: \Row.name).alignment(alignment)).specs
         #expect(columns.map(\.alignment) == [expected] as [HorizontalAlignment])
     }
 
@@ -216,12 +216,12 @@ struct TableColumnContentTests {
 
     @Test("An alignment on a group of columns yields to one a column states itself")
     func nearestAlignmentWins() {
-        let columns = tableColumns(
+        let columns = _TableColumnList(
             of: Group {
                 TableColumn("A", value: \Row.name).alignment(.center)
                 TableColumn("B", value: \Row.name)
             }
-            .alignment(.trailing))
+            .alignment(.trailing)).specs
         #expect(columns.map(\.alignment) == [.center, .trailing] as [HorizontalAlignment])
     }
 
@@ -283,10 +283,10 @@ struct TableColumnContentTests {
         func column(_ titleKey: LocalizedStringKey) -> TableColumn<Row, Never, Text, Text> {
             TableColumn(titleKey, value: \Row.name)
         }
-        let columns = tableColumns(
+        let columns = _TableColumnList(
             of: TableColumnBuilder<Row, Never>.buildBlock(
                 column("1"), column("2"), column("3"), column("4"), column("5"),
-                column("6"), column("7"), column("8"), column("9"), column("10")))
+                column("6"), column("7"), column("8"), column("9"), column("10"))).specs
         let titles: [String] = (1...10).map { String($0) }
         #expect(columns.map(\.title) == titles)
     }
@@ -298,8 +298,8 @@ struct TableColumnContentTests {
         // Inferred on purpose: `Optional<…>.TableRowValue` is the alias a debug
         // build has to round-trip, which crashed the asserts compiler while
         // Optional declared it once per conformance (see `_TableRowValued`).
-        let presentColumns = tableColumns(of: present)
-        let absentColumns = tableColumns(of: absent)
+        let presentColumns = _TableColumnList(of: present).specs
+        let absentColumns = _TableColumnList(of: absent).specs
         #expect(presentColumns.count == 1)
         #expect(absentColumns.isEmpty)
     }

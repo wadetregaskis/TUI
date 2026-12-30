@@ -93,7 +93,7 @@ extension Table {
     ) where Data.Element == Value, Columns.TableRowValue == Value {
         self.init(
             outlineRoots: _TableOutlineRoots(data, children: children, expansion: expansion),
-            columns: tableColumns(of: columns()), single: nil, multi: nil, sortModel: nil,
+            columns: _TableColumnList(of: columns()).specs, single: nil, multi: nil, sortModel: nil,
             customization: columnCustomization)
     }
 
@@ -118,7 +118,7 @@ extension Table {
     ) where Data.Element == Value, Columns.TableRowValue == Value {
         self.init(
             outlineRoots: _TableOutlineRoots(data, children: children, expansion: expansion),
-            columns: tableColumns(of: columns()), single: selection, multi: nil, sortModel: nil,
+            columns: _TableColumnList(of: columns()).specs, single: selection, multi: nil, sortModel: nil,
             customization: columnCustomization)
     }
 
@@ -143,7 +143,7 @@ extension Table {
     ) where Data.Element == Value, Columns.TableRowValue == Value {
         self.init(
             outlineRoots: _TableOutlineRoots(data, children: children, expansion: expansion),
-            columns: tableColumns(of: columns()), single: nil, multi: selection, sortModel: nil,
+            columns: _TableColumnList(of: columns()).specs, single: nil, multi: selection, sortModel: nil,
             customization: columnCustomization)
     }
 
@@ -171,7 +171,7 @@ extension Table {
     ) where Data.Element == Value, Sort.Compared == Value, Columns.TableRowValue == Value {
         self.init(
             outlineRoots: _TableOutlineRoots(data, children: children, expansion: expansion),
-            columns: tableColumns(of: columns()), single: nil, multi: nil,
+            columns: _TableColumnList(of: columns()).specs, single: nil, multi: nil,
             sortModel: _TableSortModel(sortOrder), customization: columnCustomization)
     }
 
@@ -199,7 +199,7 @@ extension Table {
     ) where Data.Element == Value, Sort.Compared == Value, Columns.TableRowValue == Value {
         self.init(
             outlineRoots: _TableOutlineRoots(data, children: children, expansion: expansion),
-            columns: tableColumns(of: columns()), single: selection, multi: nil,
+            columns: _TableColumnList(of: columns()).specs, single: selection, multi: nil,
             sortModel: _TableSortModel(sortOrder), customization: columnCustomization)
     }
 
@@ -227,7 +227,7 @@ extension Table {
     ) where Data.Element == Value, Sort.Compared == Value, Columns.TableRowValue == Value {
         self.init(
             outlineRoots: _TableOutlineRoots(data, children: children, expansion: expansion),
-            columns: tableColumns(of: columns()), single: nil, multi: selection,
+            columns: _TableColumnList(of: columns()).specs, single: nil, multi: selection,
             sortModel: _TableSortModel(sortOrder), customization: columnCustomization)
     }
 }

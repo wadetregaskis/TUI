@@ -176,7 +176,7 @@ nonisolated struct _AnnotatedToolbarContent<Content: CustomizableToolbarContent>
 
     @MainActor func appendToolbarItems(to items: inout _ToolbarItemCollector) {
         let start = items.items.count
-        TUIChrome.appendToolbarItems(content, to: &items)
+        items.append(content)
         items.annotate(from: start, annotate)
     }
 }

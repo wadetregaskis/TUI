@@ -893,7 +893,7 @@ where Leaf: TableRowContent, Data.Element == Leaf.TableRowValue, ID == Data.Elem
         if let kids = element[keyPath: children] {
             rowsBeneath = { _TableRowBranch(nodes: kids.map { node($0, children: children, content: content) }) }
         }
-        let built = tableRows(of: content(element)).nodes.first
+        let built = _TableRowList(of: content(element)).nodes.first
         return _TableRowNode(
             value: built?.value ?? element, children: rowsBeneath, isExpanded: nil,
             traits: built?.traits ?? _TableRowTraits())
@@ -964,7 +964,7 @@ extension DisclosureTableRow {
         let content = row.content
         rows.append(
             treeNode: _TableRowNode(
-                value: row.value, children: { tableRows(of: content()).branch },
+                value: row.value, children: { _TableRowList(of: content()).branch },
                 isExpanded: row.isExpanded))
     }
 }

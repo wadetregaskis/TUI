@@ -39,7 +39,7 @@ extension Table {
         @TableRowBuilder<Value> rows: () -> Rows
     ) where Columns.TableRowValue == Value, Rows.TableRowValue == Value {
         self.init(
-            rowList: tableRows(of: rows()), columns: tableColumns(of: columns()),
+            rowList: _TableRowList(of: rows()), columns: _TableColumnList(of: columns()).specs,
             single: nil, multi: nil, sortModel: nil)
     }
 
@@ -57,7 +57,7 @@ extension Table {
         @TableRowBuilder<Value> rows: () -> Rows
     ) where Columns.TableRowValue == Value, Rows.TableRowValue == Value {
         self.init(
-            rowList: tableRows(of: rows()), columns: tableColumns(of: columns()),
+            rowList: _TableRowList(of: rows()), columns: _TableColumnList(of: columns()).specs,
             single: selection, multi: nil, sortModel: nil)
     }
 
@@ -75,7 +75,7 @@ extension Table {
         @TableRowBuilder<Value> rows: () -> Rows
     ) where Columns.TableRowValue == Value, Rows.TableRowValue == Value {
         self.init(
-            rowList: tableRows(of: rows()), columns: tableColumns(of: columns()),
+            rowList: _TableRowList(of: rows()), columns: _TableColumnList(of: columns()).specs,
             single: nil, multi: selection, sortModel: nil)
     }
 
@@ -93,7 +93,7 @@ extension Table {
         @TableRowBuilder<Value> rows: () -> Rows
     ) where Sort.Compared == Value, Columns.TableRowValue == Value, Rows.TableRowValue == Value {
         self.init(
-            rowList: tableRows(of: rows()), columns: tableColumns(of: columns()),
+            rowList: _TableRowList(of: rows()), columns: _TableColumnList(of: columns()).specs,
             single: nil, multi: nil, sortModel: _TableSortModel(sortOrder))
     }
 
@@ -113,7 +113,7 @@ extension Table {
         @TableRowBuilder<Value> rows: () -> Rows
     ) where Sort.Compared == Value, Columns.TableRowValue == Value, Rows.TableRowValue == Value {
         self.init(
-            rowList: tableRows(of: rows()), columns: tableColumns(of: columns()),
+            rowList: _TableRowList(of: rows()), columns: _TableColumnList(of: columns()).specs,
             single: selection, multi: nil, sortModel: _TableSortModel(sortOrder))
     }
 
@@ -133,7 +133,7 @@ extension Table {
         @TableRowBuilder<Value> rows: () -> Rows
     ) where Sort.Compared == Value, Columns.TableRowValue == Value, Rows.TableRowValue == Value {
         self.init(
-            rowList: tableRows(of: rows()), columns: tableColumns(of: columns()),
+            rowList: _TableRowList(of: rows()), columns: _TableColumnList(of: columns()).specs,
             single: nil, multi: selection, sortModel: _TableSortModel(sortOrder))
     }
 

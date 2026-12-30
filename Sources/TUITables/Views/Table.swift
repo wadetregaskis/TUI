@@ -450,7 +450,7 @@ extension Table {
         // survived, and what `isReserved(hasSelection:environment:)` asks
         // about.
         self.init(
-            rows: Array(data), columns: tableColumns(of: columns()), single: nil, multi: nil,
+            rows: Array(data), columns: _TableColumnList(of: columns()).specs, single: nil, multi: nil,
             sortModel: nil)
     }
 
@@ -466,7 +466,7 @@ extension Table {
         @TableColumnBuilder<Value, Never> columns: () -> Columns
     ) where Data.Element == Value, Columns.TableRowValue == Value {
         self.init(
-            rows: Array(data), columns: tableColumns(of: columns()), single: selection, multi: nil,
+            rows: Array(data), columns: _TableColumnList(of: columns()).specs, single: selection, multi: nil,
             sortModel: nil)
     }
 
@@ -482,7 +482,7 @@ extension Table {
         @TableColumnBuilder<Value, Never> columns: () -> Columns
     ) where Data.Element == Value, Columns.TableRowValue == Value {
         self.init(
-            rows: Array(data), columns: tableColumns(of: columns()), single: nil, multi: selection,
+            rows: Array(data), columns: _TableColumnList(of: columns()).specs, single: nil, multi: selection,
             sortModel: nil)
     }
 
@@ -502,7 +502,7 @@ extension Table {
         @TableColumnBuilder<Value, Sort> columns: () -> Columns
     ) where Data.Element == Value, Sort.Compared == Value, Columns.TableRowValue == Value {
         self.init(
-            rows: Array(data), columns: tableColumns(of: columns()), single: nil, multi: nil,
+            rows: Array(data), columns: _TableColumnList(of: columns()).specs, single: nil, multi: nil,
             sortModel: _TableSortModel(sortOrder))
     }
 
@@ -520,7 +520,7 @@ extension Table {
         @TableColumnBuilder<Value, Sort> columns: () -> Columns
     ) where Data.Element == Value, Sort.Compared == Value, Columns.TableRowValue == Value {
         self.init(
-            rows: Array(data), columns: tableColumns(of: columns()), single: selection, multi: nil,
+            rows: Array(data), columns: _TableColumnList(of: columns()).specs, single: selection, multi: nil,
             sortModel: _TableSortModel(sortOrder))
     }
 
@@ -538,7 +538,7 @@ extension Table {
         @TableColumnBuilder<Value, Sort> columns: () -> Columns
     ) where Data.Element == Value, Sort.Compared == Value, Columns.TableRowValue == Value {
         self.init(
-            rows: Array(data), columns: tableColumns(of: columns()), single: nil, multi: selection,
+            rows: Array(data), columns: _TableColumnList(of: columns()).specs, single: nil, multi: selection,
             sortModel: _TableSortModel(sortOrder))
     }
 }

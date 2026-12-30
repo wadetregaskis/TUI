@@ -137,7 +137,7 @@ struct TableRowContentTests {
 
     @Test("A row builder of ten statements builds ten rows")
     func tenRows() {
-        let rows = tableRows(
+        let rows = _TableRowList(
             of: TableRowBuilder<Person>.buildBlock(
                 TableRow(Person(id: 1, name: "1")), TableRow(Person(id: 2, name: "2")),
                 TableRow(Person(id: 3, name: "3")), TableRow(Person(id: 4, name: "4")),

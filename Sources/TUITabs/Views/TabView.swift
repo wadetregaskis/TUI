@@ -82,7 +82,7 @@ public struct TabView<SelectionValue: Hashable, Content: View>: View {
     ) where Content == TabContentBuilder<SelectionValue>.Content<C> {
         let tabs = content()
         self.selection = selection
-        self.tabs = tabList(of: tabs).tabs
+        self.tabs = _TabList(of: tabs).tabs
         self.content = TabContentBuilder<SelectionValue>.Content(tabs)
     }
 
@@ -192,7 +192,7 @@ extension TabView where SelectionValue == Never {
     where Content == TabContentBuilder<Never>.Content<C> {
         let tabs = content()
         self.selection = nil
-        self.tabs = tabList(of: tabs).tabs
+        self.tabs = _TabList(of: tabs).tabs
         self.content = TabContentBuilder<Never>.Content(tabs)
     }
 }

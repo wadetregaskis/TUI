@@ -69,7 +69,7 @@ struct TableColumnStandardOrderTests {
 
     @Test("Given no comparator, a column of strings sorts item2 before item10, whatever its title")
     func naturalByDefault() {
-        let columns = tableColumns(of: sortable)
+        let columns = _TableColumnList(of: sortable).specs
         #expect(columns.count == 4)
         for column in columns {
             #expect(names(sortedBy: column.sortComparator) == Self.natural)
@@ -79,14 +79,14 @@ struct TableColumnStandardOrderTests {
 
     @Test("A comparator named is the one sorted by")
     func namedComparator() {
-        for column in tableColumns(of: named) {
+        for column in _TableColumnList(of: named).specs {
             #expect(names(sortedBy: column.sortComparator) == ["Item1", "Zebra", "apple", "item10", "item2"])
         }
     }
 
     @Test("In a table that cannot sort, and outside any table, the column cannot sort, as before")
     func unsortableWhereItWas() {
-        for column in tableColumns(of: unsortable) {
+        for column in _TableColumnList(of: unsortable).specs {
             #expect(column.sortComparator == nil)
         }
         let literal = TableColumn("Name", value: \Row.name)
@@ -99,7 +99,7 @@ struct TableColumnStandardOrderTests {
 
     @Test("In a table sorted by another comparator, a string column given none cannot sort, as before")
     func otherComparatorTable() {
-        let columns = tableColumns(of: otherComparator)
+        let columns = _TableColumnList(of: otherComparator).specs
         #expect(columns[0].sortComparator == nil)
         #expect(columns[1].sortComparator != nil)
     }

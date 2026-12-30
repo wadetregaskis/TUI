@@ -351,7 +351,7 @@ extension TableRowContent {
     /// columns' default is: content whose body names another row type
     /// contributes nothing (and trips an assertion in a debug build).
     public static func _appendRows(_ content: Self, to rows: inout _TableRowList<TableRowValue>) {
-        let body = tableRows(of: content.tableRowBody)
+        let body = _TableRowList(of: content.tableRowBody)
         guard let typed = body as? _TableRowList<TableRowValue> else {
             assertionFailure("\(Self.self)'s tableRowBody has rows of another type than its TableRowValue")
             return
@@ -360,20 +360,18 @@ extension TableRowContent {
     }
 }
 
-/// The rows `content` declares, in order, flattened for the renderer.
 @MainActor
-func tableRows<Content: TableRowContent>(of content: Content) -> _TableRowList<Content.TableRowValue> {
-    var rows = _TableRowList<Content.TableRowValue>()
-    Content._appendRows(content, to: &rows)
-    return rows
-}
+extension _TableRowList {
+    /// The rows `content` declares, in order, flattened for the renderer.
+    init<Content: TableRowContent>(of content: Content) where Content.TableRowValue == Value {
+        self.init()
+        append(content)
+    }
 
-/// Appends `content`'s rows to `rows`.
-@MainActor
-func appendTableRows<Content: TableRowContent>(
-    _ content: Content, to rows: inout _TableRowList<Content.TableRowValue>
-) {
-    Content._appendRows(content, to: &rows)
+    /// Appends `content`'s rows.
+    mutating func append<Content: TableRowContent>(_ content: Content) where Content.TableRowValue == Value {
+        Content._appendRows(content, to: &self)
+    }
 }
 
 // MARK: - TableRow
@@ -531,7 +529,7 @@ extension Optional where Wrapped: TableRowContent {
     @MainActor
     public static func _appendRows(_ content: Self, to rows: inout _TableRowList<Wrapped.TableRowValue>) {
         guard let content else { return }
-        appendTableRows(content, to: &rows)
+        rows.append(content)
     }
 }
 
@@ -555,7 +553,7 @@ extension Group where Content: TableRowContent {
     /// Appends the group's rows.
     @MainActor
     public static func _appendRows(_ content: Self, to rows: inout _TableRowList<Content.TableRowValue>) {
-        appendTableRows(content.content, to: &rows)
+        rows.append(content.content)
     }
 }
 
@@ -583,8 +581,8 @@ where
         _ content: Self, to rows: inout _TableRowList<TrueContent.TableRowValue>
     ) {
         switch content {
-        case .trueContent(let content): appendTableRows(content, to: &rows)
-        case .falseContent(let content): appendTableRows(content, to: &rows)
+        case .trueContent(let content): rows.append(content)
+        case .falseContent(let content): rows.append(content)
         }
     }
 }
@@ -666,13 +664,13 @@ extension ForEach where Content: TableRowContent {
         var made = _TableLoopElementCount()
         let appended: Void? = content.data.withContiguousStorageIfAvailable { elements in
             for index in elements.indices {
-                appendTableRows(makeRows(unsafe elements[index]), to: &rows)
+                rows.append(makeRows(unsafe elements[index]))
                 made.element(endedAt: rows.count - base)
             }
         }
         if appended == nil {
             for element in content.data {
-                appendTableRows(makeRows(element), to: &rows)
+                rows.append(makeRows(element))
                 made.element(endedAt: rows.count - base)
             }
         }

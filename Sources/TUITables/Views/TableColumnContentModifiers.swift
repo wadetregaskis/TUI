@@ -37,7 +37,7 @@ nonisolated struct _ModifiedTableColumnContent<Base: TableColumnContent>: TableC
 @MainActor extension _ModifiedTableColumnContent {
     static func _appendColumns(_ content: Self, to columns: inout _TableColumnList<Base.TableRowValue>) {
         let start = columns.specs.endIndex
-        appendTableColumns(content.base, to: &columns)
+        columns.append(content.base)
         for index in start..<columns.specs.endIndex {
             content.modify(&columns.specs[index])
         }

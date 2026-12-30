@@ -332,7 +332,7 @@ struct _TabCustomizationIDContent<Content: TabContent>: TabContent, _TabContentP
     }
 
     func appendTabs(to tabs: inout _TabList) {
-        tabs.identifying(id) { TUITabs.appendTabs(content, to: &$0) }
+        tabs.identifying(id) { $0.append(content) }
     }
 }
 

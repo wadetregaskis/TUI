@@ -175,7 +175,7 @@ struct _AnyTableColumnContent<RowValue: Identifiable, Sort: SortComparator>:
     let columns: [_TableColumnSpec<RowValue>]
 
     @MainActor init<Content: TableColumnContent>(_ content: Content) where Content.TableRowValue == RowValue {
-        columns = tableColumns(of: content)
+        columns = _TableColumnList(of: content).specs
     }
 
     /// Never called: erased content hands its columns to the table directly.

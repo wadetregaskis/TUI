@@ -152,14 +152,14 @@ struct TableColumnCustomizationTests {
 
     @Test("A modifier on a group of columns yields to one a column states itself")
     func nearestStatementWins() {
-        let columns = tableColumns(
+        let columns = _TableColumnList(
             of: Group {
                 TableColumn("A", value: \Row.name).customizationID("a").defaultVisibility(.visible)
                 TableColumn("B", value: \Row.name)
             }
             .customizationID("group")
             .defaultVisibility(.hidden)
-            .disabledCustomizationBehavior(.resize))
+            .disabledCustomizationBehavior(.resize)).specs
         #expect(columns.map(\.customizationID) == ["a", "group"] as [String?])
         #expect(columns.map(\.defaultVisibility) == [.visible, .hidden] as [Visibility?])
         #expect(columns.map(\.disabledCustomizationBehavior) == [.resize, .resize] as [TableColumnCustomizationBehavior?])
@@ -171,7 +171,7 @@ struct TableColumnCustomizationTests {
     ) throws -> (applied: Int?, record: Int?) {
         let customization = try JSONDecoder().decode(
             TableColumnCustomization<Row>.self, from: Data(#"{"width":{"kind":\#(saved)}}"#.utf8))
-        let shown = customization.shownColumns(tableColumns(of: column))
+        let shown = customization.shownColumns(_TableColumnList(of: column).specs)
         return (shown.first?.resizedWidth, customization[width: "kind"])
     }
 

@@ -97,7 +97,7 @@ struct TableColumnFormatTests {
 
     @Test("Formatted key-path columns mark namesAProperty, format values, and sort by the underlying property")
     func sortableFormattedColumns() {
-        let columns = tableColumns(of: sortableComparable)
+        let columns = _TableColumnList(of: sortableComparable).specs
         #expect(columns.count == 4)
         for index in 0..<3 {
             let column = columns[index]
@@ -117,7 +117,7 @@ struct TableColumnFormatTests {
 
     @Test("Formatted key-path columns honour an explicit SortComparator")
     func explicitComparatorFormattedColumns() {
-        let columns = tableColumns(of: sortableCustomComparator)
+        let columns = _TableColumnList(of: sortableCustomComparator).specs
         #expect(columns.count == 3)
         for column in columns {
             #expect(column.namesAProperty)
@@ -132,7 +132,7 @@ struct TableColumnFormatTests {
     @Test("Unsortable formatted key-path columns format values without a comparator")
     func unsortableFormattedColumns() {
         let context = makeRenderContext(width: 40, height: 10)
-        let columns = tableColumns(of: unsortable)
+        let columns = _TableColumnList(of: unsortable).specs
         #expect(columns.count == 4)
         for column in columns {
             #expect(column.namesAProperty)

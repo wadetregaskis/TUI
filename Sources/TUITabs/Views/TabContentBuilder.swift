@@ -91,14 +91,6 @@ struct _TupleTabContent<TabValue: Hashable>: TabContent, _TabContentPrimitive {
     }
 }
 
-/// Appends `content`'s tabs as member `index` of a builder block, so a tab
-/// declared without a value is told apart by which member it is written in
-/// (``_TabList/member(_:_:)``).
-@MainActor
-func appendTabs<Content: TabContent>(_ content: Content, member index: Int, to tabs: inout _TabList) {
-    tabs.member(index) { appendTabs(content, to: &$0) }
-}
-
 extension TabContentBuilder {
     /// Combines two pieces of tab content.
     public static func buildBlock<C0: TabContent, C1: TabContent>(
@@ -106,8 +98,8 @@ extension TabContentBuilder {
     ) -> some TabContent<TabValue>
     where TabValue == C0.TabValue, C0.TabValue == C1.TabValue {
         _TupleTabContent<TabValue> { tabs in
-            appendTabs(c0, member: 0, to: &tabs)
-            appendTabs(c1, member: 1, to: &tabs)
+            tabs.append(c0, member: 0)
+            tabs.append(c1, member: 1)
         }
     }
 
@@ -117,9 +109,9 @@ extension TabContentBuilder {
     ) -> some TabContent<TabValue>
     where TabValue == C0.TabValue, C0.TabValue == C1.TabValue, C1.TabValue == C2.TabValue {
         _TupleTabContent<TabValue> { tabs in
-            appendTabs(c0, member: 0, to: &tabs)
-            appendTabs(c1, member: 1, to: &tabs)
-            appendTabs(c2, member: 2, to: &tabs)
+            tabs.append(c0, member: 0)
+            tabs.append(c1, member: 1)
+            tabs.append(c2, member: 2)
         }
     }
 
@@ -132,10 +124,10 @@ extension TabContentBuilder {
         C2.TabValue == C3.TabValue
     {
         _TupleTabContent<TabValue> { tabs in
-            appendTabs(c0, member: 0, to: &tabs)
-            appendTabs(c1, member: 1, to: &tabs)
-            appendTabs(c2, member: 2, to: &tabs)
-            appendTabs(c3, member: 3, to: &tabs)
+            tabs.append(c0, member: 0)
+            tabs.append(c1, member: 1)
+            tabs.append(c2, member: 2)
+            tabs.append(c3, member: 3)
         }
     }
 
@@ -150,11 +142,11 @@ extension TabContentBuilder {
         C2.TabValue == C3.TabValue, C3.TabValue == C4.TabValue
     {
         _TupleTabContent<TabValue> { tabs in
-            appendTabs(c0, member: 0, to: &tabs)
-            appendTabs(c1, member: 1, to: &tabs)
-            appendTabs(c2, member: 2, to: &tabs)
-            appendTabs(c3, member: 3, to: &tabs)
-            appendTabs(c4, member: 4, to: &tabs)
+            tabs.append(c0, member: 0)
+            tabs.append(c1, member: 1)
+            tabs.append(c2, member: 2)
+            tabs.append(c3, member: 3)
+            tabs.append(c4, member: 4)
         }
     }
 
@@ -170,12 +162,12 @@ extension TabContentBuilder {
         C2.TabValue == C3.TabValue, C3.TabValue == C4.TabValue, C4.TabValue == C5.TabValue
     {
         _TupleTabContent<TabValue> { tabs in
-            appendTabs(c0, member: 0, to: &tabs)
-            appendTabs(c1, member: 1, to: &tabs)
-            appendTabs(c2, member: 2, to: &tabs)
-            appendTabs(c3, member: 3, to: &tabs)
-            appendTabs(c4, member: 4, to: &tabs)
-            appendTabs(c5, member: 5, to: &tabs)
+            tabs.append(c0, member: 0)
+            tabs.append(c1, member: 1)
+            tabs.append(c2, member: 2)
+            tabs.append(c3, member: 3)
+            tabs.append(c4, member: 4)
+            tabs.append(c5, member: 5)
         }
     }
 
@@ -192,13 +184,13 @@ extension TabContentBuilder {
         C5.TabValue == C6.TabValue
     {
         _TupleTabContent<TabValue> { tabs in
-            appendTabs(c0, member: 0, to: &tabs)
-            appendTabs(c1, member: 1, to: &tabs)
-            appendTabs(c2, member: 2, to: &tabs)
-            appendTabs(c3, member: 3, to: &tabs)
-            appendTabs(c4, member: 4, to: &tabs)
-            appendTabs(c5, member: 5, to: &tabs)
-            appendTabs(c6, member: 6, to: &tabs)
+            tabs.append(c0, member: 0)
+            tabs.append(c1, member: 1)
+            tabs.append(c2, member: 2)
+            tabs.append(c3, member: 3)
+            tabs.append(c4, member: 4)
+            tabs.append(c5, member: 5)
+            tabs.append(c6, member: 6)
         }
     }
 
@@ -215,14 +207,14 @@ extension TabContentBuilder {
         C5.TabValue == C6.TabValue, C6.TabValue == C7.TabValue
     {
         _TupleTabContent<TabValue> { tabs in
-            appendTabs(c0, member: 0, to: &tabs)
-            appendTabs(c1, member: 1, to: &tabs)
-            appendTabs(c2, member: 2, to: &tabs)
-            appendTabs(c3, member: 3, to: &tabs)
-            appendTabs(c4, member: 4, to: &tabs)
-            appendTabs(c5, member: 5, to: &tabs)
-            appendTabs(c6, member: 6, to: &tabs)
-            appendTabs(c7, member: 7, to: &tabs)
+            tabs.append(c0, member: 0)
+            tabs.append(c1, member: 1)
+            tabs.append(c2, member: 2)
+            tabs.append(c3, member: 3)
+            tabs.append(c4, member: 4)
+            tabs.append(c5, member: 5)
+            tabs.append(c6, member: 6)
+            tabs.append(c7, member: 7)
         }
     }
 
@@ -239,15 +231,15 @@ extension TabContentBuilder {
         C5.TabValue == C6.TabValue, C6.TabValue == C7.TabValue, C7.TabValue == C8.TabValue
     {
         _TupleTabContent<TabValue> { tabs in
-            appendTabs(c0, member: 0, to: &tabs)
-            appendTabs(c1, member: 1, to: &tabs)
-            appendTabs(c2, member: 2, to: &tabs)
-            appendTabs(c3, member: 3, to: &tabs)
-            appendTabs(c4, member: 4, to: &tabs)
-            appendTabs(c5, member: 5, to: &tabs)
-            appendTabs(c6, member: 6, to: &tabs)
-            appendTabs(c7, member: 7, to: &tabs)
-            appendTabs(c8, member: 8, to: &tabs)
+            tabs.append(c0, member: 0)
+            tabs.append(c1, member: 1)
+            tabs.append(c2, member: 2)
+            tabs.append(c3, member: 3)
+            tabs.append(c4, member: 4)
+            tabs.append(c5, member: 5)
+            tabs.append(c6, member: 6)
+            tabs.append(c7, member: 7)
+            tabs.append(c8, member: 8)
         }
     }
 
@@ -266,16 +258,16 @@ extension TabContentBuilder {
         C8.TabValue == C9.TabValue
     {
         _TupleTabContent<TabValue> { tabs in
-            appendTabs(c0, member: 0, to: &tabs)
-            appendTabs(c1, member: 1, to: &tabs)
-            appendTabs(c2, member: 2, to: &tabs)
-            appendTabs(c3, member: 3, to: &tabs)
-            appendTabs(c4, member: 4, to: &tabs)
-            appendTabs(c5, member: 5, to: &tabs)
-            appendTabs(c6, member: 6, to: &tabs)
-            appendTabs(c7, member: 7, to: &tabs)
-            appendTabs(c8, member: 8, to: &tabs)
-            appendTabs(c9, member: 9, to: &tabs)
+            tabs.append(c0, member: 0)
+            tabs.append(c1, member: 1)
+            tabs.append(c2, member: 2)
+            tabs.append(c3, member: 3)
+            tabs.append(c4, member: 4)
+            tabs.append(c5, member: 5)
+            tabs.append(c6, member: 6)
+            tabs.append(c7, member: 7)
+            tabs.append(c8, member: 8)
+            tabs.append(c9, member: 9)
         }
     }
 }

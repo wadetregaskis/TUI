@@ -207,7 +207,7 @@ struct _RawTabSection {
     /// The section's header.
     let header: AnyView
     /// What the header draws, compared, or `nil` where that cannot be told
-    /// from its value (``sectionHeaderLook(_:)``): what the sidebar's list
+    /// from its value (``TabSection/headerLook``): what the sidebar's list
     /// keeps its widest row against (``_SidebarSection/headerLook``).
     let headerLook: AnyEquatableBox?
     /// The actions `.sectionActions(content:)` gave the section, or `nil`.
@@ -359,25 +359,32 @@ protocol _TabContentPrimitive {
     func appendTabs(to tabs: inout _TabList)
 }
 
-/// The tabs `content` declares, in order.
 @MainActor
-func tabList<Content: TabContent>(of content: Content) -> _TabList {
-    // No tab has a value where the content's selection type is `Never`: the
-    // tabs of a tab view built without a selection.
-    var tabs = _TabList(keysByStructure: Content.TabValue.self == Never.self)
-    appendTabs(content, to: &tabs)
-    return tabs
-}
-
-/// Appends `content`'s tabs: a primitive's own, anything else's through its
-/// body.
-@MainActor
-func appendTabs<Content: TabContent>(_ content: Content, to tabs: inout _TabList) {
-    if let primitive = content as? any _TabContentPrimitive {
-        primitive.appendTabs(to: &tabs)
-        return
+extension _TabList {
+    /// The tabs `content` declares, in order.
+    init<Content: TabContent>(of content: Content) {
+        // No tab has a value where the content's selection type is `Never`: the
+        // tabs of a tab view built without a selection.
+        self.init(keysByStructure: Content.TabValue.self == Never.self)
+        append(content)
     }
-    appendTabs(content.body, to: &tabs)
+
+    /// Appends `content`'s tabs: a primitive's own, anything else's through its
+    /// body.
+    mutating func append<Content: TabContent>(_ content: Content) {
+        if let primitive = content as? any _TabContentPrimitive {
+            primitive.appendTabs(to: &self)
+            return
+        }
+        append(content.body)
+    }
+
+    /// Appends `content`'s tabs as member `index` of a builder block, so a tab
+    /// declared without a value is told apart by which member it is written in
+    /// (``member(_:_:)``).
+    mutating func append<Content: TabContent>(_ content: Content, member index: Int) {
+        member(index) { $0.append(content) }
+    }
 }
 
 // MARK: - Optional
@@ -396,7 +403,7 @@ extension Optional: TabContent where Wrapped: TabContent {
 extension Optional: _TabContentPrimitive where Wrapped: TabContent {
     func appendTabs(to tabs: inout _TabList) {
         guard let self else { return }
-        TUITabs.appendTabs(self, to: &tabs)
+        tabs.append(self)
     }
 }
 
@@ -421,7 +428,7 @@ extension Group: TabContent where Content: TabContent {
 
 extension Group: _TabContentPrimitive where Content: TabContent {
     func appendTabs(to tabs: inout _TabList) {
-        TUITabs.appendTabs(content, to: &tabs)
+        tabs.append(content)
     }
 }
 
@@ -444,8 +451,8 @@ where TrueContent: TabContent, FalseContent: TabContent, TrueContent.TabValue ==
         // Each branch is a place of its own: the tab an `else` declares does
         // not take the state of the one the `if` declared.
         switch self {
-        case .trueContent(let content): tabs.branch(true) { TUITabs.appendTabs(content, to: &$0) }
-        case .falseContent(let content): tabs.branch(false) { TUITabs.appendTabs(content, to: &$0) }
+        case .trueContent(let content): tabs.branch(true) { $0.append(content) }
+        case .falseContent(let content): tabs.branch(false) { $0.append(content) }
         }
     }
 }
@@ -503,7 +510,7 @@ where TrueContent: TabContent, FalseContent: TabContent, TrueContent.TabValue ==
     func appendTabs(to tabs: inout _TabList) {
         guard tabs.keysByStructure else {
             for element in data {
-                TUITabs.appendTabs(content(element), to: &tabs)
+                tabs.append(content(element))
             }
             return
         }
@@ -512,7 +519,7 @@ where TrueContent: TabContent, FalseContent: TabContent, TrueContent.TabValue ==
         // and leaves the others theirs.
         for element in data {
             tabs.element(TUICore.identityKey(elementID(of: element))) {
-                TUITabs.appendTabs(content(element), to: &$0)
+                $0.append(content(element))
             }
         }
     }
@@ -538,7 +545,7 @@ public struct AnyTabContent<SelectionValue: Hashable>: TabContent {
     ///
     /// - Parameter tabContent: The tabs to wrap.
     public init<T: TabContent>(_ tabContent: T) where SelectionValue == T.TabValue {
-        appendErased = { TUITabs.appendTabs(tabContent, to: &$0) }
+        appendErased = { $0.append(tabContent) }
     }
 
     /// Erased content is primitive: it hands its tabs over itself.

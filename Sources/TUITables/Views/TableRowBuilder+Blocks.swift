@@ -24,8 +24,8 @@ extension TableRowBuilder {
         Value == C0.TableRowValue, C1.TableRowValue == C0.TableRowValue
     {
         TupleTableRowContent((c0, c1)) { rows in
-            appendTableRows(c0, to: &rows)
-            appendTableRows(c1, to: &rows)
+            rows.append(c0)
+            rows.append(c1)
         }
     }
 
@@ -40,9 +40,9 @@ extension TableRowBuilder {
         C2.TableRowValue == C0.TableRowValue
     {
         TupleTableRowContent((c0, c1, c2)) { rows in
-            appendTableRows(c0, to: &rows)
-            appendTableRows(c1, to: &rows)
-            appendTableRows(c2, to: &rows)
+            rows.append(c0)
+            rows.append(c1)
+            rows.append(c2)
         }
     }
 
@@ -58,10 +58,10 @@ extension TableRowBuilder {
         C2.TableRowValue == C0.TableRowValue, C3.TableRowValue == C0.TableRowValue
     {
         TupleTableRowContent((c0, c1, c2, c3)) { rows in
-            appendTableRows(c0, to: &rows)
-            appendTableRows(c1, to: &rows)
-            appendTableRows(c2, to: &rows)
-            appendTableRows(c3, to: &rows)
+            rows.append(c0)
+            rows.append(c1)
+            rows.append(c2)
+            rows.append(c3)
         }
     }
 
@@ -78,11 +78,11 @@ extension TableRowBuilder {
         C4.TableRowValue == C0.TableRowValue
     {
         TupleTableRowContent((c0, c1, c2, c3, c4)) { rows in
-            appendTableRows(c0, to: &rows)
-            appendTableRows(c1, to: &rows)
-            appendTableRows(c2, to: &rows)
-            appendTableRows(c3, to: &rows)
-            appendTableRows(c4, to: &rows)
+            rows.append(c0)
+            rows.append(c1)
+            rows.append(c2)
+            rows.append(c3)
+            rows.append(c4)
         }
     }
 
@@ -100,12 +100,12 @@ extension TableRowBuilder {
         C4.TableRowValue == C0.TableRowValue, C5.TableRowValue == C0.TableRowValue
     {
         TupleTableRowContent((c0, c1, c2, c3, c4, c5)) { rows in
-            appendTableRows(c0, to: &rows)
-            appendTableRows(c1, to: &rows)
-            appendTableRows(c2, to: &rows)
-            appendTableRows(c3, to: &rows)
-            appendTableRows(c4, to: &rows)
-            appendTableRows(c5, to: &rows)
+            rows.append(c0)
+            rows.append(c1)
+            rows.append(c2)
+            rows.append(c3)
+            rows.append(c4)
+            rows.append(c5)
         }
     }
 
@@ -125,13 +125,13 @@ extension TableRowBuilder {
         C6.TableRowValue == C0.TableRowValue
     {
         TupleTableRowContent((c0, c1, c2, c3, c4, c5, c6)) { rows in
-            appendTableRows(c0, to: &rows)
-            appendTableRows(c1, to: &rows)
-            appendTableRows(c2, to: &rows)
-            appendTableRows(c3, to: &rows)
-            appendTableRows(c4, to: &rows)
-            appendTableRows(c5, to: &rows)
-            appendTableRows(c6, to: &rows)
+            rows.append(c0)
+            rows.append(c1)
+            rows.append(c2)
+            rows.append(c3)
+            rows.append(c4)
+            rows.append(c5)
+            rows.append(c6)
         }
     }
 
@@ -151,14 +151,14 @@ extension TableRowBuilder {
         C6.TableRowValue == C0.TableRowValue, C7.TableRowValue == C0.TableRowValue
     {
         TupleTableRowContent((c0, c1, c2, c3, c4, c5, c6, c7)) { rows in
-            appendTableRows(c0, to: &rows)
-            appendTableRows(c1, to: &rows)
-            appendTableRows(c2, to: &rows)
-            appendTableRows(c3, to: &rows)
-            appendTableRows(c4, to: &rows)
-            appendTableRows(c5, to: &rows)
-            appendTableRows(c6, to: &rows)
-            appendTableRows(c7, to: &rows)
+            rows.append(c0)
+            rows.append(c1)
+            rows.append(c2)
+            rows.append(c3)
+            rows.append(c4)
+            rows.append(c5)
+            rows.append(c6)
+            rows.append(c7)
         }
     }
 
@@ -179,15 +179,15 @@ extension TableRowBuilder {
         C8.TableRowValue == C0.TableRowValue
     {
         TupleTableRowContent((c0, c1, c2, c3, c4, c5, c6, c7, c8)) { rows in
-            appendTableRows(c0, to: &rows)
-            appendTableRows(c1, to: &rows)
-            appendTableRows(c2, to: &rows)
-            appendTableRows(c3, to: &rows)
-            appendTableRows(c4, to: &rows)
-            appendTableRows(c5, to: &rows)
-            appendTableRows(c6, to: &rows)
-            appendTableRows(c7, to: &rows)
-            appendTableRows(c8, to: &rows)
+            rows.append(c0)
+            rows.append(c1)
+            rows.append(c2)
+            rows.append(c3)
+            rows.append(c4)
+            rows.append(c5)
+            rows.append(c6)
+            rows.append(c7)
+            rows.append(c8)
         }
     }
 
@@ -209,16 +209,16 @@ extension TableRowBuilder {
         C8.TableRowValue == C0.TableRowValue, C9.TableRowValue == C0.TableRowValue
     {
         TupleTableRowContent((c0, c1, c2, c3, c4, c5, c6, c7, c8, c9)) { rows in
-            appendTableRows(c0, to: &rows)
-            appendTableRows(c1, to: &rows)
-            appendTableRows(c2, to: &rows)
-            appendTableRows(c3, to: &rows)
-            appendTableRows(c4, to: &rows)
-            appendTableRows(c5, to: &rows)
-            appendTableRows(c6, to: &rows)
-            appendTableRows(c7, to: &rows)
-            appendTableRows(c8, to: &rows)
-            appendTableRows(c9, to: &rows)
+            rows.append(c0)
+            rows.append(c1)
+            rows.append(c2)
+            rows.append(c3)
+            rows.append(c4)
+            rows.append(c5)
+            rows.append(c6)
+            rows.append(c7)
+            rows.append(c8)
+            rows.append(c9)
         }
     }
 }

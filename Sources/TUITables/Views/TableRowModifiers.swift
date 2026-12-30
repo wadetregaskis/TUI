@@ -92,7 +92,7 @@ extension ModifiedContent where Content: TableRowContent, Modifier: _TableRowCon
     @MainActor
     public static func _appendRows(_ rowContent: Self, to rows: inout _TableRowList<Content.TableRowValue>) {
         let modifier = rowContent.modifier
-        var own = tableRows(of: rowContent.content)
+        var own = _TableRowList(of: rowContent.content)
         if let modifier = modifier as? any _TableRowTraitModifier {
             own.modifyTraits { modifier.apply(to: &$0) }
         }

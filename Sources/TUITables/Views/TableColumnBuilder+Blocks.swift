@@ -28,8 +28,8 @@ extension TableColumnBuilder {
         RowValue == C0.TableRowValue, C1.TableRowValue == C0.TableRowValue
     {
         TupleTableColumnContent((c0, c1)) { columns in
-            appendTableColumns(c0, to: &columns, at: "/0")
-            appendTableColumns(c1, to: &columns, at: "/1")
+            columns.append(c0, at: "/0")
+            columns.append(c1, at: "/1")
         }
     }
 
@@ -46,8 +46,8 @@ extension TableColumnBuilder {
         C0.TableColumnSortComparator == Never, C1.TableColumnSortComparator == Never
     {
         TupleTableColumnContent((c0, c1)) { columns in
-            appendTableColumns(c0, to: &columns, at: "/0")
-            appendTableColumns(c1, to: &columns, at: "/1")
+            columns.append(c0, at: "/0")
+            columns.append(c1, at: "/1")
         }
     }
 
@@ -63,9 +63,9 @@ extension TableColumnBuilder {
         C2.TableRowValue == C0.TableRowValue
     {
         TupleTableColumnContent((c0, c1, c2)) { columns in
-            appendTableColumns(c0, to: &columns, at: "/0")
-            appendTableColumns(c1, to: &columns, at: "/1")
-            appendTableColumns(c2, to: &columns, at: "/2")
+            columns.append(c0, at: "/0")
+            columns.append(c1, at: "/1")
+            columns.append(c2, at: "/2")
         }
     }
 
@@ -83,9 +83,9 @@ extension TableColumnBuilder {
         C1.TableColumnSortComparator == Never, C2.TableColumnSortComparator == Never
     {
         TupleTableColumnContent((c0, c1, c2)) { columns in
-            appendTableColumns(c0, to: &columns, at: "/0")
-            appendTableColumns(c1, to: &columns, at: "/1")
-            appendTableColumns(c2, to: &columns, at: "/2")
+            columns.append(c0, at: "/0")
+            columns.append(c1, at: "/1")
+            columns.append(c2, at: "/2")
         }
     }
 
@@ -102,10 +102,10 @@ extension TableColumnBuilder {
         C2.TableRowValue == C0.TableRowValue, C3.TableRowValue == C0.TableRowValue
     {
         TupleTableColumnContent((c0, c1, c2, c3)) { columns in
-            appendTableColumns(c0, to: &columns, at: "/0")
-            appendTableColumns(c1, to: &columns, at: "/1")
-            appendTableColumns(c2, to: &columns, at: "/2")
-            appendTableColumns(c3, to: &columns, at: "/3")
+            columns.append(c0, at: "/0")
+            columns.append(c1, at: "/1")
+            columns.append(c2, at: "/2")
+            columns.append(c3, at: "/3")
         }
     }
 
@@ -125,10 +125,10 @@ extension TableColumnBuilder {
         C2.TableColumnSortComparator == Never, C3.TableColumnSortComparator == Never
     {
         TupleTableColumnContent((c0, c1, c2, c3)) { columns in
-            appendTableColumns(c0, to: &columns, at: "/0")
-            appendTableColumns(c1, to: &columns, at: "/1")
-            appendTableColumns(c2, to: &columns, at: "/2")
-            appendTableColumns(c3, to: &columns, at: "/3")
+            columns.append(c0, at: "/0")
+            columns.append(c1, at: "/1")
+            columns.append(c2, at: "/2")
+            columns.append(c3, at: "/3")
         }
     }
 
@@ -146,11 +146,11 @@ extension TableColumnBuilder {
         C4.TableRowValue == C0.TableRowValue
     {
         TupleTableColumnContent((c0, c1, c2, c3, c4)) { columns in
-            appendTableColumns(c0, to: &columns, at: "/0")
-            appendTableColumns(c1, to: &columns, at: "/1")
-            appendTableColumns(c2, to: &columns, at: "/2")
-            appendTableColumns(c3, to: &columns, at: "/3")
-            appendTableColumns(c4, to: &columns, at: "/4")
+            columns.append(c0, at: "/0")
+            columns.append(c1, at: "/1")
+            columns.append(c2, at: "/2")
+            columns.append(c3, at: "/3")
+            columns.append(c4, at: "/4")
         }
     }
 
@@ -171,11 +171,11 @@ extension TableColumnBuilder {
         C3.TableColumnSortComparator == Never, C4.TableColumnSortComparator == Never
     {
         TupleTableColumnContent((c0, c1, c2, c3, c4)) { columns in
-            appendTableColumns(c0, to: &columns, at: "/0")
-            appendTableColumns(c1, to: &columns, at: "/1")
-            appendTableColumns(c2, to: &columns, at: "/2")
-            appendTableColumns(c3, to: &columns, at: "/3")
-            appendTableColumns(c4, to: &columns, at: "/4")
+            columns.append(c0, at: "/0")
+            columns.append(c1, at: "/1")
+            columns.append(c2, at: "/2")
+            columns.append(c3, at: "/3")
+            columns.append(c4, at: "/4")
         }
     }
 
@@ -194,12 +194,12 @@ extension TableColumnBuilder {
         C4.TableRowValue == C0.TableRowValue, C5.TableRowValue == C0.TableRowValue
     {
         TupleTableColumnContent((c0, c1, c2, c3, c4, c5)) { columns in
-            appendTableColumns(c0, to: &columns, at: "/0")
-            appendTableColumns(c1, to: &columns, at: "/1")
-            appendTableColumns(c2, to: &columns, at: "/2")
-            appendTableColumns(c3, to: &columns, at: "/3")
-            appendTableColumns(c4, to: &columns, at: "/4")
-            appendTableColumns(c5, to: &columns, at: "/5")
+            columns.append(c0, at: "/0")
+            columns.append(c1, at: "/1")
+            columns.append(c2, at: "/2")
+            columns.append(c3, at: "/3")
+            columns.append(c4, at: "/4")
+            columns.append(c5, at: "/5")
         }
     }
 
@@ -222,12 +222,12 @@ extension TableColumnBuilder {
         C4.TableColumnSortComparator == Never, C5.TableColumnSortComparator == Never
     {
         TupleTableColumnContent((c0, c1, c2, c3, c4, c5)) { columns in
-            appendTableColumns(c0, to: &columns, at: "/0")
-            appendTableColumns(c1, to: &columns, at: "/1")
-            appendTableColumns(c2, to: &columns, at: "/2")
-            appendTableColumns(c3, to: &columns, at: "/3")
-            appendTableColumns(c4, to: &columns, at: "/4")
-            appendTableColumns(c5, to: &columns, at: "/5")
+            columns.append(c0, at: "/0")
+            columns.append(c1, at: "/1")
+            columns.append(c2, at: "/2")
+            columns.append(c3, at: "/3")
+            columns.append(c4, at: "/4")
+            columns.append(c5, at: "/5")
         }
     }
 
@@ -248,13 +248,13 @@ extension TableColumnBuilder {
         C6.TableRowValue == C0.TableRowValue
     {
         TupleTableColumnContent((c0, c1, c2, c3, c4, c5, c6)) { columns in
-            appendTableColumns(c0, to: &columns, at: "/0")
-            appendTableColumns(c1, to: &columns, at: "/1")
-            appendTableColumns(c2, to: &columns, at: "/2")
-            appendTableColumns(c3, to: &columns, at: "/3")
-            appendTableColumns(c4, to: &columns, at: "/4")
-            appendTableColumns(c5, to: &columns, at: "/5")
-            appendTableColumns(c6, to: &columns, at: "/6")
+            columns.append(c0, at: "/0")
+            columns.append(c1, at: "/1")
+            columns.append(c2, at: "/2")
+            columns.append(c3, at: "/3")
+            columns.append(c4, at: "/4")
+            columns.append(c5, at: "/5")
+            columns.append(c6, at: "/6")
         }
     }
 
@@ -279,13 +279,13 @@ extension TableColumnBuilder {
         C5.TableColumnSortComparator == Never, C6.TableColumnSortComparator == Never
     {
         TupleTableColumnContent((c0, c1, c2, c3, c4, c5, c6)) { columns in
-            appendTableColumns(c0, to: &columns, at: "/0")
-            appendTableColumns(c1, to: &columns, at: "/1")
-            appendTableColumns(c2, to: &columns, at: "/2")
-            appendTableColumns(c3, to: &columns, at: "/3")
-            appendTableColumns(c4, to: &columns, at: "/4")
-            appendTableColumns(c5, to: &columns, at: "/5")
-            appendTableColumns(c6, to: &columns, at: "/6")
+            columns.append(c0, at: "/0")
+            columns.append(c1, at: "/1")
+            columns.append(c2, at: "/2")
+            columns.append(c3, at: "/3")
+            columns.append(c4, at: "/4")
+            columns.append(c5, at: "/5")
+            columns.append(c6, at: "/6")
         }
     }
 
@@ -306,14 +306,14 @@ extension TableColumnBuilder {
         C6.TableRowValue == C0.TableRowValue, C7.TableRowValue == C0.TableRowValue
     {
         TupleTableColumnContent((c0, c1, c2, c3, c4, c5, c6, c7)) { columns in
-            appendTableColumns(c0, to: &columns, at: "/0")
-            appendTableColumns(c1, to: &columns, at: "/1")
-            appendTableColumns(c2, to: &columns, at: "/2")
-            appendTableColumns(c3, to: &columns, at: "/3")
-            appendTableColumns(c4, to: &columns, at: "/4")
-            appendTableColumns(c5, to: &columns, at: "/5")
-            appendTableColumns(c6, to: &columns, at: "/6")
-            appendTableColumns(c7, to: &columns, at: "/7")
+            columns.append(c0, at: "/0")
+            columns.append(c1, at: "/1")
+            columns.append(c2, at: "/2")
+            columns.append(c3, at: "/3")
+            columns.append(c4, at: "/4")
+            columns.append(c5, at: "/5")
+            columns.append(c6, at: "/6")
+            columns.append(c7, at: "/7")
         }
     }
 
@@ -339,14 +339,14 @@ extension TableColumnBuilder {
         C6.TableColumnSortComparator == Never, C7.TableColumnSortComparator == Never
     {
         TupleTableColumnContent((c0, c1, c2, c3, c4, c5, c6, c7)) { columns in
-            appendTableColumns(c0, to: &columns, at: "/0")
-            appendTableColumns(c1, to: &columns, at: "/1")
-            appendTableColumns(c2, to: &columns, at: "/2")
-            appendTableColumns(c3, to: &columns, at: "/3")
-            appendTableColumns(c4, to: &columns, at: "/4")
-            appendTableColumns(c5, to: &columns, at: "/5")
-            appendTableColumns(c6, to: &columns, at: "/6")
-            appendTableColumns(c7, to: &columns, at: "/7")
+            columns.append(c0, at: "/0")
+            columns.append(c1, at: "/1")
+            columns.append(c2, at: "/2")
+            columns.append(c3, at: "/3")
+            columns.append(c4, at: "/4")
+            columns.append(c5, at: "/5")
+            columns.append(c6, at: "/6")
+            columns.append(c7, at: "/7")
         }
     }
 
@@ -368,15 +368,15 @@ extension TableColumnBuilder {
         C8.TableRowValue == C0.TableRowValue
     {
         TupleTableColumnContent((c0, c1, c2, c3, c4, c5, c6, c7, c8)) { columns in
-            appendTableColumns(c0, to: &columns, at: "/0")
-            appendTableColumns(c1, to: &columns, at: "/1")
-            appendTableColumns(c2, to: &columns, at: "/2")
-            appendTableColumns(c3, to: &columns, at: "/3")
-            appendTableColumns(c4, to: &columns, at: "/4")
-            appendTableColumns(c5, to: &columns, at: "/5")
-            appendTableColumns(c6, to: &columns, at: "/6")
-            appendTableColumns(c7, to: &columns, at: "/7")
-            appendTableColumns(c8, to: &columns, at: "/8")
+            columns.append(c0, at: "/0")
+            columns.append(c1, at: "/1")
+            columns.append(c2, at: "/2")
+            columns.append(c3, at: "/3")
+            columns.append(c4, at: "/4")
+            columns.append(c5, at: "/5")
+            columns.append(c6, at: "/6")
+            columns.append(c7, at: "/7")
+            columns.append(c8, at: "/8")
         }
     }
 
@@ -403,15 +403,15 @@ extension TableColumnBuilder {
         C7.TableColumnSortComparator == Never, C8.TableColumnSortComparator == Never
     {
         TupleTableColumnContent((c0, c1, c2, c3, c4, c5, c6, c7, c8)) { columns in
-            appendTableColumns(c0, to: &columns, at: "/0")
-            appendTableColumns(c1, to: &columns, at: "/1")
-            appendTableColumns(c2, to: &columns, at: "/2")
-            appendTableColumns(c3, to: &columns, at: "/3")
-            appendTableColumns(c4, to: &columns, at: "/4")
-            appendTableColumns(c5, to: &columns, at: "/5")
-            appendTableColumns(c6, to: &columns, at: "/6")
-            appendTableColumns(c7, to: &columns, at: "/7")
-            appendTableColumns(c8, to: &columns, at: "/8")
+            columns.append(c0, at: "/0")
+            columns.append(c1, at: "/1")
+            columns.append(c2, at: "/2")
+            columns.append(c3, at: "/3")
+            columns.append(c4, at: "/4")
+            columns.append(c5, at: "/5")
+            columns.append(c6, at: "/6")
+            columns.append(c7, at: "/7")
+            columns.append(c8, at: "/8")
         }
     }
 
@@ -434,16 +434,16 @@ extension TableColumnBuilder {
         C8.TableRowValue == C0.TableRowValue, C9.TableRowValue == C0.TableRowValue
     {
         TupleTableColumnContent((c0, c1, c2, c3, c4, c5, c6, c7, c8, c9)) { columns in
-            appendTableColumns(c0, to: &columns, at: "/0")
-            appendTableColumns(c1, to: &columns, at: "/1")
-            appendTableColumns(c2, to: &columns, at: "/2")
-            appendTableColumns(c3, to: &columns, at: "/3")
-            appendTableColumns(c4, to: &columns, at: "/4")
-            appendTableColumns(c5, to: &columns, at: "/5")
-            appendTableColumns(c6, to: &columns, at: "/6")
-            appendTableColumns(c7, to: &columns, at: "/7")
-            appendTableColumns(c8, to: &columns, at: "/8")
-            appendTableColumns(c9, to: &columns, at: "/9")
+            columns.append(c0, at: "/0")
+            columns.append(c1, at: "/1")
+            columns.append(c2, at: "/2")
+            columns.append(c3, at: "/3")
+            columns.append(c4, at: "/4")
+            columns.append(c5, at: "/5")
+            columns.append(c6, at: "/6")
+            columns.append(c7, at: "/7")
+            columns.append(c8, at: "/8")
+            columns.append(c9, at: "/9")
         }
     }
 
@@ -472,16 +472,16 @@ extension TableColumnBuilder {
         C8.TableColumnSortComparator == Never, C9.TableColumnSortComparator == Never
     {
         TupleTableColumnContent((c0, c1, c2, c3, c4, c5, c6, c7, c8, c9)) { columns in
-            appendTableColumns(c0, to: &columns, at: "/0")
-            appendTableColumns(c1, to: &columns, at: "/1")
-            appendTableColumns(c2, to: &columns, at: "/2")
-            appendTableColumns(c3, to: &columns, at: "/3")
-            appendTableColumns(c4, to: &columns, at: "/4")
-            appendTableColumns(c5, to: &columns, at: "/5")
-            appendTableColumns(c6, to: &columns, at: "/6")
-            appendTableColumns(c7, to: &columns, at: "/7")
-            appendTableColumns(c8, to: &columns, at: "/8")
-            appendTableColumns(c9, to: &columns, at: "/9")
+            columns.append(c0, at: "/0")
+            columns.append(c1, at: "/1")
+            columns.append(c2, at: "/2")
+            columns.append(c3, at: "/3")
+            columns.append(c4, at: "/4")
+            columns.append(c5, at: "/5")
+            columns.append(c6, at: "/6")
+            columns.append(c7, at: "/7")
+            columns.append(c8, at: "/8")
+            columns.append(c9, at: "/9")
         }
     }
 }

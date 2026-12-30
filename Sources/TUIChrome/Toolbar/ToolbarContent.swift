@@ -137,7 +137,7 @@ struct _ToolbarItemCollector {
     @MainActor
     mutating func step<Content: ToolbarContent>(_ index: Int, _ content: Content) {
         path.append(index)
-        TUIChrome.appendToolbarItems(content, to: &self)
+        append(content)
         path.removeLast()
     }
 }
@@ -151,31 +151,31 @@ protocol _ToolbarContentPrimitive {
     func appendToolbarItems(to items: inout _ToolbarItemCollector)
 }
 
-/// The items `content` declares, in order, its content types' bodies
-/// observed at `context` (see ``_ToolbarItemCollector/context``).
 @MainActor
-func toolbarItems<Content: ToolbarContent>(of content: Content, in context: RenderContext?) -> [_ToolbarItemSpec] {
-    var collector = _ToolbarItemCollector(context: context)
-    appendToolbarItems(content, to: &collector)
-    return collector.items
-}
+extension _ToolbarItemCollector {
+    /// The items `content` declares, in order, its content types' bodies
+    /// observed at `context` (see ``context``).
+    init<Content: ToolbarContent>(of content: Content, in context: RenderContext?) {
+        self.init(context: context)
+        append(content)
+    }
 
-/// Appends `content`'s items: a primitive's own, anything else's through its
-/// body.
-@MainActor
-func appendToolbarItems<Content: ToolbarContent>(_ content: Content, to items: inout _ToolbarItemCollector) {
-    if let primitive = content as? any _ToolbarContentPrimitive {
-        primitive.appendToolbarItems(to: &items)
-        return
+    /// Appends `content`'s items: a primitive's own, anything else's through its
+    /// body.
+    mutating func append<Content: ToolbarContent>(_ content: Content) {
+        if let primitive = content as? any _ToolbarContentPrimitive {
+            primitive.appendToolbarItems(to: &self)
+            return
+        }
+        // A content type's `body` is evaluated here, in the modifier's core,
+        // after the view's own body has returned: observed as a body is, or a
+        // write to what it read asked for no frame.
+        guard let context else {
+            append(content.body)
+            return
+        }
+        append(RenderObservation.observingBodyClosure(of: Content.self, context: context) { content.body })
     }
-    // A content type's `body` is evaluated here, in the modifier's core,
-    // after the view's own body has returned: observed as a body is, or a
-    // write to what it read asked for no frame.
-    guard let context = items.context else {
-        appendToolbarItems(content.body, to: &items)
-        return
-    }
-    appendToolbarItems(RenderObservation.observingBodyClosure(of: Content.self, context: context) { content.body }, to: &items)
 }
 
 // MARK: - Hiding
@@ -225,7 +225,7 @@ nonisolated struct _SharedBackgroundToolbarContent<Content: ToolbarContent>: Too
     @MainActor var body: Never { fatalError("_SharedBackgroundToolbarContent hands its items over itself") }
 
     @MainActor func appendToolbarItems(to items: inout _ToolbarItemCollector) {
-        TUIChrome.appendToolbarItems(content, to: &items)
+        items.append(content)
     }
 }
 
@@ -238,7 +238,7 @@ nonisolated struct _HiddenToolbarContent<Content: ToolbarContent>: ToolbarConten
 
     @MainActor func appendToolbarItems(to items: inout _ToolbarItemCollector) {
         guard !isHidden else { return }
-        TUIChrome.appendToolbarItems(content, to: &items)
+        items.append(content)
     }
 }
 
@@ -252,7 +252,7 @@ extension Optional: ToolbarContent where Wrapped: ToolbarContent {
 extension Optional: _ToolbarContentPrimitive where Wrapped: ToolbarContent {
     func appendToolbarItems(to items: inout _ToolbarItemCollector) {
         guard let self else { return }
-        TUIChrome.appendToolbarItems(self, to: &items)
+        items.append(self)
     }
 }
 
@@ -295,7 +295,7 @@ extension Group: ToolbarContent where Content: ToolbarContent {
 
 extension Group: _ToolbarContentPrimitive where Content: ToolbarContent {
     func appendToolbarItems(to items: inout _ToolbarItemCollector) {
-        TUIChrome.appendToolbarItems(content, to: &items)
+        items.append(content)
     }
 }
 
@@ -334,6 +334,6 @@ nonisolated struct _AnyToolbarContent: ToolbarContent, _ToolbarContentPrimitive 
     @MainActor var body: Never { fatalError("_AnyToolbarContent hands its items over itself") }
 
     @MainActor func appendToolbarItems(to items: inout _ToolbarItemCollector) {
-        items.append(contentsOf: toolbarItems(of: content, in: items.context))
+        items.append(contentsOf: _ToolbarItemCollector(of: content, in: items.context).items)
     }
 }

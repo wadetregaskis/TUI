@@ -73,7 +73,7 @@ struct TableColumnTests {
         let aligned = column.alignment(.trailing)
 
         #expect(column.spec.alignment == .leading)
-        #expect(tableColumns(of: aligned).map(\.alignment) == [.trailing])
+        #expect(_TableColumnList(of: aligned).specs.map(\.alignment) == [.trailing])
     }
 
     @Test("TableColumn width modifier creates new instance")
@@ -87,10 +87,10 @@ struct TableColumnTests {
 
     @Test("TableColumn modifiers can be chained")
     func chainedModifiers() {
-        let columns = tableColumns(
+        let columns = _TableColumnList(
             of: TableColumn("Size", value: \FileInfo.size)
                 .width(10)
-                .alignment(.trailing))
+                .alignment(.trailing)).specs
 
         #expect(columns.map(\.alignment) == [.trailing])
         #expect(columns.map(\.width) == [.fixed(10)])
