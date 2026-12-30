@@ -8,6 +8,7 @@
 //  License: MIT
 
 import TUICore
+import TUIFoundation
 
 extension FrameDiffWriter {
     /// Whether `line` contains any glyph that Apple Terminal renders from Apple
