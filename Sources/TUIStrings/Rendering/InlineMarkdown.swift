@@ -118,9 +118,9 @@ package enum InlineMarkdown {
         return parser.run()
     }
 
-    /// CommonMark §2.2 line-ending normalisation: `\r\n` and bare `\r` become
-    /// `\n` before parsing, matching Foundation's `AttributedString(markdown:)`.
-    /// Returns `source` untouched (zero allocation) when it contains no `\r`.
+    // CommonMark §2.2 line-ending normalisation: `\r\n` and bare `\r` become
+    // `\n` before parsing, matching Foundation's `AttributedString(markdown:)`.
+    // Returns `source` untouched (zero allocation) when it contains no `\r`.
     private static func normalizingLineEndings(_ source: [Atom]) -> [Atom] {
         guard source.contains(where: { $0.is("\r") }) else { return source }
         var normalized: [Atom] = []
