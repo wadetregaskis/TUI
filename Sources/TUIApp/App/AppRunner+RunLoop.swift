@@ -18,25 +18,26 @@ private let frameDumpEnabled: Bool = Terminal.environmentValue("TUI_DEBUG_FRAME_
 
 extension AppRunner {
 
+    private struct RunLoopParts {
+        let inputHandler: InputHandler
+        let cursorTimer: CursorTimer
+        let stdinArrival: StdinArrivalNotifier
+        let renderer: RenderLoop<A>
+        let renderWake: RenderRequestWake
+        var pacer: FramePacer
+        var hold: ActivationHold
+        let renderOneFrame: () -> FramePacer.Frame
+        let stopStallWatchdog: () -> Void
+        let tmuxHooks: TmuxHookInstaller?
+    }
+
+    private enum Turn {
+        case continueLoop
+        case stop
+    }
+
     func runLoop() async {
         makeUndoManager()
-        // Create run-loop dependencies (previously IUOs, now local variables)
-        let inputHandler = makeInputHandler()
-        // Wire the synthesised-key path: clicks on system status-
-        // bar items (Back / Quit / Show — items with only a
-        // triggerKey, no inline action) route their click through
-        // the same 5-layer dispatch chain that a physical
-        // keypress goes through. See StatusBar.swift's mouse
-        // handler for the consumer side and TUIContext.swift's
-        // `synthesizeKeyEvent` doc-comment for why this is a
-        // closure threaded through the context.
-        tuiContext.synthesizeKeyEvent = { _ = inputHandler.handle($0) }
-        let cursorTimer = CursorTimer(renderNotifier: appState)
-        // Coalesces the periodic re-render requests of every animating view
-        // (Spinner, indeterminate ProgressView, …) into the fewest distinct render
-        // instants, and tells the loop when the next one is due. See
-        // AnimationScheduler / RenderContext.requestAnimation.
-        let animationScheduler = AnimationScheduler()
 
         // Wakes the main loop on stdin data (a DispatchSource on STDIN_FILENO)
         // and on render-requests (via `wake()`). The loop awaits its
@@ -85,6 +86,47 @@ extension AppRunner {
         // that lets a question's deadline pass is asked no more of them.
         terminal.askingAtLaunch(askTerminal)
         defer { TerminalURLOpening.runLoopOpener = nil }
+
+        var parts = await prepareRunLoop(
+            stdinArrival: stdinArrival,
+            startupTmuxProbe: startupTmuxProbe,
+            startupHostProbe: startupHostProbe)
+
+        // Main loop: each turn runs resize, drain, fold, tooltips, render and wait.
+        while isRunning {
+            if await runLoopTurn(&parts) == .stop { break }
+        }
+
+        // Stop the animation clock before cleanup
+        parts.cursorTimer.stop()
+        // And the watchdog, before the teardown writes and pops for itself.
+        parts.stopStallWatchdog()
+        // Cleanup
+        await cleanup(renderer: parts.renderer, tmuxHooks: parts.tmuxHooks)
+    }
+
+    private func prepareRunLoop(
+        stdinArrival: StdinArrivalNotifier,
+        startupTmuxProbe: Task<TerminalHost.TmuxProbeReading?, Never>?,
+        startupHostProbe: HostSettingsRefresher.StartupProbe
+    ) async -> RunLoopParts {
+        // Create run-loop dependencies (previously IUOs, now local variables)
+        let inputHandler = makeInputHandler()
+        // Wire the synthesised-key path: clicks on system status-
+        // bar items (Back / Quit / Show — items with only a
+        // triggerKey, no inline action) route their click through
+        // the same 5-layer dispatch chain that a physical
+        // keypress goes through. See StatusBar.swift's mouse
+        // handler for the consumer side and TUIContext.swift's
+        // `synthesizeKeyEvent` doc-comment for why this is a
+        // closure threaded through the context.
+        tuiContext.synthesizeKeyEvent = { _ = inputHandler.handle($0) }
+        let cursorTimer = CursorTimer(renderNotifier: appState)
+        // Coalesces the periodic re-render requests of every animating view
+        // (Spinner, indeterminate ProgressView, …) into the fewest distinct render
+        // instants, and tells the loop when the next one is due. See
+        // AnimationScheduler / RenderContext.requestAnimation.
+        let animationScheduler = AnimationScheduler()
 
         let initialTmuxReading = await startupTmuxProbe?.value
         let renderer = makeRenderLoop(initialTmuxReading: initialTmuxReading)
@@ -139,7 +181,7 @@ extension AppRunner {
             startedAtNanos: MonotonicClock.nowNanoseconds)
         // What keeps the input behind a control's action unread until a frame
         // has drawn the action.
-        var hold = ActivationHold()
+        let hold = ActivationHold()
         let renderOneFrame = {
             let startNanos = self.frameTrace == nil ? 0 : MonotonicClock.nowNanoseconds
             let frame = self.renderFrame(
@@ -171,104 +213,111 @@ extension AppRunner {
         pacer.render(now: MonotonicClock.nowNanoseconds, renderOneFrame)
         let tmuxHooks = startTmuxHooks(renderer: renderer)
 
-        // Main loop
-        while isRunning {
-            // An alternate signal stack for the thread this iteration runs on,
-            // so a stack overflow in its frame still pays the terminal back.
-            // On Darwin the main thread, once; on Linux whichever pool thread
-            // the wait below resumed on.
-            FatalSignalTerminalRestore.provideAlternateStack()
+        return RunLoopParts(
+            inputHandler: inputHandler,
+            cursorTimer: cursorTimer,
+            stdinArrival: stdinArrival,
+            renderer: renderer,
+            renderWake: renderWake,
+            pacer: pacer,
+            hold: hold,
+            renderOneFrame: renderOneFrame,
+            stopStallWatchdog: stopStallWatchdog,
+            tmuxHooks: tmuxHooks)
+    }
 
-            if runHasEnded() { break }
+    private func runLoopTurn(_ parts: inout RunLoopParts) async -> Turn {
+        // An alternate signal stack for the thread this iteration runs on,
+        // so a stack overflow in its frame still pays the terminal back.
+        // On Darwin the main thread, once; on Linux whichever pool thread
+        // the wait below resumed on.
+        FatalSignalTerminalRestore.provideAlternateStack()
 
-            // Terminal resize (SIGWINCH): rewrite every line at the new size.
-            if signals.consumeResizeFlag() {
-                frameTrace?.note(.resize)
-                renderer.invalidateDiffCache(debounceProbes: true)
-                pacer.requestRender()
-            }
+        if runHasEnded() { return .stop }
 
-            serveStops(renderer: renderer, cursorTimer: cursorTimer, pacer: &pacer)
-
-            // Read + dispatch all pending terminal events (non-blocking),
-            // BEFORE the render so a keypress / mouse action shows up in the
-            // same frame it triggers. Extracted so the main loop stays legible.
-            //
-            // If an action ended it, a `Task` the action started has its first
-            // slice before the frame, so the frame shows what it writes first:
-            // `Task { isSaving = true; … }` disables a button as a plain write
-            // does, in SwiftUI too.
-            if drainTerminalEvents(inputHandler: inputHandler, renderer: renderer, cursorTimer: cursorTimer, hold: &hold) {
-                await Task.yield()
-            }
-
-            // What has been asked for so far is read from here on, by the fold
-            // and the exit's check: no wake is owed for it.
-            renderWake.served()
-
-            // A quit among those events ended the drain where it was read
-            // (⌃Q, a confirmed quit, a `dismiss()` from a key handler): leave
-            // now, with no frame. What was typed behind it is not dispatched,
-            // and the teardown's flush drops it with any type-ahead still
-            // unread, as it would have been had it arrived a read later.
-            if runHasEnded() { break }
-
-            // Fold a state change, and any animation tick the cheap path could
-            // not serve, into the pending-render flag.
-            if foldPendingWork(
-                alreadyPending: applyWindowSizeReport(renderer: renderer) || pacer.isRenderPending, renderer: renderer,
-                cursorTimer: cursorTimer) {
-                pacer.requestRender()
-            }
-
-            // One monotonic reading drives every decision up to the frame — the
-            // animation-fired test and the render-now test share it, so neither
-            // can disagree about whether a deadline has passed.
-            let now = MonotonicClock.nowNanoseconds
-            if let frameTrace, pacer.isAnimationDue(now: now) { frameTrace.note(.wake) }
-            if tuiContext.tooltipState.fireDuePendingInvalidations(nowNanos: Int64(bitPattern: now)) {
-                frameTrace?.note(.wake)
-                pacer.requestRender()
-            }
-
-            // Render if a frame is due — a state change, or an animation lattice
-            // or wake whose deadline `now` has reached — AND the frame-rate cap has
-            // cleared. The render moves both the cap and the next deadline
-            // strictly past `now`, so the wait computed below is always a real
-            // positive interval, never a spurious "block forever".
-            //
-            // If an action was waiting for this frame, what is behind it goes
-            // next, with no wait. Bytes already read would wake nothing, and the
-            // wait would be the input poll's, for nothing.
-            let rendered = pacer.renderIfDue(now: now, renderOneFrame)
-            //
-            // A frame whose hit regions changed what it shows under the resting
-            // pointer after it drew — a menu's highlight — is followed by the
-            // frame that draws that before any input is read
-            // (`RenderLoop.owesPointerFrame`).
-            if rendered, frameDrawn(renderer: renderer, hold: &hold) { continue }
-
-            // What is owed between frames — the progress bar, sent again where
-            // it is due — and then how long to wait, or nil to block until woken.
-            // Read again after a frame: the wait runs from here, and counted from
-            // before the frame it would be too long by what the frame took.
-            let waitNanos = betweenFrames(
-                renderer: renderer, pacer: pacer, now: rendered ? MonotonicClock.nowNanoseconds : now,
-                isHoldingInput: hold.isHolding)
-
-            // Block until woken (stdin data or a render-request `wake()`), or —
-            // when a render is pending or an animation is due — until that target.
-            // The wait releases the main actor, so the observer's `wake()` hop and
-            // other queued main-actor work run between frames.
-            await stdinArrival.waitForArrival(timeoutNanoseconds: waitNanos)
+        // Terminal resize (SIGWINCH): rewrite every line at the new size.
+        if signals.consumeResizeFlag() {
+            frameTrace?.note(.resize)
+            parts.renderer.invalidateDiffCache(debounceProbes: true)
+            parts.pacer.requestRender()
         }
 
-        // Stop the animation clock before cleanup
-        cursorTimer.stop()
-        // And the watchdog, before the teardown writes and pops for itself.
-        stopStallWatchdog()
-        // Cleanup
-        await cleanup(renderer: renderer, tmuxHooks: tmuxHooks)
+        serveStops(renderer: parts.renderer, cursorTimer: parts.cursorTimer, pacer: &parts.pacer)
+
+        // Read + dispatch all pending terminal events (non-blocking),
+        // BEFORE the render so a keypress / mouse action shows up in the
+        // same frame it triggers. Extracted so the main loop stays legible.
+        //
+        // If an action ended it, a `Task` the action started has its first
+        // slice before the frame, so the frame shows what it writes first:
+        // `Task { isSaving = true; … }` disables a button as a plain write
+        // does, in SwiftUI too.
+        if drainTerminalEvents(
+            inputHandler: parts.inputHandler, renderer: parts.renderer,
+            cursorTimer: parts.cursorTimer, hold: &parts.hold) {
+            await Task.yield()
+        }
+
+        // What has been asked for so far is read from here on, by the fold
+        // and the exit's check: no wake is owed for it.
+        parts.renderWake.served()
+
+        // A quit among those events ended the drain where it was read
+        // (⌃Q, a confirmed quit, a `dismiss()` from a key handler): leave
+        // now, with no frame. What was typed behind it is not dispatched,
+        // and the teardown's flush drops it with any type-ahead still
+        // unread, as it would have been had it arrived a read later.
+        if runHasEnded() { return .stop }
+
+        // Fold a state change, and any animation tick the cheap path could
+        // not serve, into the pending-render flag.
+        if foldPendingWork(
+            alreadyPending: applyWindowSizeReport(renderer: parts.renderer) || parts.pacer.isRenderPending,
+            renderer: parts.renderer, cursorTimer: parts.cursorTimer) {
+            parts.pacer.requestRender()
+        }
+
+        // One monotonic reading drives every decision up to the frame — the
+        // animation-fired test and the render-now test share it, so neither
+        // can disagree about whether a deadline has passed.
+        let now = MonotonicClock.nowNanoseconds
+        if let frameTrace, parts.pacer.isAnimationDue(now: now) { frameTrace.note(.wake) }
+        if tuiContext.tooltipState.fireDuePendingInvalidations(nowNanos: Int64(bitPattern: now)) {
+            frameTrace?.note(.wake)
+            parts.pacer.requestRender()
+        }
+
+        // Render if a frame is due — a state change, or an animation lattice
+        // or wake whose deadline `now` has reached — AND the frame-rate cap has
+        // cleared. The render moves both the cap and the next deadline
+        // strictly past `now`, so the wait computed below is always a real
+        // positive interval, never a spurious "block forever".
+        //
+        // If an action was waiting for this frame, what is behind it goes
+        // next, with no wait. Bytes already read would wake nothing, and the
+        // wait would be the input poll's, for nothing.
+        let rendered = parts.pacer.renderIfDue(now: now, parts.renderOneFrame)
+        //
+        // A frame whose hit regions changed what it shows under the resting
+        // pointer after it drew — a menu's highlight — is followed by the
+        // frame that draws that before any input is read
+        // (`RenderLoop.owesPointerFrame`).
+        if rendered, frameDrawn(renderer: parts.renderer, hold: &parts.hold) { return .continueLoop }
+
+        // What is owed between frames — the progress bar, sent again where
+        // it is due — and then how long to wait, or nil to block until woken.
+        // Read again after a frame: the wait runs from here, and counted from
+        // before the frame it would be too long by what the frame took.
+        let waitNanos = betweenFrames(
+            renderer: parts.renderer, pacer: parts.pacer, now: rendered ? MonotonicClock.nowNanoseconds : now,
+            isHoldingInput: parts.hold.isHolding)
+
+        // Block until woken (stdin data or a render-request `wake()`), or —
+        // when a render is pending or an animation is due — until that target.
+        // The wait releases the main actor, so the observer's `wake()` hop and
+        // other queued main-actor work run between frames.
+        await parts.stdinArrival.waitForArrival(timeoutNanoseconds: waitNanos)
+        return .continueLoop
     }
 }
 
