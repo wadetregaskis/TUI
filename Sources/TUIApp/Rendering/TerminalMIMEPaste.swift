@@ -43,8 +43,10 @@ struct MIMEPasteSession {
     private enum Phase {
         case idle
         /// A paste event: its password, whether it pastes the primary
-        /// selection, and the types listed so far.
-        case listing(password: String, primary: Bool, types: [String])
+        /// selection, and the raw UTF-8 bytes of the type list received so far.
+        /// Accumulated whole before splitting on whitespace at `DONE`, so a
+        /// MIME name split across two `DATA` packets stays intact.
+        case listing(password: String, primary: Bool, bytes: [UInt8])
         /// The read for it, into ``parts``.
         case reading
     }
@@ -95,12 +97,13 @@ struct MIMEPasteSession {
                 return nil
             }
             parts = []
-            phase = .listing(password: password, primary: metadata["loc"] == "primary", types: [])
-        case (.listing(let password, let primary, var types), "DATA") where Self.decodedText(metadata["mime"]) == ".":
-            let listed = Self.decoded(payload).flatMap { String(bytes: $0, encoding: .utf8) } ?? ""
-            types.append(contentsOf: listed.split(whereSeparator: \.isWhitespace).map(String.init))
-            phase = .listing(password: password, primary: primary, types: types)
-        case (.listing(let password, let primary, let types), "DONE"):
+            phase = .listing(password: password, primary: metadata["loc"] == "primary", bytes: [])
+        case (.listing(let password, let primary, var bytes), "DATA") where Self.decodedText(metadata["mime"]) == ".":
+            if let chunk = Self.decoded(payload) { bytes.append(contentsOf: chunk) }
+            phase = .listing(password: password, primary: primary, bytes: bytes)
+        case (.listing(let password, let primary, let bytes), "DONE"):
+            let listed = String(bytes: bytes, encoding: .utf8) ?? ""
+            let types = listed.split(whereSeparator: \.isWhitespace).map(String.init)
             let wanted = Self.wanted(from: types, accepting: acceptsType)
             guard !wanted.isEmpty else { return nil }
             phase = .reading

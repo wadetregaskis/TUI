@@ -66,6 +66,22 @@ struct MIMEPasteTests {
         #expect(request == .request(expected))
     }
 
+    @Test("A paste event's type list split across DATA packets mid-token still names every type")
+    func chunkedTypeList() throws {
+        var session = MIMEPasteSession()
+        let event =
+            Self.packet("type=read:status=OK:pw=\(Self.password)")
+            + Self.packet("type=read:status=DATA:pw=\(Self.password):mime=\(Self.mime("."))", Array("text/plai".utf8))
+            + Self.packet("type=read:status=DATA:pw=\(Self.password):mime=\(Self.mime("."))", Array("n image/p".utf8))
+            + Self.packet("type=read:status=DATA:pw=\(Self.password):mime=\(Self.mime("."))", Array("ng\n".utf8))
+            + Self.packet("type=read:status=DONE:pw=\(Self.password)")
+        let actions = feed(&session, event)
+        let expected =
+            "\u{1B}]5522;type=read:pw=\(Self.password):name=\(Self.mime("Paste event"));"
+            + Self.mime("text/plain image/png") + "\u{1B}\\"
+        #expect(actions == [.request(expected)] as [MIMEPasteSession.Action])
+    }
+
     @Test("Asked, a paste reads the text and every listed type the app takes, never the list or text's other names")
     func readsWhatTheAppTakes() {
         let listed = [".", "text/plain", "UTF8_STRING", "text/html", "image/png", "image/tiff", "application/pdf"]
