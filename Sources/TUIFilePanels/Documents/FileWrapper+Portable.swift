@@ -4,14 +4,15 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
+
 // Foundation's `FileWrapper` is `NSFileWrapper`, an Objective-C class, and
 // swift-corelibs-foundation does not provide one at all (Swift 6.3.3's static
 // Linux SDK: "cannot find 'FileWrapper' in scope"). Where Objective-C is there,
-// so is Foundation's, and this file declares nothing. If corelibs ever ships
-// one, the name turns ambiguous in an app's code, and this file goes.
+// so is Foundation's, and this file declares nothing except the portable
+// replace helper tested across platforms. If corelibs ever ships one, the name
+// turns ambiguous in an app's code, and this file goes.
 #if !canImport(ObjectiveC)
-
-    import Foundation
 
     // Behaviour measured on macOS 15.8; `FileWrapperTests` pass against both.
     /// A representation of a node (a file, directory, or symbolic link) in the
@@ -278,7 +279,9 @@
 
         /// Moves `replacement` to `url`, replacing whatever is there, so that
         /// `url` names the old node or the new one whole at every moment, and a
-        /// failure leaves the old one where it was.
+        /// failure leaves the old one where it was — unless putting it back
+        /// fails too, in which case the thrown error names the hidden file it
+        /// is under.
         ///
         /// `rename(2)` does that in one step for a file over a file (a save's
         /// usual case). Where it can't — a folder over a folder that holds
@@ -289,23 +292,9 @@
         /// hidden temporary, and a delete that failed partway through a package
         /// went unnoticed until the move then failed too.
         private static func replace(_ url: URL, with replacement: URL) throws {
-            if unsafe rename(replacement.path, url.path) == 0 { return }
-            // lstat's view: a dangling link is still something to move aside.
-            guard (try? FileManager.default.attributesOfItem(atPath: url.path)) != nil else {
-                try FileManager.default.moveItem(at: replacement, to: url)
-                return
-            }
             let aside = url.deletingLastPathComponent()
                 .appendingPathComponent(Self.hiddenName(beside: url) + ".old")
-            try FileManager.default.moveItem(at: url, to: aside)
-            do {
-                try FileManager.default.moveItem(at: replacement, to: url)
-            } catch {
-                try? FileManager.default.moveItem(at: aside, to: url)
-                throw error
-            }
-            // Left behind, it is a stray hidden copy, not lost data.
-            try? FileManager.default.removeItem(at: aside)
+            try PortableFileReplace.replace(url, with: replacement, aside: aside)
         }
 
         /// `name`, or if it is taken, the key Foundation's makes of it.
@@ -418,3 +407,58 @@
         }
     }
 #endif
+
+/// The portable fallback for atomic file replacement when `rename(2)` cannot
+/// replace `url` in one step (e.g. a package over a package, or Windows).
+/// Compiled on all platforms so its put-back error path is tested on macOS too.
+enum PortableFileReplace {
+    /// Moves `replacement` to `url`, moving any existing node to `aside` first
+    /// when `rename(2)` cannot replace in one step.
+    ///
+    /// If moving `replacement` into place fails, the existing node is moved
+    /// back from `aside` and the original error is rethrown. If putting it back
+    /// fails too, throws a `CocoaError(.fileWriteUnknown)` whose `userInfo`
+    /// carries the original error (`NSUnderlyingErrorKey`), `aside.path`
+    /// (`NSFilePathErrorKey`), and a `NSLocalizedDescriptionKey` naming
+    /// `aside.lastPathComponent` so a document app can tell the user where
+    /// their document now sits.
+    static func replace(
+        _ url: URL,
+        with replacement: URL,
+        aside: URL,
+        tryRename: (String, String) -> Int32 = { from, to in unsafe rename(from, to) },
+        exists: (String) -> Bool = { path in (try? FileManager.default.attributesOfItem(atPath: path)) != nil },
+        move: (URL, URL) throws -> Void = { from, to in try FileManager.default.moveItem(at: from, to: to) },
+        remove: (URL) throws -> Void = { item in try FileManager.default.removeItem(at: item) }
+    ) throws {
+        if tryRename(replacement.path, url.path) == 0 { return }
+        // lstat's view: a dangling link is still something to move aside.
+        guard exists(url.path) else {
+            try move(replacement, url)
+            return
+        }
+        try move(url, aside)
+        do {
+            try move(replacement, url)
+        } catch {
+            let replaceError = error
+            do {
+                try move(aside, url)
+            } catch {
+                throw CocoaError(
+                    .fileWriteUnknown,
+                    userInfo: [
+                        NSFilePathErrorKey: aside.path,
+                        NSUnderlyingErrorKey: replaceError,
+                        NSLocalizedDescriptionKey:
+                            "Could not replace \(url.lastPathComponent), and could not restore the original; "
+                            + "your document is at \(aside.lastPathComponent) "
+                            + "(\(replaceError.localizedDescription)).",
+                    ])
+            }
+            throw replaceError
+        }
+        // Left behind, it is a stray hidden copy, not lost data.
+        try? remove(aside)
+    }
+}

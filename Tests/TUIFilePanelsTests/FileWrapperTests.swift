@@ -271,4 +271,82 @@ struct FileWrapperTests {
         let written = try FileManager.default.attributesOfItem(atPath: folder.url("b.txt").path)
         #expect((written[.posixPermissions] as? NSNumber)?.intValue == 0o600)
     }
+
+    // MARK: - Portable replace fallback
+
+    @Test("When portable replace and put-back both fail, the error names the hidden aside file")
+    func portableReplaceFailedPutBackNamesAside() throws {
+        let folder = try Folder()
+        let target = folder.url("doc.txt")
+        let replacement = folder.url(".doc.new")
+        let aside = folder.url(".doc.1234.old")
+        try folder.write("original", "doc.txt")
+        try folder.write("updated", ".doc.new")
+
+        let replaceFailure = CocoaError(.fileWriteOutOfSpace)
+        let putBackFailure = CocoaError(.fileWriteNoPermission)
+        var moveCount = 0
+
+        let thrown = #expect(throws: CocoaError.self) {
+            try PortableFileReplace.replace(
+                target,
+                with: replacement,
+                aside: aside,
+                tryRename: { _, _ in -1 },
+                exists: { _ in true },
+                move: { from, to in
+                    moveCount += 1
+                    switch moveCount {
+                    case 1:
+                        try FileManager.default.moveItem(at: from, to: to)
+                    case 2:
+                        throw replaceFailure
+                    default:
+                        throw putBackFailure
+                    }
+                },
+                remove: { _ in }
+            )
+        }
+
+        let error = try #require(thrown)
+        #expect(error.code == .fileWriteUnknown)
+        #expect(error.filePath == aside.path)
+        #expect((error.underlying as? CocoaError)?.code == .fileWriteOutOfSpace)
+        #expect(error.localizedDescription.contains(aside.lastPathComponent))
+        #expect(try folder.read(".doc.1234.old") == "original")
+    }
+
+    @Test("When portable replace fails but put-back succeeds, the original error is rethrown and the file stays")
+    func portableReplaceSuccessfulPutBackRethrowsOriginal() throws {
+        let folder = try Folder()
+        let target = folder.url("doc.txt")
+        let replacement = folder.url(".doc.new")
+        let aside = folder.url(".doc.1234.old")
+        try folder.write("original", "doc.txt")
+        try folder.write("updated", ".doc.new")
+
+        let replaceFailure = CocoaError(.fileWriteOutOfSpace)
+        var moveCount = 0
+
+        let thrown = #expect(throws: CocoaError.self) {
+            try PortableFileReplace.replace(
+                target,
+                with: replacement,
+                aside: aside,
+                tryRename: { _, _ in -1 },
+                exists: { _ in true },
+                move: { from, to in
+                    moveCount += 1
+                    if moveCount == 2 { throw replaceFailure }
+                    try FileManager.default.moveItem(at: from, to: to)
+                },
+                remove: { _ in }
+            )
+        }
+
+        let error = try #require(thrown)
+        #expect(error.code == .fileWriteOutOfSpace)
+        #expect(try folder.read("doc.txt") == "original")
+    }
 }
