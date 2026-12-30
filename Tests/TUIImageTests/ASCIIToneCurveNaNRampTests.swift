@@ -37,4 +37,25 @@ struct ASCIIToneCurveNaNRampTests {
         #expect(ramp.value(at: 0.3) == 0.3)
         #expect(ramp.value(at: 0.8) == 0.8)
     }
+
+    @Test("Wide finite and infinite control-point spans interpolate without NaN or zero collapse")
+    func wideAndInfiniteSpans() {
+        let wide = ASCIIToneCurve.Ramp([
+            .init(input: -1e308, output: 0.0),
+            .init(input: 1e308, output: 1.0),
+        ])
+        #expect(abs(wide.value(at: 0.0) - 0.5) < 1e-12)
+
+        let negInf = ASCIIToneCurve.Ramp([
+            .init(input: -.infinity, output: 0.0),
+            .init(input: 1.0, output: 1.0),
+        ])
+        #expect(negInf.value(at: 0.5) == 1.0)
+
+        let posInf = ASCIIToneCurve.Ramp([
+            .init(input: 0.0, output: 0.0),
+            .init(input: .infinity, output: 1.0),
+        ])
+        #expect(posInf.value(at: 0.5) == 0.0)
+    }
 }

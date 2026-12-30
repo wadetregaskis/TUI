@@ -232,7 +232,17 @@ public struct ASCIIToneCurve: Sendable, Equatable, ExpressibleByArrayLiteral {
             }
             let lower = max(0, upper - 1)
             let span = active[upper].input - active[lower].input
-            let position = span > 0 ? (input - active[lower].input) / span : 0
+            let position: Double
+            if span.isFinite {
+                position = span > 0 ? (input - active[lower].input) / span : 0
+            } else {
+                let halfSpan = active[upper].input * 0.5 - active[lower].input * 0.5
+                if halfSpan.isFinite, halfSpan > 0 {
+                    position = (input * 0.5 - active[lower].input * 0.5) / halfSpan
+                } else {
+                    position = active[lower].input.isInfinite && active[upper].input.isFinite ? 1 : 0
+                }
+            }
             return active[lower].output
                 + (active[upper].output - active[lower].output) * position
         }
