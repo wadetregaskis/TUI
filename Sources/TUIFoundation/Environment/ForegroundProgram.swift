@@ -2,8 +2,9 @@
 //  ForegroundProgram.swift
 //
 //  Starting an interactive program for a hand-off with `posix_spawn`, and
-//  waiting for it: POSIX only, kept to this file, which is empty on Windows
-//  and WebAssembly (`HandOffTerminalAction+Running.swift` throws there).
+//  waiting for it: POSIX only, kept to this file. Windows has
+//  `ForegroundProgram+Windows.swift`; on WebAssembly this file is empty and
+//  `HandOffTerminalAction+Running.swift` throws.
 //
 //  Created by Wade Tregaskis
 //  License: MIT
