@@ -16,7 +16,7 @@ extension TextWrapping {
     ///
     /// A paragraph at a time, by its bytes while each character is one cell
     /// (``cellLength(at:in:)``), which gives the lines
-    /// ``wrapParagraph(_:width:firstLineWidth:)`` gives. At the first character
+    /// ``wrapParagraph(_:width:firstLineWidth:lineLimit:)`` gives. At the first character
     /// that is not (a tab, an escape sequence, a combining mark, a wide
     /// character), that paragraph is wrapped again by the character, and the
     /// bytes go on after it: a paragraph wraps alone, whatever is around it,
@@ -37,12 +37,8 @@ extension TextWrapping {
             case .needsCharacters(let paragraph):
                 let lower = text.utf8.index(text.utf8.startIndex, offsetBy: paragraph.lowerBound)
                 let characters = text[lower..<text.utf8.index(lower, offsetBy: paragraph.count)]
-                let result =
-                    if let lineLimit {
-                        wrapParagraphBounded(characters, width: width, lineLimit: lineLimit - state.lines.count)
-                    } else {
-                        (wrapped: wrapParagraph(String(characters), width: width), stoppedEarly: false)
-                    }
+                let result = wrapParagraph(
+                    characters, width: width, lineLimit: lineLimit.map { $0 - state.lines.count })
                 state.append(result.wrapped)
                 if result.stoppedEarly { return (state.wrapped, true) }
                 (state.cursor, state.isAtBreak) = (paragraph.upperBound, true)

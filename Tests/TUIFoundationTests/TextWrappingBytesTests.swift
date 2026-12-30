@@ -24,15 +24,11 @@ struct TextWrappingBytesTests {
         var (lines, widths, brokeAWord) = ([String](), [Int](), false)
         let paragraphs = text.split(omittingEmptySubsequences: false) { $0 == "\n" || $0 == "\r\n" || $0 == "\r" }
         for (index, paragraph) in paragraphs.enumerated() {
-            var stoppedEarly = false
-            let wrapped: TextWrapping.Wrapped
-            if let lineLimit {
-                if lines.count >= lineLimit { return (.init(lines: lines, widths: widths, brokeAWord: brokeAWord), true) }
-                (wrapped, stoppedEarly) = TextWrapping.wrapParagraphBounded(
-                    paragraph, width: width, lineLimit: lineLimit - lines.count)
-            } else {
-                wrapped = TextWrapping.wrapParagraph(String(paragraph), width: width)
+            if let lineLimit, lines.count >= lineLimit {
+                return (.init(lines: lines, widths: widths, brokeAWord: brokeAWord), true)
             }
+            let (wrapped, stoppedEarly) = TextWrapping.wrapParagraph(
+                paragraph, width: width, lineLimit: lineLimit.map { $0 - lines.count })
             lines += wrapped.lines
             widths += wrapped.widths
             brokeAWord = brokeAWord || wrapped.brokeAWord
@@ -105,5 +101,37 @@ struct TextWrappingBytesTests {
         let text = "The first of them, plain.\nA\ttab here.\nAn “odd” café — and the last."
         let wrapped = TextWrapping.wrapByBytes(text, width: 12, lineLimit: nil).wrapped
         #expect(wrapped.lines == ["The first of", "them, plain.", "A\ttab here.", "An “odd”", "café — and", "the last."])
+    }
+
+    @Test("Bounded wrap matches the prefix of the unbounded wrap across edge cases")
+    func boundedMatchesUnboundedPrefix() {
+        let cases: [(String, Int)] = [
+            ("", 1),
+            ("", 8),
+            ("     indented wider than width", 3),
+            ("  indented first line that wraps onto several more lines here", 10),
+            ("a\r\r\nb\r\nc", 4),
+            ("aaa bbb ccc 日本語", 4),
+            ("aa   bb cc dd 日本", 4),
+            ("cafe\u{0301} re\u{0301}sume\u{0301} nai\u{0308}ve", 6),
+            ("\u{1B}[31mred alert\u{1B}[0m extra words here", 8),
+            ("superlongwordwithoutspaces", 1),
+            ("superlongwordwithoutspaces", 5),
+        ]
+        for (text, width) in cases {
+            let full = TextWrapping.wrapByBytes(text, width: width, lineLimit: nil).wrapped
+            for limit in [1, 2, 4, full.lines.count + 2] {
+                let bounded = TextWrapping.wrapByBytes(text, width: width, lineLimit: limit)
+                #expect(
+                    bounded.wrapped.lines == Array(full.lines.prefix(limit)),
+                    "lines mismatch for \(text.debugDescription) width=\(width) limit=\(limit)")
+                #expect(
+                    bounded.wrapped.widths == Array(full.widths.prefix(limit)),
+                    "widths mismatch for \(text.debugDescription) width=\(width) limit=\(limit)")
+                #expect(
+                    bounded.stoppedEarly == (full.lines.count > limit),
+                    "stoppedEarly mismatch for \(text.debugDescription) width=\(width) limit=\(limit)")
+            }
+        }
     }
 }

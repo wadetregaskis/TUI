@@ -83,14 +83,35 @@ extension TextWrapping {
         return false
     }
 
-    /// Bounded twin of `wrapParagraph`: stops as soon as `lineLimit` lines are
-    /// emitted, avoiding splitting the entire paragraph.
-    static func wrapParagraphBounded(
-        _ text: Substring, width: Int, firstLineWidth: Int? = nil, lineLimit: Int
+    /// Wraps a single paragraph by characters, optionally stopping as soon as
+    /// `lineLimit` lines are emitted.
+    static func wrapParagraph(
+        _ text: Substring, width: Int, firstLineWidth: Int? = nil, lineLimit: Int? = nil
     ) -> (wrapped: Wrapped, stoppedEarly: Bool) {
+        // A leading space is content — an indent — not a wrap opportunity, and
+        // the word walk below cannot say so on its own: splitting `" Cut"` on
+        // spaces yields `["", "Cut"]`, and an empty FIRST token is
+        // indistinguishable from "nothing on this line yet", so the indent was
+        // silently swallowed (`Text("  Item")` drew `"Item"`). Interior and
+        // trailing spaces never had the problem — only the leading run, which
+        // is exactly the one an author writes on purpose.
+        //
+        // Peel the run off, wrap the rest in the room that leaves, and put it
+        // back on the FIRST line only: a soft-wrapped continuation starts at
+        // the margin, as it does everywhere else. An indent wider than `width`
+        // is emitted anyway and left for the caller to truncate.
         let indent = text.prefix { $0 == " " }
         if !indent.isEmpty {
-            let result = wrapParagraphBounded(
+            // Reduce the budget for the FIRST line only. Recursing at the
+            // reduced width made every CONTINUATION up to `indent.count` cells
+            // narrower than the space it actually renders into — they start at
+            // the margin, so they have the full width — which wrapped them
+            // earlier than needed and, under a line limit, folded away content
+            // that fits. The recursion is depth-1 (`dropFirst` strips every
+            // leading space, so the branch cannot re-enter) and the `max(1, …)`
+            // clamp stays exactly where it was, which is what keeps the
+            // indent-wider-than-width contract.
+            let result = wrapParagraph(
                 text.dropFirst(indent.count),
                 width: width,
                 firstLineWidth: max(1, width - indent.count),
@@ -102,6 +123,14 @@ extension TextWrapping {
             return (Wrapped(lines: lines, widths: widths, brokeAWord: result.wrapped.brokeAWord), result.stoppedEarly)
         }
 
+        // Spaces are the only break opportunity the word walk below knows, so
+        // a space-less CJK paragraph was classified as one giant "word",
+        // placed on a single line, and then truncated by the fit pass — all
+        // content past the first visual line silently dropped, in every
+        // localisation that doesn't put spaces between words. Wide characters
+        // carry their own break opportunities (a break is permitted between
+        // ideographs, as UAX #14 allows), so any paragraph containing one
+        // takes the wide-aware walk.
         let firstBudget = firstLineWidth ?? width
         if holdsWideCharacter(text) {
             return wrapWithWideBreaks(text, width: width, firstLineWidth: firstBudget, lineLimit: lineLimit)
@@ -111,6 +140,7 @@ extension TextWrapping {
         var currentLine = ""
         var currentLineWidth = 0
         var brokeAWord = false
+        // Widens to `width` at the first break: only line 1 pays for an indent.
         var budget = firstBudget
         var cursor = text.startIndex
         var finished = false
@@ -135,20 +165,26 @@ extension TextWrapping {
                 lines.append(currentLine)
                 widths.append(currentLineWidth)
                 budget = width
-                if lines.count >= lineLimit {
+                if let lineLimit, lines.count >= lineLimit {
                     return (Wrapped(lines: lines, widths: widths, brokeAWord: brokeAWord), true)
                 }
             }
 
+            // The word starts a line. One no line can hold breaks between its
+            // characters (see `brokenAtCharacters`); its last piece becomes
+            // the line the next word may join.
+            let pieceLimit = lineLimit.map { $0 - lines.count + 1 }
             if wordWidth > budget,
                 let pieces = brokenAtCharacters(
-                    wordStr, firstBudget: budget, width: width, lineLimit: lineLimit - lines.count + 1)
+                    wordStr, firstBudget: budget, width: width, lineLimit: pieceLimit)
             {
-                let emitLimit = lineLimit - lines.count
-                if pieces.lines.count > emitLimit {
-                    lines.append(contentsOf: pieces.lines.prefix(emitLimit))
-                    widths.append(contentsOf: pieces.widths.prefix(emitLimit))
-                    return (Wrapped(lines: lines, widths: widths, brokeAWord: true), true)
+                if let lineLimit {
+                    let emitLimit = lineLimit - lines.count
+                    if pieces.lines.count > emitLimit {
+                        lines.append(contentsOf: pieces.lines.prefix(emitLimit))
+                        widths.append(contentsOf: pieces.widths.prefix(emitLimit))
+                        return (Wrapped(lines: lines, widths: widths, brokeAWord: true), true)
+                    }
                 }
                 lines.append(contentsOf: pieces.lines.dropLast())
                 widths.append(contentsOf: pieces.widths.dropLast())
