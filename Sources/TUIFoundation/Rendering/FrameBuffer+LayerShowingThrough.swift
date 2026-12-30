@@ -221,64 +221,67 @@ extension String {
     /// blank cell. `nil` for a line it can't tell of at a glance, one with anything
     /// but ASCII and colours before it has an answer.
     fileprivate func drawsMoreThanFields(in columns: Range<Int>, where clear: [Bool]?) -> Bool? {
-        var bytes = utf8.makeIterator()
-        var column = 0
-        var inksBlanks = false
-        while column < columns.upperBound, let byte = bytes.next() {
-            switch byte {
-            case 0x20...0x7E:
-                if byte != UInt8(ascii: " ") || inksBlanks, column >= columns.lowerBound,
-                    clear?[column - columns.lowerBound] ?? true
-                {
-                    return true
+        unsafe withUTF8Buffer { bytes in
+            var index = 0
+            var column = 0
+            var inksBlanks = false
+            while column < columns.upperBound, index < bytes.count {
+                let byte = unsafe bytes[index]
+                switch byte {
+                case 0x20...0x7E:
+                    if byte != UInt8(ascii: " ") || inksBlanks, column >= columns.lowerBound,
+                        clear?[column - columns.lowerBound] ?? true
+                    {
+                        return true
+                    }
+                    column += 1
+                    index += 1
+                case 0x1B:
+                    guard index + 1 < bytes.count, unsafe bytes[index + 1] == UInt8(ascii: "[") else { return nil }
+                    var end = index + 2
+                    while end < bytes.count, unsafe bytes[end] != UInt8(ascii: "m") {
+                        let current = unsafe bytes[end]
+                        guard (current >= 0x30 && current <= 0x39) || current == 0x3B else { return nil }
+                        end += 1
+                    }
+                    guard end < bytes.count else { return nil }
+                    let body = unsafe UnsafeBufferPointer(rebasing: bytes[(index + 2)..<end])
+                    guard let inks = unsafe Self.inksBlanks(inParameters: body, inking: inksBlanks) else { return nil }
+                    inksBlanks = inks
+                    index = end + 1
+                default: return nil
                 }
-                column += 1
-            case 0x1B:
-                guard let inks = Self.inksBlanks(after: &bytes, inking: inksBlanks) else { return nil }
-                inksBlanks = inks
-            default: return nil
             }
+            return false
         }
-        return false
     }
 
-    /// Whether a blank cell is inked after the sequence whose `ESC` was just
-    /// read, given whether one was before it; `nil` for a sequence that isn't a
-    /// plain `ESC[…m`.
-    private static func inksBlanks(after bytes: inout Self.UTF8View.Iterator, inking: Bool) -> Bool? {
-        guard bytes.next() == UInt8(ascii: "[") else { return nil }
+    /// Whether a blank cell is inked after the plain `ESC[…m` parameter bytes,
+    /// given whether one was before it; `nil` for a malformed extended colour
+    /// or non-numeric parameter.
+    private static func inksBlanks(inParameters body: UnsafeBufferPointer<UInt8>, inking: Bool) -> Bool? {
         var inking = inking
-        var value = 0
-        // What a 38, a 48 or a 58 takes: a `2` and three numbers, or a `5` and one.
-        var ofColour = 0
-        var opensColour = false
-        while let byte = bytes.next() {
-            switch byte {
-            case UInt8(ascii: "0")...UInt8(ascii: "9"):
-                value = Swift.min(value * 10 + Int(byte - UInt8(ascii: "0")), 1_000)
-                continue
-            case UInt8(ascii: ";"), UInt8(ascii: "m"): break
-            default: return nil
+        var ok = true
+        unsafe SGRState.forEachParameter(in: body) { parameter, _ in
+            switch parameter {
+            case .code(0):
+                inking = false
+            // Weight and slant, which a blank does not show, and colours.
+            case .code(1...3), .code(22), .code(23), .code(30...37), .code(39...47), .code(49),
+                .code(59), .code(90...97), .code(100...107):
+                break
+            case .colour(_, .some, _):
+                break
+            case .colour(_, nil, _), .text:
+                ok = false
+                return false
+            // An underline, a strike, reverse video: until the next reset.
+            case .code:
+                inking = true
             }
-            if opensColour {
-                guard value == 2 || value == 5 else { return nil }
-                (opensColour, ofColour) = (false, value == 2 ? 3 : 1)
-            } else if ofColour > 0 {
-                ofColour -= 1
-            } else {
-                switch value {
-                case 0: inking = false
-                case 38, 48, 58: opensColour = true
-                // Weight and slant, which a blank does not show, and colours.
-                case 1...3, 22, 23, 30...37, 39...47, 49, 59, 90...97, 100...107: break
-                // An underline, a strike, reverse video: until the next reset.
-                default: inking = true
-                }
-            }
-            if byte == UInt8(ascii: "m") { return inking }
-            value = 0
+            return true
         }
-        return nil
+        return ok ? inking : nil
     }
 }
 

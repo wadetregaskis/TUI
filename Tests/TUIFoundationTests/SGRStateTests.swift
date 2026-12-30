@@ -16,6 +16,7 @@
 import Testing
 
 @testable import TUICore
+@testable import TUIFoundation
 @testable import TUITestSupport
 
 @Suite("SGR state")
@@ -379,6 +380,45 @@ struct SGRStateTests {
             var to: [String] = []
             for _ in 0..<(1 + next(6)) { to.append(pool[next(pool.count)]) }
             assertDeltaEquivalent(from: from, to: to, "random transition #\(sample)")
+        }
+    }
+
+    @Test("All SGR parameter walkers agree on awkward sequences")
+    func parameterWalkersAgreeOnAwkwardSequences() {
+        let cases: [(sequence: String, expected: [SGRParameter], resets: Bool)] = [
+            ("\u{1B}[m", [.code(0)], true),
+            ("\u{1B}[;1m", [.code(0), .code(1)], true),
+            ("\u{1B}[38;5m", [.colour(slot: 38, nil, range: 0..<4)], false),
+            ("\u{1B}[38;2;1;2m", [.colour(slot: 38, nil, range: 0..<8)], false),
+            ("\u{1B}[38:2::1:2:3m", [.colour(slot: 38, .rgb(1, 2, 3), range: 0..<11)], false),
+            ("\u{1B}[38;+5;1m", [.colour(slot: 38, nil, range: 0..<2), .text(3..<5), .code(1)], false),
+            ("\u{1B}[4:3;58:5:9m", [.text(0..<3), .colour(slot: 58, .indexed(9), range: 4..<10)], false),
+            ("\u{1B}[123456789012m", [.text(0..<12)], false),
+            ("\u{1B}[38;7;1m", [.colour(slot: 38, nil, range: 0..<2), .code(7), .code(1)], false),
+        ]
+
+        for (sequence, expected, expectsReset) in cases {
+            var parsed: [SGRParameter] = []
+            unsafe sequence.withUTF8Buffer { bytes in
+                let params = unsafe UnsafeBufferPointer(rebasing: bytes[2..<(bytes.count - 1)])
+                unsafe SGRState.forEachParameter(in: params) { parameter, _ in
+                    parsed.append(parameter)
+                    return true
+                }
+            }
+            #expect(parsed == expected, "forEachParameter mismatch for \(sequence.debugDescription)")
+            #expect(
+                (SGRState.parametersAfterReset(in: sequence) != nil) == expectsReset,
+                "parametersAfterReset mismatch for \(sequence.debugDescription)")
+            #expect(
+                SGRMarks.resets(sequence) == expectsReset,
+                "SGRMarks.resets mismatch for \(sequence.debugDescription)")
+
+            var sawReset = false
+            SGRColorRewrite.readingColors(sequence) { slot, _ in
+                if slot == .reset { sawReset = true }
+            }
+            #expect(sawReset == expectsReset, "readingColors reset mismatch for \(sequence.debugDescription)")
         }
     }
 }

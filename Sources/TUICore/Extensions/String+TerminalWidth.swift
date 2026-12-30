@@ -882,72 +882,29 @@ extension String {
     /// `m` included.
     private static func blankMarks(after bytes: UnsafeBufferPointer<UInt8>, were: BlankMarks) -> BlankMarks {
         var marks = were
-        // The parameters: past "ESC[", short of the final "m". No parameters is
-        // one empty parameter, ECMA-48's default of 0: a bare ESC[m resets.
-        var cursor = Swift.min(2, bytes.count)
-        let end = Swift.max(cursor, bytes.count - 1)
-        // 38, 48 and 58 INTRODUCE a colour. In the `;` form its components
-        // follow as further parameters — `5;n` or `2;r;g;b` — and walking those
-        // as attributes reads a colour channel as one: `ESC[38;2;200;40;90m`
-        // "sets" a background on the green 40, and `ESC[38;2;255;0;0m` clears
-        // one on the blue 0. So the parameter after an introducer is read as a
-        // selector, which says how many follow: `5` one, `2` three, and
-        // anything else none, so an unparseable tail is walked normally rather
-        // than swallowing the rest of the sequence. In the colon form
-        // (`38:5:104`) the whole colour lives inside one `;` parameter, and its
-        // components never reach the switch.
-        var awaitingSelector = false
-        var passing = 0  // the colour's arguments still to pass over
-        while true {
-            let start = cursor
-            var colon: Int?
-            while cursor < end, unsafe bytes[cursor] != 0x3B {  // ';'
-                if colon == nil, unsafe bytes[cursor] == 0x3A { colon = cursor }  // ':'
-                cursor += 1
+        let start = Swift.min(2, bytes.count)
+        let end = Swift.max(start, bytes.count - 1)
+        let parameters = unsafe UnsafeBufferPointer(rebasing: bytes[start..<end])
+        unsafe SGRState.forEachParameter(in: parameters) { parameter, _ in
+            switch parameter {
+            case .code(let code):
+                marks.apply(code, endsInColonZero: false)
+            case .colour(let slot, _, _):
+                marks.apply(slot, endsInColonZero: false)
+            case .text(let range):
+                // Colon sub-parameters such as `4:3` (underline on) and `4:0` (underline off).
+                let (lead, leadEnd) = unsafe SGRState.colonField(
+                    parameters, from: range.lowerBound, to: range.upperBound)
+                if let lead, leadEnd < range.upperBound {
+                    let endsInColonZero =
+                        unsafe range.count >= 2 && parameters[range.upperBound - 2] == 0x3A
+                        && parameters[range.upperBound - 1] == 0x30
+                    marks.apply(lead, endsInColonZero: endsInColonZero)
+                }
             }
-            // Only the LEADING sub-parameter names the attribute: read whole, a
-            // colon-form colour would fail to parse and fall to 0, which is a
-            // RESET. That is how a foreground colour used to clear a background.
-            // An empty parameter is ECMA-48's default of 0.
-            let lead = unsafe number(in: bytes, start..<(colon ?? cursor))
-            if passing > 0 {
-                passing -= 1
-            } else if awaitingSelector, lead == 5 || lead == 2 {
-                awaitingSelector = false
-                passing = lead == 5 ? 1 : 3
-            } else {
-                awaitingSelector = false
-                let code = lead ?? 0
-                let endsInColonZero = unsafe cursor - start >= 2 && bytes[cursor - 2] == 0x3A && bytes[cursor - 1] == 0x30
-                marks.apply(code, endsInColonZero: endsInColonZero)
-                if code == 38 || code == 48 || code == 58, colon == nil { awaitingSelector = true }
-            }
-            guard cursor < end else { return marks }
-            cursor += 1
+            return true
         }
-    }
-
-    /// The bytes in `range` read as `Int(_:)` reads a decimal number — digits
-    /// after an optional sign — or `nil` for anything else: an empty range, a
-    /// stray byte, a number past `Int`'s range.
-    private static func number(in bytes: UnsafeBufferPointer<UInt8>, _ range: Range<Int>) -> Int? {
-        var cursor = range.lowerBound
-        let negative = unsafe cursor < range.upperBound && bytes[cursor] == 0x2D  // '-'
-        if cursor < range.upperBound, unsafe negative || bytes[cursor] == 0x2B { cursor += 1 }  // '+'
-        guard cursor < range.upperBound else { return nil }
-        var value = 0
-        while cursor < range.upperBound {
-            let byte = unsafe bytes[cursor]
-            guard byte >= 0x30, byte <= 0x39 else { return nil }
-            let digit = Int(byte - 0x30)
-            let (shifted, overflowed) = value.multipliedReportingOverflow(by: 10)
-            let (next, carried) =
-                negative ? shifted.subtractingReportingOverflow(digit) : shifted.addingReportingOverflow(digit)
-            guard !overflowed, !carried else { return nil }
-            value = next
-            cursor += 1
-        }
-        return value
+        return marks
     }
 
     /// The state after `value` when a scan has just seen an `ESC`, and whether

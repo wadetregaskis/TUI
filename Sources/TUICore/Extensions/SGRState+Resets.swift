@@ -33,21 +33,13 @@ extension SGRState {
     package static func endOfLastReset(inParameters parameters: UnsafeBufferPointer<UInt8>) -> Int? {
         let count = parameters.count
         var found: Int?
-        var start = 0
-        var arguments = 0  // a `;`-form colour's arguments still to pass over
-        while true {
-            let (value, end) = unsafe parameter(in: parameters, from: start)
-            if arguments > 0 {
-                arguments -= 1
-            } else if value == 0 {
-                found = end == count ? count : end + 1
-            } else if value == 38 || value == 48 || value == 58, end < count {
-                let (selector, _) = unsafe parameter(in: parameters, from: end + 1)
-                arguments = selector == 5 ? 2 : selector == 2 ? 4 : 0
+        unsafe forEachParameter(in: parameters) { parameter, range in
+            if case .code(0) = parameter {
+                found = range.upperBound == count ? count : range.upperBound + 1
             }
-            guard end < count else { return found }
-            start = end + 1
+            return true
         }
+        return found
     }
 
     /// The parameters an SGR sequence states after its last reset — empty when
@@ -67,18 +59,5 @@ extension SGRState {
             return unsafe String.utf8Decoded(UnsafeBufferPointer(rebasing: parameters[after...]))
         }
         return unsafe sequence.withUTF8Buffer { unsafe read($0) }
-    }
-
-    /// The parameter starting at `start`: its value as ``apply(_:)`` reads it —
-    /// `0` for an empty one, `nil` for one that is not a number — and the offset
-    /// of the `;` that ends it (or the end of the bytes).
-    private static func parameter(
-        in bytes: UnsafeBufferPointer<UInt8>, from start: Int
-    ) -> (value: Int?, end: Int) {
-        // The reading `applyReportingBackground(_:)` makes, bound included: past it a run of digits is text
-        // rather than a number.
-        let (value, numeric, cursor) =
-            unsafe decimalField(bytes, from: start, to: bytes.count, endedBy: 0x3B)  // ';'
-        return (numeric ? value : nil, cursor)
     }
 }

@@ -445,26 +445,23 @@ extension SGRState {
     /// Whether the last thing `sequence` says about the ink is `39`, the terminal's
     /// own: a later colour, or a reset, says otherwise.
     static func lastInkStatementIsTheTerminals(in sequence: String) -> Bool {
-        guard sequence.hasPrefix("\u{1B}["), sequence.hasSuffix("m") else { return false }
-        let parameters = sequence.dropFirst(2).dropLast().split(separator: ";", omittingEmptySubsequences: false)
-        var terminals = false
-        var index = parameters.startIndex
-        while index < parameters.endIndex {
-            // An empty parameter is a 0, a reset.
-            let code = parameters[index].isEmpty ? 0 : Int(parameters[index]) ?? -1
-            switch code {
-            case 39: terminals = true
-            case 0, 30...37, 90...97: terminals = false
-            case 38, 48, 58:
-                // An extended colour's own parameters are not codes.
-                let kind = index + 1 < parameters.endIndex ? Int(parameters[index + 1]) : nil
-                if code == 38 { terminals = false }
-                index += kind == 5 ? 2 : kind == 2 ? 4 : 0
-            default: break
+        unsafe sequence.withUTF8Buffer { bytes in
+            guard bytes.count >= 3, unsafe bytes[0] == 0x1B, unsafe bytes[1] == 0x5B,
+                unsafe bytes[bytes.count - 1] == 0x6D
+            else { return false }
+            let parameters = unsafe UnsafeBufferPointer(rebasing: bytes[2..<(bytes.count - 1)])
+            var terminals = false
+            unsafe forEachParameter(in: parameters) { parameter, _ in
+                switch parameter {
+                case .code(39): terminals = true
+                case .code(0), .code(30...37), .code(90...97): terminals = false
+                case .colour(38, _, _): terminals = false
+                default: break
+                }
+                return true
             }
-            index += 1
+            return terminals
         }
-        return terminals
     }
 
     /// `state` after `sequence`, with `restatement` put back at a reset the way a

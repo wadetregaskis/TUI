@@ -114,25 +114,32 @@ package enum SGRMarks {
             let bodyEnd = scalars.index(before: end)
             let body = scalars[bodyStart..<bodyEnd]
             if !body.contains(where: { $0.value == 0x3A }) {
-                if sgrBodyResets(body) { mark = nil }
+                let bodyString = String(body)
+                if unsafe bodyString.withUTF8Buffer({ unsafe SGRState.endOfLastReset(inParameters: $0) != nil }) {
+                    mark = nil
+                }
                 result.unicodeScalars.append(contentsOf: scalars[index..<end])
                 index = end
                 continue
             }
-            let parameters = line[bodyStart..<bodyEnd].split(separator: ";", omittingEmptySubsequences: false)
+            let bodySubstring = line[bodyStart..<bodyEnd]
             var kept: [Substring] = []
             var removed = false
-            var paramIndex = 0
-            while paramIndex < parameters.count {
-                let paramSpan = span(parameters, at: paramIndex)
-                if let said = payload(parameters[paramIndex]) {
-                    mark = said
-                    removed = true
-                } else {
-                    if isReset(parameters, at: paramIndex) { mark = nil }
-                    kept += parameters[paramIndex..<(paramIndex + paramSpan)]
+            let bodyString = String(bodySubstring)
+            unsafe bodyString.withUTF8Buffer { bytes in
+                unsafe SGRState.forEachParameter(in: bytes) { parameter, range in
+                    let sliceStart = bodySubstring.utf8.index(bodySubstring.startIndex, offsetBy: range.lowerBound)
+                    let sliceEnd = bodySubstring.utf8.index(bodySubstring.startIndex, offsetBy: range.upperBound)
+                    let slice = bodySubstring[sliceStart..<sliceEnd]
+                    if case .text = parameter, let said = payload(slice) {
+                        mark = said
+                        removed = true
+                    } else {
+                        if case .code(0) = parameter { mark = nil }
+                        kept.append(slice)
+                    }
+                    return true
                 }
-                paramIndex += paramSpan
             }
             if !removed {
                 result.unicodeScalars.append(contentsOf: scalars[index..<end])
@@ -180,82 +187,14 @@ package enum SGRMarks {
     }
 
     /// Whether SGR `sequence` ends a passthrough code: a reset among its
-    /// parameters (``isReset(_:at:)``).
+    /// parameters.
     package static func resets(_ sequence: String) -> Bool {
-        let scalars = sequence.unicodeScalars
-        guard scalars.count >= 3 else { return false }
-        let bodyStart = scalars.index(scalars.startIndex, offsetBy: 2)
-        let bodyEnd = scalars.index(before: scalars.endIndex)
-        return sgrBodyResets(scalars[bodyStart..<bodyEnd])
-    }
-
-    /// Allocation-free check for whether an SGR parameter body (between `ESC[`
-    /// and `m`) contains a reset parameter (`""` or all `'0'`), skipping
-    /// semicolon colour arguments after `38`, `48`, or `58`.
-    private static func sgrBodyResets(_ body: Substring.UnicodeScalarView) -> Bool {
-        var cursor = body.startIndex
-        while true {
-            var end = cursor
-            while end < body.endIndex, body[end].value != 0x3B {
-                end = body.index(after: end)
-            }
-            let param = body[cursor..<end]
-            var allZero = true
-            for scalar in param where scalar.value != 0x30 {
-                allZero = false
-                break
-            }
-            if allZero { return true }
-
-            var skip = 0
-            if param.count == 2 {
-                let first = param[param.startIndex].value
-                let second = param[param.index(after: param.startIndex)].value
-                if second == 0x38, first == 0x33 || first == 0x34 || first == 0x35, end < body.endIndex {
-                    let nextStart = body.index(after: end)
-                    var nextEnd = nextStart
-                    while nextEnd < body.endIndex, body[nextEnd].value != 0x3B {
-                        nextEnd = body.index(after: nextEnd)
-                    }
-                    if body.distance(from: nextStart, to: nextEnd) == 1 {
-                        let mode = body[nextStart].value
-                        if mode == 0x35 { skip = 2 } else if mode == 0x32 { skip = 4 }
-                    }
-                }
-            }
-
-            if end == body.endIndex { return false }
-            cursor = body.index(after: end)
-            for _ in 0..<skip {
-                while cursor < body.endIndex, body[cursor].value != 0x3B {
-                    cursor = body.index(after: cursor)
-                }
-                if cursor == body.endIndex { return false }
-                cursor = body.index(after: cursor)
-            }
-        }
-    }
-
-    /// Whether the parameter at `index` is SGR 0: empty (`ESC[m`, `ESC[;1m`)
-    /// or all zeroes. Asked only at a parameter's own start, so the 0 of
-    /// `38;5;0` — a colour's index — is never read as one.
-    private static func isReset(_ parameters: [Substring], at index: Int) -> Bool {
-        let parameter = parameters[index]
-        return parameter.isEmpty || parameter.allSatisfy { $0 == "0" }
-    }
-
-    /// How many parameters the one at `index` takes up: a `38`, `48` or `58`
-    /// in its semicolon form takes its colour's arguments with it (`5;n`,
-    /// `2;r;g;b`), as ``SGRState`` reads it; everything else is one.
-    private static func span(_ parameters: [Substring], at index: Int) -> Int {
-        let parameter = parameters[index]
-        guard parameter == "38" || parameter == "48" || parameter == "58", index + 1 < parameters.count else {
-            return 1
-        }
-        switch parameters[index + 1] {
-        case "5": return min(3, parameters.count - index)
-        case "2": return min(5, parameters.count - index)
-        default: return 1
+        unsafe sequence.withUTF8Buffer { bytes in
+            guard bytes.count >= 3, unsafe bytes[0] == 0x1B, unsafe bytes[1] == 0x5B,
+                unsafe bytes[bytes.count - 1] == 0x6D
+            else { return false }
+            let parameters = unsafe UnsafeBufferPointer(rebasing: bytes[2..<(bytes.count - 1)])
+            return unsafe SGRState.endOfLastReset(inParameters: parameters) != nil
         }
     }
 }

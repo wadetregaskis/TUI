@@ -266,67 +266,61 @@ package enum SGRColorRewrite {
     ) -> String {
         // Only SGR (`ESC [ … m`) carries colour; anything else passes through
         // untouched rather than being guessed at.
-        guard sequence.hasPrefix("\u{1B}["), sequence.hasSuffix("m") else { return sequence }
-        let body = sequence.dropFirst(2).dropLast()
-        let parameters = body.split(separator: ";", omittingEmptySubsequences: false).map(String.init)
-        guard !parameters.isEmpty else { return sequence }
-
-        var rewritten: [String] = []
-        var index = 0
-        while index < parameters.count {
-            let parameter = Int(parameters[index]) ?? 0
-            switch parameter {
-            case 58 where keepsUnderline:
-                // A picture's placement id, not a colour (see `keepsUnderline`).
-                let (_, consumed) = Self.extendedColor(parameters, from: index)
-                rewritten += parameters[index..<min(parameters.count, index + max(1, consumed))]
-                index += max(1, consumed)
-                continue
-            case 38, 48, 58:
-                // Extended colour: `38;5;n` or `38;2;r;g;b` (48 for background, 58 for underline).
-                let (color, consumed) = Self.extendedColor(parameters, from: index)
-                if let color {
-                    let slot: ColorSlot = parameter == 38 ? .foreground : parameter == 48 ? .background : .underline
-                    let faded = transform(color)
-                    emitted(slot, faded)
-                    rewritten += Self.codes(slot, faded)
-                } else {
-                    rewritten.append(parameters[index])
+        unsafe sequence.withUTF8Buffer { bytes in
+            guard bytes.count >= 3, unsafe bytes[0] == 0x1B, unsafe bytes[1] == 0x5B,
+                unsafe bytes[bytes.count - 1] == 0x6D
+            else { return sequence }
+            let parameters = unsafe UnsafeBufferPointer(rebasing: bytes[2..<(bytes.count - 1)])
+            var rewritten: [String] = []
+            unsafe SGRState.forEachParameter(in: parameters) { parameter, range in
+                func rawSlice() -> String {
+                    unsafe String.utf8Decoded(UnsafeBufferPointer(rebasing: parameters[range]))
                 }
-                index += consumed
-                continue
-            case 30...37, 90...97, 40...47, 100...107:
-                rewritten += Self.rewrittenBasic(parameter, transform: transform, emitted: emitted)
-            case 39:
-                // "Default foreground" — which IS the palette foreground
-                // here, so it transforms rather than snapping back to full
-                // strength.
-                let faded = transform(defaultForeground)
-                emitted(.foreground, faded)
-                rewritten += faded.foregroundCodes()
-            case 49:
-                let faded = transform(defaultBackground)
-                emitted(.background, faded)
-                rewritten += faded.backgroundCodes()
-            default:
-                // 0 (reset), 1 (bold), 2 (dim), 4 (underline), 7 (inverse), …
-                // A colon-form colour lands here too (it is not an Int), and
-                // is transformed as its semicolon form is.
-                let raw = parameters[index]
-                if raw.isEmpty || Int(raw) == 0 {
+                switch parameter {
+                case .colour(58, _, _) where keepsUnderline:
+                    // A picture's placement id, not a colour (see `keepsUnderline`).
+                    rewritten.append(rawSlice())
+                case .colour(let slot, let colour?, _):
+                    let colorSlot: ColorSlot = slot == 38 ? .foreground : (slot == 48 ? .background : .underline)
+                    let decoded: Color
+                    switch colour {
+                    case .indexed(let index):
+                        decoded = .palette256(index)
+                    case .rgb(let red, let green, let blue):
+                        decoded = .rgb(red, green, blue)
+                    case .named:
+                        rewritten.append(rawSlice())
+                        return true
+                    }
+                    let faded = transform(decoded)
+                    emitted(colorSlot, faded)
+                    rewritten += Self.codes(colorSlot, faded)
+                case .colour(_, nil, _):
+                    rewritten.append(rawSlice())
+                case .code(let code) where (30...37).contains(code) || (90...97).contains(code)
+                    || (40...47).contains(code) || (100...107).contains(code):
+                    rewritten += Self.rewrittenBasic(code, transform: transform, emitted: emitted)
+                case .code(39):
+                    // "Default foreground" — which IS the palette foreground
+                    // here, so it transforms rather than snapping back to full
+                    // strength.
+                    let faded = transform(defaultForeground)
+                    emitted(.foreground, faded)
+                    rewritten += faded.foregroundCodes()
+                case .code(49):
+                    let faded = transform(defaultBackground)
+                    emitted(.background, faded)
+                    rewritten += faded.backgroundCodes()
+                case .code(0):
                     emitted(.reset, nil)
-                    rewritten.append(raw)
-                } else if let (slot, color) = Self.colonFormColor(raw), !(slot == .underline && keepsUnderline) {
-                    let transformed = transform(color)
-                    emitted(slot, transformed)
-                    rewritten += Self.codes(slot, transformed)
-                } else {
-                    rewritten.append(raw)
+                    rewritten.append(rawSlice())
+                case .code, .text:
+                    rewritten.append(rawSlice())
                 }
+                return true
             }
-            index += 1
+            return "\u{1B}[" + rewritten.joined(separator: ";") + "m"
         }
-        return "\u{1B}[" + rewritten.joined(separator: ";") + "m"
     }
 
     /// `color` as the parameters that set `slot` to it, at the depth in force.
@@ -363,128 +357,19 @@ package enum SGRColorRewrite {
         case reset
     }
 
-    /// ``readingColors(_:_:)`` of a sequence's bytes: copied to a `String` only
-    /// for a form that isn't plain decimal parameters.
+    /// ``readingColors(_:_:)`` of a sequence's bytes.
     static func readingColors(
         utf8 sequence: UnsafeBufferPointer<UInt8>, _ report: (ColorSlot, Color?) -> Void
     ) {
-        if unsafe readingNumericColors(utf8: sequence, report) { return }
-        unsafe readingColors(String.utf8Decoded(sequence), report)
+        _ = unsafe readingNumericColors(utf8: sequence, report)
     }
 
     /// Reports every colour `sequence` names, in order, WITHOUT rewriting it.
     ///
-    /// The reading half of ``rewriting(_:defaultForeground:defaultBackground:transform:)``,
-    /// sharing its tables rather than repeating them: the same 38/48 extended
-    /// forms, the same basic 30–37 / 90–97 ladder, the same 39/49 defaults.
-    /// A caller that has to know what a cell IS drawn in — opacity resolution,
-    /// which blends against what is behind the cell — needs the parse without
-    /// the rewrite.
-    ///
     /// `nil` in the callback means the terminal's default, which is what 39 and
     /// 49 select; the caller decides what that means for it.
     static func readingColors(_ sequence: String, _ report: (ColorSlot, Color?) -> Void) {
-        if readingNumericColors(sequence, report) { return }
-        guard sequence.hasPrefix("\u{1B}["), sequence.hasSuffix("m") else { return }
-        let body = sequence.dropFirst(2).dropLast()
-        let parameters = body.split(separator: ";", omittingEmptySubsequences: false).map(String.init)
-        var index = 0
-        while index < parameters.count {
-            let raw = parameters[index]
-            guard let parameter = raw.isEmpty ? 0 : Int(raw) else {
-                // Not a plain code. The colon sub-parameter form packs a whole
-                // colour into ONE `;`-parameter ("38:5:104", or ITU T.416's
-                // "38:2:<colourspace>:r:g:b") — read whole it fails Int
-                // parsing, and falling to 0 here read a COLOUR as a RESET,
-                // clearing both tracked slots. The same failure
-                // `background(after:)` documents having had. Anything else
-                // unparseable is skipped: guessing would be worse than
-                // treating the cell as unchanged.
-                //
-                // (An EMPTY parameter really is 0 — `ESC[m` and `ESC[;m` are
-                // both resets — which is the same reading `rewritingSGR`
-                // takes.)
-                if let (slot, color) = Self.colonFormColor(raw) { report(slot, color) }
-                index += 1
-                continue
-            }
-            switch parameter {
-            case 0:
-                report(.reset, nil)
-            case 38, 48:
-                let (color, consumed) = Self.extendedColor(parameters, from: index)
-                // An unparseable extended form is left alone by the rewrite, so
-                // it is left unreported here: guessing at it would be worse than
-                // treating the cell as unchanged.
-                if let color { report(parameter == 38 ? .foreground : .background, color) }
-                index += consumed
-                continue
-            case 30...37, 90...97, 40...47, 100...107:
-                let isBackground = (40...47).contains(parameter) || (100...107).contains(parameter)
-                let isBright = parameter >= 90
-                let base = parameter - (isBright ? (isBackground ? 100 : 90) : (isBackground ? 40 : 30))
-                if let color = Self.basicColor(base: base, isBright: isBright) {
-                    report(isBackground ? .background : .foreground, color)
-                }
-            case 39:
-                report(.foreground, nil)
-            case 49:
-                report(.background, nil)
-            default:
-                break
-            }
-            index += 1
-        }
-    }
-
-    /// The colour a colon sub-parameter form names, or `nil` when `raw` is
-    /// not one. Handles `38:5:n`, `38:2:r:g:b` and ITU T.416's
-    /// `38:2:<colourspace>:r:g:b` (the colourspace is dropped), plus the `48`
-    /// background spellings, by normalising to the `;`-split shape
-    /// ``extendedColor(_:from:)`` already parses.
-    private static func colonFormColor(_ raw: String) -> (ColorSlot, Color)? {
-        guard raw.contains(":") else { return nil }
-        var parts = raw.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
-        guard let introducer = Int(parts[0]), introducer == 38 || introducer == 48 || introducer == 58 else {
-            return nil
-        }
-        if parts.count >= 3, parts[1] == "2", parts.count > 5 {
-            parts.remove(at: 2)
-        }
-        let (color, _) = Self.extendedColor(parts, from: 0)
-        guard let color else { return nil }
-        let slot: ColorSlot
-        switch introducer {
-        case 38: slot = .foreground
-        case 48: slot = .background
-        case 58: slot = .underline
-        default: return nil
-        }
-        return (slot, color)
-    }
-
-    /// The colour named by `38;5;n` / `38;2;r;g;b` (or the `48` background
-    /// forms) at `index`, and how many parameters it spans.
-    private static func extendedColor(
-        _ parameters: [String], from index: Int
-    ) -> (Color?, consumed: Int) {
-        guard index + 1 < parameters.count else { return (nil, 1) }
-        switch parameters[index + 1] {
-        case "5":
-            guard index + 2 < parameters.count, let value = UInt8(parameters[index + 2]) else {
-                return (nil, 1)
-            }
-            return (Color.palette256(value), 3)
-        case "2":
-            guard index + 4 < parameters.count,
-                let red = UInt8(parameters[index + 2]),
-                let green = UInt8(parameters[index + 3]),
-                let blue = UInt8(parameters[index + 4])
-            else { return (nil, 1) }
-            return (Color.rgb(red, green, blue), 5)
-        default:
-            return (nil, 1)
-        }
+        _ = readingNumericColors(sequence, report)
     }
 
     /// The terminal slot a basic colour code names, from the code's last digit

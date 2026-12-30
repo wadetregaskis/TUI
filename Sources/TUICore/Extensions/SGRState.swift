@@ -332,33 +332,6 @@ package struct SGRState: Sendable, Equatable {
         unsafe sequence.withUTF8Buffer { unsafe fold($0, noting: &writes) }
     }
 
-    /// A `38`, `48` or `58` in the `;` form, whose arguments are the
-    /// parameters after it: a selector (`5` or `2`), then one index or three
-    /// channels. Held while they are read, so a parameter can be folded the
-    /// moment it is parsed.
-    private struct ExtendedColour {
-        /// The introducer, or 0 when no colour is being read.
-        var introducer = 0
-        /// `5` or `2` once read; 0 while the selector is awaited.
-        var selector = 0
-        /// The arguments read after the selector, and how many it takes.
-        var count = 0
-        var needed = 0
-        /// False once an argument is not a number: the group is consumed and
-        /// ignored, as a malformed colour is.
-        var valid = true
-        var first = 0
-        var second = 0
-        var third = 0
-    }
-
-    /// One parameter, as the walk reads it: a number (an empty one is 0), or
-    /// the bytes of one that is not.
-    private enum Parameter {
-        case number(Int)
-        case text(Range<Int>)
-    }
-
     /// Folds the parameters of `bytes`, a whole `ESC [ … m`, and returns what
     /// they last said about the background.
     private mutating func fold(
@@ -374,87 +347,31 @@ package struct SGRState: Sendable, Equatable {
             let first = unsafe bytes[2]
             if first >= 0x3C && first <= 0x3F { return nil }
         }
-        var cursor = 2
-        let end = count - 1
+        let parameters = unsafe UnsafeBufferPointer(rebasing: bytes[2..<(count - 1)])
         var statement: BackgroundStatement?
-        var group = ExtendedColour()
-        while true {
-            let start = cursor
-            let (value, numeric, fieldEnd) =
-                unsafe Self.decimalField(bytes, from: start, to: end, endedBy: 0x3B)  // ';'
-            cursor = fieldEnd
-            // An empty parameter — a bare ESC[m, an empty slot — is 0.
-            let parameter: Parameter = cursor == start || numeric ? .number(value) : .text(start..<cursor)
-            unsafe fold(parameter, of: bytes, group: &group, statement: &statement, noting: &writes)
-            guard cursor < end else { break }
-            cursor += 1
-            if cursor == end {  // a trailing ';'
-                unsafe fold(.number(0), of: bytes, group: &group, statement: &statement, noting: &writes)
-                break
+        unsafe Self.forEachParameter(in: parameters) { parameter, _ in
+            switch parameter {
+            case .code(let value):
+                apply(value, statement: &statement, noting: &writes)
+            case .colour(let slot, let colour, let range):
+                if let colour {
+                    setExtendedColour(colour, introducer: slot, statement: &statement, noting: &writes)
+                } else if unsafe parameters[range].contains(0x3A) {
+                    // An unrecognised colon-form parameter (`38:7:1`) passes through as text.
+                    passthrough.append(unsafe String.utf8Decoded(UnsafeBufferPointer(rebasing: parameters[range])))
+                }
+            case .text(let range):
+                guard unsafe !applyUnderlineSubparameter(parameters, range, noting: &writes) else { return true }
+                passthrough.append(unsafe String.utf8Decoded(UnsafeBufferPointer(rebasing: parameters[range])))
             }
+            return true
         }
-        // A colour still awaiting arguments is incomplete, and ignored.
         return statement
-    }
-
-    /// Folds one parameter, in the context of the `;`-form colour, if any, it
-    /// belongs to.
-    private mutating func fold(
-        _ parameter: Parameter, of bytes: UnsafeBufferPointer<UInt8>, group: inout ExtendedColour,
-        statement: inout BackgroundStatement?, noting writes: inout Writes
-    ) {
-        if group.introducer != 0 {
-            if group.selector == 0 {
-                // The selector, or not a colour: an introducer followed by
-                // anything else is consumed alone, and what follows it is a
-                // parameter of its own.
-                if case .number(let selector) = parameter, selector == 5 || selector == 2 {
-                    group.selector = selector
-                    group.needed = selector == 5 ? 1 : 3
-                    return
-                }
-                group = ExtendedColour()
-            } else {
-                // An argument, whatever it holds: the colour's span is its
-                // selector's, so a malformed argument is consumed with it.
-                if case .number(let value) = parameter {
-                    switch group.count {
-                    case 0: group.first = value
-                    case 1: group.second = value
-                    default: group.third = value
-                    }
-                } else {
-                    group.valid = false
-                }
-                group.count += 1
-                guard group.count == group.needed else { return }
-                if group.valid {
-                    if group.selector == 5, let index = UInt8(exactly: group.first) {
-                        setExtendedColour(.indexed(index), introducer: group.introducer, statement: &statement, noting: &writes)
-                    } else if group.selector == 2,
-                        let red = UInt8(exactly: group.first), let green = UInt8(exactly: group.second),
-                        let blue = UInt8(exactly: group.third)
-                    {
-                        setExtendedColour(
-                            .rgb(red, green, blue), introducer: group.introducer, statement: &statement, noting: &writes)
-                    }
-                }
-                group = ExtendedColour()
-                return
-            }
-        }
-        switch parameter {
-        case .text(let range):
-            guard unsafe !applySubparameters(bytes, range, statement: &statement, noting: &writes) else { return }
-            passthrough.append(unsafe String.utf8Decoded(UnsafeBufferPointer(rebasing: bytes[range])))
-        case .number(let value):
-            apply(value, group: &group, statement: &statement, noting: &writes)
-        }
     }
 
     /// Folds one numeric parameter.
     private mutating func apply(
-        _ value: Int, group: inout ExtendedColour, statement: inout BackgroundStatement?, noting writes: inout Writes
+        _ value: Int, statement: inout BackgroundStatement?, noting writes: inout Writes
     ) {
         switch value {
         case 0:
@@ -477,9 +394,6 @@ package struct SGRState: Sendable, Equatable {
             background = nil
             statement = .terminalDefault
             writes.background = true
-        case 38, 48, 58:
-            group = ExtendedColour()
-            group.introducer = value
         default:
             passthrough.append(String(value))
         }
@@ -522,36 +436,18 @@ package struct SGRState: Sendable, Equatable {
         }
     }
 
-    /// Folds one parameter with colon-separated arguments that this model
-    /// reads — an underline's shape, `4:n`, or a colour: the underline's,
-    /// `58:5:n`, `58:2::r:g:b` (or `58:2:r:g:b`, without the colour-space
-    /// slot), and the foreground's and background's in the same forms, `38:…`
-    /// and `48:…` — and says whether it was one. Any other is left for the
-    /// passthrough.
-    ///
-    /// Read in place, as the `;` parameters are. An argument is a number when
-    /// it is digits and nothing else: a sign is not an SGR parameter byte, so
-    /// `4:+3` is a code this model does not read, where `UInt8("+3")` once
-    /// read it as 3.
-    ///
-    /// - Parameter statement: Set as ``apply(_:)``'s `;` form sets it, when the
-    ///   parameter states a background.
-    private mutating func applySubparameters(
-        _ bytes: UnsafeBufferPointer<UInt8>, _ range: Range<Int>, statement: inout BackgroundStatement?,
-        noting writes: inout Writes
+    /// Folds an underline shape subparameter (`4:n`, 0...5) and says whether it
+    /// was one. Colour subparameters (`38:…`, `48:…`, `58:…`) are decoded by
+    /// ``forEachParameter(in:_:)`` before reaching here.
+    private mutating func applyUnderlineSubparameter(
+        _ bytes: UnsafeBufferPointer<UInt8>, _ range: Range<Int>, noting writes: inout Writes
     ) -> Bool {
         // The leading field names the attribute, spelled exactly: `04:3` is not
         // an underline's shape.
         let (lead, leadEnd) = unsafe Self.colonField(bytes, from: range.lowerBound, to: range.upperBound)
-        guard let lead, leadEnd < range.upperBound,
-            leadEnd - range.lowerBound == (lead == 4 ? 1 : 2),
-            lead == 4 || lead == 38 || lead == 48 || lead == 58
-        else { return false }
+        guard lead == 4, leadEnd < range.upperBound, leadEnd - range.lowerBound == 1 else { return false }
         guard let arguments = unsafe ColonArguments(bytes, from: leadEnd, to: range.upperBound) else { return false }
-        if lead == 4 { return applyUnderlineShape(arguments, noting: &writes) }
-        guard let colour = arguments.colour else { return false }
-        setExtendedColour(colour, introducer: lead, statement: &statement, noting: &writes)
-        return true
+        return applyUnderlineShape(arguments, noting: &writes)
     }
 
     /// Folds `4:n`, an underline's shape, and says whether it was one: a single
@@ -572,7 +468,7 @@ package struct SGRState: Sendable, Equatable {
 
     /// The arguments after a colon-form parameter's leading field, read in
     /// place: at most five (`2::r:g:b`), each a number or `nil`.
-    private struct ColonArguments {
+    struct ColonArguments {
         var values: (Int?, Int?, Int?, Int?, Int?) = (nil, nil, nil, nil, nil)
         var count = 0
 
@@ -623,7 +519,7 @@ package struct SGRState: Sendable, Equatable {
     /// The colon-separated field starting at `start`: its value, or `nil` when
     /// it is empty or not all digits, and the offset of the `:` that ends it
     /// (or `end`).
-    private static func colonField(
+    static func colonField(
         _ bytes: UnsafeBufferPointer<UInt8>, from start: Int, to end: Int
     ) -> (value: Int?, end: Int) {
         let (value, numeric, cursor) = unsafe decimalField(bytes, from: start, to: end, endedBy: 0x3A)  // ':'

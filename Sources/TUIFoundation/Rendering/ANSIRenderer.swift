@@ -390,17 +390,8 @@ extension ANSIRenderer {
                 guard index < bytes.count else { break }
                 let (end, isSGR) = unsafe String.escapeSequenceEnd(startingAt: index, in: bytes)
                 if isSGR, index + 2 < end - 1 {
-                    let body = unsafe String(bytes: bytes[(index + 2)..<(end - 1)], encoding: .utf8) ?? ""
-                    let kept = keptAttributes(body.split(separator: ";", omittingEmptySubsequences: false))
-                    if !kept.isEmpty {
-                        output.append(0x1B)
-                        output.append(0x5B)
-                        for (offset, param) in kept.enumerated() {
-                            if offset > 0 { output.append(0x3B) }
-                            output.append(contentsOf: param.utf8)
-                        }
-                        output.append(0x6D)
-                    }
+                    let body = unsafe UnsafeBufferPointer(rebasing: bytes[(index + 2)..<(end - 1)])
+                    unsafe appendKeptAttributes(from: body, to: &output)
                 } else {
                     unsafe output.append(contentsOf: bytes[index..<end])
                 }
@@ -411,31 +402,30 @@ extension ANSIRenderer {
         return unsafe string.withUTF8Buffer { unsafe scan($0) }
     }
 
-    /// The SGR parameters of `parameters` that are not colours.
-    private static func keptAttributes(_ parameters: [Substring]) -> [Substring] {
-        var kept: [Substring] = []
-        var index = 0
-        while index < parameters.count {
-            let parameter = parameters[index]
-            index += 1
-            // `38:2::r:g:b` and its kin: one parameter, its arguments after colons.
-            if let colon = parameter.firstIndex(of: ":") {
-                if !["38", "48", "58"].contains(parameter[..<colon]) { kept.append(parameter) }
-                continue
-            }
-            let code = Int(parameter) ?? 0
-            switch code {
-            case 38, 48, 58:
-                // `38;5;n` or `38;2;r;g;b`: the arguments are parameters of their own.
-                let form = index < parameters.count ? Int(parameters[index]) : nil
-                index += form == 5 ? 2 : form == 2 ? 4 : 0
-            case 7, 27, 30...37, 39, 40...47, 49, 59, 90...97, 100...107:
-                continue
-            default:
-                kept.append(parameter)
+    /// Appends the non-colour SGR parameters of `body` as `ESC[…m` to `output`,
+    /// writing nothing when every parameter was a colour or reverse-video code.
+    private static func appendKeptAttributes(from body: UnsafeBufferPointer<UInt8>, to output: inout [UInt8]) {
+        var opened = false
+        unsafe SGRState.forEachParameter(in: body) { parameter, range in
+            switch parameter {
+            case .colour:
+                return true
+            case .code(7), .code(27), .code(30...37), .code(39), .code(40...47), .code(49),
+                .code(59), .code(90...97), .code(100...107):
+                return true
+            case .code, .text:
+                if opened {
+                    output.append(0x3B)  // ';'
+                } else {
+                    output.append(0x1B)  // ESC
+                    output.append(0x5B)  // '['
+                    opened = true
+                }
+                unsafe output.append(contentsOf: body[range])
+                return true
             }
         }
-        return kept
+        if opened { output.append(0x6D) }  // 'm'
     }
 
     // Until 2026-11-22 only the literal `ESC[0m` and the collapsed `ESC[0;` were seen, so a
