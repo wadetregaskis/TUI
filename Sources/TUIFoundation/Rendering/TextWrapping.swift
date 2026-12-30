@@ -312,7 +312,7 @@ package enum TextWrapping {
         // unconditionally measured scrollfollow +1.2% and modifiers +1.1%
         // for no fold ever saved, against table-multiline −60% from exactly
         // the limited calls this key admits.
-        guard maxLines != nil else {
+        guard let maxLines else {
             return uncachedFitMeasured(
                 text, width: width, maxLines: nil, mode: mode, atWordBoundary: atWordBoundary)
         }
@@ -320,12 +320,36 @@ package enum TextWrapping {
         // before the wrap is ever asked, so a wrap-side check alone would still
         // serve a fit folded or truncated under the old host's claim.
         dropMemosIfClaimMoved()
+        // Fast path for a text that already fits in `width` and `maxLines`:
+        // `Text.drawn` always passes a finite `maxLines` (from `availableHeight`),
+        // so any vertical resize or sibling height change used to miss `fitCache`
+        // and re-run per-line truncation plus insert another entry. Checking the
+        // wrap memos first (populated by the measure pass on the same frame)
+        // answers fitting text independent of `maxLines` without polluting `fitCache`.
+        if width > 0, let known = unwrapped[text], known.widths[0] <= width {
+            return Wrapped(lines: known.lines, widths: known.widths)
+        }
+        if !fitCache.isEmpty {
+            let key = FitKey(
+                text: text, width: width, maxLines: maxLines, mode: mode,
+                atWordBoundary: atWordBoundary)
+            if let hit = fitCache[key] { return hit }
+        }
+        if width > 0, let kept = cache[WrapKey(text: text, width: width)], !kept.isStoppedEarly,
+            maxLines <= 0 || kept.lines.count <= maxLines,
+            kept.widths.allSatisfy({ $0 <= width })
+        {
+            return Wrapped(lines: kept.lines, widths: kept.widths)
+        }
+        let result = uncachedFitMeasured(
+            text, width: width, maxLines: maxLines, mode: mode, atWordBoundary: atWordBoundary)
+        // A text that fit without folding or truncating is already in `unwrapped`
+        // or `cache` from `wrapMeasured`, so future calls at any sufficient
+        // `maxLines` hit the wrap memos above without occupying `fitCache`.
+        if width > 0, !result.isCut { return result }
         let key = FitKey(
             text: text, width: width, maxLines: maxLines, mode: mode,
             atWordBoundary: atWordBoundary)
-        if let hit = fitCache[key] { return hit }
-        let result = uncachedFitMeasured(
-            text, width: width, maxLines: maxLines, mode: mode, atWordBoundary: atWordBoundary)
         let entryBytes = text.utf8.count * 2 + result.lines.count * 32 + 64
         if fitCache.count >= cacheLimit || fitCacheBytes + entryBytes > tableByteLimit {
             fitCache.removeAll(keepingCapacity: true)
