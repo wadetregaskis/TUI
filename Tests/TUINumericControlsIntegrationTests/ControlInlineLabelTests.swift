@@ -63,12 +63,14 @@ struct ControlInlineLabelTests {
         try #require(rendered.count == 1, "the label shares the track's line: \(rendered)")
         let line = rendered[0]
         #expect(line.contains("Volume"), "the label must be drawn at all: \(line)")
-        let labelAt = line.range(of: "Volume").map { line.distance(from: line.startIndex, to: $0.lowerBound) }
-        let arrowAt = line.range(of: "◀").map { line.distance(from: line.startIndex, to: $0.lowerBound) }
+        let labelAt = try #require(
+            line.range(of: "Volume").map { line.distance(from: line.startIndex, to: $0.lowerBound) },
+            "the label must be drawn: \(line)")
+        let arrowAt = try #require(
+            line.range(of: "◀").map { line.distance(from: line.startIndex, to: $0.lowerBound) },
+            "the slider track must be drawn: \(line)")
         #expect(labelAt == 0, "the label leads the line: \(line)")
-        if let labelAt, let arrowAt {
-            #expect(labelAt < arrowAt, "the label precedes the track: \(line)")
-        }
+        #expect(labelAt < arrowAt, "the label precedes the track: \(line)")
     }
 
     @Test("a labelled Slider shortens its track rather than overflowing")
