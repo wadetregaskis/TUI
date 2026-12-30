@@ -56,6 +56,7 @@ struct GradientRecentsTests {
         #expect(Panel.encodeRecents([plain]) == "FF0000@0.000,0000FF@1.000")
         #expect(Panel.decodeRecents("FF0000@0.000,0000FF@1.000") == [plain])
         #expect(Panel.decodeRecents("FF0000ZZ@0.000,0000FF@1.000").isEmpty, "an unreadable opacity is no colour")
+        #expect(Panel.decodeRecents("FF0000+F@0.000,0000FF@1.000").isEmpty, "a signed alpha byte is not hex")
     }
 
     @Test("Out-of-range and non-finite stored stop locations clamp into 0...1")

@@ -49,8 +49,11 @@ package enum GradientStopsText {
         // The colour is stored content read back, not ink a view draws with.
         // swiftlint:disable:next framework_colour_literal
         guard text.count == 8 else { return Color.hex(text) }
+        let alphaHex = text.suffix(2)
         // swiftlint:disable:next framework_colour_literal
-        guard var color = Color.hex(String(text.prefix(6))), let alpha = UInt8(text.suffix(2), radix: 16) else {
+        guard alphaHex.allSatisfy(\.isHexDigit), var color = Color.hex(String(text.prefix(6))),
+            let alpha = UInt8(alphaHex, radix: 16)
+        else {
             return nil
         }
         color.alpha = alpha
