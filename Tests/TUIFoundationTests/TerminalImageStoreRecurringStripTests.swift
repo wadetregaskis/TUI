@@ -436,4 +436,37 @@ struct TerminalImageStoreRecurringStripTests {
             }
         }
     }
+
+    @Test("Sharing a strip image and transitioning fresh clears lastExactDigest so the new image is recorded")
+    func staleLastExactDigestAfterSharedImageTransition() {
+        KittyGraphics.withEditsPictures(true) {
+            let screen = RecurringScreen()
+            let picA = stripPicture(bottomVariant: 10)
+            let picB = stripPicture(bottomVariant: 20)
+            let picC = stripPicture(bottomVariant: 30)
+            let picD = stripPicture(bottomVariant: 40)
+
+            // Frame 1 -> 2: "a" edits in place A -> B, caching lastExactDigest = digest(B).
+            _ = screen.frame(picA, for: "a")
+            _ = screen.frame(picB, for: "a")
+            #expect(screen.editCount == 1)
+
+            // Token "b" shares picB's bottom strip so "a" is no longer the sole holder.
+            _ = screen.frame(picB, for: "b")
+
+            // Frame 3: "a" moves B -> C via fresh transmit (candidateEdit declined because shared).
+            _ = screen.frame(picC, for: "a")
+            #expect(screen.newImages == 1 && screen.editCount == 0)
+
+            // Frame 4: "a" edits in place C -> D; must record digest(C), not stale digest(B).
+            _ = screen.frame(picD, for: "a")
+            #expect(screen.editCount == 1)
+
+            // Frame 5: "a" returns to C -> must detect recurrence and retain D.
+            let rowsC = screen.frame(picC, for: "a")
+            #expect(screen.shows(rowsC, picC))
+            #expect(screen.newImages == 1 && screen.editCount == 0, "returning to C must trigger recurring mode")
+            #expect(screen.store.recurringCache.retainedBytes > 0)
+        }
+    }
 }

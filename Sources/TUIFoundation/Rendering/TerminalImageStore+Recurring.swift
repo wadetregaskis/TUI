@@ -250,6 +250,11 @@ extension TerminalImageStore {
             recordRecentDigest(oldDigest, into: &state)
             state.lastExactDigest = newDigest
             recurringCache.states[token] = state
+        } else {
+            // `candidateEdit` may have bypassed `shouldDeferEditToRecurring`
+            // (e.g. shared holder), leaving `lastExactDigest` pointing at an
+            // earlier image; clear it so the next edit hashes `new` afresh.
+            recurringCache.states[token]?.lastExactDigest = nil
         }
 
         guard recurringCache.states[token]?.isRecurring == true,
@@ -288,6 +293,7 @@ extension TerminalImageStore {
         }
 
         if let previous, previous != id {
+            recurringCache.states[token]?.lastExactDigest = nil
             if recurringCache.states[token]?.isRecurring == true,
                 let prevImage = images[previous],
                 prevImage.slot.columns == slot.columns, prevImage.slot.rows == slot.rows,
@@ -295,7 +301,6 @@ extension TerminalImageStore {
             {
                 if var state = recurringCache.states[token] {
                     recordRecentDigest(Self.exactStripDigest(prevTile.bytes), into: &state)
-                    state.lastExactDigest = nil
                     state.lastActivityFrame = currentFrame
                     recurringCache.states[token] = state
                 }
