@@ -20,6 +20,10 @@ private struct HeldWindowScene<S: Scene>: View {
 }
 
 extension ScenePresenter {
+    /// The journal kind of what a covered window published into preference
+    /// storage (such as `.terminalProgress(_:)` or `.quitWarning(_:isActive:)`).
+    private static var publishedKind: EffectJournal.Kind { EffectJournal.Kind("scene.heldWindow") }
+
     /// Draws the open windows of `scene` as the policy places them, and returns
     /// the frame: the window in front's buffer, the size of `context`.
     ///
@@ -115,9 +119,25 @@ extension ScenePresenter {
             path: UInt64(bitPattern: Int64(window.serial))
         ) {
             let backdrop = place.isolatedForBackground()
+            let preferences = backdrop.environment.preferenceStorage
+            preferences?.push()
             let mayRest = backdrop.withThrowawayFrameDemand { hidden in
                 _ = scene.renderSceneTree(context: hidden)
                 return hidden.environment.volatileReadTracker?.mayRestWhileCovered ?? false
+            }
+            // The preference stack is rebuilt each pass, so replay whatever
+            // preferences the covered window published (e.g. `.terminalProgress`
+            // or `.quitWarning`) on frames where the hidden render is skipped.
+            let published = preferences?.pop { _ in }
+            if let published, let journal = place.recordingEffectJournal {
+                journal.append(
+                    EffectJournal.Entry(
+                        kind: Self.publishedKind, channelToken: place.environment.keyChannelToken
+                    ) { served in
+                        let preferences = served.environment.preferenceStorage
+                        preferences?.push()
+                        preferences?.pop { $0 = published }
+                    })
             }
             // Its presenters held the backdrop's focus manager as a presentation
             // holds the live one: a modal one is still up behind the window in front.
