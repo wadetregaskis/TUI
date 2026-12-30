@@ -151,6 +151,17 @@ package enum SFSymbol {
     /// table at all. An app's launch decision of whether to draw symbols, and
     /// the environment's value outside an app, start from this.
     ///
+    /// Whether this platform can have the SF Symbols font compiled in and
+    /// probed (CoreText + AppKit). On Linux and Windows `isFontAvailable` is a
+    /// compile-time constant `false`, so checking it costs nothing.
+    package static var canHaveFont: Bool {
+        #if canImport(CoreText) && canImport(AppKit)
+        true
+        #else
+        false
+        #endif
+    }
+
     /// Evaluated once and cached. `false` wherever the table is not compiled in:
     /// any platform without CoreText (Linux, Windows) or without AppKit.
     package static let isFontAvailable: Bool = {

@@ -81,7 +81,7 @@ struct SFSymbolsDrawingTests {
         let envOn = TerminalClient.drawsSFSymbolsAtLaunch(
             environment: ["TUI_SF_SYMBOLS": "1"], fontAvailable: probe(), isLocal: { false })
         let remoteNoTmux = TerminalClient.drawsSFSymbolsAtLaunch(
-            environment: [:], fontAvailable: probe(), isLocal: { false })
+            environment: [:], canHaveFont: true, fontAvailable: probe(), isLocal: { false })
         #expect(!envOff)
         #expect(envOn)
         #expect(!remoteNoTmux)
@@ -94,6 +94,7 @@ struct SFSymbolsDrawingTests {
         }
         let tmuxMissingFont = TerminalClient.drawsSFSymbolsAtLaunch(
             environment: ["TMUX": "/tmp/tmux-501/default,1,0"],
+            canHaveFont: true,
             fontAvailable: missingFont(),
             isLocal: {
                 asked += 1
@@ -102,6 +103,21 @@ struct SFSymbolsDrawingTests {
         #expect(!tmuxMissingFont)
         #expect(probed == 1)
         #expect(asked == 0)
+    }
+
+    @Test("On platforms without SF Symbols font, locality is never walked outside tmux")
+    func localitySkippedWherePlatformHasNoFont() {
+        var asked = 0
+        let drawn = TerminalClient.drawsSFSymbolsAtLaunch(
+            environment: [:],
+            canHaveFont: false,
+            fontAvailable: false,
+            isLocal: {
+                asked += 1
+                return true
+            })
+        #expect(!drawn)
+        #expect(asked == 0, "platforms with no SF Symbols font must not walk process ancestry at launch")
     }
 
     // MARK: - The views

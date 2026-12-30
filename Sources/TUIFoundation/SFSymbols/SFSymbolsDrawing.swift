@@ -102,22 +102,31 @@ extension TerminalClient {
     ///
     /// - Parameters:
     ///   - environment: The environment the app was started in.
+    ///   - canHaveFont: Whether this platform can ever have the SF Symbols
+    ///     font (``SFSymbol/canHaveFont``). When `false` (Linux, Windows), the
+    ///     default `fontAvailable` is a cheap constant `false`, so checking it
+    ///     first avoids walking the process ancestry in `isLocal()`.
     ///   - fontAvailable: Whether this Mac has the SF Symbols font. Evaluated
-    ///     only when `TUI_SF_SYMBOLS` leaves the question open — and outside
-    ///     tmux, only after `isLocal()` confirms a local session — so remote
-    ///     and explicitly configured launches skip the CoreText font search.
+    ///     only when `TUI_SF_SYMBOLS` leaves the question open — and on
+    ///     platforms with a real font probe outside tmux, only after
+    ///     `isLocal()` confirms a local session — so remote and explicitly
+    ///     configured launches skip the CoreText font search.
     ///   - isLocal: Whether the user is at this machine: inside tmux it asks
     ///     tmux for its clients, which is why it is asked once.
     package static func drawsSFSymbolsAtLaunch(
         environment: [String: String] = ProcessInfo.processInfo.environment,
+        canHaveFont: Bool = SFSymbol.canHaveFont,
         fontAvailable: @autoclosure () -> Bool = SFSymbol.isFontAvailable,
         isLocal: () -> Bool = { SessionLocality.isLocal() }
     ) -> Bool {
         if let requested = sfSymbolsRequested(environment: environment) { return requested }
-        // Inside tmux `isLocal()` spawns a subprocess, so check the font first
-        // there; outside tmux `isLocal()` reads only the process table, so
-        // check locality first to avoid CoreText's fallback search over ssh.
-        if environment["TMUX"]?.isEmpty == false {
+        // On platforms without CoreText + AppKit (Linux, Windows) the default
+        // `fontAvailable` is a constant `false`; checking it first avoids
+        // walking the process ancestry in `SessionLocality.isLocal()`. Inside
+        // tmux `isLocal()` spawns a subprocess, so check the font first there
+        // too. On macOS outside tmux `isLocal()` reads only the process table,
+        // so check locality first to skip CoreText's font search over ssh.
+        if !canHaveFont || environment["TMUX"]?.isEmpty == false {
             return fontAvailable() && isLocal()
         }
         return isLocal() && fontAvailable()
