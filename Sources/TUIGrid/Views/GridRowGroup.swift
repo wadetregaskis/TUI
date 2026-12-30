@@ -35,40 +35,42 @@ struct GridRowGroup<Cell> {
 /// `Sendable`, as the layout is.
 extension GridRowGroup: Sendable where Cell: Sendable {}
 
-/// `children` grouped into grid rows by their marks — what `Grid` and
-/// `GridLayout` both lay out, so the two cannot group differently.
-///
-/// A marked child that starts a row starts one, and the marked children after
-/// it join it. An unmarked child is offered to `wholeRow`, for a row that
-/// arrived whole; anything else is one child spanning every column, which is
-/// how a `Divider` between rows works.
-@MainActor
-func groupGridRows<Cell>(
-    _ children: [Cell], mark: (Cell) -> GridRowMark?,
-    wholeRow: (Cell) -> (cells: [Cell], alignment: VerticalAlignment?)?
-) -> [GridRowGroup<Cell>] {
-    var rows: [GridRowGroup<Cell>] = []
-    var open: GridRowGroup<Cell>?
-    for child in children {
-        if let mark = mark(child) {
-            if mark.startsRow || open == nil {
-                if let row = open { rows.append(row) }
-                open = GridRowGroup(cells: [child], alignment: mark.alignment, spansFullWidth: false)
-            } else {
-                open?.cells.append(child)
+extension GridRowGroup {
+    /// `children` grouped into grid rows by their marks — what `Grid` and
+    /// `GridLayout` both lay out, so the two cannot group differently.
+    ///
+    /// A marked child that starts a row starts one, and the marked children after
+    /// it join it. An unmarked child is offered to `wholeRow`, for a row that
+    /// arrived whole; anything else is one child spanning every column, which is
+    /// how a `Divider` between rows works.
+    @MainActor
+    static func grouping(
+        _ children: [Cell], mark: (Cell) -> GridRowMark?,
+        wholeRow: (Cell) -> (cells: [Cell], alignment: VerticalAlignment?)?
+    ) -> [Self] {
+        var rows: [Self] = []
+        var open: Self?
+        for child in children {
+            if let mark = mark(child) {
+                if mark.startsRow || open == nil {
+                    if let row = open { rows.append(row) }
+                    open = Self(cells: [child], alignment: mark.alignment, spansFullWidth: false)
+                } else {
+                    open?.cells.append(child)
+                }
+                continue
             }
-            continue
+            if let row = open {
+                rows.append(row)
+                open = nil
+            }
+            if let whole = wholeRow(child) {
+                rows.append(Self(cells: whole.cells, alignment: whole.alignment, spansFullWidth: false))
+            } else {
+                rows.append(Self(cells: [child], alignment: nil, spansFullWidth: true))
+            }
         }
-        if let row = open {
-            rows.append(row)
-            open = nil
-        }
-        if let whole = wholeRow(child) {
-            rows.append(GridRowGroup(cells: whole.cells, alignment: whole.alignment, spansFullWidth: false))
-        } else {
-            rows.append(GridRowGroup(cells: [child], alignment: nil, spansFullWidth: true))
-        }
+        if let row = open { rows.append(row) }
+        return rows
     }
-    if let row = open { rows.append(row) }
-    return rows
 }

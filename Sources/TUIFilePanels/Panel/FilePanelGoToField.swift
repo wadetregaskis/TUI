@@ -21,7 +21,7 @@ struct FilePanelGoToField: View {
         HStack(spacing: 1) {
             Text(localized: LocalizationKey.FilePanel.goTo)
                 .foregroundStyle(.palette.foregroundSecondary)
-            TextField(filePanelWord(LocalizationKey.FilePanel.goTo, in: stringLanguage), text: path)
+            TextField(LocalizationKey.FilePanel.goTo.word(in: stringLanguage), text: path)
         }
     }
 }

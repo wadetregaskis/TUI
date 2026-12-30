@@ -108,7 +108,7 @@ enum ExportNames {
     static func names(
         _ suggested: [String?], contentTypes: [[UTType]], in folder: URL, language: String? = nil
     ) -> [String] {
-        let untitled = filePanelWord(LocalizationKey.FilePanel.untitled, in: language)
+        let untitled = LocalizationKey.FilePanel.untitled.word(in: language)
         // Lowercased: a Mac's disk does not tell two names apart by their
         // case alone, so neither does this.
         var taken: Set<String> = []

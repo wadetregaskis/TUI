@@ -85,11 +85,11 @@ nonisolated struct _ListRowSeparatorPreferenceView<Content: View>: View {
 
 @MainActor extension _ListRowSeparatorPreferenceView: Renderable, Layoutable {
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        renderReportingSeparator(content, change: change, sections: false, context: context)
+        change.render(content, sections: false, context: context)
     }
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureReportingSeparator(content, change: change, sections: false, proposal: proposal, context: context)
+        change.measure(content, sections: false, proposal: proposal, context: context)
     }
 }
 
@@ -123,72 +123,70 @@ nonisolated struct _ListRowSeparatorPreferenceView<Content: View>: View {
     }
 }
 
-/// `content` drawn after reporting `change` against the list row rendering now
-/// — or, outside any list row, drawn with `change` applied to the defaults the
-/// lists below read (``ListSeparatorDefaults``). A section's preference
-/// (`sections`) is only ever a default here: inside a list, a `Section` is read
-/// by the list's extraction and never drawn through this.
-///
-/// The report is `_RowEditRestrictionView`'s mechanism — the list stamps which
-/// row is rendering on its per-frame collector — and declares a render side
-/// effect where losing it could change what the row draws
-/// (``ListSeparatorChange/changesRow(over:automaticShows:)``), so a memoised
-/// row cannot skip it and lose its preference. A row carrying no separator
-/// modifier pays nothing, and neither does one whose modifiers change nothing
-/// — the ported `.listRowSeparator(.hidden)` under a list that draws none by
-/// default (a rule look; under a hairline look, which shows them, the same row
-/// does change something): a side effect stops the row's memo, and every memo around the list, from keeping
-/// anything, as `_RowEditRestrictionView` refuses to for a row that refuses
-/// nothing. Such a row still reports while it renders: in a row whose other
-/// statements DO change something, it is rendered every frame, and the order
-/// of its statements is what decides. The default is written through
-/// `transformEnvironment`, which notes the write for the render memo: a
-/// memoised list below a default that changed must not serve rows it drew
-/// under the old one.
-@MainActor
-func renderReportingSeparator<Content: View>(
-    _ content: Content, change: ListSeparatorChange, sections: Bool, context: RenderContext
-) -> FrameBuffer {
-    if !sections, let reports = context.environment.listRowEditRestrictions, let row = reports.currentRowIndex {
-        if !context.isMeasuring {
-            let environment = context.environment
-            if change.changesRow(
-                over: environment.listSeparatorDefaults.rows, automaticShows: environment.listSeparatorsShowByDefault)
-            {
-                context.environment.volatileReadTracker?.recordRenderSideEffect()
+extension ListSeparatorChange {
+    /// `content` drawn after reporting `change` against the list row rendering now
+    /// — or, outside any list row, drawn with `change` applied to the defaults the
+    /// lists below read (``ListSeparatorDefaults``). A section's preference
+    /// (`sections`) is only ever a default here: inside a list, a `Section` is read
+    /// by the list's extraction and never drawn through this.
+    ///
+    /// The report is `_RowEditRestrictionView`'s mechanism — the list stamps which
+    /// row is rendering on its per-frame collector — and declares a render side
+    /// effect where losing it could change what the row draws
+    /// (``ListSeparatorChange/changesRow(over:automaticShows:)``), so a memoised
+    /// row cannot skip it and lose its preference. A row carrying no separator
+    /// modifier pays nothing, and neither does one whose modifiers change nothing
+    /// — the ported `.listRowSeparator(.hidden)` under a list that draws none by
+    /// default (a rule look; under a hairline look, which shows them, the same row
+    /// does change something): a side effect stops the row's memo, and every memo around the list, from keeping
+    /// anything, as `_RowEditRestrictionView` refuses to for a row that refuses
+    /// nothing. Such a row still reports while it renders: in a row whose other
+    /// statements DO change something, it is rendered every frame, and the order
+    /// of its statements is what decides. The default is written through
+    /// `transformEnvironment`, which notes the write for the render memo: a
+    /// memoised list below a default that changed must not serve rows it drew
+    /// under the old one.
+    @MainActor
+    func render<Content: View>(
+        _ content: Content, sections: Bool, context: RenderContext
+    ) -> FrameBuffer {
+        if !sections, let reports = context.environment.listRowEditRestrictions, let row = reports.currentRowIndex {
+            if !context.isMeasuring {
+                let environment = context.environment
+                if changesRow(
+                    over: environment.listSeparatorDefaults.rows, automaticShows: environment.listSeparatorsShowByDefault)
+                {
+                    context.environment.volatileReadTracker?.recordRenderSideEffect()
+                }
+                reports.reportSeparator(row: row, self)
             }
-            reports.reportSeparator(row: row, change)
+            return TUIView.renderToBuffer(content, context: context)
         }
-        return TUIView.renderToBuffer(content, context: context)
+        return TUIView.renderToBuffer(asDefault(over: content, sections: sections), context: context)
     }
-    return TUIView.renderToBuffer(defaulting(content, change: change, sections: sections), context: context)
-}
 
-// HUNT-DEPTH (2026-12-05): measured bare, a list noted its erased rows at depths the drawing did not.
-/// `content`'s size, measured as ``renderReportingSeparator(_:change:sections:context:)``
-/// draws it: in a list row bare, and outside one under the defaults it
-/// writes. Measured bare outside one too, it was measured an environment
-/// application shallower than it was drawn, so a list under a separator
-/// default noted its erased rows at depths the drawing did not.
-@MainActor
-func measureReportingSeparator<Content: View>(
-    _ content: Content, change: ListSeparatorChange, sections: Bool, proposal: ProposedViewSize,
-    context: RenderContext
-) -> ViewSize {
-    guard sections || context.environment.listRowEditRestrictions?.currentRowIndex == nil else {
-        return measureChild(content, proposal: proposal, context: context)
+    // HUNT-DEPTH (2026-12-05): measured bare, a list noted its erased rows at depths the drawing did not.
+    /// `content`'s size, measured as ``render(_:sections:context:)``
+    /// draws it: in a list row bare, and outside one under the defaults it
+    /// writes. Measured bare outside one too, it was measured an environment
+    /// application shallower than it was drawn, so a list under a separator
+    /// default noted its erased rows at depths the drawing did not.
+    @MainActor
+    func measure<Content: View>(
+        _ content: Content, sections: Bool, proposal: ProposedViewSize, context: RenderContext
+    ) -> ViewSize {
+        guard sections || context.environment.listRowEditRestrictions?.currentRowIndex == nil else {
+            return measureChild(content, proposal: proposal, context: context)
+        }
+        return measureChild(asDefault(over: content, sections: sections), proposal: proposal, context: context)
     }
-    return measureChild(defaulting(content, change: change, sections: sections), proposal: proposal, context: context)
-}
 
-/// `content` with `change` applied to the separator defaults of the lists
-/// below it.
-@MainActor
-private func defaulting<Content: View>(
-    _ content: Content, change: ListSeparatorChange, sections: Bool
-) -> some View {
-    content.transformEnvironment(\.listSeparatorDefaults) { defaults in
-        if sections { change.apply(to: &defaults.sections) } else { change.apply(to: &defaults.rows) }
+    /// `content` with this applied to the separator defaults of the lists below it.
+    @MainActor
+    private func asDefault<Content: View>(over content: Content, sections: Bool) -> some View {
+        content.transformEnvironment(\.listSeparatorDefaults) { defaults in
+            if sections { apply(to: &defaults.sections) } else { apply(to: &defaults.rows) }
+        }
     }
 }
 
@@ -254,11 +252,11 @@ nonisolated struct _ListSectionSeparatorView<Content: View>: View {
 
 @MainActor extension _ListSectionSeparatorView: Renderable, Layoutable {
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        renderReportingSeparator(content, change: change, sections: true, context: context)
+        change.render(content, sections: true, context: context)
     }
 
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureReportingSeparator(content, change: change, sections: true, proposal: proposal, context: context)
+        change.measure(content, sections: true, proposal: proposal, context: context)
     }
 }
 

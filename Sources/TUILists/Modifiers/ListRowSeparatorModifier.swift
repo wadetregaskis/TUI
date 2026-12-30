@@ -6,13 +6,13 @@
 
 import TUIFoundation
 
-// Decisions A47 (separators reported through renderReportingSeparator).
+// Decisions A47 (separators reported through ListSeparatorChange.render).
 /// Carries ``View/listRowSeparator(_:edges:)``'s arguments to the list the row
 /// is in, and renders its content unchanged.
 ///
 /// Reported as the row renders, against the list row rendering now — or, written
 /// outside any row, the default of the lists below — through
-/// `renderReportingSeparator(_:change:sections:context:)`, which the tint and the
+/// `ListSeparatorChange.render(_:sections:context:)`, which the tint and the
 /// section modifiers share (`ListSeparators.swift`). The arguments
 /// are stored so the modifier compares equal only to itself — an `EquatableView`
 /// above it must not treat two differently-configured rows as the same view.
@@ -41,17 +41,17 @@ extension ListRowSeparatorModifier: Equatable where Content: Equatable {}
 
 @MainActor extension ListRowSeparatorModifier: Renderable {
     package func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        renderReportingSeparator(content, change: .visibility(visibility, edges), sections: false, context: context)
+        ListSeparatorChange.visibility(visibility, edges).render(content, sections: false, context: context)
     }
 }
 
 // MARK: - Layoutable
 
 @MainActor extension ListRowSeparatorModifier: Layoutable {
-    /// Measured as it is drawn (``measureReportingSeparator(_:change:sections:proposal:context:)``).
+    /// Measured as it is drawn (`ListSeparatorChange.measure(_:sections:proposal:context:)`).
     package func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        measureReportingSeparator(
-            content, change: .visibility(visibility, edges), sections: false, proposal: proposal, context: context)
+        ListSeparatorChange.visibility(visibility, edges).measure(
+            content, sections: false, proposal: proposal, context: context)
     }
 }
 

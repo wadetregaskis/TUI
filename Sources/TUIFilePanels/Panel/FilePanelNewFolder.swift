@@ -49,7 +49,7 @@ struct FilePanelNewFolderPrompt<Content: View>: View {
                 guard shown else { return }
                 failure = nil
                 name = Self.availableName(
-                    filePanelWord(LocalizationKey.FilePanel.untitledFolder, in: stringLanguage),
+                    LocalizationKey.FilePanel.untitledFolder.word(in: stringLanguage),
                     in: browser.directory)
                 selectName()
             }
@@ -58,9 +58,9 @@ struct FilePanelNewFolderPrompt<Content: View>: View {
     /// The sheet: the name field under its label, why it failed if it did, Cancel
     /// and Create.
     private var prompt: some View {
-        let label = filePanelWord(LocalizationKey.FilePanel.newFolderName, in: stringLanguage)
+        let label = LocalizationKey.FilePanel.newFolderName.word(in: stringLanguage)
         return Dialog(
-            title: filePanelWord(LocalizationKey.FilePanel.newFolder, in: stringLanguage),
+            title: LocalizationKey.FilePanel.newFolder.word(in: stringLanguage),
             footerAlignment: .trailing
         ) {
             VStack(alignment: .leading, spacing: 0) {
@@ -121,15 +121,15 @@ struct FilePanelNewFolderPrompt<Content: View>: View {
         switch (error as? CocoaError)?.code {
         case .fileWriteFileExists:
             return LocalizedStringKey.substituting(
-                [name], into: filePanelWord(LocalizationKey.FilePanel.newFolderNameTaken, in: language))
+                [name], into: LocalizationKey.FilePanel.newFolderNameTaken.word(in: language))
         case .fileWriteNoPermission, .fileWriteVolumeReadOnly:
-            return filePanelWord(LocalizationKey.FilePanel.newFolderNoPermission, in: language)
+            return LocalizationKey.FilePanel.newFolderNoPermission.word(in: language)
         case .fileWriteInvalidFileName:
             return LocalizedStringKey.substituting(
-                [name], into: filePanelWord(LocalizationKey.FilePanel.newFolderBadName, in: language))
+                [name], into: LocalizationKey.FilePanel.newFolderBadName.word(in: language))
         default:
             return LocalizedStringKey.substituting(
-                [name], into: filePanelWord(LocalizationKey.FilePanel.newFolderFailed, in: language))
+                [name], into: LocalizationKey.FilePanel.newFolderFailed.word(in: language))
                 + " " + error.localizedDescription
         }
     }

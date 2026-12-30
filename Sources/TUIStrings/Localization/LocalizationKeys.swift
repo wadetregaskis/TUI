@@ -771,6 +771,19 @@ extension LocalizationService {
 /// rather than an overload per family.
 package protocol FrameworkLocalizationKey: RawRepresentable<String> {}
 
+extension FrameworkLocalizationKey {
+    /// This one of TUI's own words, read in `language` (a subtree's
+    /// `\.stringLanguage`), or in the app's where that is `nil`: "Graustufen"
+    /// for `.greyscale` under a German `\.locale`.
+    ///
+    /// For a word handed on as a string: a title, a tab's name, a toggle's. A
+    /// `Text` of one is `Text(localized:)`, which reads it again where it is
+    /// drawn.
+    package func word(in language: String?) -> String {
+        LocalizationService.shared.frameworkReading(rawValue, in: language).text
+    }
+}
+
 @MainActor extension LocalizationKey.Button: FrameworkLocalizationKey {}
 @MainActor extension LocalizationKey.Label: FrameworkLocalizationKey {}
 extension LocalizationKey.FilePanel: FrameworkLocalizationKey {}

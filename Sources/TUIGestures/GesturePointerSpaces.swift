@@ -30,24 +30,27 @@ protocol PointerSpaceReporting {
     var pointerSpaces: [CoordinateSpace] { get }
 }
 
-/// The spaces `gesture` reports locations in, none if it reports none: a gesture
-/// of the app's own reports what its `body` does.
-@MainActor
-func pointerSpaces<G: Gesture>(of gesture: G) -> [CoordinateSpace] {
-    if let reporting = gesture as? any PointerSpaceReporting { return reporting.pointerSpaces }
-    return G.Body.self == Never.self ? [] : pointerSpaces(of: gesture.body)
+extension Gesture {
+    /// The spaces this gesture reports locations in, none if it reports none: a
+    /// gesture of the app's own reports what its `body` does.
+    @MainActor
+    var reportedPointerSpaces: [CoordinateSpace] {
+        if let reporting = self as? any PointerSpaceReporting { return reporting.pointerSpaces }
+        return Body.self == Never.self ? [] : body.reportedPointerSpaces
+    }
 }
 
-/// The named spaces `gesture` reports locations in — what its attachment must
-/// be found in.
-@MainActor
-func namedPointerSpaces(of spaces: [CoordinateSpace]) -> [CoordinateSpace] {
-    var named: [CoordinateSpace] = []
-    for space in spaces {
-        guard case .named = space, !named.contains(space) else { continue }
-        named.append(space)
+extension [CoordinateSpace] {
+    /// The named ones, each once: of the spaces a gesture reports locations in,
+    /// what its attachment must be found in.
+    var namedSpaces: [CoordinateSpace] {
+        var named: [CoordinateSpace] = []
+        for space in self {
+            guard case .named = space, !named.contains(space) else { continue }
+            named.append(space)
+        }
+        return named
     }
-    return named
 }
 
 @MainActor extension DragGesture: PointerSpaceReporting {
@@ -59,35 +62,35 @@ func namedPointerSpaces(of spaces: [CoordinateSpace]) -> [CoordinateSpace] {
 }
 
 @MainActor extension SimultaneousGesture: PointerSpaceReporting {
-    var pointerSpaces: [CoordinateSpace] { TUIGestures.pointerSpaces(of: first) + TUIGestures.pointerSpaces(of: second) }
+    var pointerSpaces: [CoordinateSpace] { first.reportedPointerSpaces + second.reportedPointerSpaces }
 }
 
 @MainActor extension SequenceGesture: PointerSpaceReporting {
-    var pointerSpaces: [CoordinateSpace] { TUIGestures.pointerSpaces(of: first) + TUIGestures.pointerSpaces(of: second) }
+    var pointerSpaces: [CoordinateSpace] { first.reportedPointerSpaces + second.reportedPointerSpaces }
 }
 
 @MainActor extension ExclusiveGesture: PointerSpaceReporting {
-    var pointerSpaces: [CoordinateSpace] { TUIGestures.pointerSpaces(of: first) + TUIGestures.pointerSpaces(of: second) }
+    var pointerSpaces: [CoordinateSpace] { first.reportedPointerSpaces + second.reportedPointerSpaces }
 }
 
 @MainActor extension _EndedGesture: PointerSpaceReporting {
-    var pointerSpaces: [CoordinateSpace] { TUIGestures.pointerSpaces(of: content) }
+    var pointerSpaces: [CoordinateSpace] { content.reportedPointerSpaces }
 }
 
 @MainActor extension _ChangedGesture: PointerSpaceReporting {
-    var pointerSpaces: [CoordinateSpace] { TUIGestures.pointerSpaces(of: content) }
+    var pointerSpaces: [CoordinateSpace] { content.reportedPointerSpaces }
 }
 
 @MainActor extension _MapGesture: PointerSpaceReporting {
-    var pointerSpaces: [CoordinateSpace] { TUIGestures.pointerSpaces(of: content) }
+    var pointerSpaces: [CoordinateSpace] { content.reportedPointerSpaces }
 }
 
 @MainActor extension _ModifiersGesture: PointerSpaceReporting {
-    var pointerSpaces: [CoordinateSpace] { TUIGestures.pointerSpaces(of: content) }
+    var pointerSpaces: [CoordinateSpace] { content.reportedPointerSpaces }
 }
 
 @MainActor extension GestureStateGesture: PointerSpaceReporting {
-    var pointerSpaces: [CoordinateSpace] { TUIGestures.pointerSpaces(of: base) }
+    var pointerSpaces: [CoordinateSpace] { base.reportedPointerSpaces }
 }
 
 @MainActor extension AnyGesture: PointerSpaceReporting {}
@@ -95,7 +98,7 @@ func namedPointerSpaces(of spaces: [CoordinateSpace]) -> [CoordinateSpace] {
 extension Optional: PointerSpaceReporting where Wrapped: Gesture {
     var pointerSpaces: [CoordinateSpace] {
         switch self {
-        case .some(let wrapped): TUIGestures.pointerSpaces(of: wrapped)
+        case .some(let wrapped): wrapped.reportedPointerSpaces
         case .none: []
         }
     }

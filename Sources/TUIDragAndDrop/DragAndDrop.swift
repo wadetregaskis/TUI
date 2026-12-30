@@ -156,7 +156,7 @@ private enum DraggableStateIndex {
                 // that vends `nil` — starts no drag: the gesture goes on, and
                 // carries nothing anywhere, as SwiftUI's does.
                 let value = payload()
-                guard !isNilOptional(value) else { return }
+                guard !Self.isNilOptional(value) else { return }
                 session.begin(
                     payload: value, preview: capturedPreview,
                     grabX: grab.x, grabY: grab.y, anchor: anchor, source: identity, allowedOperations: allowed)
@@ -173,7 +173,7 @@ private enum DraggableStateIndex {
             let chord = DragAndDropSession.carryChord
             TransferKeys.registerChord(chord, focusIDs: stops, context: context) { [weak focusManager] focused in
                 let value = payload()
-                guard let focusManager, !isNilOptional(value) else { return false }
+                guard let focusManager, !Self.isNilOptional(value) else { return false }
                 return session.beginCarry(
                     payload: value, preview: capturedPreview, source: identity, allowedOperations: allowed,
                     origin: focused, handle: handle, focusManager: focusManager)
@@ -184,11 +184,11 @@ private enum DraggableStateIndex {
         let drag = RowDrag(
             payload: {
                 let value = payload()
-                return isNilOptional(value) ? nil : value
+                return Self.isNilOptional(value) ? nil : value
             },
             pickUp: { origin, focusManager in
                 let value = payload()
-                guard !isNilOptional(value),
+                guard !Self.isNilOptional(value),
                     session.beginCarry(
                         payload: value, preview: capturedPreview, source: identity, allowedOperations: allowed,
                         origin: origin, handle: handle, focusManager: focusManager)
@@ -209,10 +209,12 @@ private enum DraggableStateIndex {
     static var payloadKind: EffectJournal.Kind { EffectJournal.Kind("draggablePayload") }
 }
 
-/// Whether `value` is an optional holding nothing, whatever it wraps.
-private func isNilOptional(_ value: Any) -> Bool {
-    let mirror = Mirror(reflecting: value)
-    return mirror.displayStyle == .optional && mirror.children.isEmpty
+extension DraggableModifier {
+    /// Whether `value` is an optional holding nothing, whatever it wraps.
+    fileprivate static func isNilOptional(_ value: Any) -> Bool {
+        let mirror = Mirror(reflecting: value)
+        return mirror.displayStyle == .optional && mirror.children.isEmpty
+    }
 }
 
 // MARK: - Drop Destination

@@ -147,7 +147,7 @@ struct FilePanelPathBar: View {
         .buttonStyle(.link)
         .focusable(false)
         .disabled(browser.isAtRoot)
-        .help(filePanelWord(LocalizationKey.FilePanel.enclosingFolder, in: stringLanguage))
+        .help(LocalizationKey.FilePanel.enclosingFolder.word(in: stringLanguage))
     }
 
     /// `folder`'s path as a shell prompt writes it: the home folder as `~`.

@@ -43,8 +43,8 @@ final class _AnyTransitionBox: Equatable, Sendable {
     /// `transition`'s body.
     @MainActor
     init<T: Transition>(_ transition: T) {
-        draw = { renderTransitionBody(transition, phase: $0, content: $1, context: $2) }
-        size = { measureTransitionBody(transition, phase: $0, content: $1, proposal: $2, context: $3) }
+        draw = { transition.renderBody(phase: $0, content: $1, context: $2) }
+        size = { transition.measureBody(phase: $0, content: $1, proposal: $2, context: $3) }
         hasMotion = T.properties.hasMotion
         removalChangesNothing = T.Body.self == T.Content.self
     }
@@ -68,27 +68,25 @@ final class _AnyTransitionBox: Equatable, Sendable {
         case .combined:
             removalChangesNothing = first.removalChangesNothing && second.removalChangesNothing
             draw = { phase, content, context in
-                renderTransitionBody(
-                    _CombinedTransition(first: _ErasedTransition(first), second: _ErasedTransition(second)),
-                    phase: phase, content: content, context: context)
+                _CombinedTransition(first: _ErasedTransition(first), second: _ErasedTransition(second))
+                    .renderBody(phase: phase, content: content, context: context)
             }
             size = { phase, content, proposal, context in
-                measureTransitionBody(
-                    _CombinedTransition(first: _ErasedTransition(first), second: _ErasedTransition(second)),
-                    phase: phase, content: content, proposal: proposal, context: context)
+                _CombinedTransition(first: _ErasedTransition(first), second: _ErasedTransition(second))
+                    .measureBody(phase: phase, content: content, proposal: proposal, context: context)
             }
         case .asymmetric:
             removalChangesNothing = second.removalChangesNothing
             draw = { phase, content, context in
-                renderTransitionBody(
-                    AsymmetricTransition(
-                        insertion: _ErasedTransition(first), removal: _ErasedTransition(second)),
+                AsymmetricTransition(
+                    insertion: _ErasedTransition(first), removal: _ErasedTransition(second)
+                ).renderBody(
                     phase: phase, content: content, context: context)
             }
             size = { phase, content, proposal, context in
-                measureTransitionBody(
-                    AsymmetricTransition(
-                        insertion: _ErasedTransition(first), removal: _ErasedTransition(second)),
+                AsymmetricTransition(
+                    insertion: _ErasedTransition(first), removal: _ErasedTransition(second)
+                ).measureBody(
                     phase: phase, content: content, proposal: proposal, context: context)
             }
         }
@@ -117,33 +115,35 @@ final class _AnyTransitionBox: Equatable, Sendable {
     }
 }
 
-/// `transition`'s body at `phase` around `content`, drawn one identity step in,
-/// as a view's body is — the same step on every pass, so the body's animatable
-/// values are filed at the same places whichever phase it is drawn at.
-@MainActor
-private func renderTransitionBody<T: Transition>(
-    _ transition: T, phase: TransitionPhase, content: PlaceholderSource, context: RenderContext
-) -> FrameBuffer {
-    let bodyContext = context.withChildIdentity(type: T.Body.self)
-    // Observed as a view's body is: it is evaluated here, in the walk, after
-    // the body that applied the transition has returned.
-    let body = RenderObservation.observingBodyClosure(of: T.self, context: bodyContext) {
-        transition.body(content: PlaceholderContentView(source: content), phase: phase)
+extension Transition {
+    /// This transition's body at `phase` around `content`, drawn one identity step in,
+    /// as a view's body is — the same step on every pass, so the body's animatable
+    /// values are filed at the same places whichever phase it is drawn at.
+    @MainActor
+    fileprivate func renderBody(
+        phase: TransitionPhase, content: PlaceholderSource, context: RenderContext
+    ) -> FrameBuffer {
+        let bodyContext = context.withChildIdentity(type: Body.self)
+        // Observed as a view's body is: it is evaluated here, in the walk, after
+        // the body that applied the transition has returned.
+        let drawn = RenderObservation.observingBodyClosure(of: Self.self, context: bodyContext) {
+            body(content: PlaceholderContentView(source: content), phase: phase)
+        }
+        return TUIView.renderToBuffer(drawn, context: bodyContext)
     }
-    return TUIView.renderToBuffer(body, context: bodyContext)
-}
 
-/// The measuring twin of `renderTransitionBody(_:phase:content:context:)`.
-@MainActor
-private func measureTransitionBody<T: Transition>(
-    _ transition: T, phase: TransitionPhase, content: PlaceholderSource, proposal: ProposedViewSize,
-    context: RenderContext
-) -> ViewSize {
-    let bodyContext = context.withChildIdentity(type: T.Body.self)
-    let body = RenderObservation.observingBodyClosure(of: T.self, context: bodyContext) {
-        transition.body(content: PlaceholderContentView(source: content), phase: phase)
+    /// The measuring twin of `renderBody(phase:content:context:)`.
+    @MainActor
+    fileprivate func measureBody(
+        phase: TransitionPhase, content: PlaceholderSource, proposal: ProposedViewSize,
+        context: RenderContext
+    ) -> ViewSize {
+        let bodyContext = context.withChildIdentity(type: Body.self)
+        let drawn = RenderObservation.observingBodyClosure(of: Self.self, context: bodyContext) {
+            body(content: PlaceholderContentView(source: content), phase: phase)
+        }
+        return measureChild(drawn, proposal: proposal, context: bodyContext)
     }
-    return measureChild(body, proposal: proposal, context: bodyContext)
 }
 
 /// An ``AnyTransition`` as a ``Transition`` — how one made of effects is
@@ -257,15 +257,15 @@ final class TransitionContentPicture {
     ) -> PlaceholderSource {
         PlaceholderSource(
             render: { context in
-                let buffer = withScrubLifted(context) {
-                    TUIView.renderToBuffer(content, context: pinned(context, to: identity))
+                let buffer = context.withScrubLifted {
+                    TUIView.renderToBuffer(content, context: context.pinned(to: identity))
                 }
                 picture.buffer = buffer
                 return buffer
             },
             measure: { proposal, context in
-                withScrubLifted(context) {
-                    measureChild(content, proposal: proposal, context: pinned(context, to: identity))
+                context.withScrubLifted {
+                    measureChild(content, proposal: proposal, context: context.pinned(to: identity))
                 }
             })
     }
@@ -278,18 +278,18 @@ final class TransitionContentPicture {
     ) -> PlaceholderSource {
         PlaceholderSource(
             render: { context in
-                let size = withScrubLifted(context) {
+                let size = context.withScrubLifted {
                     measureChild(
                         content,
                         proposal: ProposedViewSize(
                             width: context.availableWidth, height: context.availableHeight),
-                        context: pinned(context, to: identity))
+                        context: context.pinned(to: identity))
                 }
                 return FrameBuffer(footprintWidth: size.width, height: size.height)
             },
             measure: { proposal, context in
-                withScrubLifted(context) {
-                    measureChild(content, proposal: proposal, context: pinned(context, to: identity))
+                context.withScrubLifted {
+                    measureChild(content, proposal: proposal, context: context.pinned(to: identity))
                 }
             })
     }
@@ -310,22 +310,24 @@ final class TransitionContentPicture {
     }
 }
 
-/// `context` with its identity replaced: the content's place in the tree is
-/// the transition's, not the placeholder's.
-@MainActor
-private func pinned(_ context: RenderContext, to identity: ViewIdentity) -> RenderContext {
-    var pinned = context
-    pinned.identity = identity
-    return pinned
-}
+extension RenderContext {
+    /// This with its identity replaced: the content's place in the tree is
+    /// the transition's, not the placeholder's.
+    @MainActor
+    fileprivate func pinned(to identity: ViewIdentity) -> RenderContext {
+        var pinned = self
+        pinned.identity = identity
+        return pinned
+    }
 
-/// `body`, run with no scrub installed on `context`'s animation store.
-@MainActor
-private func withScrubLifted<R>(_ context: RenderContext, _ body: () -> R) -> R {
-    guard let store = context.stateStorage?.animations, let scrub = store.scrub else {
+    /// `body`, run with no scrub installed on this context's animation store.
+    @MainActor
+    fileprivate func withScrubLifted<R>(_ body: () -> R) -> R {
+        guard let store = stateStorage?.animations, let scrub = store.scrub else {
+            return body()
+        }
+        store.scrub = nil
+        defer { store.scrub = scrub }
         return body()
     }
-    store.scrub = nil
-    defer { store.scrub = scrub }
-    return body()
 }

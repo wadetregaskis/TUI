@@ -532,7 +532,7 @@ struct _Palette256Editor: View {
     var body: some View {
         VStack(alignment: .center, spacing: 0) {
             _Color256GridCore(selection: selection, showNumbers: showNumbers)
-            Toggle(colorPickerWord(.showNumbers, in: language), isOn: $showNumbers)
+            Toggle(LocalizationKey.ColorPicker.showNumbers.word(in: language), isOn: $showNumbers)
         }
     }
 }

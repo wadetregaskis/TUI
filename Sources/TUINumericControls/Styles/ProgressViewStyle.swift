@@ -87,12 +87,14 @@ extension ProgressViewStyle {
 /// with its track — rather than through a body.
 nonisolated protocol LinearProgressViewStyleKind: ProgressViewStyle {}
 
-/// The bar a built-in linear style draws for `configuration`.
-@MainActor
-private func linearBar(_ configuration: ProgressViewStyleConfiguration) -> some View {
-    _ProgressViewCore(
-        fractionCompleted: configuration.fractionCompleted, style: configuration.track,
-        label: configuration.label, currentValueLabel: configuration.currentValueLabel)
+extension ProgressViewStyleConfiguration {
+    /// The bar a built-in linear style draws for this.
+    @MainActor
+    fileprivate var linearBar: some View {
+        _ProgressViewCore(
+            fractionCompleted: fractionCompleted, style: track,
+            label: label, currentValueLabel: currentValueLabel)
+    }
 }
 
 // MARK: - Built-in styles
@@ -104,7 +106,7 @@ nonisolated public struct DefaultProgressViewStyle: LinearProgressViewStyleKind,
     public init() {}
 
     @MainActor public func makeBody(configuration: Configuration) -> some View {
-        linearBar(configuration)
+        configuration.linearBar
     }
 }
 
@@ -115,7 +117,7 @@ nonisolated public struct LinearProgressViewStyle: LinearProgressViewStyleKind, 
     public init() {}
 
     @MainActor public func makeBody(configuration: Configuration) -> some View {
-        linearBar(configuration)
+        configuration.linearBar
     }
 }
 

@@ -94,47 +94,49 @@ final class AxisDragGestureNode: GestureNode<DragGesture.Value> {
 
 // MARK: - Filing over a container's content
 
-/// Files `gesture` over `rect` of `buffer`, ahead of everything `buffer`
-/// already holds there, as ``View/highPriorityGesture(_:including:)`` files
-/// one over a view: a handle a container draws over its content's own cells —
-/// a split view's divider over the header row below it.
-///
-/// The gesture is in front of the content's controls in the gesture arena, so
-/// it decides a press first, and the controls hear the press only once it
-/// gives up: a gesture that gives up early (``AxisDragGesture``) leaves them
-/// their clicks and drags. With `pointerShape`, the region shows it wherever
-/// the content under it shows none of its own.
-///
-/// Its recognisers are kept at `key` in the context's state storage. Nothing
-/// is filed while measuring, and a disabled view files the gesture as disabled,
-/// as an attached one does.
-@MainActor
-package func fileHandleGesture(
-    _ gesture: some Gesture, key: StateStorage.StateKey, over rect: (x: Int, y: Int, width: Int, height: Int),
-    pointerShape: PointerShape?, into buffer: inout FrameBuffer, context: RenderContext
-) {
-    guard !context.isMeasuring, rect.width > 0, rect.height > 0,
-        let dispatcher = context.environment.mouseEventDispatcher, let storage = context.stateStorage
-    else { return }
-    let owner = ObjectIdentifier(type(of: gesture))
-    guard context.environment.isEnabled else {
-        let existing: StateBox<GestureParticipants>? = storage.existingStorage(for: key)
-        if let participant = existing?.value.existingParticipant(for: owner) {
-            dispatcher.fileDisabledGesture(participant, in: context)
+extension FrameBuffer {
+    /// Files `gesture` over `rect` of this buffer, ahead of everything it
+    /// already holds there, as ``View/highPriorityGesture(_:including:)`` files
+    /// one over a view: a handle a container draws over its content's own cells —
+    /// a split view's divider over the header row below it.
+    ///
+    /// The gesture is in front of the content's controls in the gesture arena, so
+    /// it decides a press first, and the controls hear the press only once it
+    /// gives up: a gesture that gives up early (``AxisDragGesture``) leaves them
+    /// their clicks and drags. With `pointerShape`, the region shows it wherever
+    /// the content under it shows none of its own.
+    ///
+    /// Its recognisers are kept at `key` in the context's state storage. Nothing
+    /// is filed while measuring, and a disabled view files the gesture as disabled,
+    /// as an attached one does.
+    @MainActor
+    package mutating func fileHandleGesture(
+        _ gesture: some Gesture, key: StateStorage.StateKey, over rect: (x: Int, y: Int, width: Int, height: Int),
+        pointerShape: PointerShape?, context: RenderContext
+    ) {
+        guard !context.isMeasuring, rect.width > 0, rect.height > 0,
+            let dispatcher = context.environment.mouseEventDispatcher, let storage = context.stateStorage
+        else { return }
+        let owner = ObjectIdentifier(type(of: gesture))
+        guard context.environment.isEnabled else {
+            let existing: StateBox<GestureParticipants>? = storage.existingStorage(for: key)
+            if let participant = existing?.value.existingParticipant(for: owner) {
+                dispatcher.fileDisabledGesture(participant, in: context)
+            }
+            return
         }
-        return
+        let box: StateBox<GestureParticipants> = storage.storage(for: key, default: GestureParticipants())
+        let participant = box.value.participant(for: owner)
+        participant.update(gesture)
+        let content = hitTestRegions
+        let role = GestureRole(
+            participant: participant, priority: .high, disablesSubviews: false, subtree: Set(content.map(\.handlerID)))
+        let id = dispatcher.registerGesture(in: context, role)
+        if let pointerShape {
+            dispatcher.fileControlPointerShape(pointerShape, for: id, in: context)
+            dispatcher.fileSeeThroughPointerShapes(for: id, over: content, in: context, always: true)
+        }
+        hitTestRegions.append(
+            HitTestRegion(offsetX: rect.x, offsetY: rect.y, width: rect.width, height: rect.height, handlerID: id))
     }
-    let box: StateBox<GestureParticipants> = storage.storage(for: key, default: GestureParticipants())
-    let participant = box.value.participant(for: owner)
-    participant.update(gesture)
-    let content = buffer.hitTestRegions
-    let role = GestureRole(
-        participant: participant, priority: .high, disablesSubviews: false, subtree: Set(content.map(\.handlerID)))
-    let id = dispatcher.registerGesture(in: context, role)
-    if let pointerShape {
-        dispatcher.fileControlPointerShape(pointerShape, for: id, in: context)
-        dispatcher.fileSeeThroughPointerShapes(for: id, over: content, in: context, always: true)
-    }
-    buffer.hitTestRegions.append(
-        HitTestRegion(offsetX: rect.x, offsetY: rect.y, width: rect.width, height: rect.height, handlerID: id))
 }

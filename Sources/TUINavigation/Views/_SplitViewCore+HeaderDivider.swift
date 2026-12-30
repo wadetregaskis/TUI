@@ -49,10 +49,10 @@ extension _SplitViewCore {
                 handler.dragHeader(value, began: focus)
                 handler.headerDrag = nil
             }
-        fileHandleGesture(
+        buffer.fileHandleGesture(
             drag,
             key: StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.headerGestureBase + index),
             over: (0, 0, length, 1), pointerShape: axis == .horizontal ? .columnResize : .rowResize,
-            into: &buffer, context: context)
+            context: context)
     }
 }

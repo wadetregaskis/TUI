@@ -137,7 +137,7 @@ nonisolated struct _VisualEffectView<Content: View, Effect: VisualEffect>: View 
         // asks for a frame when it is written.
         let proxy = GeometryProxy(width: buffer.width, height: buffer.height, ask: ask)
         let built = RenderObservation.observingBodyClosure(of: Self.self, context: context) { effect(EmptyVisualEffect(), proxy) }
-        let applied = animatedEffect(built, owner: Self.self, context: context, isMeasuring: context.isMeasuring)
+        let applied = built.animated(owner: Self.self, context: context, isMeasuring: context.isMeasuring)
         var drawn = applied._applied(to: buffer, context: context)
         // An effect that asked another space stamps where the view is laid out
         // — the drawing's own frame, which no effect moves — for that space's
@@ -157,28 +157,28 @@ nonisolated struct _VisualEffectView<Content: View, Effect: VisualEffect>: View 
     }
 }
 
-// Owner decision A-D3M-1: under reduce motion the colours and opacity animate
-// and the offsets jump to their end.
-/// `effect` where its animation has got to: the effect animates as an
-/// animatable modifier does, keyed by this place and `owner`, and substituted
-/// with where its picture has got to.
-///
-/// Under reduce motion a change of its offsets alone jumps there and starts
-/// nothing (`PartlySpatialAnimatable`); a change of anything else animates, the
-/// colours and opacity moving and the offsets at their end at once: one
-/// animation runs for the whole chain, and its motion is
-/// read from the target. Asked only while the effect is changing.
-///
-/// - Parameters:
-///   - effect: The effect the view asks for now — the animation's target.
-///   - owner: The type whose place keys the animation.
-///   - context: The context whose transaction animates a change.
-///   - isMeasuring: Whether this is a measure, which reads but never starts one.
-@MainActor
-func animatedEffect<Effect: VisualEffect>(
-    _ effect: Effect, owner: Any.Type, context: RenderContext, isMeasuring: Bool
-) -> Effect {
-    _AnimatedEffect(effect: effect).animatedValueHoldingMotion(owner: owner, context: context, isMeasuring: isMeasuring)?.effect ?? effect
+extension VisualEffect {
+    // Owner decision A-D3M-1: under reduce motion the colours and opacity animate
+    // and the offsets jump to their end.
+    /// This effect where its animation has got to: it animates as an
+    /// animatable modifier does, keyed by this place and `owner`, and substituted
+    /// with where its picture has got to.
+    ///
+    /// Under reduce motion a change of its offsets alone jumps there and starts
+    /// nothing (`PartlySpatialAnimatable`); a change of anything else animates, the
+    /// colours and opacity moving and the offsets at their end at once: one
+    /// animation runs for the whole chain, and its motion is
+    /// read from the target. Asked only while the effect is changing.
+    ///
+    /// - Parameters:
+    ///   - owner: The type whose place keys the animation.
+    ///   - context: The context whose transaction animates a change.
+    ///   - isMeasuring: Whether this is a measure, which reads but never starts one.
+    @MainActor
+    func animated(owner: Any.Type, context: RenderContext, isMeasuring: Bool) -> Self {
+        _AnimatedEffect(effect: self)
+            .animatedValueHoldingMotion(owner: owner, context: context, isMeasuring: isMeasuring)?.effect ?? self
+    }
 }
 
 /// An effect chain as the animation store sees it: the chain's data, and the

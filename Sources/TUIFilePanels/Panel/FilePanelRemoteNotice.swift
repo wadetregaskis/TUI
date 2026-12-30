@@ -98,7 +98,7 @@ struct FilePanelRemoteNotice: View {
             }
             Text(
                 verbatim: LocalizedStringKey.substituting(
-                    [hostName], into: filePanelWord(LocalizationKey.FilePanel.remoteNotice, in: stringLanguage))
+                    [hostName], into: LocalizationKey.FilePanel.remoteNotice.word(in: stringLanguage))
             )
             .multilineTextAlignment(alignment)
             .lineLimit(3)

@@ -90,9 +90,7 @@ struct FilePanelTypePopUp: View {
     @Environment(\.stringLanguage) private var stringLanguage
 
     var body: some View {
-        let label = filePanelWord(
-            saves ? LocalizationKey.FilePanel.typeFormat : LocalizationKey.FilePanel.typeShow,
-            in: stringLanguage)
+        let label = (saves ? LocalizationKey.FilePanel.typeFormat : .typeShow).word(in: stringLanguage)
         Picker(label, selection: selection) {
             ForEach(choices.filter { $0 != .allFiles }, id: \.self) { choice in
                 Text(verbatim: Self.title(of: choice, in: stringLanguage)).tag(choice)
@@ -111,9 +109,9 @@ struct FilePanelTypePopUp: View {
     static func title(of choice: FileTypeChoice, in language: String? = nil) -> String {
         switch choice {
         case .supported:
-            return filePanelWord(LocalizationKey.FilePanel.typeSupported, in: language)
+            return LocalizationKey.FilePanel.typeSupported.word(in: language)
         case .allFiles:
-            return filePanelWord(LocalizationKey.FilePanel.typeAllFiles, in: language)
+            return LocalizationKey.FilePanel.typeAllFiles.word(in: language)
         case .type(let type):
             guard let description = type.localizedDescription, let first = description.first else {
                 return type.identifier

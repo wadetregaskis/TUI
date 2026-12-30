@@ -152,7 +152,7 @@ struct FilePanelPresenter<Content: View> {
         var made = request()
         Self.applyLocalization(locale: locale, stringLanguage: stringLanguage, to: &made)
         if made.usesUntitledDefaultFilename {
-            made.defaultFilename = filePanelWord(LocalizationKey.FilePanel.untitled, in: stringLanguage)
+            made.defaultFilename = LocalizationKey.FilePanel.untitled.word(in: stringLanguage)
         }
         Self.apply(customization, to: &made)
         // Passed over once it has gone, as a folder kept under an identifier

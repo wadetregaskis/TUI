@@ -77,7 +77,7 @@ final class SharedStandardInput: Sendable {
                 return count
             }
             while true {
-                let count = unsafe readDescriptor(descriptor, base, capacity)
+                let count = unsafe Self.readDescriptor(descriptor, base, capacity)
                 // Retry only on EINTR (a signal interrupted the read before any byte
                 // arrived); surface everything else — n >= 0, or a real error / the
                 // benign EAGAIN of a non-blocking fd with no data — unchanged, which
@@ -108,7 +108,7 @@ final class SharedStandardInput: Sendable {
             let before = state.held.count
             var chunk = [UInt8](repeating: 0, count: 4096)
             while state.held.count < Self.holdLimit {
-                let count = chunk.withUnsafeMutableBytes { unsafe readDescriptor(descriptor, $0.baseAddress, $0.count) }
+                let count = chunk.withUnsafeMutableBytes { unsafe Self.readDescriptor(descriptor, $0.baseAddress, $0.count) }
                 if count < 0, errno == EINTR { continue }
                 guard count > 0 else { break }
                 state.held.append(contentsOf: chunk[..<count])
@@ -118,15 +118,17 @@ final class SharedStandardInput: Sendable {
     }
 }
 
-/// `read(2)`, where a method of that name is in the way.
-private func readDescriptor(_ descriptor: Int32, _ buffer: UnsafeMutableRawPointer?, _ count: Int) -> Int {
-    #if canImport(Darwin)
-        unsafe Darwin.read(descriptor, buffer, count)
-    #elseif canImport(Glibc)
-        unsafe Glibc.read(descriptor, buffer, count)
-    #else
-        unsafe Musl.read(descriptor, buffer, count)
-    #endif
+extension SharedStandardInput {
+    /// `read(2)`, where a method of that name is in the way.
+    fileprivate static func readDescriptor(_ descriptor: Int32, _ buffer: UnsafeMutableRawPointer?, _ count: Int) -> Int {
+        #if canImport(Darwin)
+            unsafe Darwin.read(descriptor, buffer, count)
+        #elseif canImport(Glibc)
+            unsafe Glibc.read(descriptor, buffer, count)
+        #else
+            unsafe Musl.read(descriptor, buffer, count)
+        #endif
+    }
 }
 
 // MARK: - Finding the key

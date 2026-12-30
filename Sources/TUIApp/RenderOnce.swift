@@ -127,7 +127,7 @@ public func renderOnce<Content: View>(
     // `Terminal` writes past that buffer.
     fflush(nil)
     let renderer = ViewRenderer(terminal: Terminal())
-    switch output.resolved(stdoutIsTerminal: stdoutIsTerminal, environment: ProcessInfo.processInfo.environment) {
+    switch output.resolved(stdoutIsTerminal: RenderOnceOutput.stdoutIsTerminal, environment: ProcessInfo.processInfo.environment) {
     case .plainText:
         renderer.render(view, plainText: true)
     case .styled:
@@ -178,7 +178,7 @@ public func renderOnceToString<Content: View>(
     let columns = max(1, width ?? renderer.terminalWidth)
     let rows = height.map { max(1, $0) }
     let resolved = output.resolved(
-        stdoutIsTerminal: stdoutIsTerminal, environment: ProcessInfo.processInfo.environment)
+        stdoutIsTerminal: RenderOnceOutput.stdoutIsTerminal, environment: ProcessInfo.processInfo.environment)
     switch (resolved, colorDepth) {
     case (.plainText, _):
         return renderer.text(of: view, width: columns, height: rows, plainText: true)
@@ -189,13 +189,15 @@ public func renderOnceToString<Content: View>(
     }
 }
 
-/// Whether standard output is a terminal. A wasm program's stdio is no
-/// terminal to `isatty`, whatever its host is drawing with, so there the answer
-/// is yes: a host that wants plain text can ask for it.
-private var stdoutIsTerminal: Bool {
-    #if canImport(WASILibc)
-        true
-    #else
-        isatty(STDOUT_FILENO) == 1
-    #endif
+extension RenderOnceOutput {
+    /// Whether standard output is a terminal. A wasm program's stdio is no
+    /// terminal to `isatty`, whatever its host is drawing with, so there the answer
+    /// is yes: a host that wants plain text can ask for it.
+    fileprivate static var stdoutIsTerminal: Bool {
+        #if canImport(WASILibc)
+            true
+        #else
+            isatty(STDOUT_FILENO) == 1
+        #endif
+    }
 }

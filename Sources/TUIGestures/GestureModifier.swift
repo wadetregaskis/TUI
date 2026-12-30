@@ -275,9 +275,9 @@ nonisolated struct GestureAttachment<Content: View, G: Gesture>: View {
 
         // A gesture reporting locations in a named space asks to be found in
         // it; claimed before the content renders, as every marker slot is.
-        let spaces = TUIGestures.pointerSpaces(of: gesture)
+        let spaces = gesture.reportedPointerSpaces
         let pointerSpaces = PointerSpaceOrigin(
-            named: namedPointerSpaces(of: spaces), global: false, context: context)
+            named: spaces.namedSpaces, global: false, context: context)
         var buffer = TUIView.renderToBuffer(content, context: context)
         pointerSpaces?.stamp(into: &buffer, context: context)
         participant.pointerSpaces = pointerSpaces

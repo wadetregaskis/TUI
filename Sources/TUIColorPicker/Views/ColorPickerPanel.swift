@@ -186,7 +186,7 @@ public struct ColorPickerPanel {
     @MainActor @ViewBuilder public var body: some View {
         let panelTitle = titleSource?.relocalizedWords(language: language, locale: locale) ?? title
         _EditorPanelChrome(
-            title: panelTitle ?? colorPickerWord(.title, in: language), edited: selection, isPresented: isPresented
+            title: panelTitle ?? LocalizationKey.ColorPicker.title.word(in: language), edited: selection, isPresented: isPresented
         ) {
             _ColorPickerBody(selection: selection, supportsOpacity: supportsOpacity)
         }

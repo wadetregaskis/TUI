@@ -255,7 +255,7 @@ extension ContainerConfig {
     }
 
     /// The one `ContainerView` that `ContainerConfig.render`, `ContainerConfig.measure` and
-    /// `containerBodyHeight` build, so they cannot disagree about its style — or
+    /// `ContainerConfig.bodyHeight` build, so they cannot disagree about its style — or
     /// about its type, which every identity inside it descends from.
     @MainActor
     package func makeContainer<Content: View, Footer: View>(

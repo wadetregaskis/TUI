@@ -11,12 +11,6 @@
 import Foundation
 import TUIFoundation
 
-/// Reads one of TUI's own file-panel or control words in `language` when a
-/// subtree's `\.locale` names one, and in the app's language otherwise.
-nonisolated func filePanelWord(_ key: some FrameworkLocalizationKey, in language: String?) -> String {
-    LocalizationService.shared.frameworkReading(key.rawValue, in: language).text
-}
-
 extension FilePanel {
     /// The folder in `folder` on the way to `deeper`, spelled as the folder's
     /// rows spell their URLs (`DirectoryListing`); `nil` where `deeper` is not
@@ -79,29 +73,29 @@ extension FilePanel {
     ) -> [any StatusBarItemProtocol] {
         StatusBarItem(
             shortcut: viewMode == .list ? Shortcut.backspace : Shortcut.arrowLeft,
-            label: filePanelWord(LocalizationKey.FilePanel.statusEnclosingFolder, in: language))
+            label: LocalizationKey.FilePanel.statusEnclosingFolder.word(in: language))
         StatusBarItem(
             shortcut: "~",
-            label: filePanelWord(LocalizationKey.FilePanel.statusHome, in: language))
+            label: LocalizationKey.FilePanel.statusHome.word(in: language))
         StatusBarItem(
             shortcut: "/",
-            label: filePanelWord(LocalizationKey.FilePanel.statusGoTo, in: language))
+            label: LocalizationKey.FilePanel.statusGoTo.word(in: language))
         if createsFolders {
             StatusBarItem(
                 shortcut: "+",
-                label: filePanelWord(LocalizationKey.FilePanel.statusNewFolder, in: language))
+                label: LocalizationKey.FilePanel.statusNewFolder.word(in: language))
         }
         // ⌃⇧P where it arrives, and the typed = everywhere else.
         StatusBarItem(
             shortcut: FilePanelCommand.togglePreview.shownShortcut(commandKey: commandKey, reporting: reporting) ?? "=",
-            label: filePanelWord(LocalizationKey.FilePanel.statusPreview, in: language))
+            label: LocalizationKey.FilePanel.statusPreview.word(in: language))
         if let list = FilePanelCommand.listView.shownShortcut(commandKey: commandKey, reporting: reporting),
             let columns = FilePanelCommand.columnsView.shownShortcut(commandKey: commandKey, reporting: reporting)
         {
             // Either key, as the bar writes `c|C`.
             StatusBarItem(
                 shortcut: list + "|" + columns,
-                label: filePanelWord(LocalizationKey.FilePanel.statusView, in: language))
+                label: LocalizationKey.FilePanel.statusView.word(in: language))
         }
     }
 }

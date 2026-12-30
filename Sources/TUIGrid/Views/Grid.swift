@@ -277,7 +277,7 @@ struct _GridCore<Content: View>: View, Renderable, Layoutable, ImageAspectEnding
     /// column, which is how a `Divider` between rows works.
     func rows(context: RenderContext) -> [Row] {
         let children = resolveChildViews(from: content, context: context)
-        return groupGridRows(
+        return GridRowGroup.grouping(
             children, mark: { $0.gridRowMark }, wholeRow: { $0.wholeGridRow(context: context) }
         ).map { group in
             Row(

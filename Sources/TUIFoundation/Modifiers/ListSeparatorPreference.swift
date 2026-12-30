@@ -85,7 +85,7 @@ package enum ListSeparatorChange: Equatable, Sendable {
     /// Whether this statement, made by a list ROW, can make the row draw other
     /// than the list-wide `defaults` alone would — whether its report must
     /// reach the list on every frame, or may be lost to a row the memo serves
-    /// without rendering it (``renderReportingSeparator(_:change:sections:context:)``).
+    /// without rendering it (``ListSeparatorChange.render(_:change:sections:context:)``).
     ///
     /// A row whose every statement answers no draws what the defaults draw, in
     /// any order and any number. Its `.top` edge is the style's to decline

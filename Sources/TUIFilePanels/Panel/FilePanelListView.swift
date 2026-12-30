@@ -113,10 +113,10 @@ extension FileBrowser {
         switch state {
         case .loading:
             showsLoadingPlaceholder
-                ? filePanelWord(LocalizationKey.FilePanel.loading, in: language)
+                ? LocalizationKey.FilePanel.loading.word(in: language)
                 : ""
         case .loaded:
-            filePanelWord(LocalizationKey.FilePanel.emptyFolder, in: language)
+            LocalizationKey.FilePanel.emptyFolder.word(in: language)
         case .failed(let failure):
             Self.unreadableText(failure, in: language)
         }
@@ -128,7 +128,7 @@ extension FileBrowser {
     static func unreadableText(_ failure: DirectoryListingFailure, in language: String? = nil) -> String {
         LocalizedStringKey.substituting(
             [failure.folderName],
-            into: filePanelWord(LocalizationKey.FilePanel.unreadableFolder, in: language))
+            into: LocalizationKey.FilePanel.unreadableFolder.word(in: language))
             + " " + failure.reason
     }
 }

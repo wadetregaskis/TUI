@@ -281,9 +281,9 @@ enum DirectoryListing {
         of type: UTType, facts: ItemFacts, isFolder: Bool, language: String?
     ) -> String {
         if let description = facts.typeDescription { return description }
-        if isFolder { return filePanelWord(LocalizationKey.FilePanel.kindFolder, in: language) }
+        if isFolder { return LocalizationKey.FilePanel.kindFolder.word(in: language) }
         if !type.isDynamic, let description = type.localizedDescription { return description }
         if let name = type.preferredFilenameExtension { return name.uppercased() }
-        return filePanelWord(LocalizationKey.FilePanel.kindDocument, in: language)
+        return LocalizationKey.FilePanel.kindDocument.word(in: language)
     }
 }

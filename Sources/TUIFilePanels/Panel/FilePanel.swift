@@ -224,7 +224,7 @@ struct FilePanel: View {
             if request.saveContentTypes != nil {
                 FilePanelNameField(
                     label: request.filenameLabel
-                        ?? filePanelWord(LocalizationKey.FilePanel.saveAs, in: stringLanguage),
+                        ?? LocalizationKey.FilePanel.saveAs.word(in: stringLanguage),
                     name: $name
                 )
                 .focused($focus, equals: .name)
@@ -308,7 +308,7 @@ struct FilePanel: View {
             Text(
                 LocalizedStringKey.substituting(
                     [DirectoryListing.displayName(of: browser.directory)],
-                    into: filePanelWord(LocalizationKey.FilePanel.replaceMessage, in: stringLanguage)))
+                    into: LocalizationKey.FilePanel.replaceMessage.word(in: stringLanguage)))
         }
     }
 
@@ -316,7 +316,7 @@ struct FilePanel: View {
     private var replaceTitle: String {
         LocalizedStringKey.substituting(
             [replacing?.lastPathComponent ?? ""],
-            into: filePanelWord(LocalizationKey.FilePanel.replaceTitle, in: stringLanguage))
+            into: LocalizationKey.FilePanel.replaceTitle.word(in: stringLanguage))
     }
 
     // MARK: - The folder's items

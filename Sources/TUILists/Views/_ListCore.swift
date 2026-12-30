@@ -14,12 +14,6 @@ import TUIFoundation
 // gain — the same rationale by which `type_body_length` is disabled project-wide.
 // swiftlint:disable file_length
 
-/// The horizontal cells `renderPlainLine`/`renderLineWithBadge` add around a
-/// row's content: a 1-cell gutter on the left and at least 1 cell of padding on
-/// the right. Row-width proposals must subtract this so a width-greedy row
-/// still fits the interior after composition.
-private let listRowGutter = 2
-
 // MARK: - Row Source (windowed materialisation)
 
 /// A windowed view over a `List`'s rows.
@@ -690,6 +684,12 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
     let isDisabled: Bool
     let showFooterSeparator: Bool
 
+    /// The horizontal cells `renderPlainLine`/`renderLineWithBadge` add around a
+    /// row's content: a 1-cell gutter on the left and at least 1 cell of padding on
+    /// the right. Row-width proposals must subtract this so a width-greedy row
+    /// still fits the interior after composition.
+    private static var rowGutter: Int { 2 }
+
     var body: Never {
         fatalError("_ListCore renders via Renderable")
     }
@@ -823,7 +823,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         // And the cells a scrollbar beside the rows takes from them, where the
         // list draws one (``hugReservesBar(rowCount:context:)``).
         let barCells = Self.cellsForBar(hugReservesBar(rowCount: rowCount, context: context), in: context.environment)
-        return max(widest + listRowGutter + barCells, titleWidth) + context.environment.listStyle.horizontalChrome
+        return max(widest + Self.rowGutter + barCells, titleWidth) + context.environment.listStyle.horizontalChrome
     }
 
     /// What the rows are measured in outside the drawing, `width` cells for
@@ -860,7 +860,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         let context = context.drawingListSectionChrome()
         let width = context.environment.fixedSizeWidth
             ? context.availableWidth
-            : max(1, context.availableWidth - context.environment.listStyle.horizontalChrome - listRowGutter)
+            : max(1, context.availableWidth - context.environment.listStyle.horizontalChrome - Self.rowGutter)
         let (rowContext, restrictions) = rowMeasuringContext(
             context, width: width, hugging: context.environment.fixedSizeWidth)
         let source = extractRows(from: content, context: rowContext)
@@ -1369,7 +1369,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         } else {
             rowContext.availableWidth = max(
                 1,
-                context.availableWidth - style.horizontalChrome - listRowGutter
+                context.availableWidth - style.horizontalChrome - Self.rowGutter
                     - Self.cellsForBar(predictsBar, in: context.environment))
         }
         describeRows(in: &rowContext.environment, isSidebar: style is SidebarListStyle)
@@ -1400,7 +1400,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         }
 
         // Vertical chrome around the scrollable content, as the container that
-        // draws it charges for it — ASKED of the container (`containerBodyHeight`),
+        // draws it charges for it — ASKED of the container (`ContainerConfig.bodyHeight`),
         // never re-derived here. The container clips the body from the bottom to
         // what it offers, and the rows fill exactly the budget they are given, so
         // a budget one line over loses the last content line (the bottom row, the
@@ -1422,9 +1422,8 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         let titleOverhead = (resolvedTitle != nil && !style.showsBorder) ? 1 : 0
         let targetContentHeight = max(
             1,
-            containerBodyHeight(
-                title: resolvedTitle, config: containerConfig, content: _ListContentView(lines: []),
-                footer: footer, context: context) - titleOverhead
+            containerConfig.bodyHeight(
+                title: resolvedTitle, content: _ListContentView(lines: []), footer: footer, in: context) - titleOverhead
         )
 
         var content: _ListContentView
@@ -1710,12 +1709,12 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         let placeholderWidth = emptyPlaceholder.strippedLength
         // +2 for the "─ … ─" border decorations around the title.
         let titleWidth = resolvedTitle(in: context).map { context.spelled($0).strippedLength + 2 } ?? 0
-        let intrinsicWidth = max(listRowGutter + placeholderWidth, titleWidth)
+        let intrinsicWidth = max(Self.rowGutter + placeholderWidth, titleWidth)
         // Subtract the two border columns only when the style draws a border,
         // and the style's row padding; a borderless (`.plain`) list fills the
         // full available width.
         let innerWidth = context.availableWidth - context.environment.listStyle.horizontalChrome
-        let lineWidth = innerWidth - listRowGutter
+        let lineWidth = innerWidth - Self.rowGutter
         var lines = [emptyPlaceholder]
         let targetWidth: Int
         if placeholderWidth > lineWidth, lineWidth > 0 {
@@ -1734,7 +1733,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         var claims: [OpacityRegion] = []
         for (index, line) in lines.enumerated() {
             var row = ClaimingRow()
-            row.skip(cells: listRowGutter / 2)
+            row.skip(cells: Self.rowGutter / 2)
             row.append(line, cells: line.strippedLength, ink: context.environment.palette.foregroundSecondary)
             row.skip(cells: targetWidth - row.cells)
             texts.append(row.text)
@@ -5320,7 +5319,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             // measured them (`hugsBar`): the composer takes the bar out of
             // this width, which left the widest row a cell short.
             let barCells = Self.cellsForBar(hugsBar, in: context.environment)
-            return widestRowWidth(source: source, context: context) + listRowGutter + barCells
+            return widestRowWidth(source: source, context: context) + Self.rowGutter + barCells
         }
         // Fill the interior: full available width when borderless (`.plain`),
         // minus the two border columns when bordered, and minus the style's row
@@ -5400,7 +5399,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
         guard let hairline, !lines.isEmpty else { return lines }
         var marked = lines
         marked[0] = hairline.markingHairline(
-            on: lines[0], offset: listRowGutter / 2, width: max(0, rowWidth - listRowGutter), palette: palette,
+            on: lines[0], offset: Self.rowGutter / 2, width: max(0, rowWidth - Self.rowGutter), palette: palette,
             surface: surface)
         return marked
     }
@@ -5435,7 +5434,7 @@ struct _ListCore<SelectionValue: Hashable, Content: View>: View, Renderable, Lay
             return (renderPlainLine(line: "", lineLength: 0, rowWidth: rowWidth, backgroundColor: nil, gutter: " "), 0)
         }
         let rule = separator.drawn(
-            width: max(0, rowWidth - listRowGutter), palette: context.environment.palette,
+            width: max(0, rowWidth - Self.rowGutter), palette: context.environment.palette,
             surface: context.environment.enclosingSurface)
         let line = renderPlainLine(
             line: rule, lineLength: rule.strippedLength, rowWidth: rowWidth, backgroundColor: nil, gutter: " ")

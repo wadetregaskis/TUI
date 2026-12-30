@@ -155,21 +155,23 @@ extension Picker where Label == TUIFoundation.Label<Text, _SymbolIcon> {
 
 // MARK: - A collection of selections
 
-/// One binding standing for every selection in `bindings`: it reads the
-/// first and writes them all, so picking an option sets every source to it.
-/// Never read for an empty collection — the picker then builds nothing that
-/// asks (``Picker/hasNoSources``).
-nonisolated private func collectiveSelection<Value: Hashable>(_ bindings: [Binding<Value>]) -> Binding<Value> {
-    Binding(
-        get: {
-            guard let first = bindings.first else {
-                preconditionFailure("an empty Picker(sources:) reads no selection")
-            }
-            return first.wrappedValue
-        },
-        set: { value in
-            for binding in bindings { binding.wrappedValue = value }
-        })
+extension Binding where Value: Hashable {
+    /// One binding standing for every selection in `bindings`: it reads the
+    /// first and writes them all, so picking an option sets every source to it.
+    /// Never read for an empty collection — the picker then builds nothing that
+    /// asks (``Picker/hasNoSources``).
+    nonisolated fileprivate init(collecting bindings: [Binding<Value>]) {
+        self.init(
+            get: {
+                guard let first = bindings.first else {
+                    preconditionFailure("an empty Picker(sources:) reads no selection")
+                }
+                return first.wrappedValue
+            },
+            set: { value in
+                for binding in bindings { binding.wrappedValue = value }
+            })
+    }
 }
 
 extension Picker {
@@ -182,7 +184,7 @@ extension Picker {
     ) {
         let bindings = sources.map { $0[keyPath: selection] }
         self.init(
-            selection: collectiveSelection(bindings), isPresented: isPresented, content: content, label: label)
+            selection: Binding(collecting: bindings), isPresented: isPresented, content: content, label: label)
         self.currentValueLabel = currentValueLabel
         hasNoSources = bindings.isEmpty
         isMixed = Set(bindings.map(\.wrappedValue)).count > 1

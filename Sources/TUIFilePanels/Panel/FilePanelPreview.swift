@@ -98,7 +98,7 @@ struct FilePanelPreview: View {
             var shown = text + "\n…"
             if let omittedBytes, omittedBytes > 0 {
                 let size = ByteCountFormatStyle(style: .file, locale: locale).format(omittedBytes)
-                let format = filePanelWord(LocalizationKey.FilePanel.previewMore, in: language)
+                let format = LocalizationKey.FilePanel.previewMore.word(in: language)
                 shown += "\n" + LocalizedStringKey.substituting([size], into: format)
             }
             return shown

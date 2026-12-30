@@ -90,7 +90,7 @@ nonisolated public struct GridLayout: Layout, Sendable, Equatable {
 
     @MainActor private func makeCacheOnMain(subviews: Subviews) -> Cache {
         Cache(
-            rows: groupGridRows(
+            rows: GridRowGroup.grouping(
                 Array(subviews.indices), mark: { subviews[$0].child.gridRowMark },
                 wholeRow: { _ in nil }),
             lattice: nil)

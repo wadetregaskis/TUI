@@ -161,7 +161,7 @@ nonisolated struct _ScrollTransitionView<Content: View, Effect: VisualEffect>: V
         // animate (owner decision A-D3M-1).
         var animating = context
         animating.environment.transaction.animation = configuration.transitionAnimation
-        return animatedEffect(effect, owner: Self.self, context: animating, isMeasuring: context.isMeasuring)
+        return effect.animated(owner: Self.self, context: animating, isMeasuring: context.isMeasuring)
     }
 
     /// The transition's effect for a view `progress` of the way in from

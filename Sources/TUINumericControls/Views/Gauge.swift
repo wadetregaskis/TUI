@@ -448,7 +448,7 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
     // Hunt REST-4: the over-wide row cut the maximum label.
     /// The bar line: `min bar max`, with the bar taking whatever width the
     /// bound labels leave. Where they would leave it fewer than
-    /// `gaugeMinimumLabelledBarWidth` cells, both are left out and the bar
+    /// `minimumLabelledBarWidth` cells, both are left out and the bar
     /// takes the row: the row used to run past the gauge's width, and a stack
     /// cut the maximum label to its first figures.
     /// - Returns: The line, and the bar's claims already shifted past the minimum
@@ -461,7 +461,7 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
         let maxText = inlineText(maximumValueLabel, slot: .maximumValue, context: context)
         var minPart = minText.strippedLength > 0 ? minText + " " : ""
         var maxPart = maxText.strippedLength > 0 ? " " + maxText : ""
-        if minPart.strippedLength + maxPart.strippedLength + gaugeMinimumLabelledBarWidth > width {
+        if minPart.strippedLength + maxPart.strippedLength + Self.minimumLabelledBarWidth > width {
             minPart = ""
             maxPart = ""
         }
@@ -529,7 +529,7 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
         let readout = OpticalReadout(valueText.stripped)
         // Fixed interior width so the dial never resizes as the value changes
         // ("67%" and "100%" both fit); only an unusually wide value grows it.
-        let inner = max(gaugeCircularInnerWidth, readout.width(reservingLead: reservedLead))
+        let inner = max(Self.circularInnerWidth, readout.width(reservingLead: reservedLead))
         let dim = palette.foregroundTertiary
         let accent = palette.accent
 
@@ -668,6 +668,14 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
     /// may come: one where the bounds go below zero.
     private var reservedLead: Int { goesBelowZero ? 1 : 0 }
 
+    /// The fewest cells a linear gauge's bar keeps beside its bound labels; with
+    /// less, the labels leave the row. Computed, as `_GaugeCore` is generic.
+    private static var minimumLabelledBarWidth: Int { 3 }
+
+    /// The fixed interior width of the ring dial, sized so the widest common value
+    /// ("100%") always fits and the dial never resizes as the value changes.
+    private static var circularInnerWidth: Int { 4 }
+
     /// The natural size of a circular gauge (kept in step with the renderers).
     private func circularSize(shape: GaugeShape, context: RenderContext) -> (width: Int, height: Int) {
         let valueText = inlineText(currentValueLabel, slot: .currentValue, context: context)
@@ -682,22 +690,11 @@ private struct _GaugeCore<Label: View, CurrentValueLabel: View, BoundsLabel: Vie
         // Ring dial: a 3-row box of width inner+2, plus a label row. Mirrors
         // renderCircularDial's fixed interior width so measure == render.
         let inner = max(
-            gaugeCircularInnerWidth, OpticalReadout(valueText.stripped).width(reservingLead: reservedLead))
+            Self.circularInnerWidth, OpticalReadout(valueText.stripped).width(reservingLead: reservedLead))
         let width = max(inner + 2, labelWidth)
         return (width, labelWidth > 0 ? 4 : 3)
     }
 }
-
-/// The fewest cells a linear gauge's bar keeps beside its bound labels; with
-/// less, the labels leave the row. A free constant because `_GaugeCore` is
-/// generic (which can't hold a static stored property).
-private let gaugeMinimumLabelledBarWidth = 3
-
-/// The fixed interior width of the ring dial, sized so the widest common value
-/// ("100%") always fits and the dial never resizes as the value changes. A free
-/// constant because `_GaugeCore` is generic (which can't hold a static stored
-/// property).
-private let gaugeCircularInnerWidth = 4
 
 /// The pie glyphs a circular gauge dial fills through, and the nearest one for
 /// a fraction. A free helper because `_GaugeCore` is generic (which can't hold

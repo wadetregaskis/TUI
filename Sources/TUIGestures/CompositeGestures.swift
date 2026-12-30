@@ -203,10 +203,12 @@ extension ExclusiveGesture.Value: Equatable where First.Value: Equatable, Second
 
 // MARK: - Recognizers
 
-/// Whether a part of a combined gesture has nothing more to say: it finished,
-/// or never took part.
-private func isSettled(_ phase: GesturePhase) -> Bool {
-    phase.isTerminal || phase == .idle
+extension GesturePhase {
+    /// Whether a part of a combined gesture in this phase has nothing more to say: it finished,
+    /// or never took part.
+    fileprivate var isSettled: Bool {
+        isTerminal || self == .idle
+    }
 }
 
 /// What the parts of a combined recogniser had reported when it last reported
@@ -267,7 +269,7 @@ final class SimultaneousGestureNode<First: Gesture, Second: Gesture>: GestureNod
         let phases = (first.phase, second.phase)
         if phases.0 == .idle, phases.1 == .idle {
             phase = .idle
-        } else if isSettled(phases.0), isSettled(phases.1) {
+        } else if phases.0.isSettled, phases.1.isSettled {
             phase = phases.0 == .ended || phases.1 == .ended ? .ended : .failed
         } else if phases.0.hasRecognized || phases.1.hasRecognized {
             phase = .active
@@ -311,7 +313,7 @@ final class SequenceGestureNode<First: Gesture, Second: Gesture>: GestureNode<Se
 
     override func receive(_ input: GestureInput, deliver: Bool) {
         reported.note(input)
-        if case .pointer(let pointer) = input, pointer.kind == .down, !onSecond || isSettled(phase) {
+        if case .pointer(let pointer) = input, pointer.kind == .down, !onSecond || phase.isSettled {
             onSecond = false
             secondStarted = false
             firstHeld = false
@@ -423,7 +425,7 @@ final class ExclusiveGestureNode<First: Gesture, Second: Gesture>: GestureNode<E
     override func receive(_ input: GestureInput, deliver: Bool) {
         reported.note(input)
         var begins = false
-        if case .pointer(let pointer) = input, pointer.kind == .down, isSettled(phase) {
+        if case .pointer(let pointer) = input, pointer.kind == .down, phase.isSettled {
             begins = true
             secondReleased = false
         }
@@ -434,7 +436,7 @@ final class ExclusiveGestureNode<First: Gesture, Second: Gesture>: GestureNode<E
         let secondHoldsEnd = !begins && !secondReleased && second.phase == .ended
         first.receive(input, deliver: deliver)
         if first.phase.hasRecognized {
-            if !isSettled(second.phase) { second.cancel() }
+            if !second.phase.isSettled { second.cancel() }
         } else if first.phase == .failed, secondHoldsEnd {
             // The end came before this input: reported first, and the input
             // then goes to it as to any gesture under way.

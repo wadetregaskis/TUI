@@ -266,10 +266,10 @@ struct FilePanelColumnView: View {
             return FileBrowser.unreadableText(failure, in: stringLanguage)
         }
         guard browser.folderRows[path] == nil else {
-            return filePanelWord(LocalizationKey.FilePanel.emptyFolder, in: stringLanguage)
+            return LocalizationKey.FilePanel.emptyFolder.word(in: stringLanguage)
         }
         return browser.foldersShowingLoading.contains(path)
-            ? filePanelWord(LocalizationKey.FilePanel.loading, in: stringLanguage)
+            ? LocalizationKey.FilePanel.loading.word(in: stringLanguage)
             : ""
     }
 

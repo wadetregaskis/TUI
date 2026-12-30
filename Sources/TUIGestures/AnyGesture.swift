@@ -69,7 +69,7 @@ private final class ConcreteErasedGesture<G: Gesture>: ErasedGesture<G.Value> {
         G._makeGesture(gesture: gesture, inputs: inputs)
     }
 
-    @MainActor override var pointerSpaces: [CoordinateSpace] { TUIGestures.pointerSpaces(of: gesture) }
+    @MainActor override var pointerSpaces: [CoordinateSpace] { gesture.reportedPointerSpaces }
 }
 
 // MARK: - Optional

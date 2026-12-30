@@ -92,7 +92,7 @@ package struct _ColorPickerBody {
 
     /// A tab's title: TUI's word for it, in ``language``.
     @MainActor private func word(_ key: LocalizationKey.ColorPicker) -> String {
-        colorPickerWord(key, in: language)
+        key.word(in: language)
     }
 
     @MainActor @ViewBuilder package var body: some View {

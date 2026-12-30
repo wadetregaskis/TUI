@@ -103,7 +103,7 @@ nonisolated public struct Stepper<Label: View>: View {
 
     /// Designated initialiser over the value-type-erased representation. The
     /// public inits below capture a `Binding<V>` into these closures via
-    /// ``eraseStepperValue(value:bounds:step:)``.
+    /// `ErasedStepperValue`.
     fileprivate init(
         label: Label?,
         display: @escaping () -> String,
@@ -152,37 +152,36 @@ nonisolated public struct Stepper<Label: View>: View {
     }
 }
 
-/// Captures a `Binding<V>` (plus optional bounds and step) into the value-type-
-/// erased closures ``Stepper`` stores, so `Stepper<Label>` need not be generic
-/// over `V` — exactly as SwiftUI's `Stepper<Label>` is not. The persisted
-/// ``StepperHandler`` carries all the `V` arithmetic; only its value binding
-/// needs refreshing each frame (`syncValue`).
-nonisolated private func eraseStepperValue<V: Strideable>(
-    value: Binding<V>,
-    bounds: ClosedRange<V>?,
-    step: V.Stride,
-    format: ((V) -> String)? = nil
-) -> (
-    display: () -> String,
-    boundsWidth: (TextSpelling) -> Int,
-    makeHandler: (String, Bool) -> any StepperDriving,
-    syncValue: any StepperValueSync
-) {
-    let text: (V) -> String = { value in format.map { $0(value) } ?? "\(value)" }
-    let display: () -> String = { text(value.wrappedValue) }
-    // A closure, not a number: it runs where the read-out is drawn, so a
-    // stepper that is built but never drawn formats nothing.
-    let boundsWidth: (TextSpelling) -> Int = { spelling in
-        bounds.map {
-            max(
-                TextTransliteration.spelled(text($0.lowerBound), as: spelling).strippedLength,
-                TextTransliteration.spelled(text($0.upperBound), as: spelling).strippedLength)
-        } ?? 0
+/// A stepper's `Binding<V>` (plus optional bounds and step) as the
+/// value-type-erased closures ``Stepper`` stores, so `Stepper<Label>` need not
+/// be generic over `V` — exactly as SwiftUI's `Stepper<Label>` is not. The
+/// persisted ``StepperHandler`` carries all the `V` arithmetic; only its value
+/// binding needs refreshing each frame (`syncValue`).
+nonisolated private struct ErasedStepperValue {
+    let display: () -> String
+    let boundsWidth: (TextSpelling) -> Int
+    let makeHandler: (String, Bool) -> any StepperDriving
+    let syncValue: any StepperValueSync
+
+    init<V: Strideable>(
+        _ value: Binding<V>, bounds: ClosedRange<V>?, step: V.Stride, format: ((V) -> String)? = nil
+    ) {
+        let text: (V) -> String = { value in format.map { $0(value) } ?? "\(value)" }
+        display = { text(value.wrappedValue) }
+        // A closure, not a number: it runs where the read-out is drawn, so a
+        // stepper that is built but never drawn formats nothing.
+        boundsWidth = { spelling in
+            bounds.map {
+                max(
+                    TextTransliteration.spelled(text($0.lowerBound), as: spelling).strippedLength,
+                    TextTransliteration.spelled(text($0.upperBound), as: spelling).strippedLength)
+            } ?? 0
+        }
+        makeHandler = { focusID, canBeFocused in
+            StepperHandler(focusID: focusID, value: value, bounds: bounds, step: step, canBeFocused: canBeFocused)
+        }
+        syncValue = DeclaredStepperValue(value: value, bounds: bounds, step: step)
     }
-    let makeHandler: (String, Bool) -> any StepperDriving = { focusID, canBeFocused in
-        StepperHandler(focusID: focusID, value: value, bounds: bounds, step: step, canBeFocused: canBeFocused)
-    }
-    return (display, boundsWidth, makeHandler, DeclaredStepperValue(value: value, bounds: bounds, step: step))
 }
 
 // MARK: - Stepper Initializers (Value Binding)
@@ -209,7 +208,7 @@ extension Stepper where Label == Text {
         step: V.Stride = 1,
         onEditingChanged: @escaping (Bool) -> Void = { _ in }
     ) {
-        let erased = eraseStepperValue(value: value, bounds: nil, step: step)
+        let erased = ErasedStepperValue(value, bounds: nil, step: step)
         self.init(
             label: Text(titleKey),
             display: erased.display, boundsWidth: erased.boundsWidth, makeHandler: erased.makeHandler, syncValue: erased.syncValue,
@@ -231,7 +230,7 @@ extension Stepper where Label == Text {
         step: V.Stride = 1,
         onEditingChanged: @escaping (Bool) -> Void = { _ in }
     ) {
-        let erased = eraseStepperValue(value: value, bounds: nil, step: step)
+        let erased = ErasedStepperValue(value, bounds: nil, step: step)
         self.init(
             label: Text(String(title)),
             display: erased.display, boundsWidth: erased.boundsWidth, makeHandler: erased.makeHandler, syncValue: erased.syncValue,
@@ -254,7 +253,7 @@ extension Stepper where Label == Text {
         step: V.Stride = 1,
         onEditingChanged: @escaping (Bool) -> Void = { _ in }
     ) {
-        let erased = eraseStepperValue(value: value, bounds: bounds, step: step)
+        let erased = ErasedStepperValue(value, bounds: bounds, step: step)
         self.init(
             label: Text(titleKey),
             display: erased.display, boundsWidth: erased.boundsWidth, makeHandler: erased.makeHandler, syncValue: erased.syncValue,
@@ -278,7 +277,7 @@ extension Stepper where Label == Text {
         step: V.Stride = 1,
         onEditingChanged: @escaping (Bool) -> Void = { _ in }
     ) {
-        let erased = eraseStepperValue(value: value, bounds: bounds, step: step)
+        let erased = ErasedStepperValue(value, bounds: bounds, step: step)
         self.init(
             label: Text(String(title)),
             display: erased.display, boundsWidth: erased.boundsWidth, makeHandler: erased.makeHandler, syncValue: erased.syncValue,
@@ -350,7 +349,7 @@ extension Stepper {
         @ViewBuilder label: () -> Label,
         onEditingChanged: @escaping (Bool) -> Void = { _ in }
     ) {
-        let erased = eraseStepperValue(value: value, bounds: nil, step: step)
+        let erased = ErasedStepperValue(value, bounds: nil, step: step)
         self.init(
             label: label(),
             display: erased.display, boundsWidth: erased.boundsWidth, makeHandler: erased.makeHandler, syncValue: erased.syncValue,
@@ -373,7 +372,7 @@ extension Stepper {
         @ViewBuilder label: () -> Label,
         onEditingChanged: @escaping (Bool) -> Void = { _ in }
     ) {
-        let erased = eraseStepperValue(value: value, bounds: bounds, step: step)
+        let erased = ErasedStepperValue(value, bounds: bounds, step: step)
         self.init(
             label: label(),
             display: erased.display, boundsWidth: erased.boundsWidth, makeHandler: erased.makeHandler, syncValue: erased.syncValue,
@@ -486,7 +485,7 @@ private enum StepperStateIndex {
 }
 
 /// The stepper's undo slot (``ControlValueUndo``), where the type-erased value
-/// is wrapped (`eraseStepperValue`) as well as in the core's table.
+/// is wrapped (`ErasedStepperValue`) as well as in the core's table.
 enum StepperUndoIndex {
     static let undo = 5
 }
@@ -1040,8 +1039,7 @@ extension Stepper {
         step: F.FormatInput.Stride = 1, format: F, @ViewBuilder label: () -> Label,
         onEditingChanged: @escaping (Bool) -> Void = { _ in }
     ) where F.FormatInput: BinaryFloatingPoint, F.FormatOutput == String {
-        let erased = eraseStepperValue(
-            value: value, bounds: bounds, step: step, format: { format.format($0) })
+        let erased = ErasedStepperValue(value, bounds: bounds, step: step, format: { format.format($0) })
         self.init(
             label: label(),
             display: erased.display, boundsWidth: erased.boundsWidth, makeHandler: erased.makeHandler, syncValue: erased.syncValue,
@@ -1062,8 +1060,7 @@ extension Stepper {
         value: Binding<F.FormatInput>, step: F.FormatInput.Stride = 1, format: F,
         @ViewBuilder label: () -> Label, onEditingChanged: @escaping (Bool) -> Void = { _ in }
     ) where F.FormatInput: BinaryFloatingPoint, F.FormatOutput == String {
-        let erased = eraseStepperValue(
-            value: value, bounds: nil, step: step, format: { format.format($0) })
+        let erased = ErasedStepperValue(value, bounds: nil, step: step, format: { format.format($0) })
         self.init(
             label: label(),
             display: erased.display, boundsWidth: erased.boundsWidth, makeHandler: erased.makeHandler, syncValue: erased.syncValue,

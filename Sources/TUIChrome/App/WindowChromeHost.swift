@@ -338,7 +338,7 @@ nonisolated package struct _WindowChromeHost<Content: View>: View, Renderable {
     /// the window background, when the content set one — with the drag preview
     /// riding above it.
     /// Vertically, centred in `centringHeight` rows, those with no tooltip in
-    /// the status bar (``centredRow(extent:within:centringIn:)``).
+    /// the status bar (`FrameBuffer.centredRow(within:centringIn:)`).
     ///
     /// The screen selection's menu, while it is open, goes into `selectionMenu`.
     @MainActor private func placeContent(
@@ -364,7 +364,7 @@ nonisolated package struct _WindowChromeHost<Content: View>: View, Renderable {
 
         var centered =
             if let background {
-                windowContent(buffer, over: background, centringHeight: centringHeight, context: context)
+                buffer.asWindowContent(over: background, centringHeight: centringHeight, context: context)
             } else {
                 Self.centerBuffer(
                     buffer, inWidth: context.availableWidth, height: context.availableHeight,
@@ -505,7 +505,7 @@ nonisolated package struct _WindowChromeHost<Content: View>: View, Renderable {
         result.reserveCapacity(targetHeight)
 
         // Calculate offsets for centering
-        let verticalOffset = centredRow(extent: buffer.height, within: targetHeight, centringIn: centringHeight)
+        let verticalOffset = buffer.centredRow(within: targetHeight, centringIn: centringHeight)
         let horizontalOffset = max(0, (targetWidth - buffer.width) / 2)
 
         // Each row's width, known as it is built: measuring the rows again, as
