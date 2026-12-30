@@ -220,12 +220,8 @@ package enum PixelResampler {
             unsafe lines.deallocate()
             unsafe sum.deallocate()
         }
-        // Which source row each of the two filtered rows holds; none yet.
-        var heldFirst = -1
-        var heldSecond = -1
         let rowBytes = width * bytesPerPixel
         let windowWidth = columns.count
-        let localColumns = 0..<windowWidth
         let rowCount = rows.count
         across.spans.withUnsafeBufferPointer { acrossSpans in
             across.weights.withUnsafeBufferPointer { acrossWeights in
@@ -234,68 +230,93 @@ package enum PixelResampler {
                         guard let acrossSpan = acrossSpans.baseAddress, let acrossWeight = acrossWeights.baseAddress,
                             let downSpan = downSpans.baseAddress, let downWeight = downWeights.baseAddress
                         else { return }
-                        // `while`, not `for … in`, through every loop here: a debug build
-                        // runs a range's iterator through protocol witnesses, a call or
-                        // three per step, and that was most of a debug resample's time.
-                        var written = 0
-                        var row = 0
-                        while row < rowCount {
-                            let span = unsafe downSpan[row]
-                            unsafe sum.update(repeating: 0, count: rowFloats)
-                            var tap = 0
-                            while tap < span.count {
-                                let sourceRow = span.start + tap
-                                var slot = 0
-                                if heldFirst == sourceRow {
-                                    slot = 0
-                                } else if heldSecond == sourceRow {
-                                    slot = 1
-                                } else {
-                                    // The lower row goes: the spans only move forward.
-                                    slot = heldFirst < heldSecond ? 0 : 1
-                                    unsafe filterRow(
-                                        pixels + sourceRow * rowBytes, bytesPerPixel: bytesPerPixel,
-                                        spans: acrossSpan, weights: acrossWeight, columns: localColumns,
-                                        into: lines + slot * rowFloats)
-                                    if slot == 0 { heldFirst = sourceRow } else { heldSecond = sourceRow }
-                                }
-                                let weight = unsafe downWeight[span.offset + tap]
-                                let line = unsafe lines + slot * rowFloats
-                                var index = 0
-                                while index < rowFloats {
-                                    unsafe sum[index] += weight * line[index]
-                                    index += 1
-                                }
-                                tap += 1
-                            }
-                            var at = 0
-                            while at < windowWidth * 4 {
-                                let coverage = unsafe sum[at + 3]
-                                // Un-premultiplied: the colour is the coverage-weighted mean,
-                                // `Σ(w·a·c) / Σ(w·a)`. Every term is non-negative, so `+ 0.5`
-                                // and a truncation round to nearest; a target with no
-                                // coverage has no colour to recover.
-                                var red = 0, green = 0, blue = 0
-                                if coverage > 0 {
-                                    red = Int(unsafe sum[at] / coverage + 0.5)
-                                    green = Int(unsafe sum[at + 1] / coverage + 0.5)
-                                    blue = Int(unsafe sum[at + 2] / coverage + 0.5)
-                                }
-                                let alpha = Int(coverage + 0.5)
-                                // Held to a byte: the weights add up to one only as closely
-                                // as a Float can, so a solid 255 may come to 255.00002.
-                                unsafe output[written] = red > 255 ? 255 : UInt8(truncatingIfNeeded: red)
-                                unsafe output[written + 1] = green > 255 ? 255 : UInt8(truncatingIfNeeded: green)
-                                unsafe output[written + 2] = blue > 255 ? 255 : UInt8(truncatingIfNeeded: blue)
-                                unsafe output[written + 3] = alpha > 255 ? 255 : UInt8(truncatingIfNeeded: alpha)
-                                written += 4
-                                at += 4
-                            }
-                            row += 1
-                        }
+                        unsafe resampleRows(
+                            acrossSpan: acrossSpan, acrossWeight: acrossWeight,
+                            downSpan: downSpan, downWeight: downWeight,
+                            source: (pixels, bytesPerPixel, rowBytes),
+                            window: (windowWidth, rowCount),
+                            buffers: (lines, sum, output))
                     }
                 }
             }
+        }
+    }
+
+    /// Runs the two-pass row loop for ``resample(_:bytesPerPixel:size:to:window:enlargement:into:)``
+    /// once the four axis tables' base pointers are pinned.
+    private static func resampleRows(
+        acrossSpan: UnsafePointer<Span>, acrossWeight: UnsafePointer<Float>,
+        downSpan: UnsafePointer<Span>, downWeight: UnsafePointer<Float>,
+        source: (pixels: UnsafePointer<UInt8>, bytesPerPixel: Int, rowBytes: Int),
+        window: (width: Int, rows: Int),
+        buffers: (lines: UnsafeMutablePointer<Float>, sum: UnsafeMutablePointer<Float>, output: UnsafeMutablePointer<UInt8>)
+    ) {
+        let (pixels, bytesPerPixel, rowBytes) = source
+        let (windowWidth, rowCount) = window
+        let (lines, sum, output) = buffers
+        let rowFloats = windowWidth * 4
+        let localColumns = 0..<windowWidth
+        // Which source row each of the two filtered rows holds; none yet.
+        var heldFirst = -1
+        var heldSecond = -1
+        // `while`, not `for … in`, through every loop here: a debug build
+        // runs a range's iterator through protocol witnesses, a call or
+        // three per step, and that was most of a debug resample's time.
+        var written = 0
+        var row = 0
+        while row < rowCount {
+            let span = unsafe downSpan[row]
+            unsafe sum.update(repeating: 0, count: rowFloats)
+            var tap = 0
+            while tap < span.count {
+                let sourceRow = span.start + tap
+                var slot = 0
+                if heldFirst == sourceRow {
+                    slot = 0
+                } else if heldSecond == sourceRow {
+                    slot = 1
+                } else {
+                    // The lower row goes: the spans only move forward.
+                    slot = heldFirst < heldSecond ? 0 : 1
+                    unsafe filterRow(
+                        pixels + sourceRow * rowBytes, bytesPerPixel: bytesPerPixel,
+                        spans: acrossSpan, weights: acrossWeight, columns: localColumns,
+                        into: lines + slot * rowFloats)
+                    if slot == 0 { heldFirst = sourceRow } else { heldSecond = sourceRow }
+                }
+                let weight = unsafe downWeight[span.offset + tap]
+                let line = unsafe lines + slot * rowFloats
+                var index = 0
+                while index < rowFloats {
+                    unsafe sum[index] += weight * line[index]
+                    index += 1
+                }
+                tap += 1
+            }
+            var at = 0
+            while at < windowWidth * 4 {
+                let coverage = unsafe sum[at + 3]
+                // Un-premultiplied: the colour is the coverage-weighted mean,
+                // `Σ(w·a·c) / Σ(w·a)`. Every term is non-negative, so `+ 0.5`
+                // and a truncation round to nearest; a target with no
+                // coverage has no colour to recover.
+                var red = 0, green = 0, blue = 0
+                if coverage > 0 {
+                    red = Int(unsafe sum[at] / coverage + 0.5)
+                    green = Int(unsafe sum[at + 1] / coverage + 0.5)
+                    blue = Int(unsafe sum[at + 2] / coverage + 0.5)
+                }
+                let alpha = Int(coverage + 0.5)
+                // Held to a byte: the weights add up to one only as closely
+                // as a Float can, so a solid 255 may come to 255.00002.
+                unsafe output[written] = red > 255 ? 255 : UInt8(truncatingIfNeeded: red)
+                unsafe output[written + 1] = green > 255 ? 255 : UInt8(truncatingIfNeeded: green)
+                unsafe output[written + 2] = blue > 255 ? 255 : UInt8(truncatingIfNeeded: blue)
+                unsafe output[written + 3] = alpha > 255 ? 255 : UInt8(truncatingIfNeeded: alpha)
+                written += 4
+                at += 4
+            }
+            row += 1
         }
     }
 
