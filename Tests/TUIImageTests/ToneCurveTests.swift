@@ -133,4 +133,30 @@ struct ToneCurveTests {
             #expect(whole.pixels == perPixel.pixels)
         }
     }
+
+    @Test("A diagonal ramp that does not span 0...1 is not the identity and clamps the ends")
+    func partialRangeDiagonalRampIsNotIdentity() {
+        let clamped = ASCIIToneCurve.Ramp([(0.2, 0.2), (0.8, 0.8)])
+        #expect(!clamped.isIdentity)
+        let curve = ASCIIToneCurve.channels(red: clamped, green: .identity, blue: .identity)
+        #expect(!curve.isIdentity)
+        // Black lifts to 0.2 * 255 = 51, white crushes to 0.8 * 255 = 204, mid stays 128.
+        #expect(curve.apply(to: RGBA(r: 0, g: 0, b: 0)).r == 51)
+        #expect(curve.apply(to: RGBA(r: 255, g: 255, b: 255)).r == 204)
+        #expect(curve.apply(to: RGBA(r: 128, g: 128, b: 128)).r == 128)
+        var image = RGBAImage(width: 2, height: 1, pixels: [RGBA(r: 0, g: 0, b: 0), RGBA(r: 255, g: 255, b: 255)])
+        curve.apply(to: &image)
+        #expect(image.pixels[0].r == 51)
+        #expect(image.pixels[1].r == 204)
+
+        // Single-end clamps and degenerate flat ramps on the diagonal are also not identity.
+        #expect(!ASCIIToneCurve.Ramp([(0.2, 0.2), (1, 1)]).isIdentity)
+        #expect(!ASCIIToneCurve.Ramp([(0, 0), (0.8, 0.8)]).isIdentity)
+        #expect(!ASCIIToneCurve.Ramp([(0.5, 0.5), (0.5, 0.5)]).isIdentity)
+
+        // Full-range diagonal ramps and inert (< 2 finite-input) ramps are still identity.
+        #expect(ASCIIToneCurve.Ramp([(0, 0), (0.5, 0.5), (1, 1)]).isIdentity)
+        #expect(ASCIIToneCurve.Ramp([(-0.5, -0.5), (1.5, 1.5)]).isIdentity)
+        #expect(ASCIIToneCurve.Ramp([.init(input: 0.5, output: 0.9), .init(input: .nan, output: 0.2)]).isIdentity)
+    }
 }

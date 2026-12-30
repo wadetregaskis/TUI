@@ -196,13 +196,19 @@ public struct ASCIIToneCurve: Sendable, Equatable, ExpressibleByArrayLiteral {
         /// Complements the channel.
         public static let inverted = Self([(0, 1), (1, 0)])
 
-        /// Whether this would change anything. Fewer than two points cannot
-        /// define a function and are skipped rather than applied as a
-        /// flattening constant — the same rule ``ASCIIToneCurve/identity``
-        /// applies to knots.
+        /// Whether this would change anything. Fewer than two finite-input
+        /// points cannot define a function and are skipped rather than applied
+        /// as a flattening constant — the same rule ``ASCIIToneCurve/identity``
+        /// applies to knots. A diagonal ramp that does not cover `0...1` still
+        /// clamps values outside its endpoints, so it is not the identity.
         public var isIdentity: Bool {
-            guard points.count >= 2 else { return true }
-            return points.allSatisfy { $0.input == $0.output }
+            // `init` sorts NaN-input points last, so finite-input points form a contiguous prefix.
+            let validCount = points.firstIndex(where: \.input.isNaN) ?? points.count
+            let active = points[..<validCount]
+            guard let first = active.first, let last = active.last, active.count >= 2 else {
+                return true
+            }
+            return first.input <= 0 && last.input >= 1 && active.allSatisfy { $0.input == $0.output }
         }
 
         /// The value this ramp maps `input` to.
