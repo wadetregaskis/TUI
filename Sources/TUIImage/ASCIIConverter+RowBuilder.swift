@@ -4,6 +4,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import TUICore
 import TUIStyling
 
 // MARK: - Which colour a cell takes
@@ -293,73 +294,43 @@ struct ANSIRowBuilder {
     private mutating func appendEscape(_ color: Color, background: Bool) {
         bytes.append(0x1B)
         bytes.append(0x5B)
+        let sgr: SGRState.Colour
         switch color.value {
         case .rgb(let red, let green, let blue):
-            appendTriple(introducer: background ? 48 : 38, red: red, green: green, blue: blue)
+            sgr = .rgb(red, green, blue)
         // The terminal's own colour: 39 or 49 in its own slot, and in the other the
         // triple the terminal reported or that slot's default while there is none,
         // exactly as `ASCIIPalette.sgrParameters(at:background:)` spells it.
         case .terminalForeground:
             if background, let ink = color.rgbComponents {
-                appendTriple(introducer: 48, red: ink.red, green: ink.green, blue: ink.blue)
+                sgr = .rgb(ink.red, ink.green, ink.blue)
             } else {
-                appendNumber(background ? 49 : 39)
+                sgr = .named(background ? 49 : 39)
             }
         case .terminalBackground:
             if !background, let paper = color.rgbComponents {
-                appendTriple(introducer: 38, red: paper.red, green: paper.green, blue: paper.blue)
+                sgr = .rgb(paper.red, paper.green, paper.blue)
             } else {
-                appendNumber(background ? 49 : 39)
+                sgr = .named(background ? 49 : 39)
             }
         case .palette256(let index):
-            appendNumber(background ? 48 : 38)
-            bytes.append(0x3B)
-            bytes.append(0x35)  // "5"
-            bytes.append(0x3B)
-            appendNumber(Int(index))
+            sgr = .indexed(index)
         case .ansi(let slot):
-            appendNumber(Int(background ? slot.backgroundCode : slot.foregroundCode))
+            sgr = .named(background ? slot.backgroundCode : slot.foregroundCode)
         case .terminalDefault:
-            appendNumber(background ? 49 : 39)
+            sgr = .named(background ? 49 : 39)
         case .semantic:
             // Unreachable after `cellColor`, which stands a semantic entry in
             // with its grey; written as the default so a row is never left
             // with a half-emitted escape.
-            appendNumber(background ? 49 : 39)
+            sgr = .named(background ? 49 : 39)
         case .system, .lightDark:
             // Unreachable after `resolved(with:)`; if one is not resolved, its light
             // value, which is what its entry was matched as (`estimatedRGB`).
             let rgb = color.rgbComponents ?? (red: 0, green: 0, blue: 0)
-            appendTriple(introducer: background ? 48 : 38, red: rgb.red, green: rgb.green, blue: rgb.blue)
+            sgr = .rgb(rgb.red, rgb.green, rgb.blue)
         }
+        sgr.spell(into: &bytes, introducer: background ? 48 : 38)
         bytes.append(0x6D)
-    }
-
-    /// `introducer;2;r;g;b`, the 24-bit form of either slot.
-    private mutating func appendTriple(introducer: Int, red: UInt8, green: UInt8, blue: UInt8) {
-        appendNumber(introducer)
-        bytes.append(0x3B)
-        bytes.append(0x32)  // "2"
-        bytes.append(0x3B)
-        appendNumber(Int(red))
-        bytes.append(0x3B)
-        appendNumber(Int(green))
-        bytes.append(0x3B)
-        appendNumber(Int(blue))
-    }
-
-    /// A non-negative decimal, at most three digits — every SGR parameter
-    /// the converters emit.
-    private mutating func appendNumber(_ value: Int) {
-        if value >= 100 {
-            bytes.append(UInt8(0x30 + value / 100))
-            bytes.append(UInt8(0x30 + (value / 10) % 10))
-            bytes.append(UInt8(0x30 + value % 10))
-        } else if value >= 10 {
-            bytes.append(UInt8(0x30 + value / 10))
-            bytes.append(UInt8(0x30 + value % 10))
-        } else {
-            bytes.append(UInt8(0x30 + value))
-        }
     }
 }

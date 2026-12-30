@@ -141,6 +141,50 @@ struct SGRStyleSequenceTests {
         line.underline = .some(Text.LineStyle(pattern: .dash, color: translucent))
         #expect(line.lineColour?.isOpaque == true)
     }
+
+    @Test("SGRState.rendered, ANSIRenderer.styleSequence and appendColorIntroducer spell every colour identically")
+    func colourWritersAgreeByteForByte() {
+        let cases: [(color: Color, sgr: SGRState.Colour, underline: String)] = [
+            (.ansi(.red), .named(31), "58:5:1"),
+            (.ansi(.brightGreen), .named(92), "58:5:10"),
+            (.default, .named(39), ""),
+            (.palette256(196), .indexed(196), "58:5:196"),
+            (.rgb(12, 34, 56), .rgb(12, 34, 56), "58:2::12:34:56"),
+        ]
+        ColorDepth.withCurrent(.truecolor) {
+            for (color, sgr, expectedUnderline) in cases {
+                var style = TextStyle()
+                style.foregroundColor = color
+                let fromStyleSequence = ANSIRenderer.styleSequence(for: style) ?? ""
+
+                var introducerBytes: [UInt8] = []
+                _ = ANSIRenderer.appendColorIntroducer(
+                    foreground: color, background: nil, depth: .truecolor, to: &introducerBytes)
+                let fromIntroducer = String.utf8Decoded(introducerBytes)
+
+                var state = SGRState()
+                state.apply(fromStyleSequence)
+                let fromRendered = state.rendered
+
+                #expect(fromStyleSequence == fromIntroducer)
+                if color != .default {
+                    #expect(fromRendered == fromStyleSequence)
+                }
+
+                // Underline colour spelling agrees across SGRState.Colour and ANSIRenderer.styleSequence,
+                // including named codes outside 30...37 / 90...97 (such as 39 for .default) emitting nothing.
+                var underlineParam = ""
+                sgr.appendUnderlineColour(to: &underlineParam)
+                #expect(underlineParam == expectedUnderline)
+
+                var ulStyle = TextStyle()
+                ulStyle.underline = .some(Text.LineStyle(pattern: .solid, color: color))
+                let ulSequence = ANSIRenderer.styleSequence(for: ulStyle) ?? ""
+                let expectedULSequence = expectedUnderline.isEmpty ? "\u{1B}[4m" : "\u{1B}[4;\(expectedUnderline)m"
+                #expect(ulSequence == expectedULSequence)
+            }
+        }
+    }
 }
 
 /// What the emitter reported through ``ANSIRenderer/translucentReporter``.

@@ -138,11 +138,11 @@ extension ANSIRenderer {
                 let depth = ColorDepth.current
                 if let foreground = style.foregroundColor {
                     checkOpaque(foreground)
-                    unsafe writer.add(foreground.uncheckedForegroundParameters(depth: depth), extendedTens: 0x33)
+                    unsafe writer.add(foreground.uncheckedForegroundParameters(depth: depth), introducer: 38)
                 }
                 if let background = style.backgroundColor {
                     checkOpaque(background)
-                    unsafe writer.add(background.uncheckedBackgroundParameters(depth: depth), extendedTens: 0x34)
+                    unsafe writer.add(background.uncheckedBackgroundParameters(depth: depth), introducer: 48)
                 }
                 // A line's colour needs no check: `Text.LineStyle` keeps it without
                 // its alpha, as SGR states it, so it is opaque however it was written.
@@ -215,7 +215,7 @@ extension ANSIRenderer {
         guard params != .none else { return "" }
         return withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 24) { buffer in
             var writer = unsafe SGRByteWriter(buffer)
-            unsafe writer.add(params, extendedTens: 0x34)
+            unsafe writer.add(params, introducer: 48)
             return unsafe writer.finish() ?? ""
         }
     }
@@ -633,47 +633,25 @@ extension ANSIRenderer {
             bgParams = .none
         }
         var opened = false
-        appendColourParameters(fgParams, extendedTens: 0x33, opened: &opened, to: &output)  // '3'8
-        appendColourParameters(bgParams, extendedTens: 0x34, opened: &opened, to: &output)  // '4'8
+        appendColourParameters(fgParams, introducer: 38, opened: &opened, to: &output)
+        appendColourParameters(bgParams, introducer: 48, opened: &opened, to: &output)
         if opened { output.append(0x6D) }  // 'm'
         return opened
     }
 
-    /// Appends one colour's parameters, `extendedTens` the first digit of its
-    /// channel's extended introducer (`3` for 38, `4` for 48).
+    /// Appends one colour's parameters (`introducer` is `38` for foreground, `48` for background).
     private static func appendColourParameters(
-        _ colour: SGRColourParameters, extendedTens: UInt8, opened: inout Bool, to output: inout [UInt8]
+        _ colour: SGRColourParameters, introducer: UInt8, opened: inout Bool, to output: inout [UInt8]
     ) {
-        func open() {
-            if opened {
-                output.append(0x3B)  // ';'
-            } else {
-                output.append(0x1B)  // ESC
-                output.append(0x5B)  // '['
-            }
+        guard let sgr = colour.sgrColour else { return }
+        if opened {
+            output.append(0x3B)  // ';'
+        } else {
+            output.append(0x1B)  // ESC
+            output.append(0x5B)  // '['
             opened = true
         }
-        switch colour {
-        case .none:
-            return
-        case .code(let code):
-            open()
-            output.appendDecimal(code)
-        case .indexed(let index):
-            open()
-            output.append(contentsOf: [extendedTens, 0x38, 0x3B, 0x35, 0x3B])  // x8;5;
-            output.appendDecimal(index)
-        // A pattern over parameters already decided, not a colour drawn.
-        // swiftlint:disable:next framework_colour_literal
-        case .rgb(let red, let green, let blue):
-            open()
-            output.append(contentsOf: [extendedTens, 0x38, 0x3B, 0x32, 0x3B])  // x8;2;
-            output.appendDecimal(red)
-            output.append(0x3B)
-            output.appendDecimal(green)
-            output.append(0x3B)
-            output.appendDecimal(blue)
-        }
+        sgr.spell(into: &output, introducer: introducer)
     }
 
     /// Moves the cursor to the specified position.
@@ -698,8 +676,21 @@ extension ANSIRenderer {
 /// buffer and a count: a nested function that captures mutable locals is an
 /// exclusivity-checked access per call in this codebase's hot paths (the
 /// fragments' nested `flush` shows `swift_beginAccess` under it).
+private extension SGRColourParameters {
+    var sgrColour: SGRState.Colour? {
+        switch self {
+        case .none: nil
+        case .code(let code): .named(code)
+        case .indexed(let index): .indexed(index)
+        // A pattern over parameters already decided, not a colour drawn.
+        // swiftlint:disable:next framework_colour_literal
+        case .rgb(let red, let green, let blue): .rgb(red, green, blue)
+        }
+    }
+}
+
 @unsafe
-private struct SGRByteWriter {
+private struct SGRByteWriter: SGRByteSink {
     private let buffer: UnsafeMutableBufferPointer<UInt8>
     private var length = 0
 
@@ -708,7 +699,7 @@ private struct SGRByteWriter {
     }
 
     @inline(__always)
-    private mutating func put(_ byte: UInt8) {
+    mutating func put(_ byte: UInt8) {
         unsafe buffer[length] = byte
         unsafe length += 1
     }
@@ -720,21 +711,6 @@ private struct SGRByteWriter {
             unsafe put(0x5B)  // '['
         } else {
             unsafe put(0x3B)  // ';'
-        }
-    }
-
-    @inline(__always)
-    private mutating func putUInt8(_ value: UInt8) {
-        if value >= 100 {
-            unsafe put(0x30 &+ value / 100)
-            let rem = value % 100
-            unsafe put(0x30 &+ rem / 10)
-            unsafe put(0x30 &+ rem % 10)
-        } else if value >= 10 {
-            unsafe put(0x30 &+ value / 10)
-            unsafe put(0x30 &+ value % 10)
-        } else {
-            unsafe put(0x30 &+ value)
         }
     }
 
@@ -751,81 +727,21 @@ private struct SGRByteWriter {
         }
     }
 
-    /// Appends a colour's parameters on the channel `extendedTens` introduces
-    /// (`0x33` for `'3'8` foreground, `0x34` for `'4'8` background).
-    mutating func add(_ colour: SGRColourParameters, extendedTens: UInt8) {
-        switch colour {
-        case .none:
-            break
-        case .code(let code):
-            unsafe openParameter()
-            unsafe putUInt8(code)
-        case .indexed(let index):
-            unsafe openParameter()
-            unsafe put(extendedTens)
-            unsafe put(0x38)  // '8'
-            unsafe put(0x3B)  // ';'
-            unsafe put(0x35)  // '5'
-            unsafe put(0x3B)  // ';'
-            unsafe putUInt8(index)
-        // A pattern over parameters already decided, not a colour drawn.
-        // swiftlint:disable:next framework_colour_literal
-        case .rgb(let red, let green, let blue):
-            unsafe openParameter()
-            unsafe put(extendedTens)
-            unsafe put(0x38)  // '8'
-            unsafe put(0x3B)  // ';'
-            unsafe put(0x32)  // '2'
-            unsafe put(0x3B)  // ';'
-            unsafe putUInt8(red)
-            unsafe put(0x3B)  // ';'
-            unsafe putUInt8(green)
-            unsafe put(0x3B)  // ';'
-            unsafe putUInt8(blue)
-        }
+    /// Appends a colour's parameters on the channel `introducer` names (`38` foreground, `48` background).
+    mutating func add(_ colour: SGRColourParameters, introducer: UInt8) {
+        guard let sgr = colour.sgrColour else { return }
+        unsafe openParameter()
+        unsafe sgr.spell(into: &self, introducer: introducer)
     }
 
     /// Appends a colour as SGR 58 states an underline's: one parameter, its
     /// arguments after colons (`58:5:n`, `58:2::r:g:b`), which a terminal that
     /// does not colour underlines ignores whole — see
-    /// `SGRState.Colour.appendUnderlineColour(to:)`.
+    /// `SGRState.Colour.spellUnderline(into:)`.
     mutating func addUnderlineColour(_ colour: SGRColourParameters) {
-        switch colour {
-        case .none:
-            break
-        case .code(let code):
-            guard (30...37).contains(code) || (90...97).contains(code) else { break }
-            unsafe openParameter()
-            unsafe put(0x35)  // '5'
-            unsafe put(0x38)  // '8'
-            unsafe put(0x3A)  // ':'
-            unsafe put(0x35)  // '5'
-            unsafe put(0x3A)  // ':'
-            unsafe putUInt8(code % 10 + (code >= 90 ? 8 : 0))
-        case .indexed(let index):
-            unsafe openParameter()
-            unsafe put(0x35)  // '5'
-            unsafe put(0x38)  // '8'
-            unsafe put(0x3A)  // ':'
-            unsafe put(0x35)  // '5'
-            unsafe put(0x3A)  // ':'
-            unsafe putUInt8(index)
-        // A pattern over parameters already decided, not a colour drawn.
-        // swiftlint:disable:next framework_colour_literal
-        case .rgb(let red, let green, let blue):
-            unsafe openParameter()
-            unsafe put(0x35)  // '5'
-            unsafe put(0x38)  // '8'
-            unsafe put(0x3A)  // ':'
-            unsafe put(0x32)  // '2'
-            unsafe put(0x3A)  // ':'
-            unsafe put(0x3A)  // ':'
-            unsafe putUInt8(red)
-            unsafe put(0x3A)  // ':'
-            unsafe putUInt8(green)
-            unsafe put(0x3A)  // ':'
-            unsafe putUInt8(blue)
-        }
+        guard let sgr = colour.sgrColour, sgr.canSpellUnderline else { return }
+        unsafe openParameter()
+        unsafe sgr.spellUnderline(into: &self)
     }
 
     /// The finished sequence, or `nil` when no parameter was added.

@@ -6,6 +6,39 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+/// A byte destination for spelling SGR parameters without intermediate arrays
+/// or strings: `[UInt8]` and `ANSIRenderer`'s stack buffer both conform.
+package protocol SGRByteSink {
+    mutating func put(_ byte: UInt8)
+}
+
+extension SGRByteSink {
+    /// Writes `value` (0...255) as ASCII decimal digits without allocating.
+    @inlinable
+    @inline(__always)
+    package mutating func putDecimal(_ value: UInt8) {
+        if value >= 100 {
+            put(0x30 &+ value / 100)
+            let rem = value % 100
+            put(0x30 &+ rem / 10)
+            put(0x30 &+ rem % 10)
+        } else if value >= 10 {
+            put(0x30 &+ value / 10)
+            put(0x30 &+ value % 10)
+        } else {
+            put(0x30 &+ value)
+        }
+    }
+}
+
+extension [UInt8]: SGRByteSink {
+    @inlinable
+    @inline(__always)
+    package mutating func put(_ byte: UInt8) {
+        append(byte)
+    }
+}
+
 extension SGRState {
     /// A colour as SGR spells it: a named code as given (`31`, `97`, `44`,
     /// `107`), a 256-colour index, or 24-bit components. Which slot it is in
@@ -16,12 +49,102 @@ extension SGRState {
     /// result. `Color` lives in a sibling module this one cannot see (they are
     /// declared as siblings with no dependency either way), so the reduction
     /// cannot happen in here — it happens above both, and this is the shape it
-    /// hands down. The CASES are the whole of the package surface; every method
-    /// below stays internal to this module.
+    /// hands down.
     package enum Colour: Sendable, Equatable {
         case named(UInt8)
         case indexed(UInt8)
         case rgb(UInt8, UInt8, UInt8)
+
+        /// Whether this colour has a valid SGR 58 underline-colour spelling
+        /// (named codes outside the sixteen ANSI foreground slots 30...37 and
+        /// 90...97, such as 39 for terminal default, have none).
+        @inlinable
+        package var canSpellUnderline: Bool {
+            switch self {
+            case .named(let code): (30...37).contains(code) || (90...97).contains(code)
+            case .indexed, .rgb: true
+            }
+        }
+
+        /// Writes this colour's SGR parameters into `sink` (`introducer` is `38`
+        /// for foreground or `48` for background).
+        @inlinable
+        package func spell<S: SGRByteSink>(into sink: inout S, introducer: UInt8) {
+            switch self {
+            case .named(let code):
+                sink.putDecimal(code)
+            case .indexed(let index):
+                sink.putDecimal(introducer)
+                sink.put(0x3B)  // ';'
+                sink.put(0x35)  // '5'
+                sink.put(0x3B)  // ';'
+                sink.putDecimal(index)
+            case .rgb(let red, let green, let blue):
+                sink.putDecimal(introducer)
+                sink.put(0x3B)  // ';'
+                sink.put(0x32)  // '2'
+                sink.put(0x3B)  // ';'
+                sink.putDecimal(red)
+                sink.put(0x3B)  // ';'
+                sink.putDecimal(green)
+                sink.put(0x3B)  // ';'
+                sink.putDecimal(blue)
+            }
+        }
+
+        /// Writes this colour as SGR 58 spells an underline colour into `sink`:
+        /// ONE parameter, its arguments after colons (`58:5:n`, `58:2::r:g:b`),
+        /// which a terminal that does not colour underlines ignores whole.
+        ///
+        /// Never the semicolon form `58;5;n`, though most terminals that colour
+        /// underlines read both. A terminal that does not know 58 reads that
+        /// form's arguments as codes of their own: Apple Terminal blinked text
+        /// under `4;58;5;196`, and Warp changed the background under
+        /// `4:4;58;5;46` — the 5 read as blink, the 46 as a colour — where the
+        /// colon form is one parameter they ignore. There is no named form; a
+        /// named colour in 30...37 or 90...97 is spelled by its index, and any
+        /// other named code (e.g. 39) writes nothing.
+        @inlinable
+        package func spellUnderline<S: SGRByteSink>(into sink: inout S) {
+            switch self {
+            case .named(let code):
+                guard (30...37).contains(code) || (90...97).contains(code) else { return }
+                sink.put(0x35)  // '5'
+                sink.put(0x38)  // '8'
+                sink.put(0x3A)  // ':'
+                sink.put(0x35)  // '5'
+                sink.put(0x3A)  // ':'
+                sink.putDecimal(code % 10 + (code >= 90 ? 8 : 0))
+            case .indexed(let index):
+                sink.put(0x35)  // '5'
+                sink.put(0x38)  // '8'
+                sink.put(0x3A)  // ':'
+                sink.put(0x35)  // '5'
+                sink.put(0x3A)  // ':'
+                sink.putDecimal(index)
+            case .rgb(let red, let green, let blue):
+                sink.put(0x35)  // '5'
+                sink.put(0x38)  // '8'
+                sink.put(0x3A)  // ':'
+                sink.put(0x32)  // '2'
+                sink.put(0x3A)  // ':'
+                sink.put(0x3A)  // ':'
+                sink.putDecimal(red)
+                sink.put(0x3A)  // ':'
+                sink.putDecimal(green)
+                sink.put(0x3A)  // ':'
+                sink.putDecimal(blue)
+            }
+        }
+
+        /// These parameters as a single `;`-joined string (`introducer` is `38` or `48`).
+        @inlinable
+        package func parametersString(introducer: UInt8) -> String {
+            var bytes: [UInt8] = []
+            bytes.reserveCapacity(16)
+            spell(into: &bytes, introducer: introducer)
+            return String.utf8Decoded(bytes)
+        }
 
         /// The parameters as `apply` would have been given them.
         func codes(introducer: Int) -> [String] {
@@ -35,59 +158,23 @@ extension SGRState {
 
         /// Appends the parameters to a sequence under construction.
         func append(to parameters: inout String, introducer: Int) {
-            var bytes: [UInt8] = []
-            append(to: &bytes, introducer: introducer)
-            parameters += String.utf8Decoded(bytes)
+            parameters += parametersString(introducer: UInt8(introducer))
         }
 
         /// Appends the parameters to a sequence under construction, as UTF-8.
         func append(to bytes: inout [UInt8], introducer: Int) {
-            switch self {
-            case .named(let code):
-                bytes.appendDecimal(Int(code))
-            case .indexed(let index):
-                bytes.appendDecimal(introducer)
-                bytes.append(contentsOf: [0x3B, 0x35, 0x3B])  // ;5;
-                bytes.appendDecimal(Int(index))
-            case .rgb(let red, let green, let blue):
-                bytes.appendDecimal(introducer)
-                bytes.append(contentsOf: [0x3B, 0x32, 0x3B])  // ;2;
-                bytes.appendDecimal(Int(red))
-                bytes.append(0x3B)
-                bytes.appendDecimal(Int(green))
-                bytes.append(0x3B)
-                bytes.appendDecimal(Int(blue))
-            }
+            spell(into: &bytes, introducer: UInt8(introducer))
         }
 
         // Warp's reading of `4:4;58;5;46` was the owner's, 2026-10-18.
         /// Appends the parameter as SGR 58 spells an underline colour: ONE
         /// parameter, its arguments after colons — `58:5:n`, `58:2::r:g:b`.
-        ///
-        /// Never the semicolon form `58;5;n`, though most terminals that colour
-        /// underlines read both. A terminal that does not know 58 reads that
-        /// form's arguments as codes of their own: Apple Terminal blinked text
-        /// under `4;58;5;196`, and Warp changed the background under
-        /// `4:4;58;5;46` — the 5 read as blink,
-        /// the 46 as a colour — where the colon form is one parameter they
-        /// ignore. There is no named form; a named colour is spelled by its
-        /// index, which is what it is.
         package func appendUnderlineColour(to parameters: inout String) {
-            switch self {
-            case .named(let code):
-                parameters += "58:5:"
-                parameters += String(code % 10 + (code >= 90 ? 8 : 0))
-            case .indexed(let index):
-                parameters += "58:5:"
-                parameters += String(index)
-            case .rgb(let red, let green, let blue):
-                parameters += "58:2::"
-                parameters += String(red)
-                parameters += ":"
-                parameters += String(green)
-                parameters += ":"
-                parameters += String(blue)
-            }
+            var bytes: [UInt8] = []
+            bytes.reserveCapacity(18)
+            spellUnderline(into: &bytes)
+            guard !bytes.isEmpty else { return }
+            parameters += String.utf8Decoded(bytes)
         }
 
         /// `ESC[49m` held as a field of its own — the terminal's, stated — where a

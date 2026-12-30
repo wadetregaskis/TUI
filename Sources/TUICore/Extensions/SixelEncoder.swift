@@ -340,7 +340,13 @@ package enum SixelEncoder {
                 (0..<columns).map { column in
                     let upper = colour((row * 2 * columns + column) * 4)
                     let lower = colour(((row * 2 + 1) * columns + column) * 4)
-                    return "\u{1B}[38;2;\(upper.0);\(upper.1);\(upper.2);48;2;\(lower.0);\(lower.1);\(lower.2)m\u{2580}"
+                    var bytes: [UInt8] = [0x1B, 0x5B]  // ESC [
+                    bytes.reserveCapacity(42)
+                    SGRState.Colour.rgb(upper.0, upper.1, upper.2).spell(into: &bytes, introducer: 38)
+                    bytes.append(0x3B)  // ';'
+                    SGRState.Colour.rgb(lower.0, lower.1, lower.2).spell(into: &bytes, introducer: 48)
+                    bytes.append(contentsOf: [0x6D, 0xE2, 0x96, 0x80])  // m + U+2580 (▀)
+                    return String.utf8Decoded(bytes)
                 }
             }
         }

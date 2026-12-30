@@ -464,38 +464,47 @@ public struct ASCIIPalette: Sendable, Equatable {
     /// index or one of the 16, and saying so costs fewer bytes than an RGB
     /// triple and is the only spelling a terminal at that depth understands.
     func sgrParameters(at index: Int, background: Bool) -> String {
+        let introducer: UInt8 = background ? 48 : 38
         guard colors.indices.contains(index) else { return background ? "49" : "39" }
+        let sgr: SGRState.Colour
         switch colors[index].value {
         case .rgb(let red, let green, let blue):
-            return "\(background ? 48 : 38);2;\(red);\(green);\(blue)"
+            sgr = .rgb(red, green, blue)
         // The terminal's own colour: the default in its own slot, and in the other
         // the triple the terminal reported, or that slot's default while it has
         // reported none. The triple is NOT quantised: this module has no depth
         // when it spells a colour, and ``downsampled(to:)`` leaves a carried entry
         // alone, because one entry serves both slots.
         case .terminalForeground:
-            guard background, let ink = colors[index].rgbComponents else { return background ? "49" : "39" }
-            return "48;2;\(ink.red);\(ink.green);\(ink.blue)"
+            if background, let ink = colors[index].rgbComponents {
+                sgr = .rgb(ink.red, ink.green, ink.blue)
+            } else {
+                sgr = .named(background ? 49 : 39)
+            }
         case .terminalBackground:
-            guard !background, let paper = colors[index].rgbComponents else { return background ? "49" : "39" }
-            return "38;2;\(paper.red);\(paper.green);\(paper.blue)"
+            if !background, let paper = colors[index].rgbComponents {
+                sgr = .rgb(paper.red, paper.green, paper.blue)
+            } else {
+                sgr = .named(background ? 49 : 39)
+            }
         case .palette256(let value):
-            return "\(background ? 48 : 38);5;\(value)"
+            sgr = .indexed(value)
         case .ansi(let slot):
-            return "\(background ? slot.backgroundCode : slot.foregroundCode)"
+            sgr = .named(background ? slot.backgroundCode : slot.foregroundCode)
         case .terminalDefault:
-            return background ? "49" : "39"
+            sgr = .named(background ? 49 : 39)
         case .semantic:
             // Cannot happen after `resolved(with:)`, and if it somehow does,
             // the entry's mid-grey stand-in is what is drawn.
             let grey = entries[index].rgba
-            return "\(background ? 48 : 38);2;\(grey.r);\(grey.g);\(grey.b)"
+            sgr = .rgb(grey.r, grey.g, grey.b)
         case .system, .lightDark:
             // Cannot happen after `resolved(with:)`; if it somehow does, the light
             // value the entry was matched as.
             let light = entries[index].rgba
-            return "\(background ? 48 : 38);2;\(light.r);\(light.g);\(light.b)"
+            sgr = .rgb(light.r, light.g, light.b)
         }
+        return sgr.parametersString(introducer: introducer)
     }
 
     /// Whether SGR 1 leaves every colour in this palette alone.
