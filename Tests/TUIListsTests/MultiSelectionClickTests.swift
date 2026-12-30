@@ -150,7 +150,10 @@ struct MultiSelectionClickTests {
             "a meta-click adds the row and keeps the rest: \(selection.sorted())")
 
         // And a ctrl-click likewise (the other modifier terminals use).
-        guard let y2 = buffer.lines.firstIndex(where: { $0.stripped.contains("Row-1") }) else { return }
+        guard let y2 = buffer.lines.firstIndex(where: { $0.stripped.contains("Row-1") }) else {
+            Issue.record("Row-1 not rendered")
+            return
+        }
         _ = dispatcher.dispatch(MouseEvent(button: .left, phase: .pressed, x: 4, y: y2, ctrl: true))
         _ = dispatcher.dispatch(MouseEvent(button: .left, phase: .released, x: 4, y: y2, ctrl: true))
         #expect(
