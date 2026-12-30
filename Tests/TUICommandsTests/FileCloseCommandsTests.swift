@@ -134,6 +134,15 @@ struct FileCloseCommandsTests {
         #expect(app.scenes.windowsCloseAllCloses.isEmpty, "Close All would close the last window")
     }
 
+    @Test("Close All is empty when no window is open")
+    func closeAllWhenNoWindowsOpen() {
+        let presenter = ScenePresenter()
+        #expect(presenter.windows.isEmpty)
+        #expect(presenter.windowsCloseAllCloses.isEmpty)
+        presenter.closeAllWindows()
+        #expect(presenter.windows.isEmpty)
+    }
+
     @Test("Close takes Ctrl-W from a focused text field's word rubout")
     mutating func closeTakesControlWFromAField() {
         let app = welcoming(.field)

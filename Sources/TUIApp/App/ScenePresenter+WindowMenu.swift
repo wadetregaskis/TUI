@@ -112,7 +112,7 @@ extension ScenePresenter {
     /// stays, the window the app opened first unless it was closed since.
     package var windowsCloseAllCloses: [Int] {
         var closable = windows.filter { $0.closesInteractively && !$0.showsModalPresentation }
-        if closable.count == windows.count { closable.removeFirst() }
+        if closable.count == windows.count, !closable.isEmpty { closable.removeFirst() }
         return closable.map(\.serial)
     }
 
