@@ -75,6 +75,7 @@ struct OutlineSplicingTests {
             let kept = OutlineVisibleNodes<Node, Int>()
             var open: Set<Int> = []
             for step in 0..<25 {
+                let previousOpen = open
                 // Ids of branches, of leaves, of rows not shown and of none.
                 for _ in 0...Int.random(in: 0..<4, using: &random) {
                     let id = Int.random(in: 0..<70, using: &random)
@@ -93,7 +94,7 @@ struct OutlineSplicingTests {
                 let walked = outline.visibleNodes(expanded: open)
                 #expect(nodes.map(Row.init) == walked.map(Row.init), "step \(step), open \(open)")
                 #expect(nodes.map(\.element) == walked.map(\.element))
-                #expect(kept.version != version || nodes.map(Row.init) == walked.map(Row.init))
+                #expect(kept.version != version || open == previousOpen)
                 if !flattened { spliced += 1 }
                 // A row is found by its id where the first that has it is.
                 for id in Set(walked.map(\.id)) {
