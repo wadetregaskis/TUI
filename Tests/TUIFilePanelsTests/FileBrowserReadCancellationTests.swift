@@ -63,26 +63,17 @@ struct FileBrowserReadCancellationTests {
         return many
     }
 
-    /// Begins reading `folder` for an ask, and returns the ask and the read,
-    /// once the read is begun: its task made, though not yet run.
-    private func beginRead(of folder: URL, in browser: FileBrowser) async throws -> (
-        ask: Task<Void, Never>, read: Task<Void, Never>
-    ) {
-        var finished = false
-        let ask = Task {
-            defer { finished = true }
-            await browser.loadFolder(folder)
-        }
+    /// Begins reading `folder` synchronously on the main actor, returning the
+    /// in-flight read task once made and recorded in `foldersReading` (before it
+    /// has run, avoiding any polling race against fast folder enumeration).
+    private func beginRead(of folder: URL, in browser: FileBrowser) throws -> Task<Void, Never> {
         let path = folder.standardizedFileURL.path
-        await settle(until: { browser.foldersReading[path] != nil || finished })
-        #expect(
-            browser.foldersReading[path] != nil || finished,
-            "loadFolder neither started nor finished for \(path)")
-        let entry = try #require(
-            browser.foldersReading[path],
-            "loadFolder finished before an in-flight read task could be observed for \(path)"
+        let read = try #require(
+            browser.beginLoadingFolder(folder),
+            "beginLoadingFolder returned nil for \(path)"
         )
-        return (ask, entry.read)
+        #expect(browser.foldersReading[path] != nil)
+        return read
     }
 
     /// A read stops every few hundred items once cancelled, and gives what it
@@ -97,11 +88,10 @@ struct FileBrowserReadCancellationTests {
         await browser.refresh()
         let path = many.standardizedFileURL.path
 
-        let (ask, read) = try await beginRead(of: many, in: browser)
+        let read = try beginRead(of: many, in: browser)
         // Going into Alpha keeps only the folders on the way there.
         browser.keepFolders(onTheWayTo: fixture.url("Alpha"))
         await read.value
-        await ask.value
         #expect(browser.folderListings[path] == nil)
 
         await browser.loadFolder(many)
@@ -121,7 +111,7 @@ struct FileBrowserReadCancellationTests {
         try FileManager.default.createDirectory(at: beta, withIntermediateDirectories: false)
         let path = beta.standardizedFileURL.path
 
-        let (ask, read) = try await beginRead(of: beta, in: browser)
+        let read = try beginRead(of: beta, in: browser)
         browser.keepFolders(onTheWayTo: fixture.url("Alpha"))
         // The newer read, standing in for a second ask: one that never ends.
         let newer = Task<Void, Never> {
@@ -137,7 +127,6 @@ struct FileBrowserReadCancellationTests {
         browser.foldersReading[path] = (browser.generation, number, newer)
         browser.folderLoadingTimers[path] = newerTimer
         await read.value
-        await ask.value
         #expect(browser.foldersReading[path]?.number == number)
         #expect(!newerTimer.isCancelled)
         browser.forgetFolders()

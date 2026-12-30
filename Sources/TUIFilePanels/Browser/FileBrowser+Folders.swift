@@ -24,14 +24,17 @@ extension FileBrowser {
     /// that asker was cancelled — a column that left — and the next ask,
     /// finding the folder "being read", went away too: a column selected,
     /// left and selected again drew "Loading…" until it was left once more.
-    func loadFolder(_ folder: URL) async {
+    /// Starts reading `folder` unless it is already listed or being read in
+    /// this generation, and returns the in-flight read task (`nil` when already
+    /// listed or equal to ``directory``).
+    @discardableResult
+    func beginLoadingFolder(_ folder: URL) -> Task<Void, Never>? {
         let path = folder.panelStandardized.path
-        guard folderListings[path] == nil, path != directory.path else { return }
+        guard folderListings[path] == nil, path != directory.path else { return nil }
         // A read begun before the folder shown was read again is not this
         // generation's: it publishes nothing, so this ask reads afresh.
         if let reading = foldersReading[path], reading.generation == generation {
-            await reading.read.value
-            return
+            return reading.read
         }
         let started = generation
         let number = folderReadsBegun
@@ -48,7 +51,11 @@ extension FileBrowser {
         folderLoadingTimers[path] = timer
         let read = Task { [weak self] in if let self { await self.read(path, generation: started, number: number) } }
         foldersReading[path] = (started, number, read)
-        await read.value
+        return read
+    }
+
+    func loadFolder(_ folder: URL) async {
+        await beginLoadingFolder(folder)?.value
     }
 
     /// Reads the folder at `path` for ``loadFolder(_:)``, and publishes it
