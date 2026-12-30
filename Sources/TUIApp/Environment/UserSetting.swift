@@ -21,7 +21,7 @@ package enum DisplayOption: CaseIterable, Hashable, Sendable {
     case controlStyle
 
     /// The option as a scene states it for itself.
-    package var sceneOption: SceneDisplayOptions {
+    var sceneOption: SceneDisplayOptions {
         switch self {
         case .palette: .palette
         case .borderStyle: .appearance
@@ -48,7 +48,7 @@ package enum DisplayOption: CaseIterable, Hashable, Sendable {
     }
 
     /// TUI's default: the first option offered, which each manager starts at.
-    package var defaultIdentifier: String { identifiers[0] }
+    var defaultIdentifier: String { identifiers[0] }
 }
 
 // MARK: - The Settings
@@ -85,7 +85,7 @@ package enum UserSetting: Hashable, Sendable {
     }
 
     /// The key it is kept under in a program's own store.
-    package var programStoreKey: String { "TUISettings.\(key)" }
+    var programStoreKey: String { "TUISettings.\(key)" }
 
     /// Whether `value` is one this setting can take: a check's `Bool`, the
     /// identifier of one of a display option's built-in options, or what a

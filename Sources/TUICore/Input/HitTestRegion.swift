@@ -326,7 +326,7 @@ extension HitTestRegion {
         /// one the handler mint, counting up from zero, never reaches, and
         /// below the ids above, which all have the bit beneath the geometry
         /// bit set.
-        package static let clickShieldBit: UInt64 = 1 << 61
+        static let clickShieldBit: UInt64 = 1 << 61
 
         // Owner ruling O-10 (a), 2026-11-21: a click on a later layer over a
         // control is not the control's.
@@ -334,7 +334,7 @@ extension HitTestRegion {
         /// where a later layer is drawn over that control, so a click there is
         /// not the control's. Hover, the
         /// wheel, a drop and the keyboard still reach it.
-        package static func clickShield(over shielded: Self) -> Self {
+        static func clickShield(over shielded: Self) -> Self {
             Self(shielded.raw | clickShieldBit)
         }
 

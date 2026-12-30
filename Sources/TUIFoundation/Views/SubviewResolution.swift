@@ -278,7 +278,7 @@ package struct SectionParts {
     /// is written on the section. (Asked of the header once a modifier was
     /// round it, it answered that a section under `.padding()` had one, and a
     /// menu drew it as an empty line.)
-    package let hasHeader: Bool
+    let hasHeader: Bool
 
     /// The modifiers written on the section, innermost first.
     private var putBacks: [PutBack] = []

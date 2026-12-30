@@ -40,7 +40,7 @@ extension TerminalClient {
     ///
     /// kitty posts desktop notifications too, but has no ``Program``;
     /// `TUI_NOTIFICATIONS=1` turns it on there.
-    package static func honoursNotifications(_ program: Program) -> Bool {
+    static func honoursNotifications(_ program: Program) -> Bool {
         switch program {
         case .ghostty, .iTerm2: true
         case .tmux, .appleTerminal, .warp, .gnomeTerminal, .xtermJS, .windowsTerminal, .windowsConsole,

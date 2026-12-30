@@ -121,10 +121,10 @@ extension TerminalClient {
     /// answers with that name it and no other.
     package struct Fingerprint: Hashable, Sendable {
         /// `TERM_PROGRAM` (or `TUI_TERM_PROGRAM`) values that name it.
-        package var termPrograms: [String]
+        var termPrograms: [String]
 
         /// `TERM` values that name it exactly.
-        package var termTypes: [String]
+        var termTypes: [String]
 
         /// Variables it sets in its children, any non-empty value naming it.
         /// Inherited by a terminal started from this one, so the weakest.
@@ -132,7 +132,7 @@ extension TerminalClient {
 
         /// Prefixes of its XTVERSION reply (`kitty(`): the terminal's own
         /// answer, so as strong as `TERM_PROGRAM`.
-        package var versionPrefixes: [String]
+        var versionPrefixes: [String]
 
         /// Its Device Attributes replies, DA1 and DA2 verbatim, each pair as
         /// one version answered: the terminal's own answer, but a DA2 is
@@ -174,7 +174,7 @@ extension TerminalClient {
         /// not it. The reply is the terminal's own word, where `TERM_PROGRAM`
         /// and a terminal's variables may be inherited from the one it was
         /// started in.
-        package func isContradicted(by identity: TerminalIdentity?) -> Bool {
+        func isContradicted(by identity: TerminalIdentity?) -> Bool {
             guard let version = identity?.version, !versionPrefixes.isEmpty else { return false }
             return !versionPrefixes.contains(where: version.hasPrefix)
         }

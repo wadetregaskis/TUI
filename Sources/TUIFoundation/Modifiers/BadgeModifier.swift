@@ -240,7 +240,7 @@ extension View {
     /// What a row the list draws only when it must (`LazyListRowContent.deferred(of:listRow:context:placedByRamp:)`)
     /// says up front, so a hug measure asking every row's width asks no
     /// badge-less row for its badge, which would draw it.
-    package var rowCarriesBadge: Bool {
+    var rowCarriesBadge: Bool {
         if typeCarriesBadge { return true }
         guard let memo = self as? any _ValueMemoWrapping else { return false }
         return memo.memoizedContentType.carriesBadge

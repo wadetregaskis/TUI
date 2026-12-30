@@ -71,7 +71,7 @@ public enum KeyNotation: Hashable, Sendable, CaseIterable {
     /// `Alt-F`, `⇧⇥` `Shift-Tab`, `⌘S` `Cmd-S`, and a chord with Control and
     /// another modifier `Ctrl-Shift-Z`, a caret among names reading worse than
     /// the names alone. Text naming no key comes back as it is.
-    package static func asciiSpelling(_ text: String) -> String {
+    static func asciiSpelling(_ text: String) -> String {
         // ASCII names no key: one pass over the bytes, before a lookup per
         // character, since every `Text` asks this on a plain terminal.
         guard text.utf8.contains(where: { $0 >= 0x80 }), text.contains(where: { names[$0] != nil }) else {

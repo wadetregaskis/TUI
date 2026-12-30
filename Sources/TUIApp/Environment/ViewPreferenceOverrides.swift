@@ -163,7 +163,7 @@ package final class ViewPreferenceOverrides {
     /// and moves the managers of the display options it is a change to. The
     /// others stay where they are: a palette chosen with its key is saved
     /// nowhere, and any change at all took it back to the default.
-    package func reloadAllPrograms() {
+    func reloadAllPrograms() {
         guard let allProgramsFile else { return }
         let read = allProgramsFile.read()
         guard read != allPrograms else { return }
@@ -232,7 +232,7 @@ package final class ViewPreferenceOverrides {
     /// Whether this program sets `setting`: the person chose it this run, or
     /// saved it for the program in an earlier one. What the settings panel's
     /// "set here" box shows for this program.
-    package func isSetForProgram(_ setting: UserSetting) -> Bool {
+    func isSetForProgram(_ setting: UserSetting) -> Bool {
         run[setting] != nil || program[setting] != nil
     }
 
@@ -320,7 +320,7 @@ package final class ViewPreferenceOverrides {
     /// What `setting` inherits where the person's settings for all programs
     /// leave it unset: the computer's setting, else TUI's default. What the
     /// settings panel shows, faint, for a setting they don't set.
-    package func inheritedBeneathAllPrograms(_ setting: UserSetting) -> SettingValue {
+    func inheritedBeneathAllPrograms(_ setting: UserSetting) -> SettingValue {
         system(setting) ?? setting.defaultValue
     }
 

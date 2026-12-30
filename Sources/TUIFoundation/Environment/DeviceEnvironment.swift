@@ -302,19 +302,19 @@ extension UserInterfaceSizeClass {
     /// The fewest columns a terminal has for its width to be regular: 80, the
     /// width a terminal opens at, and the width TUI assumes where it knows none
     /// (``EnvironmentValues/terminalWidth``).
-    package static let regularTerminalColumns = 80
+    static let regularTerminalColumns = 80
 
     /// The fewest rows a terminal has for its height to be regular: 24, for
     /// the same reason (``EnvironmentValues/terminalHeight``).
-    package static let regularTerminalRows = 24
+    static let regularTerminalRows = 24
 
     /// The class of a terminal `columns` wide.
-    package static func ofTerminal(columns: Int) -> Self {
+    static func ofTerminal(columns: Int) -> Self {
         columns < regularTerminalColumns ? .compact : .regular
     }
 
     /// The class of a terminal `rows` high.
-    package static func ofTerminal(rows: Int) -> Self {
+    static func ofTerminal(rows: Int) -> Self {
         rows < regularTerminalRows ? .compact : .regular
     }
 }

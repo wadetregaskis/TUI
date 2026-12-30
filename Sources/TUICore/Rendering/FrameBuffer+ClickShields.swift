@@ -50,7 +50,7 @@ extension FrameBuffer {
     ///
     /// - Parameter row: The row, in this buffer's coordinates.
     /// - Returns: One entry per column, `true` where a click is this buffer's.
-    package func columnsTakingClicks(onRow row: Int) -> [Bool] {
+    func columnsTakingClicks(onRow row: Int) -> [Bool] {
         guard lines.indices.contains(row), width > 0 else { return [] }
         var mask = lines[row].columnsShowingNothing(width: width).map { !$0 }
         func set(_ value: Bool, from start: Int, width span: Int, unless keep: [Bool]? = nil) {

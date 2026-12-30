@@ -34,19 +34,19 @@ extension TerminalClient {
     /// Under tmux the host is tmux, which passes the attribute to whichever
     /// terminal it is drawn in, and the answer is `true`: tmux in Warp's light
     /// theme still loses the faint.
-    @MainActor package static var drawsFaint: Bool {
+    @MainActor static var drawsFaint: Bool {
         drawsFaintPin ?? drawsFaint(on: effective.program, prefersDark: TerminalColors.current.prefersDark)
     }
 
     /// ``drawsFaint`` for `program` with a background that is dark, light
     /// (`false`) or unknown (`nil`).
-    package static func drawsFaint(on program: Program, prefersDark: Bool?) -> Bool {
+    static func drawsFaint(on program: Program, prefersDark: Bool?) -> Bool {
         !(program == .warp && prefersDark == false)
     }
 
     /// A task-local answer for ``drawsFaint``, for tests, as
     /// ``drawsBold``'s pin is.
-    @TaskLocal package static var drawsFaintPin: Bool?
+    @TaskLocal static var drawsFaintPin: Bool?
 }
 
 extension ANSIRenderer {

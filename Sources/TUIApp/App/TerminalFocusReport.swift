@@ -21,7 +21,7 @@ extension TUIContext {
     ///
     /// - Returns: Whether the phase moved, and so whether the screen needs a
     ///   frame to show it.
-    package func movePhase(forTerminalFocus isFocused: Bool) -> Bool {
+    func movePhase(forTerminalFocus isFocused: Bool) -> Bool {
         guard scenePhase != .background else { return false }
         let phase: ScenePhase = isFocused ? .active : .inactive
         guard scenePhase != phase else { return false }

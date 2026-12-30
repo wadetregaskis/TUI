@@ -32,11 +32,11 @@ public struct EllipticalGradient: ShapeStyle, Equatable, Sendable {
     package var center: UnitPoint
 
     /// The fraction of the painted rectangle at which the ramp begins.
-    package var startRadiusFraction: Double
+    var startRadiusFraction: Double
 
     /// The fraction of the painted rectangle at which the ramp ends. The
     /// default `0.5` is the middle of each edge.
-    package var endRadiusFraction: Double
+    var endRadiusFraction: Double
 
     /// Creates an elliptical gradient from a stop list.
     public init(

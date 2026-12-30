@@ -106,10 +106,10 @@ package struct PulledBand: Sendable, Equatable {
     /// The view's height in lines.
     package let total: Int
     /// Whether a seek moved ``position``.
-    package let resolvedSeek: Bool
+    let resolvedSeek: Bool
     /// Whether ``total`` prices rows never built at a running pitch
     /// (`PulledRowBand.swift`), rather than knowing every line.
-    package var totalIsEstimate = false
+    var totalIsEstimate = false
 }
 
 @MainActor extension RenderContext {

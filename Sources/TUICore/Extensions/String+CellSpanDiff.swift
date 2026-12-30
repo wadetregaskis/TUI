@@ -160,7 +160,7 @@ extension String {
     ///   - gap: How many unchanged columns may sit inside one span. Bridging a
     ///     short gap is cheaper than closing a span and opening another, which
     ///     costs a cursor move and a fresh statement of styling.
-    package func ansiCellDiff(
+    func ansiCellDiff(
         replacing previous: String,
         width: Int,
         mergingGapsUpTo gap: Int

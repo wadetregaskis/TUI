@@ -45,7 +45,7 @@ extension Unicode.Scalar {
 
     /// ``terminalImagePlaceholder`` in UTF-8, the four bytes no other scalar encodes to: what a scan of a
     /// row's bytes looks for.
-    package static let terminalImagePlaceholderUTF8: (UInt8, UInt8, UInt8, UInt8) = (0xF4, 0x8E, 0xBB, 0xAE)
+    static let terminalImagePlaceholderUTF8: (UInt8, UInt8, UInt8, UInt8) = (0xF4, 0x8E, 0xBB, 0xAE)
 }
 
 // MARK: - Distinguishing the two

@@ -24,7 +24,7 @@ package struct RowDragOffer {
     /// The clipboard a Copy of the selection is waiting to fill, in a list,
     /// until the next frame has drawn the selected rows (`_ListCore`, as a
     /// drag's selection is gathered): a list knows only its window's payloads.
-    package var selectionCopy: ClipboardAccess?
+    var selectionCopy: ClipboardAccess?
 
     package init() {}
 }

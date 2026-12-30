@@ -48,7 +48,7 @@ extension SGRState {
     /// for the walks that fold sequences into states rather than copy bytes.
     ///
     /// - Parameter sequence: An escape, `ESC [ … m`.
-    package static func parametersAfterReset(in sequence: String) -> String? {
+    static func parametersAfterReset(in sequence: String) -> String? {
         func read(_ bytes: UnsafeBufferPointer<UInt8>) -> String? {
             guard bytes.count >= 3, unsafe bytes[0] == 0x1B, unsafe bytes[1] == 0x5B,
                 unsafe bytes[bytes.count - 1] == 0x6D

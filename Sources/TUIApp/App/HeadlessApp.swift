@@ -328,7 +328,7 @@ package final class HeadlessApp {
     /// looks at a pass here: a fixed count, where an app gives it a few
     /// milliseconds (`FocusManager.lazySearchSlice`), so a test reads the find
     /// on the same frame on every machine.
-    package static let lazySearchRows = 256
+    static let lazySearchRows = 256
 
     /// How much of each pass a lazy stack's focus search takes: see
     /// ``lazySearchRows``. Stress's timed sessions set an app's.
@@ -475,7 +475,7 @@ package final class HeadlessApp {
     /// The whole set the render cache clears on (`RenderCache.RenderedUnder`),
     /// rather than one answer per pin, so a pin added to it some day is owed a
     /// frame here too.
-    package var answersMovedSinceLastFrame: Bool {
+    var answersMovedSinceLastFrame: Bool {
         guard let lastFrameAnswers else { return false }
         return atDrawnColorDepth { RenderCache.RenderedUnder.now } != lastFrameAnswers
     }
@@ -612,14 +612,14 @@ package final class HeadlessApp {
 
     /// What the user's `TUI_*` variables state, which the app runner reads
     /// from its process and a test sets here; none unless set.
-    package var statedByVariables: [ViewPreference: Bool] {
+    var statedByVariables: [ViewPreference: Bool] {
         get { renderer.statedByVariables }
         set { renderer.statedByVariables = newValue }
     }
 
     /// What the person says about opening links on this computer, which the app
     /// runner reads from `TUI_OPEN_URLS` and a test sets here; `nil` unless set.
-    package var urlOpeningRequested: Bool? {
+    var urlOpeningRequested: Bool? {
         get { renderer.urlOpeningRequested }
         set { renderer.urlOpeningRequested = newValue }
     }
@@ -674,17 +674,17 @@ package final class HeadlessApp {
     }
 
     /// Whether the picture commands written are kept for ``graphicsWritten``.
-    package var recordsGraphics: Bool {
+    var recordsGraphics: Bool {
         get { terminal.recordsGraphics }
         set { terminal.recordsGraphics = newValue }
     }
 
     /// The picture commands written since ``clearGraphicsWritten()``, each of a
     /// frame's writes that held any, whole.
-    package var graphicsWritten: String { terminal.graphicsWritten }
+    var graphicsWritten: String { terminal.graphicsWritten }
 
     /// Forgets ``graphicsWritten``.
-    package func clearGraphicsWritten() { terminal.graphicsWritten = "" }
+    func clearGraphicsWritten() { terminal.graphicsWritten = "" }
 
     /// How many times a frame rang the terminal's bell (``TerminalBell``).
     package var bellsWritten: Int { terminal.bellsWritten }
@@ -774,7 +774,7 @@ package final class HeadlessApp {
     /// How many views' parting pictures the app is holding — every view with a
     /// transition that is on screen, and every removal still playing. A removal
     /// that has played out is no longer counted.
-    package var departureCount: Int { tuiContext.stateStorage.departures.count }
+    var departureCount: Int { tuiContext.stateStorage.departures.count }
 
     /// The soonest instant after `nanos` that anything the last frame declared
     /// — a lattice or a one-shot wake — asks to be drawn at: what the app's run

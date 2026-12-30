@@ -16,7 +16,7 @@ extension SGRByteSink {
     /// Writes `value` (0...255) as ASCII decimal digits without allocating.
     @inlinable
     @inline(__always)
-    package mutating func putDecimal(_ value: UInt8) {
+    mutating func putDecimal(_ value: UInt8) {
         if value >= 100 {
             put(0x30 &+ value / 100)
             let rem = value % 100
@@ -198,12 +198,12 @@ extension SGRState {
         /// 39 in the foreground slot, so a field of this kind is painted by reversing
         /// the cell drawn on it (``String/paintedOver(fieldsReversing:)``). 39 is a
         /// foreground code and names no background, so as a field it is unambiguous.
-        package static let terminalForegroundField = Self.named(39)
+        static let terminalForegroundField = Self.named(39)
 
         /// This colour, held as an INK, as the background slot spells it: what a
         /// reversed cell shows as its field. `nil` where it has no such spelling —
         /// a named code outside the sixteen inks.
-        package var asFieldFromInk: Self? {
+        var asFieldFromInk: Self? {
             switch self {
             case .named(let code) where (30...37).contains(code) || (90...97).contains(code):
                 return .named(code + 10)

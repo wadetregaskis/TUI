@@ -70,7 +70,7 @@ package struct ResizeBounds: Sendable, Equatable {
     /// Whether these bounds leave nothing to move: one size, and it is both
     /// ends. Such an axis is not marked and takes no drag — see
     /// ``View/userResizable(_:)``.
-    package var isFixed: Bool { maximum == minimum }
+    var isFixed: Bool { maximum == minimum }
 
     /// `value`, brought inside these bounds.
     package func clamping(_ value: Int) -> Int {

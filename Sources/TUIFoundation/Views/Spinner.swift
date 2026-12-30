@@ -172,7 +172,7 @@ public enum SpinnerStyle: Sendable {
     ///
     /// ``bouncing`` is not here: it is drawn a track at a time, by
     /// `renderBouncingFrame(frameIndex:color:trackColor:ascii:)`.
-    package var asciiFrames: [String] {
+    var asciiFrames: [String] {
         switch self {
         case .dots: return [".", "o", "O", "o"]
         case .line, .bouncing, .custom: return frames

@@ -31,12 +31,12 @@ package final class ContextMenuState {
     /// Whether a `.disabled(true)` disabled all of the content the last time it
     /// drew, out of the menu's own sight (`FrameBuffer.isDisabledWhole`): what
     /// the focus stop is filed as before the content draws again.
-    package var contentWasDisabled: Bool { get { _contentWasDisabled } set { _contentWasDisabled = newValue } }
+    var contentWasDisabled: Bool { get { _contentWasDisabled } set { _contentWasDisabled = newValue } }
 
     /// Whether the content registered focus stops of its own (e.g. `.focusable()`
     /// or an interactive control) the last time it drew, so the context menu
     /// shares those stops instead of adding a redundant Tab stop of its own.
-    package var contentHasOwnStops: Bool {
+    var contentHasOwnStops: Bool {
         get { _contentHasOwnStops }
         set { _contentHasOwnStops = newValue }
     }
@@ -242,7 +242,7 @@ package enum ContextMenuPresentation {
     /// opens where the click was in the content, as the whole-frame trigger
     /// does: a handler hears the click in its own region's coordinates.
     @MainActor
-    package static func attachTriggerOverStops(
+    static func attachTriggerOverStops(
         to buffer: inout FrameBuffer, stateBox: StateBox<ContextMenuState>, context: RenderContext
     ) {
         var triggers: [HitTestRegion] = []

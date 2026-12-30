@@ -41,7 +41,7 @@ extension FrameBuffer {
     ///   - context: Where the label is drawn.
     /// - Returns: The label on the highlight.
     @MainActor
-    package func onHighlight(
+    func onHighlight(
         _ highlight: HighlightFill, width: Int? = nil, wakeToken: String, context: RenderContext
     ) -> FrameBuffer {
         var buffer = self

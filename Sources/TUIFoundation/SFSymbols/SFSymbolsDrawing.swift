@@ -86,7 +86,7 @@ extension SFSymbol {
 extension TerminalClient {
     /// What `TUI_SF_SYMBOLS` asks of `environment`: `true` for `1`, `false`
     /// for `0`, and `nil` where it is unset or anything else.
-    package static func sfSymbolsRequested(environment: [String: String]) -> Bool? {
+    static func sfSymbolsRequested(environment: [String: String]) -> Bool? {
         switch environment["TUI_SF_SYMBOLS"] {
         case "1": true
         case "0": false

@@ -25,7 +25,7 @@ package struct ScrollIndicatorsFlashRequest: Equatable, Sendable {
 
     /// When a ``View/scrollIndicatorsFlash(trigger:)`` value last changed, on
     /// the frame clock (`frameNowNanos`); `nil` when none has.
-    package var triggeredAtNanos: Int64?
+    var triggeredAtNanos: Int64?
 
     package init() {}
 }
@@ -37,7 +37,7 @@ extension EnvironmentValues {
 
     /// The flash the scrollables in this subtree are asked for. See
     /// ``View/scrollIndicatorsFlash(onAppear:)``.
-    package var scrollIndicatorsFlash: ScrollIndicatorsFlashRequest {
+    var scrollIndicatorsFlash: ScrollIndicatorsFlashRequest {
         get { self[ScrollIndicatorsFlashKey.self] }
         set { self[ScrollIndicatorsFlashKey.self] = newValue }
     }
@@ -125,7 +125,7 @@ extension ScrollbarColors {
     /// kept legible against the track. The track and the pointer's cell are
     /// left as they are.
     @MainActor
-    package func flashing(_ strength: Double, in palette: any Palette) -> Self {
+    func flashing(_ strength: Double, in palette: any Palette) -> Self {
         let peak = Self.flashPeak(palette)
         func toward(_ color: Color) -> Color {
             Self.separated(

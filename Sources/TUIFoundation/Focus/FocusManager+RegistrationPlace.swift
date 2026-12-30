@@ -24,7 +24,7 @@ package struct FocusRegistrationMark {
 
 extension FocusManager {
     /// Where the next registration in each section would be filed now.
-    package func registrationMark() -> FocusRegistrationMark {
+    func registrationMark() -> FocusRegistrationMark {
         var places: [ObjectIdentifier: Int] = [:]
         var counts: [ObjectIdentifier: (count: Int, isPlaced: Bool)] = [:]
         for section in sections {
@@ -41,7 +41,7 @@ extension FocusManager {
     /// drew kept the first's place — after the scroll view moved to reveal a
     /// control, the row that came on screen above the rest was filed after
     /// them all.
-    package func rewindRegistrations(to mark: FocusRegistrationMark) {
+    func rewindRegistrations(to mark: FocusRegistrationMark) {
         for section in sections {
             let key = ObjectIdentifier(section)
             guard let was = mark.counts[key], let place = mark.places[key] else {

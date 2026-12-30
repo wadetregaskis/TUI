@@ -118,16 +118,16 @@ package struct ImagePaintSource: Equatable, Sendable {
     /// The image: a picture, or a symbol, which has no pixels.
     package var content: Image.Content
     /// The region drawn, in the image's unit space.
-    package var sourceRect: CGRect
+    var sourceRect: CGRect
     /// The scale it is drawn at.
     package var scale: Double
     /// The strength it is drawn at, from a fade (``ShapeStyle/opacity(_:)``).
     package var opacity: Double = 1
     /// The terminal cell's size in points where this was resolved.
-    package var cellPoints: TerminalCellPoints?
+    var cellPoints: TerminalCellPoints?
     /// Where the tiles start, in cells from the top-leading corner of what is
     /// filled: the origin ``ShapeStyle/in(_:)`` names.
-    package var tileOrigin = CellPoint.zero
+    var tileOrigin = CellPoint.zero
     /// The image's pixels, once asked for; `nil` while they load, and for a
     /// symbol.
     package var pixels: ImagePaintPixels?
@@ -232,7 +232,7 @@ extension Paint {
     ///   - owner: The type that draws with it: the enclosing view's, as
     ///     ``PaintAnimation/resolving(_:owner:context:)`` is told.
     @MainActor
-    package func materializingImages(in context: RenderContext, owner: Any.Type) -> Paint {
+    func materializingImages(in context: RenderContext, owner: Any.Type) -> Paint {
         switch kind {
         case .image(var source):
             guard source.pixels == nil, case .raster(let raster) = source.content else { return self }

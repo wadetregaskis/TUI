@@ -40,7 +40,7 @@ extension MouseEventDispatcher {
     /// Run by the next left press, wherever it lands, and by a terminal that
     /// stops reporting the mouse. The release forgets it.
     @MainActor
-    package func holdLeftPress(lost: @escaping @MainActor () -> Void) {
+    func holdLeftPress(lost: @escaping @MainActor () -> Void) {
         leftPressLost = lost
     }
 

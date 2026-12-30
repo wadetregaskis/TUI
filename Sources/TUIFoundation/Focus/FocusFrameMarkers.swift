@@ -24,22 +24,22 @@ extension HitTestRegion.HandlerID {
     /// needs nothing filed again. In the geometry bit's range, below the
     /// content shapes', which the marker mint, counting up from the bit, never
     /// reaches.
-    package static let focusFrameStart = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF6)
+    static let focusFrameStart = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF6)
 
     /// The marker one cell past a clipped focusable control's bottom-right.
-    package static let focusFrameEnd = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF7)
+    static let focusFrameEnd = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF7)
 
     /// The marker a scroll view that scrolls up and down leaves at its
     /// viewport's top-left for each focusable control in its content, on
     /// screen or not, carrying the control's focus id: which such scroll views
     /// a control lies in, for the geometric arrows' ↑ and ↓
     /// (``Swift/Array/appendScrollMembership(of:along:)``).
-    package static let focusVerticalScrollMember = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF5)
+    static let focusVerticalScrollMember = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF5)
 
     /// The marker a scroll view that scrolls across leaves, as
     /// ``focusVerticalScrollMember`` does, for ← and →. A scroll view that
     /// scrolls both ways leaves both.
-    package static let focusHorizontalScrollMember = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF4)
+    static let focusHorizontalScrollMember = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF4)
 }
 
 extension RenderContext {
@@ -79,7 +79,7 @@ extension Array where Element == HitTestRegion {
     ///     coordinates.
     ///   - columns: The surviving column range.
     ///   - rows: The surviving row range.
-    package mutating func appendFocusFrameCorners(
+    mutating func appendFocusFrameCorners(
         of regions: [HitTestRegion], clippedTo columns: Range<Int>, rows: Range<Int>
     ) {
         for region in regions where region.focusID != nil && !region.isGeometryMarker {
@@ -125,7 +125,7 @@ extension Array where Element == HitTestRegion {
     /// past its viewport that way and no other, so a vertical list's rows are
     /// no reason for → to pass over the button beside a row for a control far
     /// down the list that happens to lie further right.
-    package mutating func appendScrollMembership(of regions: [HitTestRegion], along axes: Axis.Set) {
+    mutating func appendScrollMembership(of regions: [HitTestRegion], along axes: Axis.Set) {
         var handlers: [HitTestRegion.HandlerID] = []
         if axes.contains(.vertical) { handlers.append(.focusVerticalScrollMember) }
         if axes.contains(.horizontal) { handlers.append(.focusHorizontalScrollMember) }

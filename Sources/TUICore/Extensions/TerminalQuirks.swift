@@ -383,7 +383,7 @@ package struct TerminalQuirks: Sendable, Equatable, Codable {
     /// Mirrors the walk's rewrites, as the Apple guard mirrors Apple's: a
     /// separated skin tone peaks at its claim, and a decomposed ZWJ sequence at
     /// the furthest any of its segments reaches.
-    package func peakAdvance(of cluster: Character) -> Int {
+    func peakAdvance(of cluster: Character) -> Int {
         guard zwjSequences, let segments = cluster.emojiZWJSegments else {
             return segmentPeakAdvance(of: cluster)
         }

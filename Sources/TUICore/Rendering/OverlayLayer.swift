@@ -406,11 +406,11 @@ package struct OverlayLayer: Sendable, Equatable {
     /// 32 bits (WebAssembly's wasm32): a docked sheet shorter than the area
     /// trapped there on its first frame. At `Int.max` the 64-bit build runs
     /// the same arithmetic, so a test on any machine catches it.
-    package static let bottomEdgeDelta = Int.max
+    static let bottomEdgeDelta = Int.max
 
     /// Whether this layer rests on the bottom edge
     /// (``dockedAtBottom(content:level:zIndex:dimsBackground:)``).
-    package var isDockedAtBottom: Bool { centered && offsetY == Self.bottomEdgeDelta }
+    var isDockedAtBottom: Bool { centered && offsetY == Self.bottomEdgeDelta }
 
     /// Where a centred layer `extent` cells long starts in an area `available`
     /// cells long, moved `delta` from the centre and clamped wholly inside it.

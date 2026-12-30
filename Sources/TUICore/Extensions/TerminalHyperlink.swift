@@ -136,7 +136,7 @@ package struct TerminalHyperlink: Sendable, Equatable {
     /// 2083 is the cap VTE applies, and iTerm2 drops a link that long too.
     /// Sending one would buy nothing on either and cost every byte of it each
     /// time the row is redrawn.
-    package static let maximumURILength = 2083
+    static let maximumURILength = 2083
 
     /// `destination` with `localHostName` as its host, when it is a `file:`
     /// URI that names none; otherwise `destination` unchanged.

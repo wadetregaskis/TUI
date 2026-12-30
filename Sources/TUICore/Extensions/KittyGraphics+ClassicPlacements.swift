@@ -124,14 +124,14 @@ extension KittyGraphics {
     /// Runs `operation` with ``classicPlacementsCrop`` pinned on this task only:
     /// tests run in parallel.
     @discardableResult
-    package static func withClassicPlacementsCrop<T>(_ crops: Bool, operation: () throws -> T) rethrows -> T {
+    static func withClassicPlacementsCrop<T>(_ crops: Bool, operation: () throws -> T) rethrows -> T {
         try TerminalCapabilityFlags.withFlag(.kittyClassicPlacementsCrop, crops, operation: operation)
     }
 
     /// Runs `operation` with `drawsPicturesByClassicPlacement` pinned on this
     /// task only: tests run in parallel.
     @discardableResult
-    package static func withClassicPlacements<T>(_ drawn: Bool, operation: () throws -> T) rethrows -> T {
+    static func withClassicPlacements<T>(_ drawn: Bool, operation: () throws -> T) rethrows -> T {
         try TerminalCapabilityFlags.withFlag(.kittyClassicPlacements, drawn, operation: operation)
     }
 }
@@ -168,7 +168,7 @@ extension KittyGraphics {
     /// only, for the reason `withSupport(_:compression:operation:)` is
     /// task-local: tests run in parallel.
     @discardableResult
-    package static func withHairlineSupport<T>(_ supported: Bool, operation: () throws -> T) rethrows -> T {
+    static func withHairlineSupport<T>(_ supported: Bool, operation: () throws -> T) rethrows -> T {
         try TerminalCapabilityFlags.withFlag(.kittyHairline, supported, operation: operation)
     }
 }

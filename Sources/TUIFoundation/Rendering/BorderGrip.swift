@@ -72,7 +72,7 @@ package enum BorderGrip {
     /// edge — the mark would read as damage rather than as an affordance — so
     /// such a border keeps its glyph and is marked by the TINT alone, which is
     /// the same three-step vocabulary either way.
-    package static func paintsItsCells(_ cell: Character?) -> Bool {
+    static func paintsItsCells(_ cell: Character?) -> Bool {
         cell.map { ("\u{2580}"..."\u{259F}").contains($0) } ?? false
     }
 

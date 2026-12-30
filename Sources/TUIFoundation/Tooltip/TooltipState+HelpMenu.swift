@@ -49,7 +49,7 @@ extension TooltipState {
     /// is emptied every walk (``beginWalk()``), and a view served from a memo
     /// draws nothing of its own.
     @MainActor
-    package func noteHelpDrawn(in context: RenderContext) {
+    func noteHelpDrawn(in context: RenderContext) {
         helpDrawnThisWalk += 1
         context.environment.volatileReadTracker?.recordReplayableEffect()
         guard let journal = context.recordingEffectJournal else { return }

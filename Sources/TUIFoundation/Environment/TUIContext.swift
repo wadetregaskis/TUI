@@ -223,7 +223,7 @@ extension LifecycleManager {
     /// (`RenderContext.recordPresence`). A row the focus walk only looks at is
     /// drawn with a throwaway lifecycle in which nothing has appeared, and its
     /// cells are thrown away; what matters is whether the screen still has it.
-    package func isStillPresent(token: String) -> Bool {
+    func isStillPresent(token: String) -> Bool {
         (live ?? self).hasAppeared(token: token)
     }
 

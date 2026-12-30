@@ -604,7 +604,7 @@ extension ANSIRenderer {
     /// - Returns: `true` if an introducer was written (so the caller must emit
     ///   ``reset`` before changing styles or ending the line), `false` if no
     ///   colour codes apply at `depth`.
-    package static func appendColorIntroducer(
+    static func appendColorIntroducer(
         foreground: Color?, background: Color?, depth: ColorDepth, to output: inout [UInt8]
     ) -> Bool {
         guard depth != .noColor else { return false }

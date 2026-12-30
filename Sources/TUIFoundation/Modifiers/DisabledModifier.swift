@@ -151,11 +151,11 @@ extension HitTestRegion.HandlerID {
     /// (``contentShapeFrameStart``), so a buffer served from a memo needs
     /// nothing filed again. In the geometry bit's range, below the focus
     /// frames', which the marker mint, counting up from the bit, never reaches.
-    package static let disabledFrameStart = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF2)
+    static let disabledFrameStart = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF2)
 
     /// The marker one cell past the bottom-right of what `.disabled(true)`
     /// disables.
-    package static let disabledFrameEnd = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF3)
+    static let disabledFrameEnd = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF3)
 }
 
 extension HitTestRegion {
@@ -178,7 +178,7 @@ extension FrameBuffer {
     /// `isEnabled` as the content resolved it, read from what the content
     /// drew. One that disables only a part, or a part inside a padding, is
     /// that part's.
-    package var isDisabledWhole: Bool {
+    var isDisabledWhole: Bool {
         let regions = hitTestRegions
         var index = regions.startIndex
         while index + 1 < regions.endIndex {

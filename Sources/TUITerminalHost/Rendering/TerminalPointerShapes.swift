@@ -377,7 +377,7 @@ extension TerminalClient {
     /// `true`, but undetermined where nobody knows whether the person sees
     /// the shape (GNOME Terminal and tmux, and a terminal TUI did not
     /// identify where this is `false`).
-    @MainActor package static var pointerShapesSupported: Bool {
+    @MainActor static var pointerShapesSupported: Bool {
         pointerShapeHost(override: pointerShapeSupport, environment: TerminalHost.environment) != nil
     }
 

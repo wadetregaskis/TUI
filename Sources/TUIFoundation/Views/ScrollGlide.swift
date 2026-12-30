@@ -180,7 +180,7 @@ package struct ScrollGlide: Sendable {
     /// Never more than ``searchTicks`` on one frame: an animation that finishes
     /// further off than that, or never (a custom one), is asked again from the
     /// tick that ends the search.
-    package func nextFrameNanos(after nanos: Int64) -> Int64 {
+    func nextFrameNanos(after nanos: Int64) -> Int64 {
         let current = place(atNanos: nanos)
         var tick = AnimationClock.tick(atNanoseconds: nanos) &+ 1
         for _ in 0..<Self.searchTicks {
@@ -357,7 +357,7 @@ extension ScrollableOffsetState {
     /// pressed during it counts from where it is going, not from where it is
     /// drawn — and leaves a programmatic one, which the key's own user scroll
     /// stops where it stands. Event time.
-    package func landKeyboardGlide() {
+    func landKeyboardGlide() {
         guard let current = glide, current.isKeyboard else { return }
         glide = nil
         let rest = current.distance - current.covered

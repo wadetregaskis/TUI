@@ -269,12 +269,12 @@ extension FocusManager {
     /// inside it (``presentationRoot(of:)``). Called by the presenters, around
     /// the content alone — not the page drawn beneath, which has a manager of
     /// its own.
-    package func beginPresentedContent(sectionID: String) {
+    func beginPresentedContent(sectionID: String) {
         presentedContentStack.append(sectionID)
     }
 
     /// Ends what ``beginPresentedContent(sectionID:)`` started.
-    package func endPresentedContent() {
+    func endPresentedContent() {
         _ = presentedContentStack.popLast()
     }
 
@@ -298,7 +298,7 @@ extension FocusManager {
     /// and the focus memory work there as they do on a page; but it holds the
     /// keyboard as the sheet does, its shortcuts are the sheet's, and Tab goes
     /// round it and the sheet's other sections and nowhere else.
-    package func presentationRoot(of section: String?) -> String? {
+    func presentationRoot(of section: String?) -> String? {
         guard var current = section else { return nil }
         // Bounded by the tables' size: nothing stops a stale entry of the last
         // frame making a cycle with one of this frame's.
@@ -353,7 +353,7 @@ extension FocusManager {
 
     /// The sections drawn inside the modal `root`'s content, not counting its
     /// own: what holds the keyboard with it (`KeyEventDispatcher.extendGrab`).
-    package func sectionIDs(drawnInside root: String) -> Set<String> {
+    func sectionIDs(drawnInside root: String) -> Set<String> {
         var ids: Set<String> = []
         for section in sections where section.id != root && presentationRoot(of: section.id) == root {
             ids.insert(section.id)

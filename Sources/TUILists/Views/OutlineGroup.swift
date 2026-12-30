@@ -179,7 +179,7 @@ nonisolated public struct OutlineGroup<Data: RandomAccessCollection, ID: Hashabl
     /// Whether a `List` windows these rows (``windowedListRows(context:)``):
     /// `false` extracts every row on every pass, as a `Section` among other
     /// rows does — the drawing the windowed one is tested against.
-    package var windowsListRows = true
+    var windowsListRows = true
 
     /// The bridge a hierarchical ``List`` drives the disclosure through.
     ///

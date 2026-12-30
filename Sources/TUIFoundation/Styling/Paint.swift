@@ -155,7 +155,7 @@ extension Paint {
 
     /// `base`, drawn over a frosted field.
     @usableFromInline
-    package static func frosted(_ base: Self, _ frost: OpacityRegion.Frost) -> Self {
+    static func frosted(_ base: Self, _ frost: OpacityRegion.Frost) -> Self {
         Self(kind: .frosted(base, frost))
     }
 

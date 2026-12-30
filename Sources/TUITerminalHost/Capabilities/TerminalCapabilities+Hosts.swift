@@ -50,7 +50,7 @@ extension TerminalCapabilities {
     /// The reading behind the table's row for `program`'s text decorations,
     /// or `nil` where it has none: the reading of `line_style_card.py`, on
     /// the macOS terminals and on Windows, and the survey's xterm.js table.
-    package static func lineStyleRecord(of program: TerminalClient.Program) -> Record? {
+    static func lineStyleRecord(of program: TerminalClient.Program) -> Record? {
         let version: String?
         let date: String?
         switch program {
@@ -82,7 +82,7 @@ extension TerminalCapabilities.Feature {
     /// terminals) agreed with TUI's own readings where both exist. Not the
     /// double underline, tested as `21` where TUI sends `4:2`, nor the
     /// strikethrough's colour, which no source tests.
-    package static let secondHandSettled: Self = [.patternedUnderline, .underlineColor, .strikethrough]
+    static let secondHandSettled: Self = [.patternedUnderline, .underlineColor, .strikethrough]
 }
 
 extension TerminalCapabilities {
@@ -143,7 +143,7 @@ extension TerminalCapabilities {
     /// The record behind a feature TUI uses on a terminal it did not
     /// identify but something else recognised, kitty by its variables say:
     /// that terminal's documentation, read by TUI and not measured.
-    package static let documentedByItself = Record(source: "the terminal's documentation")
+    static let documentedByItself = Record(source: "the terminal's documentation")
 
     /// The provenance of a row of a table of terminals that TUI measured:
     /// `program`'s, from the survey, at `version` where the row names one.

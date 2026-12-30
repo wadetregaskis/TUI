@@ -159,7 +159,7 @@ package struct MatchedRegistration {
     /// when it drew itself in its own place.
     package var drawn: CellRect?
     /// Whether it follows the group's source (`isSource: false`).
-    package var isFollower: Bool
+    var isFollower: Bool
     /// The source it drew from, or `nil` for one that found none.
     package var followed: MatchedSource?
     /// A member of the group last frame that it took to have left, and

@@ -23,7 +23,7 @@ package enum SGRMarks {
     ///
     /// - Parameter parameterBytes: The parameter's digits and its colon,
     ///   `7744:`.
-    package static func mayCarry(_ line: String, parameterBytes needle: [UInt8]) -> Bool {
+    static func mayCarry(_ line: String, parameterBytes needle: [UInt8]) -> Bool {
         var line = line
         return line.withUTF8 { bytes in
             guard bytes.count >= needle.count + 3 else { return false }

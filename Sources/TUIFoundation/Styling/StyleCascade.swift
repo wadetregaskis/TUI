@@ -46,7 +46,7 @@ public struct StyleCascade: Sendable, Hashable {
     /// Whether any entry, in any scope, says whether text is underlined or
     /// struck through: when it is false, no text below can be decorated by the
     /// cascade, so a view that only undoes decorations has nothing to undo.
-    package var statesLineDecoration: Bool {
+    var statesLineDecoration: Bool {
         entries.contains { $0.attributes.underline != nil || $0.attributes.strikethrough != nil }
     }
 

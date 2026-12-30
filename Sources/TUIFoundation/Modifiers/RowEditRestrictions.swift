@@ -107,7 +107,7 @@ package final class RowEditRestrictions {
     package var rowMenus: [Int: @MainActor () -> Void] { _rowMenus }
 
     /// Reports that list row `row` carries a context menu, opened by `open`.
-    package func reportRowMenu(row: Int, open: @escaping @MainActor () -> Void) {
+    func reportRowMenu(row: Int, open: @escaping @MainActor () -> Void) {
         _rowMenus[row] = open
     }
 
@@ -233,7 +233,7 @@ package final class RowEditRestrictions {
     /// from here on. Measured as its label, a list sized to fit was narrower
     /// than the button it drew, and cut it.
     /// Nothing outside such a walk.
-    package func noteMeasuredSelectionDisabled() {
+    func noteMeasuredSelectionDisabled() {
         guard let row = _measuringRow else { return }
         _selectionDisabled.insert(row)
     }
@@ -258,7 +258,7 @@ package final class RowEditRestrictions {
     /// known as one drawn afresh is. One control is kept; a second one (by its
     /// focus id, so a control registered twice is still one) makes the row
     /// ``RowControls/several``.
-    package func noteControl(_ control: any Focusable) {
+    func noteControl(_ control: any Focusable) {
         guard let row = _currentRowIndex else { return }
         switch _rowControls[row] {
         case nil: _rowControls[row] = .one(control)
@@ -345,7 +345,7 @@ package final class RowEditRestrictions {
 
     /// Reports that list row `row` is dragged as `drag`. The outermost
     /// `.draggable` of a row wins, as it wins a press: it reports last.
-    package func reportRowDrag(row: Int, _ drag: RowDrag) {
+    func reportRowDrag(row: Int, _ drag: RowDrag) {
         _rowDrags[row] = drag
     }
 
@@ -357,7 +357,7 @@ package final class RowEditRestrictions {
     private var _swipeEdges: [Int: [HorizontalEdge: Bool]] = [:]
 
     /// Reports that list row `row` has swipe actions on `edge`.
-    package func reportSwipeActions(row: Int, edge: HorizontalEdge, allowsFullSwipe: Bool) {
+    func reportSwipeActions(row: Int, edge: HorizontalEdge, allowsFullSwipe: Bool) {
         _swipeEdges[row, default: [:]][edge] = allowsFullSwipe
     }
 
@@ -423,7 +423,7 @@ package final class RowEditRestrictions {
 
     package func disableDelete(row: Int) { _deleteDisabled.insert(row) }
     package func disableMove(row: Int) { _moveDisabled.insert(row) }
-    package func disableSelection(row: Int) { _selectionDisabled.insert(row) }
+    func disableSelection(row: Int) { _selectionDisabled.insert(row) }
 
     /// What the row at list row `row` refused, as far as it reported here.
     package func refusals(ofRow row: Int) -> RowRefusals {
@@ -456,7 +456,7 @@ package final class RowEditRestrictions {
     /// a key acting on rows out of sight learns them by. A measure, as type select's probe is, so a row far out of
     /// sight puts up no presentation, takes no focus stop and runs no
     /// `.onAppear`.
-    package func probingRefusals(ofRow row: Int, _ draw: () -> Void) {
+    func probingRefusals(ofRow row: Int, _ draw: () -> Void) {
         let saved = (_currentRowIndex, _probesRefusals)
         (_currentRowIndex, _probesRefusals) = (row, true)
         defer { (_currentRowIndex, _probesRefusals) = saved }

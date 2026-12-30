@@ -56,7 +56,7 @@ extension TerminalClient {
     /// Windows's two answers as timings. A blink time of `INFINITE` is the
     /// cursor not blinking, Settings' "None"; 0, which either call answers
     /// for a failure, states nothing.
-    package static func windowsInputTimings(
+    static func windowsInputTimings(
         doubleClickMilliseconds: UInt32, caretBlinkMilliseconds: UInt32
     ) -> HostInputTimings {
         var timings = HostInputTimings()

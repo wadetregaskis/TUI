@@ -164,7 +164,7 @@ package final class StatusBarState {
 
     /// Whether the bar shows the quit key. Presence only, as
     /// ``showEscapeItem`` is: the key quits either way (``isQuitAllowed``).
-    package var showQuitItem: Bool {
+    var showQuitItem: Bool {
         get { (viewSystemItems ?? appSystemItems).quit }
         set { appSystemItems.quit = newValue }
     }
@@ -179,7 +179,7 @@ package final class StatusBarState {
     /// the app's undo manager, so an app with either shows "undo" once the
     /// user has typed in it. An app that shows its own undo affordance can
     /// turn them off.
-    package var showUndoItems: Bool {
+    var showUndoItems: Bool {
         get { (viewSystemItems ?? appSystemItems).undo }
         set { appSystemItems.undo = newValue }
     }
@@ -224,7 +224,7 @@ package final class StatusBarState {
 
     /// Whether the bar carries a Return entry when something claims the key.
     /// See ``showEscapeItem``.
-    package var showReturnItem: Bool {
+    var showReturnItem: Bool {
         get { (viewSystemItems ?? appSystemItems).returnKey }
         set { appSystemItems.returnKey = newValue }
     }
@@ -512,7 +512,7 @@ package final class StatusBarState {
     /// A handler that hears every key, an `onKeyPress` with no keys named,
     /// cannot be asked what it takes, so it does not count: a view with one
     /// names F7 itself if it keeps Tab.
-    package var tabIsClaimed: Bool {
+    var tabIsClaimed: Bool {
         guard let focusManager, focusedViewKeepsTab(focusManager) else { return false }
         return !f7IsTakenFirst(focusManager)
     }
@@ -652,12 +652,12 @@ package final class StatusBarState {
     /// appearance and theme items, whose keys are layer 4's, behind it. An
     /// item with no action stays: it may name a key an `onKeyEvent` handler
     /// takes, which comes before the focused control and still hears it.
-    package var typeSelectHoldsTypedKeys: Bool {
+    var typeSelectHoldsTypedKeys: Bool {
         (focusManager?.currentFocused as? any TypeSelectingFocusHandler)?.takesTypedCharacters == true
     }
 
     /// Whether type select takes `key`, a bare character.
-    package static func typeSelectTakes(_ key: Key?) -> Bool {
+    static func typeSelectTakes(_ key: Key?) -> Bool {
         guard case .character(let character)? = key else { return false }
         return TypeSelectBuffer.takes(KeyEvent(key: .character(character)))
     }
@@ -693,7 +693,7 @@ package final class StatusBarState {
     }
 
     /// Whether there are any user items (ignoring system items).
-    package var hasUserItems: Bool { !currentUserItems.isEmpty }
+    var hasUserItems: Bool { !currentUserItems.isEmpty }
 
     /// This frame's tooltip, wrapped to the bottom bar's content width — empty
     /// when no tooltip is showing or the showing one is a popover.
@@ -800,13 +800,13 @@ extension StatusBarState {
     }
 
     /// Clears all user contexts (keeps global user items and system items). Triggers a re-render.
-    package func clearContexts() {
+    func clearContexts() {
         userContextStack.removeAll()
         appState.setNeedsRender()
     }
 
     /// Clears all user items (global and contexts). System items remain.
-    package func clearUserItems() {
+    func clearUserItems() {
         userContextStack.removeAll()
         userGlobalItems.removeAll()
         declaredGlobalItems.removeAll()
@@ -972,7 +972,7 @@ extension StatusBarState {
     /// presentation's: added to what the section's own content registered
     /// there — which an Escape item of its own keeps — or registered alone,
     /// merged with the items outside, whose Escape it displaces.
-    package func holdEscape(inSection sectionID: String) {
+    func holdEscape(inSection sectionID: String) {
         keepPresentationItem(SystemStatusBarItem.heldEscape, inSection: sectionID)
     }
 

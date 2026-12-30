@@ -62,7 +62,7 @@ package enum TooltipPopover {
     /// A fixed cap rather than the terminal's width: help text set across 200
     /// columns is one long line the eye has to track back along, and the panel
     /// floats over content the reader is trying to keep in view.
-    package static let maxTextWidth = 44
+    static let maxTextWidth = 44
 
     /// Attaches the panel to `buffer`, anchored beneath it, or beneath
     /// `anchor`, a part of it.

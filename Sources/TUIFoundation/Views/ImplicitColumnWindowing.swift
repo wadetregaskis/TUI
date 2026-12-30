@@ -392,7 +392,7 @@ extension EnvironmentValues {
     /// See ``ImplicitColumnRowLayout``. Set on a lazy stack's column of
     /// several, and cleared under the loop drawn there and under a windowing
     /// container's column, so no column further down reads it.
-    package var implicitColumnRowLayout: ImplicitColumnRowLayout? {
+    var implicitColumnRowLayout: ImplicitColumnRowLayout? {
         get { self[ImplicitColumnRowLayoutKey.self] }
         set { self[ImplicitColumnRowLayoutKey.self] = newValue }
     }
@@ -410,7 +410,7 @@ extension EnvironmentValues {
     /// it stands at among a column of several, and the loop must not answer
     /// that it stays whole (`ForEach.staysWhole(in:)`), or the stack's one
     /// row would be the loop, stacked whole.
-    package var implicitColumnDrawnAt: ViewIdentity? {
+    var implicitColumnDrawnAt: ViewIdentity? {
         get { self[ImplicitColumnDrawnAtKey.self] }
         set { self[ImplicitColumnDrawnAtKey.self] = newValue }
     }

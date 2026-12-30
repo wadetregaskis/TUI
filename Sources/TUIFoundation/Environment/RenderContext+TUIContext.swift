@@ -289,7 +289,7 @@ extension RenderContext {
     /// keeps it: the sheet is drawn in this same render, and its timeline or
     /// spinner asks for frames through the same channels as the row.
     @MainActor
-    package func withOffViewportFrameDemand<Result>(
+    func withOffViewportFrameDemand<Result>(
         keepingDemandIf keepsDemand: (Result) -> Bool = { _ in false }, _ body: (RenderContext) -> Result
     ) -> Result {
         var copy = self
@@ -310,7 +310,7 @@ extension RenderContext {
     /// `unseen`), discarding lifecycle hooks as well as timeline wakes and
     /// pulse demands.
     @MainActor
-    package func withUnseenFocusRingDemand<Result>(_ body: (RenderContext) -> Result) -> Result {
+    func withUnseenFocusRingDemand<Result>(_ body: (RenderContext) -> Result) -> Result {
         withThrowawayLifecycle().withOffViewportFrameDemand(body)
     }
 
@@ -321,7 +321,7 @@ extension RenderContext {
     /// An off-viewport row that presents a sheet — a screen-level layer —
     /// keeps its demand: the sheet is on screen though the row is not.
     @MainActor
-    package func withViewportDemand(
+    func withViewportDemand(
         inViewport: Bool, unseen: Bool = false, _ body: (RenderContext) -> FrameBuffer
     ) -> FrameBuffer {
         if unseen { return withUnseenFocusRingDemand(body) }

@@ -12,7 +12,7 @@ import TUIView
 extension RenderContext {
     /// The journal kind of ``recordPresence(token:onAppear:onDisappear:)``'s
     /// entry, for the render-memo verifier's comparison.
-    package static let presenceKind = EffectJournal.Kind("presence")
+    static let presenceKind = EffectJournal.Kind("presence")
 
     /// Says that the view owning `token` is on this frame, what to do the
     /// first time it is, and what to do once a frame no longer has it: the

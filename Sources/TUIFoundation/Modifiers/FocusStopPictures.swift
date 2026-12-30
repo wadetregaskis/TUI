@@ -37,7 +37,7 @@ package final class FocusStopPictures {
 
     /// The opener of the one picture drawn inside the stop, or `nil` where
     /// there were none or several.
-    package var onlyOpener: (@MainActor () -> Void)? {
+    var onlyOpener: (@MainActor () -> Void)? {
         openers.count == 1 ? openers[0] : nil
     }
 
@@ -46,7 +46,7 @@ package final class FocusStopPictures {
     /// focus: the keys every other context menu opens on. Nothing where the
     /// stop holds no picture, or several, nor for a key the app has a keyboard
     /// shortcut of its own on where the focus is.
-    package func registerOpenKey(focusID: String, context: RenderContext) {
+    func registerOpenKey(focusID: String, context: RenderContext) {
         guard let open = onlyOpener, let keys = context.environment.keyEventDispatcher else { return }
         // Weakly, as `.contextMenu`'s handler holds it: the dispatcher holds
         // the handler, and must not keep the app's focus manager alive.

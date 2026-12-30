@@ -45,7 +45,7 @@ package enum FrameSettling {
     /// How many times a frame is walked again for what its effects wrote,
     /// at most: two, as SwiftUI updates its graph twice inside the layout
     /// pass before it draws.
-    package static let maxRewalks = 2
+    static let maxRewalks = 2
 
     /// Walks a frame, runs what its views did, and walks it again while that
     /// wrote state, at most ``maxRewalks`` times; returns the last walk, the

@@ -89,7 +89,7 @@ extension TooltipTrigger {
     var revealsOnFocus: Bool { self == .onFocus }
 
     /// Whether every `help(_:)` in the subtree draws its own panel unprompted.
-    package var showsEverything: Bool { self == .always }
+    var showsEverything: Bool { self == .always }
 
     /// How a candidate published under this trigger must be presented.
     ///

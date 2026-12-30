@@ -21,7 +21,7 @@ extension MouseEventDispatcher {
     /// when a memo serves the view, into the manager of the frame that serves
     /// it.
     @MainActor
-    package func fileClickFocus(
+    func fileClickFocus(
         _ focusID: String, manager: FocusManager, for id: HitTestRegion.HandlerID, in context: RenderContext
     ) {
         guard !context.isMeasuring else { return }

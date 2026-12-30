@@ -42,10 +42,10 @@ public struct AngularGradient: ShapeStyle, Equatable, Sendable {
     package var center: UnitPoint
 
     /// The angle at which the ramp begins.
-    package var startAngle: Angle
+    var startAngle: Angle
 
     /// The angle at which the ramp ends.
-    package var endAngle: Angle
+    var endAngle: Angle
 
     /// Creates an angular gradient from a stop list and a sweep.
     public init(

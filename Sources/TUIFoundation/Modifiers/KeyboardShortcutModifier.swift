@@ -402,7 +402,7 @@ package protocol KeyboardShortcutBinding {
         return assignment.shortcut
     }
 
-    package var hintedShortcut: KeyboardShortcut? {
+    var hintedShortcut: KeyboardShortcut? {
         guard let assignment, !assignment.registers, !isFallback else { return nil }
         return assignment.shortcut
     }

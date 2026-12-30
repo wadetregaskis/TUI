@@ -64,7 +64,7 @@ public let tuiVersion: String = ModuleResources.current.readTUIVersion()
 extension ModuleResources {
     /// The version the `VERSION` file in these resources names, trimmed; `"unknown"`
     /// where it cannot be read.
-    package func readTUIVersion() -> String {
+    func readTUIVersion() -> String {
         guard let url = self.url(named: "VERSION", extension: nil),
             let content = try? String(contentsOf: url, encoding: .utf8)
         else {

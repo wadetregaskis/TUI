@@ -89,7 +89,7 @@ extension DragAndDropSession {
     ///
     /// - Returns: Whether a held drop was performed, so the frame that draws
     ///   it is owed.
-    package func dropHeldRelease() -> Bool {
+    func dropHeldRelease() -> Bool {
         guard let held = heldDrop else { return false }
         heldDrop = nil
         guard active != nil, let release = held.release else { return false }
@@ -102,7 +102,7 @@ extension DragAndDropSession {
     /// for its gathering frame did arrive, and drops now, ahead of the press;
     /// any other ends as a release over nothing does
     /// (``cancelForLostMouseReporting()``).
-    package func supersedeLostRelease() {
+    func supersedeLostRelease() {
         if heldDrop?.release != nil {
             _ = dropHeldRelease()
         } else {

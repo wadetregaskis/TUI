@@ -44,9 +44,9 @@ package struct ImageTransform: Hashable, Sendable {
     }
 
     /// Whether the copy is blurred over about a cell, as a material frosts.
-    package var blurs: Bool
+    var blurs: Bool
     /// The mixes, in order, after the blur.
-    package var mixes: [Mix]
+    var mixes: [Mix]
 
     /// A transform mixing `colour` in by `fraction`, quantised to 64ths;
     /// blurred where `blurs`, and mixed in linear light where `linearLight`.

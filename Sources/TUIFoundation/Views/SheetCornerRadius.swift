@@ -41,7 +41,7 @@ extension BorderStyle {
     /// squared for zero, where the style has both — the light lines, whose
     /// corners are `╭` and `┌` — or as it is: heavy and double lines, dots and
     /// blocks have no rounded corner to swap in. `nil` leaves it as it is.
-    package func withCornerRadius(_ radius: CGFloat?) -> BorderStyle {
+    func withCornerRadius(_ radius: CGFloat?) -> BorderStyle {
         guard let radius, horizontal == "─", vertical == "│" else { return self }
         let rounded = radius > 0
         return BorderStyle(

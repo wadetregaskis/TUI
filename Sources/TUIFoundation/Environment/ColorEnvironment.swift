@@ -52,7 +52,7 @@ extension EnvironmentValues {
     /// control's own drawing — a field's typed text, a button's label — does
     /// not, as in SwiftUI, where a grouped form greys a value's text and not a
     /// field's (measured on macOS 15.8).
-    package var foregroundStyleIsDefault: Bool {
+    var foregroundStyleIsDefault: Bool {
         get { self[ForegroundStyleIsDefaultKey.self] }
         set { self[ForegroundStyleIsDefaultKey.self] = newValue }
     }

@@ -66,11 +66,11 @@ package final class AutoRepeatTimer {
     /// scrollbar arrow and a slider arrow are the same gesture and must not
     /// disagree about where a click ends. See
     /// `ScrollbarRenderer.autoRepeatInitialDelayNanos`.
-    package let initialDelayMs: Int
+    let initialDelayMs: Int
 
     /// Milliseconds between successive repeats once the
     /// initial delay has elapsed.
-    package let repeatIntervalMs: Int
+    let repeatIntervalMs: Int
 
     /// How much later than asked a sleep may return and still count as having
     /// been waited out — the slack for ordinary scheduling jitter and a frame
@@ -264,7 +264,7 @@ extension EnvironmentValues {
     /// Package, not API: SwiftUI has no such value, and an app has no reason to
     /// change the clock its controls keep. Read once a control, when its timer
     /// is made, so it costs a frame nothing.
-    package var autoRepeatClock: any Clock<Duration> {
+    var autoRepeatClock: any Clock<Duration> {
         get { self[AutoRepeatClockKey.self] }
         set { self[AutoRepeatClockKey.self] = newValue }
     }

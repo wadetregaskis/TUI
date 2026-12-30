@@ -16,11 +16,11 @@ import TUICore
 /// text is drawn, small enough to travel in its region's identifier.
 package struct CutTextSettings: Equatable, Sendable {
     /// Whether it also shows when the control it is in takes the focus.
-    package let revealsOnFocus: Bool
+    let revealsOnFocus: Bool
     /// How it is presented.
     package let style: TooltipStyle
     /// How long the pointer rests on it first, in seconds; infinite for never.
-    package let delaySeconds: Double
+    let delaySeconds: Double
 
     /// The settings in force in `environment`, or `nil` where tooltips are
     /// off. Every one at once (``TooltipTrigger/always``) is for the help an
@@ -76,7 +76,7 @@ extension FrameBuffer {
     ///     terminal, and with no escape sequences.
     ///   - frame: Where in this buffer the text is; all of it where `nil`.
     ///   - context: The context the text is drawn in.
-    package mutating func fileCutText(_ whole: String, over frame: CellRect? = nil, context: RenderContext) {
+    mutating func fileCutText(_ whole: String, over frame: CellRect? = nil, context: RenderContext) {
         let frame = frame ?? CellRect(x: 0, y: 0, width: width, height: height)
         guard !context.isMeasuring, frame.width > 0, frame.height > 0,
             context.environment.effectiveRedactionReasons.isEmpty,
@@ -313,7 +313,7 @@ extension MouseEventDispatcher {
 
     /// ``claimCutTexts(in:focusID:nowNanos:)`` of the frame on screen, for a
     /// press of the help key between frames.
-    package func claimCutTextsOnScreen(focusID: String?) {
+    func claimCutTextsOnScreen(focusID: String?) {
         claimCutTexts(in: regions, focusID: focusID, nowNanos: Int64(bitPattern: nowNanos()))
     }
 }

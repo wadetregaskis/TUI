@@ -33,7 +33,7 @@ extension FrameBuffer {
     /// on every frame, the regions cost a text-heavy page 3–7% a frame and
     /// `fanout` 8.6 MB more (Stress A/B), for a highlight that
     /// is drawn only while there is a selection.
-    package consuming func filingTextFrame(context: RenderContext) -> FrameBuffer {
+    consuming func filingTextFrame(context: RenderContext) -> FrameBuffer {
         guard !context.isMeasuring, width > 0, height > 0, context.environment.filesTextFrames
         else { return self }
         var buffer = self

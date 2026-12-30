@@ -44,7 +44,7 @@ package final class PulledRows {
 
     /// The pitch a row never measured is priced at: the mean of those
     /// measured, rounded, at least a line.
-    package var estimatedPitch: Int { sample.roundedPitch ?? 1 }
+    var estimatedPitch: Int { sample.roundedPitch ?? 1 }
 
     /// Whether any pitch has been measured since the rows last changed shape.
     package var hasSamples: Bool { !sample.isEmpty }

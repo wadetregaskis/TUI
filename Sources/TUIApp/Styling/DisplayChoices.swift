@@ -117,7 +117,7 @@ package struct DisplayChoices {
     package func formRow(_ option: DisplayOption) -> some View { picker(for: option, explainingInPlace: true) }
 
     /// The identifier of the option `option`'s picker shows.
-    package func identifierShown(_ option: DisplayOption) -> String {
+    func identifierShown(_ option: DisplayOption) -> String {
         switch option {
         case .palette: paletteSelection.wrappedValue
         case .borderStyle: appearanceSelection.wrappedValue
@@ -128,7 +128,7 @@ package struct DisplayChoices {
     /// Whether a choice of `option` goes to TUI's own settings, saved for the
     /// program: no binding takes it, the scene does not state its own, and a
     /// manager holds it.
-    package func choosesThroughSettings(_ option: DisplayOption) -> Bool {
+    func choosesThroughSettings(_ option: DisplayOption) -> Bool {
         let bound =
             switch option {
             case .palette: palette != nil

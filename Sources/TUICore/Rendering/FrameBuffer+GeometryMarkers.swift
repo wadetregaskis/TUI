@@ -57,7 +57,7 @@ extension FrameBuffer {
     /// Whether this buffer carries any geometry marker that
     /// ``forEachGeometryMarker(offsetX:offsetY:includingSurfaces:_:)`` would report.
     @usableFromInline
-    package func carriesGeometryMarkers(includingSurfaces: Bool = false) -> Bool {
+    func carriesGeometryMarkers(includingSurfaces: Bool = false) -> Bool {
         hitTestRegions.contains(where: \.isGeometryMarker)
             || overlays.contains {
                 ($0.carriesDisplacedDrawing || (includingSurfaces && !$0.isOverflow && $0.scrollPin == nil))

@@ -497,7 +497,7 @@ struct ScrollbarCell: Equatable {
 /// The three colours a scrollbar draws with: the thumb (handle), the track
 /// (groove behind it), and the end arrows.
 package struct ScrollbarColors {
-    package let thumb: Color
+    let thumb: Color
     package let track: Color
     package let arrow: Color
 
@@ -595,7 +595,7 @@ package struct ScrollbarColors {
     ///   had no answer to the pointer at all — so the cell under it lifts, the
     ///   way every other control's foreground does (``Palette/hoveredForeground(_:)``).
     @MainActor
-    package static func focusIndicating(
+    static func focusIndicating(
         isFocused: Bool, hoveredCell: Int? = nil, context: RenderContext
     ) -> Self {
         let palette = context.environment.palette
@@ -820,7 +820,7 @@ package struct ScrollbarColors {
     /// REPLACE the drawn cells from the first tick, so anything the draw
     /// answered the pointer with has to be in them too.
     @MainActor
-    package static func focusPulse(
+    static func focusPulse(
         isFocused: Bool, hoveredCell: Int?, context: RenderContext
     ) -> ScrollbarPulse? {
         guard context.environment.isScrollEnabled, isFocused else { return nil }
@@ -1077,7 +1077,7 @@ package enum ScrollbarRenderer {
     /// Offsets are relative to the bar's own column, row 0 — the caller knows
     /// where the bar sits and shifts them.
     @MainActor
-    package static func verticalScrollbarRuns(frames: [ClaimingColumn], pulse: ScrollbarPulse) -> [AnimatedCellRun] {
+    static func verticalScrollbarRuns(frames: [ClaimingColumn], pulse: ScrollbarPulse) -> [AnimatedCellRun] {
         guard let first = frames.first else { return [] }
         ClaimingRow.assertFramesOweOneClaim(frames.map(\.claims), "a scrollbar's pulse")
         return (0..<first.count).compactMap { row in

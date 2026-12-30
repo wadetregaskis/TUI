@@ -476,7 +476,7 @@ package enum FocusRegistration {
     ///   - context: The publishing modifier's own context; its identity and
     ///     depth name the slot.
     ///   - contentContext: The context the content renders with.
-    package static func publishIsFocused(
+    static func publishIsFocused(
         _ isFocused: Bool?, context: RenderContext, into contentContext: inout RenderContext
     ) {
         contentContext.environmentApplicationDepth += 1

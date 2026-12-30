@@ -70,7 +70,7 @@ extension RenderContext {
     ///     the others the drawing held (``EffectStage/Kind``).
     ///   - effect: What the view does.
     ///   - undo: Puts back what the view changed in deciding to do it.
-    package func performEffect(
+    func performEffect(
         as kind: EffectStage.Kind, _ effect: @escaping () -> Void, undo: @escaping () -> Void
     ) {
         guard let stage = stateStorage?.effectStage else {

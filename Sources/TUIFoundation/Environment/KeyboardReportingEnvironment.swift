@@ -52,18 +52,18 @@ package struct KeyboardReporting: Hashable, Sendable {
     /// key, so Ctrl-Shift-Z is not Ctrl-Z and Ctrl-Shift-minus (Ctrl-_) is not
     /// Ctrl-minus. Where `false`, Shift on a Control chord is lost, as the
     /// legacy encodings' control byte has no case.
-    package let reportsShiftedKeys: Bool
+    let reportsShiftedKeys: Bool
 
     /// Whether a held key's repeats are told apart from its press: a
     /// ``KeyPress/Phases/repeat`` handler hears only repeats, and a
     /// ``KeyPress/Phases/down`` handler only the press. Where `false`, every
     /// repeat arrives as another press, and a handler for either phase hears
     /// them all.
-    package let reportsRepeats: Bool
+    let reportsRepeats: Bool
 
     /// Whether a key's release is reported, so a ``KeyPress/Phases/up``
     /// handler runs.
-    package let reportsReleases: Bool
+    let reportsReleases: Bool
 
     /// Whether a modifier key pressed or released on its own is reported, so
     /// `onModifierKeysChanged(mask:initial:_:)` and
@@ -72,11 +72,11 @@ package struct KeyboardReporting: Hashable, Sendable {
 
     /// Whether the Caps Lock state is reported on every key, so a press's
     /// modifiers include ``EventModifiers/capsLock`` while it is on.
-    package let reportsLockStates: Bool
+    let reportsLockStates: Bool
 
     /// Whether a key on the numeric keypad is told apart from its twin on the
     /// main keyboard, so its modifiers include ``EventModifiers/numericPad``.
-    package let reportsNumericPad: Bool
+    let reportsNumericPad: Bool
 
     /// The chords the terminal keeps for its own bindings, which never reach
     /// the app in any encoding: Windows Terminal's ⌃, (its settings) and ⌃-

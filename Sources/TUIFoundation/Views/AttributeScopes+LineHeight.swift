@@ -55,7 +55,7 @@ package enum ParagraphLineRows {
     /// Text's type has no accessor for its factor, so TUI compares the value
     /// with `.multiple(factor:)` of each; any other factor draws one row there. Off Apple's platforms TUI's own
     /// type reads every factor.
-    package static let readableTwentieths = 31...170
+    static let readableTwentieths = 31...170
 }
 
 #if canImport(CoreText)
@@ -108,7 +108,7 @@ package enum ParagraphLineRows {
         /// (``ParagraphLineRows``): the presets one, and a `.multiple(factor:)`
         /// whose factor is one of ``ParagraphLineRows/readableTwentieths``
         /// that factor's; any other value one.
-        package var drawnRows: Int {
+        var drawnRows: Int {
             if self == .normal || self == .tight || self == .loose || self == .variable { return 1 }
             for twentieths in ParagraphLineRows.readableTwentieths
             where self == .multiple(factor: CGFloat(twentieths) / 20) {
@@ -180,7 +180,7 @@ package enum ParagraphLineRows {
             /// The rows each line of a paragraph of this height takes
             /// (``ParagraphLineRows``): a multiple's factor rounded, any other
             /// value one.
-            package var drawnRows: Int {
+            var drawnRows: Int {
                 guard case .multiple(let factor) = storage else { return 1 }
                 return ParagraphLineRows.rows(forFactor: Double(factor))
             }

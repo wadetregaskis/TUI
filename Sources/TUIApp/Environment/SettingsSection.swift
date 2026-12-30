@@ -34,7 +34,7 @@ package enum SettingsSection: CaseIterable, Hashable, Sendable {
     }
 
     /// The sections of `tab`, in order.
-    package static func inTab(_ tab: BuiltInSettingsTab) -> [Self] { allCases.filter { $0.tab == tab } }
+    static func inTab(_ tab: BuiltInSettingsTab) -> [Self] { allCases.filter { $0.tab == tab } }
 
     /// The section's heading in the panel; `nil` for one that starts its tab
     /// and needs none beyond the tab's own title.

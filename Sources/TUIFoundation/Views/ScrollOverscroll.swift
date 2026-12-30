@@ -131,7 +131,7 @@ package struct ScrollOverscrollState: Sendable, Equatable {
     ///
     /// Asked on render passes with an excursion only, so a scrollable at its
     /// edges, or pushed into an allowance the app asked for, pays a test.
-    package mutating func settleSpring(nowNanos now: Int64) -> Int64? {
+    mutating func settleSpring(nowNanos now: Int64) -> Int64? {
         guard excursion < 0 ? springsTop : excursion > 0 && springsBottom else {
             springStepAtNanos = nil
             return nil

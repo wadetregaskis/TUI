@@ -406,7 +406,7 @@ package final class TooltipState {
 
     /// Whether the hover candidate published by `owner` / `text` is already due
     /// to show at `nowNanos`.
-    package func isCandidateDue(owner: String?, text: String, nowNanos: Int64) -> Bool {
+    func isCandidateDue(owner: String?, text: String, nowNanos: Int64) -> Bool {
         if let candidate = hoveredViews.last(where: { $0.isPublished(by: owner, text: text) }) {
             return !candidate.text.isEmpty && nowNanos >= candidate.showAtNanos
         }
@@ -457,7 +457,7 @@ package final class TooltipState {
     ///     frame, which can change while the view stays under the pointer
     ///     (the dispatcher tells them apart by their rectangles): each
     ///     candidate's id is followed first.
-    package func observersHovered(
+    func observersHovered(
         _ handlerIDs: [HitTestRegion.HandlerID],
         renamed: [HitTestRegion.HandlerID: HitTestRegion.HandlerID] = [:]
     ) {
@@ -521,7 +521,7 @@ package final class TooltipState {
     /// since the pointer entered it: a toggle clicked under the pointer
     /// explains what it does now, not what it did. The delay already served
     /// stands, as it does for a view re-registered under a resting pointer.
-    package func hoveredViewDrew(owner: String, text: String) {
+    func hoveredViewDrew(owner: String, text: String) {
         for index in hoveredViews.indices where hoveredViews[index].owner == owner {
             hoveredViews[index].text = text
         }
@@ -639,7 +639,7 @@ package final class TooltipState {
     /// help returned after its delay.
     ///
     /// - Parameter row: The row the pointer moved to, `nil` when not given.
-    package func notePointerMoved(toRow row: Int? = nil) -> Bool {
+    func notePointerMoved(toRow row: Int? = nil) -> Bool {
         let wasSilenced = pointerSilenced
         pointerSilenced = false
         guard held != nil else { return wasSilenced && hovered != nil }
@@ -750,7 +750,7 @@ package final class TooltipState {
     /// text — and the caller should let the key fall through to whatever else
     /// wants it rather than swallow it.
     @discardableResult
-    package func toggleKeyboardReveal(focusID: String?) -> Bool {
+    func toggleKeyboardReveal(focusID: String?) -> Bool {
         if keyboardRevealed, revealedFocusID == focusID {
             keyboardRevealed = false
             revealedFocusID = nil
@@ -820,7 +820,7 @@ package final class TooltipState {
     /// already, and the rank only decides who keeps it when the page is too
     /// dense for all of them. Pointing at a view, or focusing it, is then how
     /// a reader brings back a panel that lost its place.
-    package func placementRank(of text: String, owner: String? = nil) -> Int {
+    func placementRank(of text: String, owner: String? = nil) -> Int {
         if let hovered, hovered.isPublished(by: owner, text: text) { return 0 }
         if let focused, focused.isPublished(by: owner, text: text) { return 1 }
         return 2
@@ -845,7 +845,7 @@ package final class TooltipState {
         /// Whether this is the tooltip of the view `owner` names, whose help
         /// is `text`: the view a popover is attached at
         /// (`TooltipState.publishedBy(_:_:owner:text:)`).
-        package func isPublished(by owner: String?, text: String) -> Bool {
+        func isPublished(by owner: String?, text: String) -> Bool {
             TooltipState.publishedBy(self.owner, self.text, owner: owner, text: text)
         }
     }

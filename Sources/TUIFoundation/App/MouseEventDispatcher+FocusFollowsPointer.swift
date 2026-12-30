@@ -89,7 +89,7 @@ extension MouseEventDispatcher {
     /// presses and the hover go on to what is behind it. Filed every frame, as
     /// the region is, and replayed with it when a memo serves the label.
     @MainActor
-    package func filePointerFocusName(_ focusID: String, for id: HitTestRegion.HandlerID, in context: RenderContext) {
+    func filePointerFocusName(_ focusID: String, for id: HitTestRegion.HandlerID, in context: RenderContext) {
         guard !context.isMeasuring else { return }
         pointerFocusNames[id] = focusID
         context.environment.volatileReadTracker?.recordReplayableEffect()

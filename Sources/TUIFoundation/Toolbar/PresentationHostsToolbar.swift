@@ -43,7 +43,7 @@ extension EnvironmentValues {
     /// popover's items went to the sheet's rows, a frame later, and were
     /// missing from the popover, and its `.toolbarVisibility(_:for:)` hid
     /// the sheet's rows.
-    package mutating func hostToolbarsRoundTheirViews() {
+    mutating func hostToolbarsRoundTheirViews() {
         presentationHostsToolbar = true
         self[featureObject: .presentationToolbar] = nil
     }

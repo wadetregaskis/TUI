@@ -39,7 +39,7 @@ package enum FileNameRules {
 
     /// Whether `character` cannot be in a file's name on Windows: one of
     /// `<>:"/\|?*`, or a control character.
-    package static func isForbiddenOnWindows(_ character: Character) -> Bool {
+    static func isForbiddenOnWindows(_ character: Character) -> Bool {
         #"<>:"/\|?*"#.contains(character) || character.asciiValue.map { $0 < 32 } == true
     }
 

@@ -102,7 +102,7 @@ extension TerminalClient {
     /// question is answered here, on the main actor, where the terminal can be
     /// asked; the answer is read from a render path that cannot ask anything.
     @MainActor
-    package static func applyGraphicsSupport() {
+    static func applyGraphicsSupport() {
         let sixel = sixelInUse
         KittyGraphics.drawsPicturesBySixel = sixel
         KittyGraphics.sixelStripRegisters =
@@ -206,7 +206,7 @@ extension TerminalClient {
     /// Whether transmissions to this terminal are deflated: pictures at all,
     /// then the override, the environment, the handshake — and a system zlib
     /// available to deflate them.
-    @MainActor package static var graphicsCompressionSupported: Bool {
+    @MainActor static var graphicsCompressionSupported: Bool {
         guard graphicsSupported, SystemZlib.isAvailable else { return false }
         if let graphicsCompressionSupport { return graphicsCompressionSupport }
         switch ProcessInfo.processInfo.environment["TUI_GRAPHICS_COMPRESSION"] {
@@ -233,7 +233,7 @@ extension TerminalClient {
     ///
     /// Off with `0` is the answer to give a terminal that said so and then drew
     /// nothing, as ``graphicsCompressionSupport`` has it.
-    @MainActor package static var graphicsPlaybackSupported: Bool {
+    @MainActor static var graphicsPlaybackSupported: Bool {
         graphicsPlaybackSupported(
             pictures: graphicsSupported, override: graphicsPlaybackSupport,
             environment: ProcessInfo.processInfo.environment,
@@ -311,7 +311,7 @@ extension TerminalClient {
     /// Read through ``TerminalClient/current`` rather than ``effective``, as
     /// ``graphicsSupported`` is: a simulated host changes the compensations,
     /// not what the terminal in front of the user can draw.
-    @MainActor package static var hairlinesSupported: Bool {
+    @MainActor static var hairlinesSupported: Bool {
         hairlinesSupported(
             override: hairlineSupport, environment: ProcessInfo.processInfo.environment,
             graphics: graphicsSupported, program: current.program, reportsCellPixels: detectedCellPixels ?? false)
@@ -360,7 +360,7 @@ extension TerminalClient {
 
     /// Whether this terminal draws a picture under a glyph — the override,
     /// then the environment, then the hosts measured to draw one.
-    @MainActor package static var picturesUnderTextSupported: Bool {
+    @MainActor static var picturesUnderTextSupported: Bool {
         picturesUnderTextSupported(
             override: pictureUnderTextSupport, environment: ProcessInfo.processInfo.environment,
             graphics: graphicsSupported, program: current.program)

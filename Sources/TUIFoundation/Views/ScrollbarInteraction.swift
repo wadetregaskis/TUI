@@ -59,7 +59,7 @@ package struct ScrollbarRepeat: Sendable, Equatable {
     /// past, never reversed); once reached the hold idles until the mouse moves
     /// further in the same direction (which updates this). `nil` for an arrow hold,
     /// which repeats unconditionally while held.
-    package var stopAtOffset: Int?
+    var stopAtOffset: Int?
     /// The absolute time of the next tick, in nanoseconds (`environment.frameNowNanos`
     /// scale). `0` means "not yet scheduled" — the driver seeds it with the initial
     /// delay the first frame it sees the hold.
@@ -113,7 +113,7 @@ extension ScrollbarRenderer {
     /// path, which is a string rendered on every call, and it is needed only
     /// while a bar is held.
     @MainActor
-    package static func driveAutoRepeat(
+    static func driveAutoRepeat(
         state: ScrollableOffsetState, token: @autoclosure () -> String, context: RenderContext
     ) {
         guard !context.isMeasuring, var repeating = state.scrollbarRepeat else { return }
@@ -420,7 +420,7 @@ extension ScrollbarRenderer {
 
     /// Vertical convenience wrapper over ``mouseHandler(for:length:vertical:arrows:proportional:behavior:)``
     /// — the bar position is `event.y`.
-    package static func verticalMouseHandler(
+    static func verticalMouseHandler(
         for state: ScrollableOffsetState, length: Int, arrows: ScrollbarArrows,
         proportional: Bool, behavior: ScrollbarClickBehavior
     ) -> (MouseEvent) -> Bool {
@@ -431,7 +431,7 @@ extension ScrollbarRenderer {
 
     /// Horizontal convenience wrapper over ``mouseHandler(for:length:vertical:arrows:proportional:behavior:)``
     /// — the bar position is `event.x`.
-    package static func horizontalMouseHandler(
+    static func horizontalMouseHandler(
         for state: ScrollableOffsetState, length: Int, arrows: ScrollbarArrows,
         proportional: Bool, behavior: ScrollbarClickBehavior
     ) -> (MouseEvent) -> Bool {

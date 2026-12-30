@@ -42,7 +42,7 @@ extension View {
     ///
     /// A fact about the type, answered once per type and kept, as
     /// ``View/typeMayBeSection`` is: a menu asks it of every item.
-    package static var isSectionType: Bool {
+    static var isSectionType: Bool {
         unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.sectionType, for: self) {
             if self is any SectionPartsProviding.Type { return true }
             if let wrapping = self as? any SectionWrapping.Type { return wrapping.wrapsSection }

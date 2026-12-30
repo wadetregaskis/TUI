@@ -25,7 +25,7 @@ extension DropOperation {
     /// terminals and would knock the preview out of line. `+` is Narrow and
     /// `⊘` (U+2298) Neutral, one cell everywhere; `↗` (U+2197) is East Asian
     /// Ambiguous, measured one cell in every terminal surveyed.
-    package var badgeGlyph: String? {
+    var badgeGlyph: String? {
         switch self {
         case .copy: "+"
         case .alias: "\u{2197}"
@@ -36,7 +36,7 @@ extension DropOperation {
 
     /// The badge's ink: the error colour for a drop that is not allowed, the
     /// accent for the rest.
-    package func badgeColor(in palette: any Palette) -> Color {
+    func badgeColor(in palette: any Palette) -> Color {
         self == .forbidden ? palette.error : palette.accent
     }
 }
@@ -61,7 +61,7 @@ extension DragAndDropSession {
     /// where only that is allowed, `.forbidden` where neither is, which refuses
     /// the drop. An alias, a delete, a cancel or a forbidden proposal is the
     /// destination's own and stands.
-    package func effectiveOperation(for target: Target) -> DropOperation? {
+    func effectiveOperation(for target: Target) -> DropOperation? {
         guard let drag = active else { return nil }
         let proposal =
             target.proposedOperation?()

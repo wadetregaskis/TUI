@@ -247,7 +247,7 @@ extension KittyGraphics {
     /// Whether `scalar` is one of the marks a placeholder cell names its row,
     /// its column and its id's high byte with: what a picture cell is made of,
     /// after its placeholder.
-    package static func isRowColumnDiacritic(_ scalar: Unicode.Scalar) -> Bool {
+    static func isRowColumnDiacritic(_ scalar: Unicode.Scalar) -> Bool {
         let word = Int(scalar.value >> 6)
         return word < diacriticBits.count && diacriticBits[word] >> UInt64(scalar.value & 63) & 1 == 1
     }

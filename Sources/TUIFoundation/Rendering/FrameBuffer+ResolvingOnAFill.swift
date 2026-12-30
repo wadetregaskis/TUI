@@ -68,7 +68,7 @@ extension FrameBuffer {
     ///     its index and its line in `unpainted`, for a caller that keeps them;
     ///     `nil` works them out.
     /// - Returns: The buffer, its claims fewer by those.
-    package func droppingClaimsAnOpaqueFillAnswers(
+    func droppingClaimsAnOpaqueFillAnswers(
         unpainted: [String], leftToPainter columnsLeft: ((Int, String) -> [Bool])? = nil
     ) -> Self {
         func handsBackItsField(_ claim: OpacityRegion) -> Bool {

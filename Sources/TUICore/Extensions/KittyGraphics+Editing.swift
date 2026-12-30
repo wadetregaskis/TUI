@@ -24,7 +24,7 @@ extension KittyGraphics {
     /// Runs `operation` with ``editsPictures`` pinned on this task only: tests run in
     /// parallel.
     @discardableResult
-    package static func withEditsPictures<T>(_ edits: Bool, operation: () throws -> T) rethrows -> T {
+    static func withEditsPictures<T>(_ edits: Bool, operation: () throws -> T) rethrows -> T {
         try TerminalCapabilityFlags.withFlag(.kittyEditsPictures, edits, operation: operation)
     }
 

@@ -764,7 +764,7 @@ package enum DropdownMenu {
 
     /// Told of each time the popup's lines are drawn, while a task binds it: the
     /// test seam that counts them.
-    @TaskLocal package static var drawingReporter: TaskLocalReporter<Void>?
+    @TaskLocal static var drawingReporter: TaskLocalReporter<Void>?
 
     /// The popup's lines, plus the runs that let the loop breathe them.
     ///

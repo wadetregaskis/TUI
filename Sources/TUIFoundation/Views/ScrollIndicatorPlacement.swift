@@ -100,7 +100,7 @@ extension EnvironmentValues {
     /// unless it can never hold the focus, when its indicators are beside its
     /// content whatever the pointer does.
     @inlinable
-    package var scrollIndicatorsFollowPointer: Bool {
+    var scrollIndicatorsFollowPointer: Bool {
         scrollIndicatorPlacement == .overContent && !scrollIndicatorsBesideForNoFocusStop
     }
 
@@ -243,7 +243,7 @@ extension RenderContext {
     /// wrong: from no focus, that move names no view of this one's, and a
     /// `List` under a popover presented again was served beside its bar after
     /// the Tab into it.
-    package func focusIsWithin(_ focusID: String?, focusManager: FocusManager) -> Bool {
+    func focusIsWithin(_ focusID: String?, focusManager: FocusManager) -> Bool {
         if focusManager.isBackdrop { return heldBesideForFocus }
         if let focusID, focusManager.isFocused(id: focusID) { return true }
         guard let focused = focusManager.focusedIdentity else {
@@ -286,7 +286,7 @@ extension RenderContext {
     /// ``placingScrollIndicators(explicitFocusID:focusIDIndex:canHoldFocus:)``
     /// gives such a view, for a caller that sizes one before it draws: a tall
     /// menu's rows, laid out for the scroller's bar.
-    package func placingScrollIndicatorsForNoFocusStop() -> RenderContext {
+    func placingScrollIndicatorsForNoFocusStop() -> RenderContext {
         guard environment.scrollIndicatorPlacement == .overContent,
             !environment.scrollIndicatorsBesideForNoFocusStop
         else { return self }
@@ -317,7 +317,7 @@ extension RenderContext {
     ///
     /// - Parameter focusID: The id the view answers to in the focus ring.
     @MainActor
-    package func settleScrollIndicatorPlacement(focusID: String) {
+    func settleScrollIndicatorPlacement(focusID: String) {
         guard !isMeasuring, environment.scrollIndicatorPlacement == .overContent,
             let focusManager = environment.focusManager
         else { return }

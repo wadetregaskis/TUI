@@ -206,7 +206,7 @@ package final class VolatileReadTracker {
     /// Counted apart from ``reads``, which alone drives the pulse timer: a
     /// viewport is not a function of time, and a view that read one would
     /// otherwise keep the run loop ticking for as long as it was on screen.
-    package var unkeyedReads: Int { unsafe counts.unkeyedReads }
+    var unkeyedReads: Int { unsafe counts.unkeyedReads }
 
     /// Monotonic count of measures of a windowed stack, whose size depends on
     /// its window and on what it has sampled, which no key above it sees. Fine
@@ -230,7 +230,7 @@ package final class VolatileReadTracker {
     /// 24 and 10: the rows on screen. See ``sizeHold(since:)``.
     /// (A `Table`'s `.fit` column is the third such memo, and needs nothing:
     /// it measures cell STRINGS, which no timeline can be read into.)
-    package var clockedReads: Int { unsafe counts.clockedReads }
+    var clockedReads: Int { unsafe counts.clockedReads }
 
     /// The earliest instant at which a read counted in ``clockedReads`` since
     /// the innermost open scope began (``beginScope()``) moves, or `nil` when
@@ -243,7 +243,7 @@ package final class VolatileReadTracker {
     /// `.animation` timeline anywhere would lapse it every frame. A tracker
     /// kept across frames (the Stress harness installs one per context) would
     /// hold an instant long past, and nothing it measured could be kept at all.
-    package var clockMovesAt: Date? { unsafe counts.clockMovesAt }
+    var clockMovesAt: Date? { unsafe counts.clockMovesAt }
 
     /// The combined count a value-memoizing view snapshots around a scoped
     /// render: any delta means the subtree is unsafe to cache.

@@ -259,7 +259,7 @@ extension RenderContext {
     /// the run loop for one wake, under `token`, just past it. The token is
     /// built only for a render: a measure, which asks for no wake, must not pay
     /// for the string.
-    @MainActor package func declareLiveChange(
+    @MainActor func declareLiveChange(
         at next: Date, readAt date: Date, token: @autoclosure () -> String, measuring: Bool
     ) {
         if measuring || isMeasuring {

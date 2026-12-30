@@ -23,7 +23,7 @@ package struct SelectionPicture {
 
     /// How many lines of the stack sit above the grabbed row: how far the grab
     /// point moves down the picture.
-    package let linesAboveGrab: Int
+    let linesAboveGrab: Int
 }
 
 extension DragAndDropSession {
@@ -32,7 +32,7 @@ extension DragAndDropSession {
     /// consecutive ones in the container's order that holds the grabbed row
     /// at `grabbed` — the first ones, or those ending at the grabbed row when
     /// it lies past them.
-    package static func shownSelectionRows(count: Int, grabbed: Int, limit: Int?) -> Range<Int> {
+    static func shownSelectionRows(count: Int, grabbed: Int, limit: Int?) -> Range<Int> {
         guard count > 0 else { return 0..<0 }
         let shown = min(count, max(1, limit ?? count))
         let grabbed = min(max(0, grabbed), count - 1)

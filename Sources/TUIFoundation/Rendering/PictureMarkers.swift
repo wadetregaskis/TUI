@@ -17,10 +17,10 @@ extension HitTestRegion.HandlerID {
     /// paired by order, so a picture served from a memo needs nothing filed
     /// again. Both sit at the very top of the geometry bit's range, which the
     /// marker mint — counting up from the bit — never reaches.
-    package static let pictureTopLeft = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFFE)
+    static let pictureTopLeft = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFFE)
 
     /// The marker a picture puts one cell past its bottom-right cell.
-    package static let pictureBottomRight = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFFF)
+    static let pictureBottomRight = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFFF)
 }
 
 extension HitTestRegion {
@@ -28,7 +28,7 @@ extension HitTestRegion {
     /// at the carrying buffer's origin: zero-area regions, so no pointer ever
     /// lands on them (``geometryMarker(_:)``), appended together so that order
     /// pairs them wherever the buffer is carried.
-    package static func pictureCorners(width: Int, height: Int) -> [Self] {
+    static func pictureCorners(width: Int, height: Int) -> [Self] {
         [
             Self(offsetX: 0, offsetY: 0, width: 0, height: 0, handlerID: .pictureTopLeft),
             Self(offsetX: width, offsetY: height, width: 0, height: 0, handlerID: .pictureBottomRight),

@@ -204,7 +204,7 @@ extension EnvironmentValues {
 
     /// The note a scroll view's content reports a container read on
     /// (``ContainerReadNote``), or `nil` outside a scroll view's content.
-    package var containerReadNote: ContainerReadNote? {
+    var containerReadNote: ContainerReadNote? {
         get { self[ContainerReadNoteKey.self] }
         set { self[ContainerReadNoteKey.self] = newValue }
     }

@@ -318,7 +318,7 @@ package final class ScrollAxis: ScrollableOffsetState, ScrollbarDragExtentHoldin
     /// a terminal shrunk and grown again under an open menu shows the same
     /// rows (`DropdownMenuRenderer.popup`). Unused
     /// on a scroll view's horizontal axis.
-    package var chosenRows = ChosenPosition<HighlightedRowsChoice, Int>()
+    var chosenRows = ChosenPosition<HighlightedRowsChoice, Int>()
 
     /// The scrollbar cell under the pointer (`ScrollableOffsetState`).
     package var hoveredBarCell: Int?
@@ -494,7 +494,7 @@ extension ScrollableOffsetState {
     /// For every conformer but `ItemListHandler` the two expressions are
     /// literally equal (`maxOffset` is `extent - viewportHeight`), which is why
     /// this went unnoticed.
-    package var canScrollForward: Bool { scrollOffset < maxOffset }
+    var canScrollForward: Bool { scrollOffset < maxOffset }
 
     /// The number of rows / lines above the visible viewport.
     /// Zero when ``hasContentAbove`` is `false`. Used to
@@ -680,7 +680,7 @@ extension ScrollableOffsetState {
     ///   rather than blocked at an edge, which is what lets the wheel chain to
     ///   an enclosing scroller.
     @discardableResult
-    package func userScrollFine(by delta: Int) -> Bool {
+    func userScrollFine(by delta: Int) -> Bool {
         guard delta != 0 else { return false }
         let excursion = overscrollState.excursion
 

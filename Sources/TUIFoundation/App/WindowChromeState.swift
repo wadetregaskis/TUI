@@ -528,7 +528,7 @@ package final class WindowChromeState {
 
     /// Offers a panel's toggle as the window's, unless a view drawn earlier
     /// this walk already offered one for the same kind of panel.
-    package func offerPanelToggle(
+    func offerPanelToggle(
         _ toggle: PanelToggle, environment: EnvironmentValues, itemIdentity: ViewIdentity
     ) {
         guard panelToggleOffers[toggle.panel] == nil else { return }
@@ -699,7 +699,7 @@ package final class WindowChromeState {
 
     /// Records the dismiss behaviour a view in the window declared; the last
     /// declaration wins, the one closest to the content.
-    package func declareDismissBehavior(_ behavior: WindowInteractionBehavior) {
+    func declareDismissBehavior(_ behavior: WindowInteractionBehavior) {
         dismissBehavior = behavior
     }
 

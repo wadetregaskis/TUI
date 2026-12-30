@@ -72,7 +72,7 @@ package struct TableHorizontalScroll {
     /// Whether a person may scroll it: there is something to scroll, and it is
     /// not under ``View/scrollDisabled(_:)``. A column revealed for the
     /// keyboard, or for a title dragged to the edge, still scrolls into sight.
-    package var scrollsForUser: Bool { scrolls && axis.isScrollEnabled }
+    var scrollsForUser: Bool { scrolls && axis.isScrollEnabled }
 
     /// The stop `delta` columns along from the one drawn, or `nil` at that edge.
     package func stop(steppingBy delta: Int) -> Int? {

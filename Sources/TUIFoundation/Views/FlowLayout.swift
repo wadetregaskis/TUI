@@ -203,7 +203,7 @@ nonisolated public struct FlowLayout: Layout, Sendable, Equatable {
 
     /// The rows between lines in force: the stated ones, or the vertical
     /// distance views prefer.
-    @MainActor package var lineGap: Int {
+    @MainActor var lineGap: Int {
         // Held as a stated length: `lineSpacing: .max` overflowed the sum of
         // three lines' gaps (hunt 11-20, LAYOUT-5).
         (lineSpacing ?? ViewSpacing().distance(to: ViewSpacing(), along: .vertical)).heldToStatedLength

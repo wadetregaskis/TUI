@@ -68,7 +68,7 @@ package struct ListRow<ID: Hashable> {
     /// `ModifiedView`'s `SectionWrapping` conformance). Its id, badge and
     /// type-select text are this row's.
     @MainActor
-    package func mappingBuffer(_ transform: @escaping (FrameBuffer) -> FrameBuffer) -> Self {
+    func mappingBuffer(_ transform: @escaping (FrameBuffer) -> FrameBuffer) -> Self {
         Self(knownID: knownID, askedID: askedID, content: content.mapped(transform))
     }
 
@@ -252,7 +252,7 @@ extension WindowedListRowExtractor {
     /// of them draws at (``RowEditRestrictions/rowIndexBase``), which only
     /// then names this loop. A box reads it as the box is made, and these are
     /// made later, so it is put back for the making of each.
-    package func windowedSectionRows<RowID: Hashable>(context: RenderContext) -> WindowedListRows<RowID>? {
+    func windowedSectionRows<RowID: Hashable>(context: RenderContext) -> WindowedListRows<RowID>? {
         guard listRowsPerElement == 1, namesEveryListRow(as: RowID.self) else { return nil }
         let restrictions = context.environment.listRowEditRestrictions
         let base = restrictions?.rowIndexBase ?? 0

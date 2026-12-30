@@ -326,7 +326,7 @@ extension EnvironmentValues {
     /// scroll view nested in a vertical one's content, which forwards its
     /// content to the outer one and scrolls nothing, publishes
     /// none, so a reader in it reaches the outer one. `nil` in no scroll view.
-    package var enclosingScrollToRegistry: ScrollToRegistry? {
+    var enclosingScrollToRegistry: ScrollToRegistry? {
         get { self[EnclosingScrollToRegistryKey.self] }
         set { self[EnclosingScrollToRegistryKey.self] = newValue }
     }

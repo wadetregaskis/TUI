@@ -127,7 +127,7 @@ package struct RenderWalkCheckpoint {
 
     /// Puts the registrations back to where they stood, for the subtree to be
     /// drawn again with something in it corrected.
-    package func rollBack(context: RenderContext) {
+    func rollBack(context: RenderContext) {
         rewind(context: context)
         // What the first drawing stored below here was drawn from the answers
         // the correction exists to replace, and a reader notes its answers once

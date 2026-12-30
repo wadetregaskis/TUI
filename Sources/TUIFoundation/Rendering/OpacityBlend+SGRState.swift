@@ -89,7 +89,7 @@ extension SGRState {
 
 extension SGRState.Colour {
     /// Maps this SGR colour representation back to a ``Color``.
-    package func asColor() -> Color? {
+    func asColor() -> Color? {
         switch self {
         case .rgb(let red, let green, let blue):
             return Color.rgb(red, green, blue)
@@ -132,7 +132,7 @@ extension Color {
     ///
     /// - Parameter depth: The colour depth to quantise for, never `.noColor`.
     /// - Returns: The colour in `SGRState`'s own form.
-    package func sgrForeground(depth: ColorDepth) -> SGRState.Colour {
+    func sgrForeground(depth: ColorDepth) -> SGRState.Colour {
         assert(isOpaque, "translucent colour reached sgrForeground: alpha \(alpha)")
         switch downsampled(to: depth).value {
         case .ansi(let slot): return .named(UInt8(slot.foregroundCode))
@@ -166,7 +166,7 @@ extension Color {
     ///
     /// - Parameter depth: The colour depth to quantise for, never `.noColor`.
     /// - Returns: The colour in `SGRState`'s own form.
-    package func sgrBackground(depth: ColorDepth) -> SGRState.Colour {
+    func sgrBackground(depth: ColorDepth) -> SGRState.Colour {
         assert(isOpaque, "translucent colour reached sgrBackground: alpha \(alpha)")
         switch downsampled(to: depth).value {
         case .ansi(let slot): return .named(UInt8(slot.backgroundCode))

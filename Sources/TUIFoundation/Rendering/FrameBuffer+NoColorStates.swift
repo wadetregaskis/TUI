@@ -327,7 +327,7 @@ extension RenderContext {
     /// at one end (``Palette/accentPulse(over:)``) — draws only `resting` at the
     /// terminal's colour depth. A slider's and a stepper's arrows breathe it from their
     /// dimmed grey. See ``breathDrawsAsResting(dim:bright:resting:)``.
-    package func accentBreathDrawsAsResting(on resting: Color) -> Bool {
+    func accentBreathDrawsAsResting(on resting: Color) -> Bool {
         let ends = environment.palette.accentPulse()
         return breathDrawsAsResting(dim: ends.dim, bright: ends.bright, resting: resting)
     }

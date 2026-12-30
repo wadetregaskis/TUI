@@ -69,7 +69,7 @@ extension EnvironmentValues {
     ///
     /// Writes only what is set, since nearly every presenter sits in no such
     /// place.
-    package mutating func leaveUnstatedTextAlignment() {
+    mutating func leaveUnstatedTextAlignment() {
         if self[MultilineTextAlignmentKey.self].unstated != .leading {
             self[MultilineTextAlignmentKey.self].unstated = .leading
         }

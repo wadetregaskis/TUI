@@ -77,7 +77,7 @@ package struct WindowedListRows<RowID: Hashable> {
 
     /// These rows, each drawn through `transform`.
     @MainActor
-    package func mappingBuffers(_ transform: @escaping (FrameBuffer) -> FrameBuffer) -> Self {
+    func mappingBuffers(_ transform: @escaping (FrameBuffer) -> FrameBuffer) -> Self {
         let make = make
         return Self(
             count: count, rowID: rowID, make: { make($0).mapped(transform) },

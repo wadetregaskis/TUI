@@ -82,7 +82,7 @@ extension BlendMode {
 
     /// Whether this mode is colour arithmetic, which ``blended(_:over:)``
     /// answers, rather than one of the operators that decide which side shows.
-    package var isArithmetic: Bool {
+    var isArithmetic: Bool {
         switch self {
         case .sourceAtop, .destinationOver, .destinationOut: false
         default: true

@@ -21,24 +21,24 @@ extension HitTestRegion.HandlerID {
     /// by order, so a buffer served from a memo needs nothing filed again. In
     /// the geometry bit's range, below the pictures', which the marker mint —
     /// counting up from the bit — never reaches.
-    package static let contentShapeFrameStart = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF8)
+    static let contentShapeFrameStart = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF8)
 
     /// The marker one cell past an interaction content shape's frame.
-    package static let contentShapeFrameEnd = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF9)
+    static let contentShapeFrameEnd = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFF9)
 
     /// The marker a drag-preview content shape puts at its frame's top-left
     /// cell, paired with ``dragPreviewShapeFrameEnd``: what `.draggable` cuts
     /// the preview it carries to.
-    package static let dragPreviewShapeFrameStart = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFFA)
+    static let dragPreviewShapeFrameStart = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFFA)
 
     /// The marker one cell past a drag-preview content shape's frame.
-    package static let dragPreviewShapeFrameEnd = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFFB)
+    static let dragPreviewShapeFrameEnd = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFFB)
 
     /// The marker at the first cell of a run of cells a content shape keeps.
-    package static let contentShapeRunStart = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFFC)
+    static let contentShapeRunStart = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFFC)
 
     /// The marker one cell past the run's last cell, on the run's row.
-    package static let contentShapeRunEnd = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFFD)
+    static let contentShapeRunEnd = Self(geometryMarkerBit | 0x3FFF_FFFF_FFFF_FFFD)
 }
 
 extension HitTestRegion {
@@ -62,7 +62,7 @@ extension HitTestRegion {
     /// origin, one list a row — up to the modifiers around it: zero-area
     /// regions, so no pointer lands on them (``geometryMarker(_:)``), the
     /// frame's two corners first and each run's two ends after them, in order.
-    package static func contentShapeMarkers(
+    static func contentShapeMarkers(
         _ role: ContentShapeRole, keeping kept: [[Range<Int>]], width: Int, height: Int
     ) -> [Self] {
         func marker(_ id: HandlerID, _ x: Int, _ y: Int) -> Self {

@@ -117,7 +117,7 @@ extension RenderContext {
     /// below — a `List`'s looped rows, an `.equatable()` view — keys on its
     /// own value and size, not on the prominence. Noted only by a render, for
     /// `publishingContainerSize(_:noting:)`'s reason.
-    package func raisingBackgroundProminence(under style: some ShapeStyle) -> RenderContext {
+    func raisingBackgroundProminence(under style: some ShapeStyle) -> RenderContext {
         guard let raising = style as? any BackgroundProminenceRaising else { return self }
         var copy = self
         if raising.raisesBackgroundProminence { copy.environment.backgroundProminence = .increased }

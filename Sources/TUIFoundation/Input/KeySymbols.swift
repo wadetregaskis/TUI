@@ -140,7 +140,7 @@ enum KeySymbols {
         spaceBar(from: .shared)
     }
 
-    package static func spaceBar(from service: LocalizationService) -> String {
+    static func spaceBar(from service: LocalizationService) -> String {
         service.string(for: LocalizationKey.KeyName.space)
     }
 

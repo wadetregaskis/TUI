@@ -9,7 +9,7 @@
 
 extension Unicode.Scalar {
     /// One of the five Fitzpatrick skin-tone modifiers, U+1F3FB…U+1F3FF.
-    package var isSkinToneModifier: Bool { (0x1F3FB...0x1F3FF).contains(value) }
+    var isSkinToneModifier: Bool { (0x1F3FB...0x1F3FF).contains(value) }
 }
 
 extension Character {
@@ -19,7 +19,7 @@ extension Character {
     ///
     /// For a cluster that leads with something other than a tone, which every caller has found (a modifier
     /// base comes first): a cluster of tones alone has no base to ask about.
-    package func detachedToneAdvance(baseAdvance: (Character) -> Int) -> Int {
+    func detachedToneAdvance(baseAdvance: (Character) -> Int) -> Int {
         var base = String.UnicodeScalarView()
         var modifiers = 0
         for scalar in unicodeScalars {

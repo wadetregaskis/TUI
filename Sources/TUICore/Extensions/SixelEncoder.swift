@@ -380,7 +380,7 @@ extension KittyGraphics {
     /// Runs `operation` with ``drawsPicturesBySixel`` pinned on this task only:
     /// tests run in parallel.
     @discardableResult
-    package static func withSixel<T>(_ drawn: Bool, operation: () throws -> T) rethrows -> T {
+    static func withSixel<T>(_ drawn: Bool, operation: () throws -> T) rethrows -> T {
         try $taskSixel.withValue(drawn, operation: operation)
     }
 
@@ -408,7 +408,7 @@ extension KittyGraphics {
 
     /// Runs `operation` with ``sixelStripRegisters`` pinned on this task only.
     @discardableResult
-    package static func withSixelStrips<T>(registers: Int?, operation: () throws -> T) rethrows -> T {
+    static func withSixelStrips<T>(registers: Int?, operation: () throws -> T) rethrows -> T {
         try $taskSixelStripRegisters.withValue(StripRegisters(count: registers), operation: operation)
     }
 

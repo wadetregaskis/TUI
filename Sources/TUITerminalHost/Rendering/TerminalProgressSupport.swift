@@ -48,7 +48,7 @@ extension TerminalClient {
     /// kitty draws progress bars on recent releases (0.47.0 and later), while
     /// older releases (before 0.38) posted any `OSC 9` as a notification; TUI
     /// has no ``Program`` for kitty, so set `TUI_PROGRESS=1` to enable it there.
-    package static func honoursProgressReports(_ program: Program) -> Bool {
+    static func honoursProgressReports(_ program: Program) -> Bool {
         switch program {
         case .ghostty, .iTerm2, .windowsTerminal, .tmux: true
         case .appleTerminal, .warp, .gnomeTerminal, .xtermJS, .windowsConsole, .unidentified: false

@@ -12,7 +12,7 @@ extension [UInt8] {
     ///
     /// For an escape sequence built as bytes: a String made of each number, and
     /// appended, was most of spelling a row whose colour changes at every cell.
-    package mutating func appendDecimal(_ value: some BinaryInteger) {
+    mutating func appendDecimal(_ value: some BinaryInteger) {
         if value < 0 { append(0x2D) }  // '-'
         var magnitude = UInt64(value.magnitude)
         // Digits from the most significant down, so each is appended in place:

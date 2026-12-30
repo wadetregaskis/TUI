@@ -909,7 +909,7 @@ package enum TerminalHost {
     /// tmux whose server is wedged — `SIGSTOP`, a stuck socket, a machine under
     /// load — could otherwise block its caller forever. Past the deadline
     /// the child is killed and the probe fails closed.
-    package static func probeTmuxClients() -> [TmuxClient]? {
+    static func probeTmuxClients() -> [TmuxClient]? {
         guard tmuxServerIsKnown else { return nil }
         guard let output = runTmux(["list-clients", "-F", tmuxClientsFormat]) else { return nil }
         return parseTmuxClients(output)
@@ -966,7 +966,7 @@ package enum TerminalHost {
     ///
     /// `timeoutMilliseconds` is for a test, whose machine may be too loaded to
     /// start a process inside the usual bound.
-    package static func runBounded(
+    static func runBounded(
         _ command: [String], timeoutMilliseconds: Int = commandTimeoutMilliseconds
     ) -> String? {
         #if canImport(WASILibc)
@@ -1001,7 +1001,7 @@ package enum TerminalHost {
     /// Two orders of magnitude above tmux's normal few-ms reply, so a
     /// loaded machine is not mistaken for a wedged one, yet short enough to be
     /// invisible on the rare occasions a command runs.
-    package static let commandTimeoutMilliseconds = 250
+    static let commandTimeoutMilliseconds = 250
 
     /// Parses `list-clients` output into one entry per attached client.
     ///

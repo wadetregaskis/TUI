@@ -400,7 +400,7 @@ public struct LayoutSubviews: RandomAccessCollection, Equatable, Sendable {
     /// In the bounds of a layout of no size the centre is a point or an edge,
     /// and the subview is drawn round it (`LayoutCore+NoSize.swift`).
     @MainActor
-    package func placeUnplaced(in bounds: CellRect, proposal: ProposedViewSize) {
+    func placeUnplaced(in bounds: CellRect, proposal: ProposedViewSize) {
         let placements = placements
         guard placements.entries.count < count, !placements.leavesUnplacedUndrawn else { return }
         for subview in self where !placements.isPlaced(subview.index) && !subview.child.isSpacer {

@@ -319,7 +319,7 @@ extension FocusManager {
     ///   - consumed: Whether a handler took it.
     ///   - dispatcher: The dispatcher it went through, holding the last
     ///     frame's regions.
-    package func notePointerInput(_ event: MouseEvent, consumed: Bool, regions dispatcher: MouseEventDispatcher) {
+    func notePointerInput(_ event: MouseEvent, consumed: Bool, regions dispatcher: MouseEventDispatcher) {
         guard consumed, event.phase == .pressed || event.phase == .scrolled,
             let chosen = focusScopes.autoFocusedID,
             dispatcher.matchingRegions(at: event.x, y: event.y, includingWheelOnly: true)

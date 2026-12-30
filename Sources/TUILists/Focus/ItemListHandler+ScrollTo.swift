@@ -92,7 +92,7 @@ extension ItemListHandler {
     /// Made inside an animation, each glides there
     /// (``placeProgrammatically(landing:context:_:)``).
     @MainActor
-    package func applyScrollPosition(rowIndex: (ScrollToRequest) -> Int?, context: RenderContext) {
+    func applyScrollPosition(rowIndex: (ScrollToRequest) -> Int?, context: RenderContext) {
         guard !context.isMeasuring, let position = context.environment.scrollPositionBinding else { return }
         if let request = position.rowRequest(
             tracking: &positionTracking, transactionAnchor: context.environment.transaction.scrollTargetAnchor)

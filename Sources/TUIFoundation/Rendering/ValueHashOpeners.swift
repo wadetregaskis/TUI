@@ -28,7 +28,7 @@ extension ValueHashPlans {
     /// buttons each hold an `any ButtonStyle`. Each opener mixes the words the
     /// cast would have (`ValueHashOpenerTests` holds them to it), so a table
     /// without them hashes every value the same, only slower.
-    package static var tuiOpeners: [any ValueHashOpener.Type] {
+    static var tuiOpeners: [any ValueHashOpener.Type] {
         [
             ButtonStyleOpener.self,
             FormStyleOpener.self,

@@ -29,7 +29,7 @@ extension ItemListHandler {
     /// leaks sideways ticks into (the axis it started on holds for the burst).
     /// A vertical tick, which this never takes, is noted for that.
     @MainActor
-    package func handleSwipeWheel(_ event: MouseEvent, row: Int?, now: UInt64) -> Bool {
+    func handleSwipeWheel(_ event: MouseEvent, row: Int?, now: UInt64) -> Bool {
         let edge: HorizontalEdge
         switch event.button {
         case .scrollUp, .scrollDown:
@@ -67,7 +67,7 @@ package struct SwipeWheelState {
     /// The edge the burst in progress is toward, and its last tick.
     package var burst: (edge: HorizontalEdge, lastTick: UInt64)?
     /// When the last vertical wheel tick came.
-    package var lastVerticalTick: UInt64?
+    var lastVerticalTick: UInt64?
 
     package init() {}
 }

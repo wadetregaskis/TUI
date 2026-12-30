@@ -91,7 +91,7 @@ extension FocusManager {
     /// key, a click, the pointer or the app, never by the recovery, default or
     /// hand-back a pass's end makes, which a resize can set off. What a scroll
     /// view reads as the person moving the focus.
-    package var focusChoiceGeneration: UInt64 { resizeFocus.choiceGeneration }
+    var focusChoiceGeneration: UInt64 { resizeFocus.choiceGeneration }
 
     /// Hands the focus back to the control a resize took it from, now that it
     /// can take it again, if nothing has moved it since. A focus anywhere else

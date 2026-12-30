@@ -47,7 +47,7 @@ extension TerminalCapabilities {
 
         /// Whether TUI has this first hand: from the app or the person, the
         /// terminal, or its own measurement.
-        package var isFirstHand: Bool {
+        var isFirstHand: Bool {
             switch self {
             case .configured, .queried, .measured: true
             case .secondHand, .unknown: false
@@ -55,7 +55,7 @@ extension TerminalCapabilities {
         }
 
         /// How far this is trusted, higher more: what orders the cases.
-        package var trust: Int {
+        var trust: Int {
             switch self {
             case .configured: 4
             case .queried: 3

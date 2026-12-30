@@ -298,7 +298,7 @@ extension AnimatedCellRun {
     /// - Parameter page: The row's own background escape, or `""` where the row is
     ///   built on nothing — a buffer read before the writer has seen it.
     /// - Returns: One field per cell of the run, `width` of them.
-    package func groundFields(onPage page: String) -> [SGRState.Colour?] {
+    func groundFields(onPage page: String) -> [SGRState.Colour?] {
         guard let ground else {
             var onPage = SGRState()
             if !page.isEmpty { onPage.apply(page) }

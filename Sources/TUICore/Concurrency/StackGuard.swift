@@ -123,7 +123,7 @@ package enum StackGuard {
     /// — plus several levels of slack (the guard is polled every few frames of
     /// descent, not every byte). 256 KB on an 8 MB stack costs ~3% of depth and
     /// leaves a wide margin.
-    package static let reserveBytes: UInt = 256 * 1024
+    static let reserveBytes: UInt = 256 * 1024
 
     /// One thread's usable stack, as the guard needs to see it.
     ///
@@ -178,7 +178,7 @@ package enum StackGuard {
     /// How many times one walk stops before it starts stopping sooner: a page
     /// that reaches the limit stops a handful of times, a dozen or two with its
     /// re-measures, and a view that holds itself twice would stop 2^depth times.
-    package static let stopsBeforeNarrowing = 64
+    static let stopsBeforeNarrowing = 64
 
     /// How many times this walk has stopped, or `nil` outside a walk begun with
     /// ``beginWalk()``.

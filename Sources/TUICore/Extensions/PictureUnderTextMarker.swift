@@ -178,7 +178,7 @@ extension KittyGraphics {
     /// Runs `operation` with ``isPictureUnderTextSupported`` pinned on this
     /// task only: tests run in parallel.
     @discardableResult
-    package static func withPictureUnderTextSupport<T>(_ supported: Bool, operation: () throws -> T) rethrows -> T {
+    static func withPictureUnderTextSupport<T>(_ supported: Bool, operation: () throws -> T) rethrows -> T {
         try $taskPictureUnderTextSupported.withValue(supported, operation: operation)
     }
 }

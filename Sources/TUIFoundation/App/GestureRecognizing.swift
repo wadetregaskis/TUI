@@ -71,7 +71,7 @@ package struct GesturePointer {
     package var isInside: Bool
 
     /// How far across its cell the pointer is, on a terminal that reports it.
-    package var subcell = CGSize()
+    var subcell = CGSize()
 
     /// Whether this press is already over: the press ``asDown`` makes of a
     /// release. A long press reads it as not pressing.
@@ -80,7 +80,7 @@ package struct GesturePointer {
     /// Where the view is in the named spaces its gesture reports locations
     /// in, as of the frame the event arrived over — `nil` when it reports in
     /// none.
-    package var spaceOrigin: PointerSpaceOrigin?
+    var spaceOrigin: PointerSpaceOrigin?
 
     /// This report, standing in for a press: how the second gesture of a
     /// sequence takes the event that ended the first, or the first event

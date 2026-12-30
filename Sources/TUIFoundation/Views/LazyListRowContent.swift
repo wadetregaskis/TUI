@@ -334,7 +334,7 @@ package final class LazyListRowContent {
     /// (``TypeSelectReading/reading``). Asked without, it answers with the whole text.
     /// One closure for both: a second would be one more allocation for every
     /// row of every frame, asked of none but the rows type select reads.
-    package var typeSelectProbe: ((_ readsValue: Bool) -> TypeSelectReading)? {
+    var typeSelectProbe: ((_ readsValue: Bool) -> TypeSelectReading)? {
         get { _typeSelectProbe }
         set { _typeSelectProbe = newValue }
     }

@@ -238,7 +238,7 @@ extension FocusManager {
 
     /// Records where `handler` (answering to `focusID`) rendered, and the cache
     /// holding what it drew.
-    package func noteFocusIdentity(
+    func noteFocusIdentity(
         _ identity: ViewIdentity, for handler: Focusable, focusID: String, cachedIn cache: RenderCache?,
         drawnBelow: Bool = true
     ) {

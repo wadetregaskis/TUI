@@ -112,12 +112,12 @@ extension DefaultWindowVisibilityToggleLabel: View {}
 
 extension ScenePresenter {
     /// Whether the app declares a `Window` scene with identifier `id`.
-    package func declaresWindowScene(_ id: String) -> Bool {
+    func declaresWindowScene(_ id: String) -> Bool {
         entries.contains { $0.window.opensOneWindow && $0.window.sceneID == id }
     }
 
     /// Whether the `Window` scene `id`'s window is the one in front.
-    package func isShowingWindow(_ id: String) -> Bool {
+    func isShowingWindow(_ id: String) -> Bool {
         guard let front, let entry = entry(of: front) else { return false }
         return entry.window.opensOneWindow && entry.window.sceneID == id
     }
@@ -125,7 +125,7 @@ extension ScenePresenter {
     /// Whether the toggle for the `Window` scene `id` may do what it says:
     /// show its window, or hide it where the person may close it
     /// (``canCloseFrontWindow``).
-    package func canToggleWindow(_ id: String) -> Bool {
+    func canToggleWindow(_ id: String) -> Bool {
         declaresWindowScene(id) && (!isShowingWindow(id) || canCloseFrontWindow)
     }
 
@@ -134,7 +134,7 @@ extension ScenePresenter {
     /// last, nor one that disabled its dismissal or shows a modal
     /// presentation — and otherwise shows it: opens it, or brings it to the
     /// front.
-    package func toggleWindow(_ id: String) {
+    func toggleWindow(_ id: String) {
         guard declaresWindowScene(id) else { return }
         if isShowingWindow(id) {
             closeFrontWindow()

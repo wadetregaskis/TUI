@@ -79,7 +79,7 @@ extension EnvironmentValues {
     /// by a bordered container, which files its interior as a scope only
     /// under ``TextSelectionScope/container``.
     @inlinable
-    package var textSelectionScope: TextSelectionScope {
+    var textSelectionScope: TextSelectionScope {
         get { self[TextSelectionScopeKey.self] }
         set { self[TextSelectionScopeKey.self] = newValue }
     }

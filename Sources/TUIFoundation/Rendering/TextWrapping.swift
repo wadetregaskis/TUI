@@ -251,7 +251,7 @@ package enum TextWrapping {
     /// ``wrapMeasured(_:width:)`` wraps them: for a text whose paragraphs are
     /// aligned each their own way (an attributed string's `alignment`), which
     /// needs to know whose each line is. Not memoized: only such a text asks.
-    package static func paragraphLineCounts(_ text: String, width: Int) -> [Int] {
+    static func paragraphLineCounts(_ text: String, width: Int) -> [Int] {
         let paragraphs = text.split(
             omittingEmptySubsequences: false,
             whereSeparator: { $0 == "\n" || $0 == "\r\n" || $0 == "\r" }

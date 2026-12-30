@@ -20,7 +20,7 @@
 ///   ``View/tag(_:includeOptional:)``; do not instantiate directly.
 nonisolated struct _TaggedView<Content: View>: View {
     /// The tag value, type-erased.
-    package let tagValue: AnyHashable
+    let tagValue: AnyHashable
 
     /// Whether the tag also matches a selection of the tag's OPTIONAL type.
     ///
@@ -276,7 +276,7 @@ extension ContainerValues {
     /// One function rather than one rule per container: `Picker` and `List` both
     /// match tags, and the comment above is the whole of why the obvious
     /// alternative is wrong.
-    package static func resolveTag<Value: Hashable>(
+    static func resolveTag<Value: Hashable>(
         _ tag: AnyHashable, includeOptional: Bool, as valueType: Value.Type
     ) -> Value? {
         guard includeOptional || type(of: tag.base) == Value.self else { return nil }

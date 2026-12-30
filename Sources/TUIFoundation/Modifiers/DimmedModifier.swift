@@ -166,7 +166,7 @@ extension FrameBuffer {
     /// `.pulse` bar has nothing left to show once they are spaces, and keeping
     /// its run alive would hold the clock open to repaint an unchanging row.
     @usableFromInline
-    package func dimmedAsBackdrop(foreground: Color, background: Color) -> FrameBuffer {
+    func dimmedAsBackdrop(foreground: Color, background: Color) -> FrameBuffer {
         guard !isEmpty else { return self }
         let width = self.width
         // Opaque bytes for both channels, and the field's alpha claimed below. The

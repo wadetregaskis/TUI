@@ -287,7 +287,7 @@ extension View {
     /// type and kept (``BodyWitnessMemo/minimumLength``), and read after from the
     /// memo's direct-mapped table, a shift, a mask and a comparison, as
     /// `View.carriesBadge` reads a row's badge.
-    package static var statesMinimumLength: Bool {
+    static var statesMinimumLength: Bool {
         unsafe BodyWitnessMemo.answer(in: BodyWitnessMemo.minimumLength, for: self) {
             if self is any StatesMinimumLength.Type { return true }
             // A cast looks through an optional to what it holds, so the walk finds

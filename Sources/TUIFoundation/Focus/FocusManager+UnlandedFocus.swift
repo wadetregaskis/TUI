@@ -31,7 +31,7 @@ extension FocusManager {
     /// Not under a backdrop's throwaway manager, whose focus never lands.
     /// Bounded by the scrolling views drawn before the focus lands, which the
     /// next move empties.
-    package func noteDrawnAwaitingFocus(_ identity: ViewIdentity, takingFocusWithin within: Bool) {
+    func noteDrawnAwaitingFocus(_ identity: ViewIdentity, takingFocusWithin within: Bool) {
         guard !isBackdrop else { return }
         drawnAwaitingFocus[identity] = within
     }

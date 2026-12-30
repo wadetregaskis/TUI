@@ -108,7 +108,7 @@ extension ItemListHandler {
     /// row's button does has a key: no interaction is the mouse's alone.
     /// Space only selects.
     @MainActor
-    package func chooseFocusedRow() {
+    func chooseFocusedRow() {
         let index = focusedIndex
         let followed: Bool
         if followsLinkAgain(at: index) {

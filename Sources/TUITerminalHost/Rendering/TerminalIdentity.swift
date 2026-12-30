@@ -119,7 +119,7 @@ extension TerminalHost {
     /// Before any of them, an XTVERSION answer is the terminal naming itself,
     /// so its text alone decides: one that starts with the name of a terminal
     /// TUI has measured is that terminal, and any other is none of them.
-    package static func nameFromDeviceAttributes(_ identity: TerminalIdentity) -> String? {
+    static func nameFromDeviceAttributes(_ identity: TerminalIdentity) -> String? {
         if let version = identity.version, !version.isEmpty {
             return Self.versionPrefixes.first { version.hasPrefix($0.prefix) }?.name
         }

@@ -147,7 +147,7 @@ package final class ScenePresenter {
     lazy var settingsPanel = SettingsPanel(requestFrame: { [weak self] in self?.requestFrame() })
 
     /// Whether the settings panel is presented, over the window in front.
-    package var isPresentingSettings: Bool {
+    var isPresentingSettings: Bool {
         get { settingsPanel.isPresented }
         set { if newValue { settingsPanel.present() } else { settingsPanel.dismiss() } }
     }

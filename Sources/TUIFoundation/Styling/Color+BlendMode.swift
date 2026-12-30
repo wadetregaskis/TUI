@@ -28,7 +28,7 @@ extension Color {
     ///   - backdrop: The colour behind.
     ///   - linearLight: Whether to combine in linear light.
     /// - Returns: The result, opaque.
-    package func blending(
+    func blending(
         _ mode: BlendMode, at opacity: Double, over backdrop: Color, linearLight: Bool = false
     ) -> Self {
         // This colour's own alpha is coverage too, as `opacity(_:over:)` reads it.

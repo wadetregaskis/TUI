@@ -239,7 +239,7 @@ package enum TextTransliteration {
     /// `string` spelled in ASCII where it can be, read as `reading` says.
     ///
     /// A string that is ASCII already comes back without a look at the memo.
-    package static func transliterated(_ string: String, reading: TextReading = .standard) -> String {
+    static func transliterated(_ string: String, reading: TextReading = .standard) -> String {
         guard string.utf8.contains(where: { $0 >= 0x80 }) else { return string }
         guard string.utf8.count <= Memo.longestKept else { return spelling(string, reading: reading) }
         let key = Memo.Key(string: string, reading: reading)

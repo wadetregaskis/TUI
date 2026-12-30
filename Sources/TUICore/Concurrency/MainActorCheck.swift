@@ -55,7 +55,7 @@ package enum MainActorCheck {
         }()
 
         /// Whether the queue this thread runs is the main queue.
-        package static var isMainQueue: Bool {
+        static var isMainQueue: Bool {
             key.withLock { DispatchQueue.getSpecific(key: $0) == true }
         }
     #endif

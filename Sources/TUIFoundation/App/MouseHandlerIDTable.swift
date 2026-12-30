@@ -306,7 +306,7 @@ extension MouseEventDispatcher {
 
     /// What a control's "which of my parts is under the pointer" box holds
     /// while none is.
-    package static let noHoveredPart = -1
+    static let noHoveredPart = -1
 
     /// Registers `handler` for one of a control's parts (a radio option, a
     /// segment, a stepper's arrow), with the pointer's enter/exit tracked into

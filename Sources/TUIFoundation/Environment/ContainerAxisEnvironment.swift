@@ -165,7 +165,7 @@ extension RenderContext {
     /// container that publishes no axis and offers its views a width as it
     /// places them (a `ZStack` of several layers, a layout with no axis, an
     /// overlay's layer) — unless `passesNoWidthOn`.
-    package func offeringAWidth(unless passesNoWidthOn: Bool = false) -> Self {
+    func offeringAWidth(unless passesNoWidthOn: Bool = false) -> Self {
         guard !passesNoWidthOn, environment.offeredNoWidth else { return self }
         var copy = self
         copy.environment.offeredNoWidth = false

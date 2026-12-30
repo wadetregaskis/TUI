@@ -131,7 +131,7 @@ package final class AnimationScheduler {
     /// (`RedrawForecast`). A request left from the frame before counts for nothing
     /// until it is declared again: its view may not be on screen any more, and then
     /// the render it named never happens.
-    package func nextFiringDeclaredThisFrame(after time: Int64) -> Int64? {
+    func nextFiringDeclaredThisFrame(after time: Int64) -> Int64? {
         soonestFiring(after: time, declaredThisFrame: true)
     }
 

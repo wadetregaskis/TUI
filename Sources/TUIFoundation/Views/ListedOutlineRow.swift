@@ -43,7 +43,7 @@ extension View {
     /// The label of this row, where it is an outline's row at its outside or inside
     /// single-content wrappers (``OutlineRowMarking/outlineLabel``): what a list's
     /// Copy draws of it. `nil` for any other row, which is copied as it draws.
-    package var copiedOutlineLabel: (any View)? {
+    var copiedOutlineLabel: (any View)? {
         throughWrappers(as: (any OutlineRowMarking).self)?.outlineLabel
     }
 }

@@ -465,14 +465,14 @@ extension ScrollViewHandler {
     /// than to wherever the tail happened to be — but the flag outlived the
     /// intent: a Home straight after an End set the offset to 0 and the seek,
     /// still armed, pulled it back to the bottom on the next frame.
-    package func scrollToTop() {
+    func scrollToTop() {
         scrollOffset = 0
         seekingTail = false
         clearOverscroll()
     }
 
     /// Jumps to the bottom of the content.
-    package func scrollToBottom() {
+    func scrollToBottom() {
         scrollOffset = maxOffset
         seekingTail = true
         clearOverscroll()

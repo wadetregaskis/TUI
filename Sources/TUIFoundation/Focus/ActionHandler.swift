@@ -74,7 +74,7 @@ package final class ActionHandler: CommandChordScreening {
     /// Whether this is a `Button`'s handler (not a menu trigger's, a toggle's
     /// or a text link's): what lets a `List` press it from its row's Return
     /// where it is the row's only control (``RowControls/button``).
-    package let isButton: Bool
+    let isButton: Bool
 
     /// Creates an action handler.
     ///

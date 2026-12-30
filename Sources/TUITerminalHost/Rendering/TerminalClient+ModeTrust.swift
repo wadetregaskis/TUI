@@ -40,7 +40,7 @@ extension TerminalClient {
         /// The start of the XTVERSION reply of the versions it holds for, or
         /// `nil` for every version: a record of one version holds for the
         /// later ones until one is measured to answer rightly.
-        package var versionPrefix: String?
+        var versionPrefix: String?
         /// The mode it is about.
         package var mode: Int
         /// What setting the mode was measured to do.
@@ -76,7 +76,7 @@ extension TerminalClient {
     /// measured terminal has been caught answering wrongly: none is here.
     /// These two are of modes TUI does not ask, kept so that a mode added to
     /// the startup question is not taken on a word already known false.
-    package static let modeOverrides: [ModeOverride] = [
+    static let modeOverrides: [ModeOverride] = [
         // Answers `4`, permanently reset, for SGR-Pixels mouse, every time,
         // and reports pixel positions anyway: 24 of 24 clicks right
         // (`pixel_mouse_probe.py`; survey, "SGR-Pixels mouse").
@@ -129,7 +129,7 @@ extension TerminalClient {
     /// Whether the terminal said, or TUI measured, that `mode` does nothing
     /// here: `false` where it answered otherwise, and where it was not asked.
     /// What turns off a mode TUI otherwise sets unasked.
-    @MainActor package static func modeIsUnsupported(_ mode: Int) -> Bool {
+    @MainActor static func modeIsUnsupported(_ mode: Int) -> Bool {
         modeVerdicts[mode]?.supported == false
     }
 }

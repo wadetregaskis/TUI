@@ -33,7 +33,7 @@ extension FocusManager {
     ///
     /// - Returns: Whether the focus moved.
     @discardableResult
-    package func focusFollowingPointer(id focusID: String) -> Bool {
+    func focusFollowingPointer(id focusID: String) -> Bool {
         guard currentFocusedID != focusID, !activeSectionIsMenu else { return false }
         if let editing = currentFocusedID, editing == focusScopes.inputHeldID,
             currentFocused is any TextInputFocusHandler

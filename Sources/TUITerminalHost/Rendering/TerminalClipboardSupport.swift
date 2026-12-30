@@ -153,7 +153,7 @@ extension TerminalClient {
     /// own variables instead, and all three write by default: kitty
     /// (`TERM=xterm-kitty`, `KITTY_WINDOW_ID`), WezTerm (`TERM_PROGRAM=WezTerm`,
     /// `TERM=wezterm`) and foot (`TERM=foot`, `foot-extra`).
-    package static func honoursClipboardWrites(_ program: Program) -> Bool {
+    static func honoursClipboardWrites(_ program: Program) -> Bool {
         support(of: program) == .honoured
     }
 

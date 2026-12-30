@@ -60,7 +60,7 @@ package struct ListRowSeparatorLine: Equatable, Sendable {
 
     /// How much of the border's ink a separator with no tint of its own
     /// keeps, over the page's background.
-    package static let defaultInkStrength = 0.5
+    static let defaultInkStrength = 0.5
 
     // The owner, 2026-10-28: a rule in the border's ink read as heavier than the rows.
     /// A separator's ink where nothing tinted it: the border's, faded half way
@@ -195,7 +195,7 @@ extension ChildView {
     /// which a child whose type cannot hold a guide answers with one stored flag,
     /// and one whose type cannot hold a separator guide from its type
     /// (``ChildView/mayHaveExplicitGuide(_:)``).
-    package func reportSeparatorGuides(size: (width: Int, height: Int), row: Int, context: RenderContext) {
+    func reportSeparatorGuides(size: (width: Int, height: Int), row: Int, context: RenderContext) {
         guard mayHaveExplicitGuide(.horizontal(.listRowSeparatorLeading)), !context.isMeasuring,
             let reports = context.environment.listRowEditRestrictions
         else { return }

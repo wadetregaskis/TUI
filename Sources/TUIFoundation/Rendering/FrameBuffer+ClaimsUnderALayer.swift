@@ -107,12 +107,12 @@ extension FrameBuffer {
     /// How many of a base's cells ``settlingClaims(under:at:in:)`` asked the fate
     /// of, for a test that bounds that by the cells the layer covers
     /// (`CompositorOverNothingTests`); `nil`, and nothing counted, everywhere else.
-    @TaskLocal package static var settleWork: SettleWork?
+    @TaskLocal static var settleWork: SettleWork?
 
     /// A count ``settleWork`` accumulates into, read by the one task that binds it.
     package final class SettleWork: Sendable {
         /// Cells asked about, summed over every settle while bound.
-        package var cellsAsked: Int { asked.load(ordering: .relaxed) }
+        var cellsAsked: Int { asked.load(ordering: .relaxed) }
 
         private let asked = Atomic<Int>(0)
 

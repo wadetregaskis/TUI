@@ -309,7 +309,7 @@ extension TerminalImageStore {
 
     /// Minimum raw pixel bytes across `>= 2` compression jobs before fanning
     /// deflate + base64 encoding across worker threads.
-    package static let parallelCompressByteThreshold = 32_768
+    static let parallelCompressByteThreshold = 32_768
 
     /// Pixel box payload for a deferred Kitty in-place edit job.
     package struct EditJobPayload: Sendable {
@@ -429,7 +429,7 @@ extension TerminalImageStore {
 
     /// Encodes `jobs` in parallel when multiple compressed strips exceed
     /// ``parallelCompressByteThreshold``, preserving exact job order.
-    package static func encodeStripJobs(
+    static func encodeStripJobs(
         _ jobs: [StripEncodeJob], compressed: Bool, compressJobCount: Int, totalRawBytes: Int
     ) -> [String] {
         #if canImport(Dispatch) && !os(WASI)

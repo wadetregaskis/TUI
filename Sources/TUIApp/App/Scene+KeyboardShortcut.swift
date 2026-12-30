@@ -120,7 +120,7 @@ extension ScenePresenter {
     /// the `Settings` scene: the one that scene's `.keyboardShortcut` states,
     /// ⌘, where it states none or the app declares no `Settings`, or `nil`
     /// where it took the key away or the panel has no tab to show.
-    package var settingsShortcut: KeyboardShortcut? {
+    var settingsShortcut: KeyboardShortcut? {
         guard hasSettings else { return nil }
         if let stated = settingsEntry?.configuration.keyboardShortcut { return stated }
         return KeyboardShortcut(",", modifiers: .command)
@@ -150,7 +150,7 @@ extension ScenePresenter {
 
     /// The `Settings` scene's second key, if its `.keyboardShortcutFallback`
     /// states one and the panel has a tab to show.
-    package var settingsFallback: KeyboardShortcut? {
+    var settingsFallback: KeyboardShortcut? {
         guard hasSettings else { return nil }
         return settingsEntry?.configuration.keyboardShortcutFallback.flatMap { $0 }
     }

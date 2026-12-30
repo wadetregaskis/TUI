@@ -520,7 +520,7 @@ package struct SectionContentRows<RowID: Hashable> {
     /// Draws every row through `transform`: a modifier on the section. Windowed
     /// rows stay windowed, each mapped as its box is made.
     @MainActor
-    package mutating func mapBuffers(_ transform: @escaping (FrameBuffer) -> FrameBuffer) {
+    mutating func mapBuffers(_ transform: @escaping (FrameBuffer) -> FrameBuffer) {
         if let windowed {
             self.windowed = windowed.mappingBuffers(transform)
         } else if let loop {

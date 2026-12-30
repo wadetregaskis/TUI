@@ -202,7 +202,7 @@ extension KeyEventDispatcher {
     /// navigation screen, a split view's column in a sheet — hear the keys
     /// while that surface holds the keyboard, as its own section's do. Nothing,
     /// where a surface presented inside it has taken the keyboard since.
-    package func extendGrab(of id: String, to sections: Set<String>) {
+    func extendGrab(of id: String, to sections: Set<String>) {
         guard grabbingSectionID == id else { return }
         grabExtension.formUnion(sections)
     }
@@ -218,7 +218,7 @@ extension KeyEventDispatcher {
     /// Publishes, for this frame, the type select of a surface that holds the
     /// keyboard in `sectionID` without holding the focus — an open pop-up
     /// menu (``TypeSelectTarget``). Cleared with the handlers.
-    package func setTypeSelectTarget(_ target: TypeSelectTarget, sectionID: String) {
+    func setTypeSelectTarget(_ target: TypeSelectTarget, sectionID: String) {
         typeSelect = (target, sectionID)
     }
 

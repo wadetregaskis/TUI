@@ -182,7 +182,7 @@ package enum RowEditUndo {
         }
     }
 
-    package static func withCancellingLiveDrag<R>(_ operation: () throws -> R) rethrows -> R {
+    static func withCancellingLiveDrag<R>(_ operation: () throws -> R) rethrows -> R {
         try RowEditCancelFlag.$active.withValue(true, operation: operation)
     }
 

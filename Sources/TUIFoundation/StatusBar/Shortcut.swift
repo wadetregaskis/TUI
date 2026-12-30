@@ -73,10 +73,10 @@ public enum Shortcut {
     public static let arrowsAll = arrowsUpDown + arrowsLeftRight
 
     /// Vertical arrows (alternative): ⇅
-    package static let arrowsVertical = "⇅"
+    static let arrowsVertical = "⇅"
 
     /// Horizontal arrows (alternative): ⇆
-    package static let arrowsHorizontal = "⇆"
+    static let arrowsHorizontal = "⇆"
 
     // MARK: - Modifier Keys
 
@@ -98,7 +98,7 @@ public enum Shortcut {
     // MARK: - Function Keys
 
     /// Function key prefix: Fn
-    package static let fn = "Fn"
+    static let fn = "Fn"
 
     /// Function key F1
     public static let f1 = KeySymbols.key(.f1)
@@ -153,13 +153,13 @@ public enum Shortcut {
     // MARK: - Actions
 
     /// Plus/Add symbol: +
-    package static let plus = "+"
+    static let plus = "+"
 
     /// Minus/Remove symbol: −
     package static let minus = "−"
 
     /// Checkmark/Confirm: ✓
-    package static let checkmark = "✓"
+    static let checkmark = "✓"
 
     /// Cross/Cancel: ✗
     public static let cross = "✗"
@@ -193,16 +193,16 @@ public enum Shortcut {
     // MARK: - Brackets and Selection
 
     /// Selection indicator: ▸
-    package static let selectionRight = "▸"
+    static let selectionRight = "▸"
 
     /// Selection indicator left: ◂
-    package static let selectionLeft = "◂"
+    static let selectionLeft = "◂"
 
     /// Bullet point: •
     package static let bullet = "•"
 
     /// Square selection: ▪
-    package static let squareBullet = "▪"
+    static let squareBullet = "▪"
 
     // MARK: - Combining Helpers
 

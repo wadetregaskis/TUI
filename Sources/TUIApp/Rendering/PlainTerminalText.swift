@@ -47,7 +47,7 @@ package enum PlainTerminalText {
     /// A value of the same variable rather than one of its own: it's the same question,
     /// what to send a terminal that shows only ASCII, and a second variable would leave
     /// `TUI_PLAIN_TEXT=0` with the transliteration on, which means nothing.
-    package static func transliterates(in environment: [String: String]) -> Bool {
+    static func transliterates(in environment: [String: String]) -> Bool {
         environment["TUI_PLAIN_TEXT"] == "transliterate"
     }
 

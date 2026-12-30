@@ -30,7 +30,7 @@ extension FrameBuffer {
     /// What the veil does to a picture's pixels: ``modalVeilSaturation``'s
     /// colour taken out, then mixed toward `scrim` as ``modalVeilOpacity``
     /// veils a colour, in linear light (`Color.compositing(_:over:)`).
-    package static func modalVeilTransform(toward scrim: (red: UInt8, green: UInt8, blue: UInt8)) -> ImageTransform {
+    static func modalVeilTransform(toward scrim: (red: UInt8, green: UInt8, blue: UInt8)) -> ImageTransform {
         ImageTransform(greying: 1 - modalVeilSaturation).followed(
             by: ImageTransform(blurs: false, toward: scrim, fraction: 1 - modalVeilOpacity, linearLight: true))
     }
