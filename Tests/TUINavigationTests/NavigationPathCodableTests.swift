@@ -73,6 +73,22 @@ struct NavigationPathCodableTests {
         #expect(first.codable != other.codable)
     }
 
+    @Test("Equal paths holding dictionaries have equal deterministic representations")
+    func dictionaryRepresentationsCompare() {
+        // Build two distinct Dictionary instances with identical contents;
+        // without sortedKeys, JSONEncoder emits keys in each Dictionary's
+        // randomised hash order so equal paths produce unequal representations.
+        var dictA: [String: Int] = [:]
+        var dictB: [String: Int] = [:]
+        for i in 0..<8 { dictA["k\(i)"] = i }
+        for i in (0..<8).reversed() { dictB["k\(i)"] = i }
+        #expect(dictA == dictB)
+        let first = NavigationPath([dictA])
+        let second = NavigationPath([dictB])
+        #expect(first == second)
+        #expect(first.codable == second.codable)
+    }
+
     @Test("A saved path names the module that declares each value's type")
     func representationNamesTheDeclaringModule() throws {
         // Why a type that moves between modules stops decoding from a path

@@ -187,11 +187,13 @@ extension NavigationPath {
     /// `TUINavigation`'s), so a path holding one of them is best not kept
     /// across TUI versions.
     public var codable: CodableRepresentation? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
         var entries: [CodableRepresentation.Entry] = []
         for element in elements {
             guard let value = PushedNavigationValue.value(of: element).base as? any Codable,
                   let typeName = _mangledTypeName(type(of: value)),
-                  let data = try? JSONEncoder().encode(value),
+                  let data = try? encoder.encode(value),
                   let json = String(bytes: data, encoding: .utf8)
             else { return nil }
             entries.append(.init(typeName: typeName, json: json, value: element))
