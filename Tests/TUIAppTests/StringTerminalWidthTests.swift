@@ -951,9 +951,10 @@ struct RepaintRightEdgeColumnTests {
         writer.writeContentDiff(
             newLines: [quirkA, plainA], terminal: terminal, startRow: 1, terminalWidth: w, bgCode: bg, reset: reset)
         terminal.reset()
-        // Frame 2: row 0 changes (the repaint fires); row 1's SAME glyphs gain
+        // Frame 2: row 0 changes after the quirk glyph (forcing a whole-line
+        // write so the right-edge repaint fires); row 1's SAME glyphs gain
         // SGR 7, so only those cells differ — one span, ending inside reverse.
-        let quirkB = makePaddedLine(text: "Hellp 🖥️ World", terminalWidth: w, bgCode: bg, reset: reset)
+        let quirkB = makePaddedLine(text: "Hello 🖥️ Worle", terminalWidth: w, bgCode: bg, reset: reset)
         let plainB = bg + "\u{1B}[2K" + "aaaa" + "\u{1B}[7m" + "bbbbbb" + reset + bg
             + String(repeating: " ", count: w - 10) + reset
         writer.writeContentDiff(

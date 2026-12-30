@@ -16,6 +16,10 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 ## Unreleased
 
 **`.mask` with a colour or gradient keeps its masked content without colour.** Under `NO_COLOR`, `TERM=dumb`, or a `.noColor` colour cap, a mask drawn from a `Color` or gradient emitted no background escapes and masked the whole view out; the mask is now rasterised for coverage at full depth while the masked view still honours the terminal's colour depth.
+**Animated rows no longer flash black in Apple Terminal.** Rows with emoji on the right (such as a sidebar beside a
+half-block canvas) now span-diff their unchanged-tail prefix instead of rewriting the whole line, and in-place
+whole-row updates on Apple Terminal omit `ESC[2K` so an unsynchronised refresh mid-row cannot catch an erased line.
+
 **Moving or clearing emoji no longer leaves thin horizontal lines behind in Apple Terminal.** Apple Terminal paints
 Apple Color Emoji one pixel into the row above, so erasing a row of emoji left a 1-pixel fringe stranded on the
 unchanged row above it. TUI now repaints that row above when a row with emoji changes on Apple Terminal.

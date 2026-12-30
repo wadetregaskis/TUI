@@ -134,4 +134,102 @@ struct FrameDiffWriterAppleTerminalTests {
             terminalWidth: width, bgCode: bgCode, reset: reset)
         #expect(ghostty.rowsWrittenInLastDiff == [1])
     }
+
+    @Test("withoutOpeningErase strips ESC[2K from full rows and preserves it on empty rows")
+    func withoutOpeningErasePreservesEmptyRows() {
+        let bg = "\u{1B}[48;5;16m"
+        let reset = "\u{1B}[0m"
+        #expect(FrameDiffWriter.withoutOpeningErase(bg + "\u{1B}[2K" + reset) == bg + "\u{1B}[2K" + reset)
+        #expect(FrameDiffWriter.withoutOpeningErase(bg + "\u{1B}[2Khello" + reset) == bg + "hello" + reset)
+        #expect(FrameDiffWriter.withoutOpeningErase("\u{1B}[2K   " + reset) == "   " + reset)
+        #expect(
+            FrameDiffWriter.withoutOpeningErase(bg + "\u{1B}[2K\u{1B}[38;5;46m▀" + reset)
+                == bg + "\u{1B}[38;5;46m▀" + reset)
+    }
+
+    @Test("Apple Terminal omits ESC[2K on in-place whole-line overwrites while keeping it on first frame and other hosts")
+    func appleTerminalOmitsEraseOnInPlaceWholeLineOverwrites() {
+        let width = 20
+        let (bgCode, reset) = ("\u{1B}[48;5;16m", "\u{1B}[0m")
+
+        let apple = FrameDiffWriter(program: .appleTerminal)
+        let f1 = apple.buildOutputLines(
+            buffer: FrameBuffer(lines: ["⬜⬜  🌸"]),
+            terminalWidth: width, terminalHeight: 1, bgCode: bgCode, reset: reset)
+        let term = MockTerminal()
+        apple.writeContentDiff(
+            newLines: f1, terminal: term, startRow: 1,
+            terminalWidth: width, bgCode: bgCode, reset: reset)
+        // First frame (no previous row) keeps ESC[2K.
+        #expect(term.allOutput.contains("\u{1B}[2K"))
+        term.reset()
+
+        // Second frame overwrites the emoji row whole in place: must NOT emit ESC[2K.
+        let f2 = apple.buildOutputLines(
+            buffer: FrameBuffer(lines: ["🟧🟧  🐸"]),
+            terminalWidth: width, terminalHeight: 1, bgCode: bgCode, reset: reset)
+        apple.writeContentDiff(
+            newLines: f2, terminal: term, startRow: 1,
+            terminalWidth: width, bgCode: bgCode, reset: reset)
+        #expect(!term.allOutput.contains("\u{1B}[2K"))
+        #expect(term.allOutput.contains("🟧🟧"))
+        #expect(term.allOutput.contains("🐸"))
+
+        // Non-Apple host (Ghostty) keeps ESC[2K on whole-line overwrites.
+        let ghostty = FrameDiffWriter(program: .ghostty)
+        let g1 = ghostty.buildOutputLines(
+            buffer: FrameBuffer(lines: ["⬜⬜  🌸"]),
+            terminalWidth: width, terminalHeight: 1, bgCode: bgCode, reset: reset)
+        let termG = MockTerminal()
+        ghostty.writeContentDiff(
+            newLines: g1, terminal: termG, startRow: 1,
+            terminalWidth: width, bgCode: bgCode, reset: reset)
+        termG.reset()
+        let g2 = ghostty.buildOutputLines(
+            buffer: FrameBuffer(lines: ["🟧🟧  🐸"]),
+            terminalWidth: width, terminalHeight: 1, bgCode: bgCode, reset: reset)
+        ghostty.writeContentDiff(
+            newLines: g2, terminal: termG, startRow: 1,
+            terminalWidth: width, bgCode: bgCode, reset: reset)
+        #expect(termG.allOutput.contains("\u{1B}[2K"))
+    }
+
+    @Test("Half-block canvas beside an unchanged emoji sidebar span-diffs only the canvas on Apple Terminal")
+    func halfBlockCanvasBesideEmojiSidebarSpanDiffsWithoutEraseOrOverhangRepaint() {
+        let width = 32
+        let (bgCode, reset) = ("\u{1B}[48;5;16m", "\u{1B}[0m")
+        let apple = FrameDiffWriter(program: .appleTerminal)
+
+        let f1 = apple.buildOutputLines(
+            buffer: FrameBuffer(lines: [
+                "header row",
+                "\u{1B}[38;5;46m▀▀▀▀▀▀▀▀▀▀▀▀\u{1B}[0m │ 🌻 ❤️  20",
+            ]),
+            terminalWidth: width, terminalHeight: 2, bgCode: bgCode, reset: reset)
+        let term = MockTerminal()
+        apple.writeContentDiff(
+            newLines: f1, terminal: term, startRow: 1,
+            terminalWidth: width, bgCode: bgCode, reset: reset)
+        term.reset()
+
+        // Only 2 half-block cells in the canvas change; the sidebar emoji (🌻 ❤️) is unchanged.
+        let f2 = apple.buildOutputLines(
+            buffer: FrameBuffer(lines: [
+                "header row",
+                "\u{1B}[38;5;46m▀▀▀▀\u{1B}[38;5;226m▀▀\u{1B}[38;5;46m▀▀▀▀▀▀\u{1B}[0m │ 🌻 ❤️  20",
+            ]),
+            terminalWidth: width, terminalHeight: 2, bgCode: bgCode, reset: reset)
+        apple.writeContentDiff(
+            newLines: f2, terminal: term, startRow: 1,
+            terminalWidth: width, bgCode: bgCode, reset: reset)
+
+        // Only row 1 changed; row 0 is NOT overhang-repainted because the emoji tail was untouched.
+        #expect(apple.rowsWrittenInLastDiff == [1])
+        // No ESC[2K, no ESC[K right-edge repaint, and no sidebar emoji re-emitted.
+        #expect(!term.allOutput.contains("\u{1B}[2K"))
+        #expect(!term.allOutput.contains("\u{1B}[K"))
+        #expect(!term.allOutput.contains("🌻"))
+        // Cursor jumps directly to column 5 (1-indexed) on row 2 for the 2-cell projectile span.
+        #expect(term.allOutput.contains("\u{1B}[2;5H"))
+    }
 }

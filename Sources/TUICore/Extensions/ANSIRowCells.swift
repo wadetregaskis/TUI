@@ -49,6 +49,8 @@ package struct ANSIRowCells: Sendable {
     /// handful of runs and a hundred-odd columns.
     private var styles: [SGRState] = []
 
+    private init() {}
+
     /// Takes a built row apart, or returns `nil` when its columns cannot be
     /// trusted. See the bail-outs documented on
     /// ``String/ansiCellDiff(replacing:width:mergingGapsUpTo:)``.
@@ -229,6 +231,13 @@ package struct ANSIRowCells: Sendable {
     package func diff(
         replacing previous: Self, mergingGapsUpTo gap: Int, continuing emitted: inout SGRState?
     ) -> ANSICellDiff {
+        diff(replacing: previous, mergingGapsUpTo: gap, continuing: &emitted, guardLastColumnPicture: true)
+    }
+
+    private func diff(
+        replacing previous: Self, mergingGapsUpTo gap: Int, continuing emitted: inout SGRState?,
+        guardLastColumnPicture: Bool
+    ) -> ANSICellDiff {
         let width = cells.count
         guard previous.cells.count == width else { return .wholeLine }
 
@@ -238,7 +247,10 @@ package struct ANSIRowCells: Sendable {
             differs[column] = true
         }
         guard !differs.isEmpty else { return .identical }
-        guard let spans = spans(covering: differs, width: width, mergingGapsUpTo: gap, emitted: &emitted) else {
+        guard let spans = spans(
+            covering: differs, width: width, mergingGapsUpTo: gap, emitted: &emitted,
+            guardLastColumnPicture: guardLastColumnPicture)
+        else {
             return .wholeLine
         }
         return .spans(spans)
@@ -290,7 +302,8 @@ package struct ANSIRowCells: Sendable {
     /// Ghostty gives them to whatever the last column holds. The row's erase
     /// empties that column first, so the row is written whole.
     private func spans(
-        covering differs: [Bool], width: Int, mergingGapsUpTo gap: Int, emitted: inout SGRState?
+        covering differs: [Bool], width: Int, mergingGapsUpTo gap: Int, emitted: inout SGRState?,
+        guardLastColumnPicture: Bool = true
     ) -> [ANSICellSpan]? {
         var bounds: [(lower: Int, upper: Int)] = []
         var scratch: [UInt8] = []
@@ -315,7 +328,9 @@ package struct ANSIRowCells: Sendable {
         }
 
         let beside = width - 2
-        if beside >= 0, mark(at: beside) != 0, bounds.contains(where: { $0.lower <= beside && beside <= $0.upper }) {
+        if guardLastColumnPicture, beside >= 0, mark(at: beside) != 0,
+            bounds.contains(where: { $0.lower <= beside && beside <= $0.upper })
+        {
             return nil
         }
 
@@ -502,5 +517,119 @@ extension ANSIRowCells {
             }
         }
         return spliced
+    }
+}
+
+// MARK: - Prefix diff before multi-cell clusters
+
+extension ANSIRowCells {
+    /// Diffs the leading 1-cell-only prefix of `previousLine` and `newLine`
+    /// when full-row decomposition declined (e.g. a half-block board beside an
+    /// emoji sidebar) and the suffix starting at the first declined cluster or
+    /// escape is byte-for-byte identical with matching entering SGR state.
+    ///
+    /// Returns `.wholeLine` whenever either prefix is empty, prefix widths or
+    /// entering SGR states differ, or the suffix bytes differ.
+    package static func prefixDiff(
+        replacing previousLine: String, with newLine: String, width: Int,
+        mergingGapsUpTo gap: Int, continuing emitted: inout SGRState?
+    ) -> ANSICellDiff {
+        guard let pair = matchingPrefixPair(previousLine, newLine, width: width) else { return .wholeLine }
+        return pair.new.diff(
+            replacing: pair.previous, mergingGapsUpTo: gap, continuing: &emitted,
+            guardLastColumnPicture: false)
+    }
+
+    /// Whether `previousLine` and `newLine` share a non-empty 1-cell prefix of
+    /// equal width followed by byte-identical suffix bytes and matching
+    /// entering SGR state — i.e. ``prefixDiff(replacing:with:width:mergingGapsUpTo:continuing:)``
+    /// will update only columns strictly before the unchanged suffix.
+    package static func sharesUnchangedTailAfter1CellPrefix(
+        _ previousLine: String, _ newLine: String, width: Int
+    ) -> Bool {
+        matchingPrefixPair(previousLine, newLine, width: width) != nil
+    }
+
+    private static func matchingPrefixPair(
+        _ previousLine: String, _ newLine: String, width: Int
+    ) -> (previous: ANSIRowCells, new: ANSIRowCells)? {
+        guard width > 0 else { return nil }
+        var prevStr = previousLine
+        var newStr = newLine
+        var prev = ANSIRowCells()
+        var new = ANSIRowCells()
+        let prevTail = prevStr.withUTF8 { unsafe prev.takeApartPrefix($0) }
+        guard !prev.cells.isEmpty, prev.cells.count < width else { return nil }
+        let newTail = newStr.withUTF8 { unsafe new.takeApartPrefix($0) }
+        guard new.cells.count == prev.cells.count, prevTail.style == newTail.style else { return nil }
+        let tailsMatch = prevStr.withUTF8 { prevBytes in
+            newStr.withUTF8 { newBytes in
+                unsafe Self.tailsEqual(prevBytes, from: prevTail.offset, newBytes, from: newTail.offset)
+            }
+        }
+        return tailsMatch ? (prev, new) : nil
+    }
+
+    private static func tailsEqual(
+        _ a: UnsafeBufferPointer<UInt8>, from aOffset: Int,
+        _ b: UnsafeBufferPointer<UInt8>, from bOffset: Int
+    ) -> Bool {
+        let count = a.count - aOffset
+        guard count > 0, count == b.count - bOffset else { return false }
+        for offset in 0..<count where (unsafe a[aOffset + offset]) != (unsafe b[bOffset + offset]) {
+            return false
+        }
+        return true
+    }
+
+    /// Files the leading 1-cell prefix of `bytes`, stopping at the first
+    /// non-SGR escape or declined scalar, returning its byte offset and the
+    /// SGR state entering the untouched tail.
+    private mutating func takeApartPrefix(_ bytes: UnsafeBufferPointer<UInt8>) -> (offset: Int, style: SGRState) {
+        var state = SGRState()
+        styles.append(state)
+        var currentRun: UInt16 = 0
+        var stateChanged = false
+        var index = 0
+        while index < bytes.count {
+            let start = index
+            let byte = unsafe bytes[index]
+            if byte == 0x1B {
+                switch unsafe Self.final(ofEscapeAt: &index, in: bytes) {
+                case 0x6D:  // 'm' — styling
+                    unsafe state.apply(utf8: UnsafeBufferPointer(rebasing: bytes[start..<index]))
+                    stateChanged = true
+                case 0x4B where cells.isEmpty:  // 'K' — opening erase
+                    break
+                default:
+                    return (start, state)
+                }
+                continue
+            }
+            let scalar: Unicode.Scalar
+            var mark: UInt64 = 0
+            if byte >= 0x20, byte <= 0x7E {
+                scalar = Unicode.Scalar(byte)
+                index += 1
+            } else {
+                let read = unsafe String.scalar(at: index, in: bytes)
+                guard let decoded = Unicode.Scalar(read.value) else { return (start, state) }
+                index += read.length
+                guard let carried = unsafe Self.cellMark(of: decoded, in: bytes, from: &index) else {
+                    return (start, state)
+                }
+                (scalar, mark) = (decoded, carried)
+            }
+            if stateChanged {
+                guard styles.count <= Int(UInt16.max) else { return (start, state) }
+                styles.append(state)
+                currentRun = UInt16(styles.count - 1)
+                stateChanged = false
+            }
+            cells.append(scalar)
+            styleRun.append(currentRun)
+            appendMark(mark)
+        }
+        return (bytes.count, state)
     }
 }

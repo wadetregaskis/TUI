@@ -482,6 +482,58 @@ struct CellSpanDiffTests {
         #expect(spans[0].column == 2)
         #expect(spans[1].column == 7)
     }
+
+    @Test("prefixDiff span-diffs the 1-cell prefix when a trailing emoji suffix is byte-identical")
+    func prefixDiffSpanDiffsBeforeUnchangedEmojiTail() {
+        let bg = "\u{1B}[48;5;16m\u{1B}[2K"
+        let tail = " │ 🌻 Sidebar  \u{1B}[0m"
+        let prev = bg + "\u{1B}[38;5;46m▀▀▀▀▀▀▀▀" + tail
+        let next = bg + "\u{1B}[38;5;46m▀▀\u{1B}[38;5;226m▀▀\u{1B}[38;5;46m▀▀▀▀" + tail
+        var emitted: SGRState?
+        let diff = ANSIRowCells.prefixDiff(
+            replacing: prev, with: next, width: 24, mergingGapsUpTo: 8, continuing: &emitted)
+        guard case .spans(let spans) = diff else {
+            Issue.record("expected .spans, got \(diff)")
+            return
+        }
+        #expect(spans.count == 1)
+        #expect(spans[0].column == 2)
+        #expect(spans[0].cellCount == 2)
+        #expect(!spans[0].content.contains("🌻"))
+    }
+
+    @Test("prefixDiff falls back to wholeLine when tail bytes, entering SGR, or prefix width differ")
+    func prefixDiffDeclinesWhenTailOrStyleDiffers() {
+        let bg = "\u{1B}[48;5;16m\u{1B}[2K"
+        let prev = bg + "abcd 🌻  \u{1B}[0m"
+
+        // Tail emoji changed
+        var emitted: SGRState?
+        let changedTail = ANSIRowCells.prefixDiff(
+            replacing: prev, with: bg + "abcd 🐸  \u{1B}[0m", width: 10, mergingGapsUpTo: 8, continuing: &emitted)
+        guard case .wholeLine = changedTail else {
+            Issue.record("expected .wholeLine for changed tail, got \(changedTail)")
+            return
+        }
+
+        // Entering SGR changed before the emoji
+        let changedStyle = ANSIRowCells.prefixDiff(
+            replacing: prev, with: bg + "abcd \u{1B}[31m🌻  \u{1B}[0m", width: 10,
+            mergingGapsUpTo: 8, continuing: &emitted)
+        guard case .wholeLine = changedStyle else {
+            Issue.record("expected .wholeLine for changed entering SGR, got \(changedStyle)")
+            return
+        }
+
+        // Emoji at column 0 (empty prefix)
+        let emptyPrefix = ANSIRowCells.prefixDiff(
+            replacing: bg + "🌻  \u{1B}[0m", with: bg + "🌻  \u{1B}[0m", width: 6,
+            mergingGapsUpTo: 8, continuing: &emitted)
+        guard case .wholeLine = emptyPrefix else {
+            Issue.record("expected .wholeLine for empty prefix, got \(emptyPrefix)")
+            return
+        }
+    }
 }
 
 /// `AnimatedCellRun.fits(columns:rows:)` — the geometry guard every replay

@@ -884,11 +884,12 @@ extension FrameDiffWriter {
         hairlines: HairlineLayer? = nil
     ) -> Bool {
         movedCursor = false
-        rowsWrittenInLastDiff = writeDiff(
+        let written = writeDiff(
             newLines: newLines, previousLines: previousContentLines, terminal: terminal,
             startRow: startRow, terminalWidth: terminalWidth, bgCode: bgCode, hairlines: hairlines)
+        rowsWrittenInLastDiff = written.changed
         repaintRightEdge(
-            changedRows: rowsWrittenInLastDiff,
+            changedRows: written.wholeLine,
             in: newLines,
             terminal: terminal,
             startRow: startRow,
@@ -1047,7 +1048,7 @@ extension FrameDiffWriter {
     fileprivate func writeDiff(
         newLines: [String], previousLines: [String], terminal: any TerminalProtocol,
         startRow: Int, terminalWidth: Int, bgCode: String, hairlines: HairlineLayer?
-    ) -> [Int] {
+    ) -> (changed: [Int], wholeLine: [Int]) {
         var previousLines = previousLines
         var changedRows = Self.computeChangedRows(newLines: newLines, previousLines: previousLines)
         var cache = contentCells
@@ -1080,7 +1081,9 @@ extension FrameDiffWriter {
         }
 
         let overhangRepaintRows = collectAppleTerminalOverhangRows(
-            changedRows: &changedRows, previousLines: previousLines, newLineCount: newLines.count)
+            changedRows: &changedRows, previousLines: previousLines,
+            newLines: newLines, terminalWidth: terminalWidth)
+        var wholeLineRows: [Int] = []
 
         for row in changedRows {
             let plan: ANSICellDiff =
@@ -1113,6 +1116,7 @@ extension FrameDiffWriter {
                     cursorColumn = (!appliedSixel && span.cellCount > 0) ? (span.column + span.cellCount) : nil
                 }
             case .wholeLine:
+                wholeLineRows.append(row)
                 moveCursor(on: terminal, toRow: startRow + row, column: 1)
                 // A built row opens by STATING ITS BACKGROUND, not by resetting,
                 // so anything else this pass carried in — a bold, an underline,
@@ -1125,10 +1129,8 @@ extension FrameDiffWriter {
                 // first whole row after a resize kept the previous pass's
                 // underline or reverse across its erase and its glyphs.
                 if emitted?.isDefault != true { terminal.write("\u{1B}[0m") }
-                let wireLine =
-                    appliedSixel
-                    ? KittyGraphics.skippingPictureCells(newLines[row])
-                    : (trimsPaddingAfterErase && !isAppleTerminal ? Self.trimmedWholeLine(newLines[row]) : newLines[row])
+                let wireLine = wholeLineWireBytes(
+                    for: newLines[row], overwritingExistingRow: row < previousLines.count)
                 terminal.write(wireLine)
                 emitted = SGRState()  // every built row ends with a reset
             }
@@ -1156,7 +1158,15 @@ extension FrameDiffWriter {
             }
         }
 
-        return changedRows
+        return (changedRows, wholeLineRows)
+    }
+
+    private func wholeLineWireBytes(for line: String, overwritingExistingRow: Bool) -> String {
+        if appliedSixel { return KittyGraphics.skippingPictureCells(line) }
+        if isAppleTerminal {
+            return overwritingExistingRow ? Self.withoutOpeningErase(line) : line
+        }
+        return trimsPaddingAfterErase ? Self.trimmedWholeLine(line) : line
     }
 
     /// Where a moved band goes, and what the rows it exposes are to show.
@@ -1295,7 +1305,11 @@ extension FrameDiffWriter {
         let taken: ANSIRowCells?? = row < newCells.count ? newCells[row] : nil
         guard let previous,
             let new = taken ?? ANSIRowCells(decomposing: newLines[row], width: terminalWidth)
-        else { return .wholeLine }
+        else {
+            return ANSIRowCells.prefixDiff(
+                replacing: previousLines[row], with: newLines[row], width: terminalWidth,
+                mergingGapsUpTo: Self.spanMergeGap, continuing: &emitted)
+        }
         cache.remember(new, line: newLines[row], at: row)
         return new.diff(
             replacing: previous, mergingGapsUpTo: Self.spanMergeGap, continuing: &emitted)

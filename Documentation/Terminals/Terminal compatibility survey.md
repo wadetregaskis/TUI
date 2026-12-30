@@ -206,6 +206,15 @@ it paints shifts every later write on the row left.
   leaves 336 non-background pixels (max RGB 227) stranded on `row - 1`; repainting `row - 1` (before erasing `row`)
   clears the overhang completely (0 pixels left). `FrameDiffWriter` therefore repaints `row - 1` whole on Apple
   Terminal whenever a changed row previously held an Apple Color Emoji.
+- **In-place whole-row overwrites without `ESC[2K`:** measured 2026-12-30 (455.1, macOS 15.8.5): because Apple
+  Terminal lacks synchronized output (mode 2026), emitting `ESC[2K` before streaming a `.wholeLine` update flashes
+  the remainder of the row in the page background whenever a display refresh ticks mid-row (streaming 24×120
+  half-block + emoji-sidebar rows with `ESC[2K` flashed black in 5 of 12 captures, 30 black scanlines; without
+  `ESC[2K`, 0 of 12 captures, 0 scanlines). Overwriting full-width rows in place without `ESC[2K` — tested with
+  plain emoji, VS-16 compensated `ECH(2)+glyph+CUF(1)`, half blocks + emoji sidebar, and 1-column-shifted wide
+  emoji — left 0 stale pixels. `FrameDiffWriter` therefore strips the opening `ESC[2K` on Apple Terminal when
+  overwriting an existing row in place with a non-empty full-width line, and `ANSIRowCells.prefixDiff` span-diffs
+  the 1-cell prefix before the first multi-cell cluster whenever the suffix is byte-identical with matching SGR.
 - Bidi controls LRO/PDF draw as boxes ([Right-to-left text](#right-to-left-text)); shaped scripts drift
   ([What Apple Terminal paints](#what-apple-terminal-paints)).
 
