@@ -37,6 +37,18 @@ package final class IdentityKeyTable {
     private let limit: Int
     private var buckets: [BucketKey: [(value: AnyHashable, key: String)]] = [:]
     private var count = 0
+    /// Types already proven to route through this table (not a primitive,
+    /// `AnyHashable`, or `IdentityKeySpelling`), so repeat calls skip the
+    /// failed `IdentityKeySpelling` conformance probe and type checks.
+    /// Key: `ObjectIdentifier(type)`. Bound: 256 types (cleared when full).
+    /// Dropped: with this `IdentityKeyTable` at app end.
+    private var knownTableTypes: Set<ObjectIdentifier> = []
+    private static let knownTableTypeLimit = 256
+
+    private func noteTableType(_ typeID: ObjectIdentifier) {
+        if knownTableTypes.count >= Self.knownTableTypeLimit { knownTableTypes.removeAll(keepingCapacity: true) }
+        knownTableTypes.insert(typeID)
+    }
 
     /// How many ids are held, for the tests of the bound.
     var heldCount: Int { count }
@@ -80,13 +92,13 @@ package final class IdentityKeyTable {
         let typeID = ObjectIdentifier(type)
         let hash = value.hashValue
         let bucketKey = BucketKey(typeID: typeID, hash: hash)
-        let itself = value
-        guard value == itself else { return Self.unresolvedKey(for: value, type: type) }
         if let entries = buckets[bucketKey] {
             for item in entries where item.value == value {
                 return item.key
             }
         }
+        let itself = value
+        guard value == itself else { return Self.unresolvedKey(for: value, type: type) }
         let plain = Self.plainKey(typeID: typeID, hash: hash)
         let slot = buckets[bucketKey]?.count ?? 0
         if count >= limit {
@@ -211,6 +223,12 @@ extension IdentityKeyTable {
     @MainActor
     fileprivate static func erasedIdentityKey(_ id: Any) -> String {
         let type = Swift.type(of: id)
+        if let table = AmbientApp.renderState?.identityKeyTable,
+            table.knownTableTypes.contains(ObjectIdentifier(type)),
+            let hashable = id as? AnyHashable
+        {
+            return table.key(for: hashable, type: type)
+        }
         if type == AnyHashable.self, let erased = id as? AnyHashable { return erasedIdentityKey(erased.base) }
         if type == String.self, let value = id as? String { return textIdentityKey(value) }
         if type == Int.self, let value = id as? Int { return String(value) }
@@ -225,6 +243,7 @@ extension IdentityKeyTable {
         guard let table = AmbientApp.renderState?.identityKeyTable else {
             return unresolvedKey(for: hashable, type: type)
         }
+        table.noteTableType(ObjectIdentifier(type))
         return table.key(for: hashable, type: type)
     }
 
