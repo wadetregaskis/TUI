@@ -199,6 +199,13 @@ it paints shifts every later write on the row left.
   beside it: am's quadrant area charts rose and fell as they scrolled. See [Canvas glyph grains](#canvas-glyph-grains).
 - **Right-edge phantom cells:** `FrameDiffWriter.repaintRightEdge` runs a scoped second pass; autowrap is kept on
   ([Autowrap](#autowrap-off-while-the-app-runs--not-on-apple-terminal)).
+- **Apple Color Emoji vertical overhang:** measured 2026-12-30 (455.1, macOS 15.8.5, Basic profile, 28-pixel Retina
+  line height): full-height Apple Color Emoji (`⬜` U+2B1C, `🟧` U+1F7E7, `🟦` U+1F7E6) paint across 28 pixels shifted
+  1 pixel upward (`y = rowTop - 1 … rowTop + 26`), overhanging 1 Retina pixel into the bottom pixel row of `row - 1`
+  (and 0 pixels into `row + 1`). Overwriting `row` alone (with spaces or `ESC[2K` + spaces) or repainting `row + 1`
+  leaves 336 non-background pixels (max RGB 227) stranded on `row - 1`; repainting `row - 1` (before erasing `row`)
+  clears the overhang completely (0 pixels left). `FrameDiffWriter` therefore repaints `row - 1` whole on Apple
+  Terminal whenever a changed row previously held an Apple Color Emoji.
 - Bidi controls LRO/PDF draw as boxes ([Right-to-left text](#right-to-left-text)); shaped scripts drift
   ([What Apple Terminal paints](#what-apple-terminal-paints)).
 

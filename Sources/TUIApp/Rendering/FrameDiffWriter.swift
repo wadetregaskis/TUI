@@ -47,7 +47,7 @@ final class FrameDiffWriter {
     /// paint, row store) and so its own walk: tone separation, software ZWJ
     /// decomposition, store surgery, the right-edge phantom repaint (see
     /// ``buildOutputLines`` and ``repaintRightEdge``).
-    private var isAppleTerminal: Bool { detectedProgram == .appleTerminal }
+    var isAppleTerminal: Bool { detectedProgram == .appleTerminal }
 
     /// Which skin-tone bases the tmux path strips: `.keepingTmuxMerged` when every
     /// attached client renders SMP-base tones (Ghostty alone, measured),
@@ -208,7 +208,7 @@ final class FrameDiffWriter {
     /// ``restoreDefaultStyling(on:)``. Leaving the alternate screen does not
     /// restore SGR, so that call is not merely a replacement — nothing was
     /// doing it before except the incidental reset at the end of every frame.
-    private var terminalStyle: SGRState?
+    var terminalStyle: SGRState?
 
     private var contentCells = CellCache()
 
@@ -903,7 +903,7 @@ extension FrameDiffWriter {
 
     /// Moves `terminal`'s cursor, and notes that this pass did
     /// (``movedCursor``).
-    private func moveCursor(on terminal: any TerminalProtocol, toRow row: Int, column: Int) {
+    func moveCursor(on terminal: any TerminalProtocol, toRow row: Int, column: Int) {
         movedCursor = true
         terminal.moveCursor(toRow: row, column: column)
     }
@@ -1079,11 +1079,17 @@ extension FrameDiffWriter {
                 cache: &cache, emitted: &emitted)
         }
 
+        let overhangRepaintRows = collectAppleTerminalOverhangRows(
+            changedRows: &changedRows, previousLines: previousLines, newLineCount: newLines.count)
+
         for row in changedRows {
-            switch spanDiff(
-                newLines: newLines, previousLines: previousLines, row: row,
-                terminalWidth: terminalWidth, newCells: newCells, cache: &cache, emitted: &emitted)
-            {
+            let plan: ANSICellDiff =
+                overhangRepaintRows.contains(row)
+                ? .wholeLine
+                : spanDiff(
+                    newLines: newLines, previousLines: previousLines, row: row,
+                    terminalWidth: terminalWidth, newCells: newCells, cache: &cache, emitted: &emitted)
+            switch plan {
             case .identical:
                 // The two spellings land the terminal in the same place, so
                 // there is nothing to draw — but the row still counts as
@@ -1293,78 +1299,5 @@ extension FrameDiffWriter {
         cache.remember(new, line: newLines[row], at: row)
         return new.diff(
             replacing: previous, mergingGapsUpTo: Self.spanMergeGap, continuing: &emitted)
-    }
-
-    /// Workaround for a Terminal.app rendering quirk: when a skin-tone-
-    /// modified emoji (e.g. 🤙🏽 = U+1F919 U+1F3FD) appears on a line that
-    /// fills to the terminal's right edge, Terminal.app leaves the last 2
-    /// cells of that row at the default terminal background. They cannot be
-    /// repainted by normal in-line output (the emoji apparently consumes 2
-    /// phantom cells of line budget that `strippedLength` doesn't track,
-    /// causing the line to wrap and the cursor to end up on the next row).
-    ///
-    /// The fix is to reposition the cursor by absolute (row, column) and
-    /// emit `ESC[K` with the background colour active. Only applied to rows
-    /// that were actually written this frame — it's only 2 cells of overdraw
-    /// per changed row.
-    fileprivate func repaintRightEdge(
-        changedRows: [Int],
-        in lines: [String],
-        terminal: any TerminalProtocol,
-        startRow: Int,
-        terminalWidth: Int,
-        bgCode: String,
-        reset: String
-    ) {
-        // The right-edge phantom-cell repaint is a Terminal.app-only workaround;
-        // on every other terminal the main pass already paints the edge.
-        guard isAppleTerminal, terminalWidth > 1 else { return }
-        // Terminal.app leaves the rightmost 2 cells of a row at the default
-        // terminal background whenever the row contains an emoji whose glyph
-        // width and cursor advance disagree — VS-16 pictographic emoji
-        // (under-advance), or a Fitzpatrick skin-tone cluster whose modifier
-        // survived ``withTerminalAppCursorCompensation`` (i.e. it was the
-        // last visible character on the line).  ``containsTerminalAppCursorAdvanceQuirk``
-        // identifies those rows; everything else has its right edge painted
-        // correctly by the main pass.  A blanket repaint would be destructive
-        // at narrower widths where a wide character (CJK, 🥳, etc.) straddles
-        // the boundary — erasing the last 2 cells would destroy its right half.
-        //
-        // Two passes so borders and right-aligned text from the view system
-        // are not permanently destroyed:
-        //   1. ESC[K to erase the cells (with the bg colour active so they
-        //      land on the app's background if step 2 fails).
-        //   2. Re-write the actual content that belongs there using the
-        //      accumulated SGR context so colours and styles are correct.
-        let repaintCol = terminalWidth - 1  // 1-indexed; covers last 2 cells
-        let splitAt    = terminalWidth - 2  // visible-cell offset of repaintCol
-
-        for row in changedRows where row < lines.count {
-            guard lines[row].containsTerminalAppCursorAdvanceQuirk else { continue }
-
-            // Pass 1: erase with bg to unlock any phantom cells. The chain is
-            // closed first — `bgCode` sets a background and clears nothing,
-            // and the pass that just ended leaves its last cell's attributes
-            // in force (spans never close), so a reverse or an underline
-            // carried in would be what the erase painted the two cells with.
-            moveCursor(on: terminal, toRow: startRow + row, column: repaintCol)
-            if terminalStyle?.isDefault != true { terminal.write(reset) }
-            terminal.write(bgCode + "\u{1B}[K" + reset)
-
-            // Pass 2: re-write the correct content now that the cells are unlocked.
-            // Use ansiSGRContextAndCleanSuffix (not ansiSGRContextAndSuffix) so that
-            // any CUF sequences injected by withTerminalAppCursorCompensation are
-            // stripped from the suffix — writing a CUF at repaintCol would push the
-            // cursor past the terminal edge, wrapping subsequent characters to the
-            // next row and causing content to appear in the wrong place.
-            if let suffix = lines[row].ansiSGRContextAndCleanSuffix(from: splitAt) {
-                moveCursor(on: terminal, toRow: startRow + row, column: repaintCol)
-                terminal.write(suffix)
-            }
-            // Sequences this writer did not model: the row's own SGR context,
-            // replayed. What the terminal is wearing afterwards is no longer
-            // something ``terminalStyle`` can claim to know.
-            terminalStyle = nil
-        }
     }
 }
