@@ -171,7 +171,7 @@ public enum KittyGraphics {
 
         var payload = pixels
         var deflated = false
-        if compressed, let smaller = SystemZlib.compress(pixels, effort: effort), smaller.count < pixels.count {
+        if compressed, let smaller = Self.compressedPayload(pixels, effort: effort) {
             payload = smaller
             deflated = true
         }
@@ -212,6 +212,36 @@ public enum KittyGraphics {
             index += 1
         }
         return ascii(out)
+    }
+
+    /// Payloads larger than this (256 KB) sample a middle 64 KB slice before
+    /// deflating whole: high-entropy photographs that shrink by less than 10%
+    /// skip deflate altogether, and compressible large payloads use `.quick`
+    /// (level 3) instead of `.thorough` (level 6). Small smooth pictures
+    /// (gradients, strips <= 256 KB) stay on the caller's effort unchanged.
+    private static let largeCompressionThreshold = 262_144
+    private static let compressibilitySampleBytes = 65_536
+
+    /// Compresses `pixels` when worthwhile, returning `nil` to send raw.
+    private static func compressedPayload(_ pixels: [UInt8], effort: SystemZlib.Effort) -> [UInt8]? {
+        guard SystemZlib.isAvailable, !pixels.isEmpty else { return nil }
+        var effectiveEffort = effort
+        if pixels.count > largeCompressionThreshold {
+            let sampleSize = min(compressibilitySampleBytes, pixels.count)
+            let sampleStart = (pixels.count - sampleSize) / 2
+            let sampleCompressed: [UInt8]? = pixels.withUnsafeBufferPointer { buffer in
+                let slice = unsafe UnsafeBufferPointer(rebasing: buffer[sampleStart..<(sampleStart + sampleSize)])
+                return unsafe SystemZlib.compress(slice, effort: .quick)
+            }
+            guard let sampleCompressed, sampleCompressed.count * 10 < sampleSize * 9 else {
+                return nil
+            }
+            effectiveEffort = .quick
+        }
+        guard let smaller = SystemZlib.compress(pixels, effort: effectiveEffort), smaller.count < pixels.count else {
+            return nil
+        }
+        return smaller
     }
 
     // MARK: - Place

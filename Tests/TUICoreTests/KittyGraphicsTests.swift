@@ -4,6 +4,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Foundation
 import Testing
 
 @testable import TUICore
@@ -228,6 +229,61 @@ struct KittyGraphicsPlaceholderTests {
                 id: 1, columns: KittyGraphics.maximumCellExtent, rows: 1
             ).isEmpty,
             "…and the 297th is fine")
+    }
+
+    @Test("Large high-entropy payloads skip deflate and round-trip losslessly; large smooth and small payloads compress")
+    func largeCompressibilityProbe() throws {
+        guard SystemZlib.isAvailable else { return }
+        // 320x320 RGB = 307,200 bytes (> 256 KB threshold)
+        let width = 320
+        let height = 320
+        let byteCount = width * height * 3
+
+        // 1. High-entropy photographic-like payload: probe sees < 10% gain -> sent raw without o=z.
+        var state: UInt64 = 0x1234_5678_9ABC_DEF0
+        var noisy = [UInt8](repeating: 0, count: byteCount)
+        for i in 0..<byteCount {
+            state = state &* 6364136223846793005 &+ 1442695040888963407
+            noisy[i] = UInt8(truncatingIfNeeded: state >> 56)
+        }
+        let noisyOut = KittyGraphics.transmit(
+            pixels: noisy, format: .rgb, width: width, height: height, id: 7, compressed: true, effort: .thorough)
+        #expect(!noisyOut.isEmpty)
+        #expect(!noisyOut.contains(",o=z"), "incompressible >256 KB payload should skip deflate")
+        // Verify base64 chunks decode losslessly back to the exact original pixel bytes.
+        let decodedBase64 = noisyOut
+            .components(separatedBy: "\u{1B}\\")
+            .compactMap { chunk -> String? in
+                guard let semi = chunk.firstIndex(of: ";") else { return nil }
+                return String(chunk[chunk.index(after: semi)...])
+            }
+            .joined()
+        let decoded = try #require(Data(base64Encoded: decodedBase64))
+        #expect(Array(decoded) == noisy)
+
+        // 2. Large smooth gradient (> 256 KB): probe sees huge gain -> still deflated (o=z).
+        var smooth = [UInt8](repeating: 0, count: byteCount)
+        for y in 0..<height {
+            let v = UInt8((y * 255) / (height - 1))
+            for x in 0..<width {
+                let idx = (y * width + x) * 3
+                smooth[idx] = v
+                smooth[idx + 1] = v
+                smooth[idx + 2] = UInt8((x * 255) / (width - 1))
+            }
+        }
+        let smoothRaw = KittyGraphics.transmit(
+            pixels: smooth, format: .rgb, width: width, height: height, id: 8, compressed: false)
+        let smoothComp = KittyGraphics.transmit(
+            pixels: smooth, format: .rgb, width: width, height: height, id: 8, compressed: true, effort: .thorough)
+        #expect(smoothComp.contains(",o=z"), "compressible >256 KB payload must still deflate")
+        #expect(smoothComp.utf8.count * 5 < smoothRaw.utf8.count)
+
+        // 3. Small smooth payload (<= 256 KB): untouched, still deflated with o=z.
+        let small = [UInt8](repeating: 42, count: 320 * 17 * 3)
+        let smallComp = KittyGraphics.transmit(
+            pixels: small, format: .rgb, width: 320, height: 17, id: 9, compressed: true, effort: .thorough)
+        #expect(smallComp.contains(",o=z"))
     }
 }
 

@@ -70,14 +70,18 @@ package enum SystemZlib {
     ///   - bytes: The raw payload.
     ///   - effort: How hard to try to make it small.
     package static func compress(_ bytes: [UInt8], effort: Effort = .thorough) -> [UInt8]? {
-        guard let library = unsafe library, !bytes.isEmpty else { return nil }
+        bytes.withUnsafeBufferPointer { unsafe compress($0, effort: effort) }
+    }
+
+    /// Deflates a contiguous byte slice without copying it first.
+    package static func compress(_ bytes: UnsafeBufferPointer<UInt8>, effort: Effort = .thorough) -> [UInt8]? {
+        guard let library = unsafe library, !bytes.isEmpty, let base = bytes.baseAddress else { return nil }
         let bound = unsafe Int(library.bound(CUnsignedLong(bytes.count)))
         guard bound > 0 else { return nil }
         var written = CUnsignedLong(bound)
         let out = unsafe [UInt8](unsafeUninitializedCapacity: bound) { buffer, initialized in
-            let status = bytes.withUnsafeBufferPointer { source in
-                unsafe library.compress(buffer.baseAddress, &written, source.baseAddress, CUnsignedLong(bytes.count), effort.rawValue)
-            }
+            let status = unsafe library.compress(
+                buffer.baseAddress, &written, base, CUnsignedLong(bytes.count), effort.rawValue)
             initialized = status == 0 ? Int(written) : 0
         }
         return out.isEmpty ? nil : out
