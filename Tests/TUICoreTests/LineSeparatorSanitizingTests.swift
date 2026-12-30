@@ -22,6 +22,8 @@ struct LineSeparatorSanitizingTests {
             #expect(text.sanitizedForTerminal == before + "\nb", "\(lead) bytes in")
         }
         #expect("\u{1B}[31m\(separator)x".sanitizedForTerminal == "\nx")
+        #expect("a\u{1B}[\(separator)x".sanitizedForTerminal == "a\nx")
+        #expect("a\u{009B}\(separator)x".sanitizedForTerminal == "a\nx")
     }
 
     @Test("A row has each as a space", arguments: ["\u{2028}", "\u{2029}"])

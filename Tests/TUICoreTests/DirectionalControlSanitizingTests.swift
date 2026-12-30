@@ -22,6 +22,12 @@ struct DirectionalControlSanitizingTests {
         #expect("photo\u{202E}gpj.exe".sanitizedForTerminal == "photogpj.exe")
     }
 
+    @Test("A directional control interrupting a malformed CSI is still removed", arguments: controls)
+    func directionalControlAfterMalformedCSI(control: Unicode.Scalar) {
+        #expect("photo\u{1B}[\(control)gpj.exe".sanitizedForTerminal == "photogpj.exe")
+        #expect("photo\u{009B}\(control)gpj.exe".sanitizedForTerminal == "photogpj.exe")
+    }
+
     /// The gate reads eight bytes at a time: a control is found wherever it
     /// falls in a word, across two, and in the bytes left over.
     @Test("Every one is removed, wherever it falls", arguments: controls)

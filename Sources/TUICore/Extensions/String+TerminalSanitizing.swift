@@ -173,10 +173,13 @@ extension String {
                     state = .normal
                 } else if value == 0x1B {  // ESC interrupts a malformed CSI
                     state = .sawESC
-                } else if Self.isDroppedC0(value) || (0x80...0x9F).contains(value) {
+                } else if Self.isDroppedC0(value) || Self.isDirectionalControl(value) || (0x80...0x9F).contains(value) {
                     // A control ends the malformed CSI and is dropped itself,
                     // as it would be anywhere else.
                     state = Self.escapeState(openedByC1: value) ?? .normal
+                } else if value == 0x2028 || value == 0x2029 {
+                    result.unicodeScalars.append("\n")
+                    state = .normal
                 } else {
                     // Not a CSI byte where a terminator was expected: the
                     // sequence is malformed, and this scalar is visible again.
