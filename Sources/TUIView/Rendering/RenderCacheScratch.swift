@@ -47,6 +47,12 @@ struct ScratchTrimmer {
     /// megabytes still give them back.
     private static let floor = 256 * 1024
 
+    /// Records an observed count before a table is emptied early (for example
+    /// by `PruneWitness.letGo(of:entryCount:)`).
+    mutating func note(_ count: Int) {
+        peak = max(peak, count)
+    }
+
     /// Ends a render pass: note what the dictionary held, hand its buffer back
     /// if it is holding far more room than it needs, and empty it.
     mutating func endOfPass<Key, Value>(_ dictionary: inout [Key: Value]) {
@@ -58,6 +64,28 @@ struct ScratchTrimmer {
             peak = 0
         }
         dictionary.removeAll(keepingCapacity: true)
+    }
+
+    /// Ends a render pass for a `Set`: note what it held, hand its buffer back
+    /// if it is holding far more room than it needs, and empty it.
+    mutating func endOfPass<Element>(_ set: inout Set<Element>) {
+        endOfPass(&set) { _ in }
+    }
+
+    /// Ends a render pass for a `Set`, compacting a witness partner beside it
+    /// whenever the trim schedule fires.
+    mutating func endOfPass<Element>(
+        _ set: inout Set<Element>, compactPartner: (Self) -> Void
+    ) {
+        peak = max(peak, set.count)
+        passesUntilTrim -= 1
+        if passesUntilTrim <= 0 {
+            passesUntilTrim = Self.interval
+            shrink(&set)
+            compactPartner(self)
+            peak = 0
+        }
+        set.removeAll(keepingCapacity: true)
     }
 
     /// Replaces the buffer with one sized for the recent peak, when it is
@@ -81,5 +109,50 @@ struct ScratchTrimmer {
         let perBucket = MemoryLayout<Key>.stride + MemoryLayout<Value>.stride
         guard (dictionary.capacity - reserve) * perBucket >= Self.floor else { return }
         dictionary = Dictionary(minimumCapacity: reserve)
+    }
+
+    private func shrink<Element>(_ set: inout Set<Element>) {
+        let wanted = max(16, peak)
+        guard set.capacity > 4 * wanted else { return }
+        let reserve = wanted + wanted / 2
+        let perBucket = MemoryLayout<Element>.stride
+        guard (set.capacity - reserve) * perBucket >= Self.floor else { return }
+        set = Set(minimumCapacity: reserve)
+    }
+
+    /// Rebuilds `set` into a smaller buffer while preserving its elements, when
+    /// it holds more than four times the recent peak (or its own count) AND the
+    /// excess exceeds ``floor``. Used for `PruneWitness`'s swapped partner set.
+    func shrinkPreserving<Element>(_ set: inout Set<Element>) {
+        let wanted = max(16, max(peak, set.count))
+        guard set.capacity > 4 * wanted else { return }
+        let reserve = wanted + wanted / 2
+        let perBucket = MemoryLayout<Element>.stride
+        guard (set.capacity - reserve) * perBucket >= Self.floor else { return }
+        var compact = Set<Element>(minimumCapacity: reserve)
+        compact.formUnion(set)
+        set = compact
+    }
+
+    /// Rebuilds a long-lived dictionary into a smaller buffer when a prune
+    /// leaves it holding more than four times its live count AND the excess
+    /// exceeds ``floor``. Preserves every live entry.
+    static func shrinkIfSparse<Key, Value>(_ dictionary: inout [Key: Value]) {
+        let wanted = max(16, dictionary.count)
+        guard dictionary.capacity > 4 * wanted else { return }
+        let reserve = wanted + wanted / 2
+        let perBucket = MemoryLayout<Key>.stride + MemoryLayout<Value>.stride
+        guard (dictionary.capacity - reserve) * perBucket >= Self.floor else { return }
+        var compact = [Key: Value](minimumCapacity: reserve)
+        for (key, value) in dictionary { compact[key] = value }
+        dictionary = compact
+    }
+
+    /// Removes `keys` from `dictionary` and compacts it if the removals left it
+    /// sparse above ``floor``.
+    static func removeAndShrink<Key, Value>(_ dictionary: inout [Key: Value], keys: [Key]) {
+        guard !keys.isEmpty else { return }
+        for key in keys { dictionary.removeValue(forKey: key) }
+        shrinkIfSparse(&dictionary)
     }
 }

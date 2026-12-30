@@ -245,6 +245,7 @@ import TUICore
     private(set) var enclosingEffectAnchors: [ViewIdentity] = []
 
     private var activeIdentities: Set<ViewIdentity> = []
+    private var activeScratch = ScratchTrimmer()
 
     // Probe: Tools/SwiftUIProbes/Row state lifetime. "Row state lifetime" is in
     // Documentation/Historical/State and dynamic properties. State outlives
@@ -908,8 +909,11 @@ extension StateStorage {
         animations.beginRenderPass()
         departures.beginRenderPass()
         placements.beginRenderPass()
+        activeScratch.note(activeIdentities.count)
         pruneWitness.adopt(active: &activeIdentities, roots: &retainedSubtreeRoots)
-        activeIdentities.removeAll(keepingCapacity: true)
+        activeScratch.endOfPass(&activeIdentities) { trimmer in
+            pruneWitness.trimActive(using: trimmer)
+        }
         retainedSubtreeRoots.removeAll(keepingCapacity: true)
         if !droppedSubtrees.isEmpty { droppedSubtrees.removeAll(keepingCapacity: true) }
         beginSceneRender()
@@ -1006,8 +1010,11 @@ extension StateStorage {
         let staleKeys = unchanged ? [] : values.keys.filter {
             !activeIdentities.contains($0.identity) && !retained.retains($0.identity)
         }
-        for key in staleKeys {
-            dropValue(forKey: key)
+        if !staleKeys.isEmpty {
+            for key in staleKeys {
+                dropValue(forKey: key)
+            }
+            ScratchTrimmer.shrinkIfSparse(&values)
         }
         let staleTrackedKeys = unchanged ? [] : trackedValues.keys.filter {
             !activeIdentities.contains($0.identity) && !retained.retains($0.identity) && !isClaimedOnChangeSlot($0)
@@ -1064,6 +1071,7 @@ extension StateStorage {
     /// find nothing marked.
     package func endRenderPassLettingGoOfMarks() {
         endRenderPass()
+        activeScratch.note(activeIdentities.count)
         pruneWitness.letGo(of: &activeIdentities, entryCount: values.count + trackedValues.count)
     }
 
@@ -1094,8 +1102,11 @@ extension StateStorage {
             activeIdentities = activeIdentities.filter { !isGone($0) }
         }
         let staleKeys = values.keys.filter { isGone($0.identity) }
-        for key in staleKeys {
-            dropValue(forKey: key)
+        if !staleKeys.isEmpty {
+            for key in staleKeys {
+                dropValue(forKey: key)
+            }
+            ScratchTrimmer.shrinkIfSparse(&values)
         }
         let staleTrackedKeys = trackedValues.keys.filter { isGone($0.identity) }
         for key in staleTrackedKeys {
@@ -1134,8 +1145,11 @@ extension StateStorage {
             ownProperties && key.identity == scope && key.scope == 0 && key.propertyIndex >= first
         }
         let staleKeys = values.keys.filter { isBelow($0.identity) || isOwnProperty($0, 0) }
-        for key in staleKeys {
-            dropValue(forKey: key)
+        if !staleKeys.isEmpty {
+            for key in staleKeys {
+                dropValue(forKey: key)
+            }
+            ScratchTrimmer.shrinkIfSparse(&values)
         }
         let claimed = onChangeCounters[scope] ?? 0
         let staleTrackedKeys = trackedValues.keys.filter { isBelow($0.identity) || isOwnProperty($0, claimed) }

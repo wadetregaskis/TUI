@@ -367,6 +367,8 @@ import TUIStyling
     /// each, because they are sized by different things. See ``ScratchTrimmer``.
     private var measureScratch = ScratchTrimmer()
     private var childViewScratch = ScratchTrimmer()
+    private var activeScratch = ScratchTrimmer()
+    var passCompositionScratch = ScratchTrimmer()
 
     /// What ``verifiesMeasureMemo`` found: one line per served size that a fresh
     /// measurement disagreed with. Capped, because a broken memo produces them by
@@ -1397,8 +1399,9 @@ extension RenderCache {
         // that requested them, not to this one.
         bodyMutationDiagnostic?.beginFrame()
         drainPendingInvalidations()
+        activeScratch.note(activeIdentities.count)
         pruneWitness.adopt(active: &activeIdentities, roots: &retainedSubtreeRoots)
-        activeIdentities.removeAll(keepingCapacity: true)
+        activeScratch.endOfPass(&activeIdentities) { pruneWitness.trimActive(using: $0) }
         retainedSubtreeRoots.removeAll(keepingCapacity: true)
         frameCounter &+= 1
         // The measure memo is this frame's scratch space and nothing more.
@@ -1468,6 +1471,7 @@ extension RenderCache {
     /// find nothing marked.
     package func removeInactiveLettingGoOfMarks() {
         removeInactive()
+        activeScratch.note(activeIdentities.count)
         pruneWitness.letGo(of: &activeIdentities, entryCount: entries.count + sizeEntries.count)
     }
 
@@ -1520,8 +1524,8 @@ extension RenderCache {
         // memo marks next to nothing, and every entry kept below it was
         // asked about, and kept, on every frame.
         let (staleKeys, staleSizeKeys) = walks ? staleEntryKeys(isLive: isLive) : ([], [])
-        for key in staleKeys { entries.removeValue(forKey: key) }
-        for key in staleSizeKeys { sizeEntries.removeValue(forKey: key) }
+        ScratchTrimmer.removeAndShrink(&entries, keys: staleKeys)
+        ScratchTrimmer.removeAndShrink(&sizeEntries, keys: staleSizeKeys)
         // Ids interned per identity go the same way, and by the same rule: a
         // handler id baked into a stored buffer's regions must still name its
         // control for as long as that buffer can be served, so retention — not

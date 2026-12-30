@@ -127,6 +127,13 @@ struct PruneWitness {
         letGoThisPass = true
     }
 
+    /// Compacts the witness's own `active` set beside the caller's, preserving
+    /// its elements so a shrink of the pass set is not undone on the next
+    /// ``adopt(active:roots:)`` swap.
+    mutating func trimActive(using trimmer: ScratchTrimmer) {
+        trimmer.shrinkPreserving(&active)
+    }
+
     /// Forgets the last prune, as after the cache is reset.
     mutating func reset() {
         let counts = counts

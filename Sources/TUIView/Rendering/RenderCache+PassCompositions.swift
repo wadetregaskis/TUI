@@ -221,9 +221,10 @@ extension RenderCache {
         return kept === asked || kept.isEquivalent(to: asked)
     }
 
-    /// Lets go of every composition kept this pass.
+    /// Lets go of every composition kept this pass, trimming oversized capacity
+    /// on the ``ScratchTrimmer`` schedule.
     func forgetPassCompositions() {
-        if !passCompositions.isEmpty { passCompositions.removeAll(keepingCapacity: true) }
+        passCompositionScratch.endOfPass(&passCompositions)
     }
 
     /// Lets go of the compositions kept at one place, whatever width: what
