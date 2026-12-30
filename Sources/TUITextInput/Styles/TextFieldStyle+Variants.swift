@@ -22,6 +22,7 @@ public struct DefaultTextFieldStyle: TextFieldStyle, Equatable, Sendable {
     /// Creates the default text field style.
     public init() {}
 
+    /// Draws the field's background surface and end caps (`true`).
     public var drawsFieldSurface: Bool {
         true
     }
@@ -42,6 +43,7 @@ public struct PlainTextFieldStyle: TextFieldStyle, Equatable, Sendable {
     /// Creates the plain text field style.
     public init() {}
 
+    /// Draws no surface or end caps (`false`).
     public var drawsFieldSurface: Bool {
         false
     }
@@ -79,8 +81,10 @@ public struct RoundedBorderTextFieldStyle: TextFieldStyle, Equatable, Sendable {
     /// Creates a rounded border text field style.
     public init() {}
 
+    /// Draws no inner surface (`false`); the rounded border frames the field instead.
     public var drawsFieldSurface: Bool { false }
 
+    /// Frames the field in a rounded border (``BorderStyle/rounded``).
     public var fieldBorder: BorderStyle? { .rounded }
 }
 
@@ -92,8 +96,10 @@ public struct SquareBorderTextFieldStyle: TextFieldStyle, Equatable, Sendable {
     /// Creates a square border text field style.
     public init() {}
 
+    /// Draws no inner surface (`false`); the square border frames the field instead.
     public var drawsFieldSurface: Bool { false }
 
+    /// Frames the field in a single-line square border (``BorderStyle/line``).
     public var fieldBorder: BorderStyle? { .line }
 }
 

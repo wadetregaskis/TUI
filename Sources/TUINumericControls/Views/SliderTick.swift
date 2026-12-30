@@ -120,8 +120,11 @@ extension SliderTick: SliderTickContent {
 /// of them — mirrors SwiftUI's `TupleSliderTickContent`.
 @frozen
 public struct TupleSliderTickContent<V: BinaryFloatingPoint, T>: SliderTickContent {
+    /// The floating-point type shared by all ticks in the tuple.
     public typealias Value = V
+    /// The flattened list of ticks produced by ``body``.
     public typealias Body = [SliderTick<V>]
+    /// The collection type holding the resolved ticks.
     public typealias TicksCollection = [SliderTick<V>]
 
     /// The contents, as a tuple.
@@ -132,8 +135,11 @@ public struct TupleSliderTickContent<V: BinaryFloatingPoint, T>: SliderTickConte
 }
 
 extension Optional: SliderTickContent where Wrapped: SliderTickContent {
+    /// The wrapped tick content's value type.
     public typealias Value = Wrapped.Value
+    /// The flattened list of ticks produced by ``body``.
     public typealias Body = [SliderTick<Wrapped.Value>]
+    /// The collection type holding the resolved ticks.
     public typealias TicksCollection = [SliderTick<Wrapped.Value>]
 
     /// The wrapped content's ticks, or none.
@@ -145,12 +151,17 @@ extension Optional: SliderTickContent where Wrapped: SliderTickContent {
 public enum _ConditionalSliderTickContent<TrueContent: SliderTickContent, FalseContent: SliderTickContent>:
     SliderTickContent
 where TrueContent.Value == FalseContent.Value {
+    /// The branch selected when the condition was true.
     case trueContent(TrueContent)
+    /// The branch selected when the condition was false.
     case falseContent(FalseContent)
 
+    /// The shared tick value type of both branches.
     public typealias Value = TrueContent.Value
+    /// The flattened list of ticks produced by ``body``.
     public typealias Body = [SliderTick<TrueContent.Value>]
 
+    /// The ticks produced by whichever branch is active.
     public var body: [SliderTick<TrueContent.Value>] {
         switch self {
         case .trueContent(let content): Array(content.body)
@@ -164,7 +175,9 @@ where TrueContent.Value == FalseContent.Value {
 public struct SliderTickContentForEach<Data: RandomAccessCollection, ID: Hashable, Content: SliderTickContent>:
     SliderTickContent
 {
+    /// The value type of the ticks emitted for each element.
     public typealias Value = Content.Value
+    /// The flattened list of ticks produced by ``body``.
     public typealias Body = [SliderTick<Content.Value>]
 
     /// The ticks, computed from the data when the content is made.

@@ -24,14 +24,19 @@ extension Binding: Sequence, Collection where Value: MutableCollection {
     public typealias Index = Value.Index
     public typealias Indices = Value.Indices
 
+    /// The index of the first element in the wrapped collection.
     public var startIndex: Value.Index { wrappedValue.startIndex }
+    /// The past-the-end index of the wrapped collection.
     public var endIndex: Value.Index { wrappedValue.endIndex }
+    /// The valid indices of the wrapped collection in ascending order.
     public var indices: Value.Indices { wrappedValue.indices }
 
+    /// Returns the index immediately after `index` in the wrapped collection.
     public func index(after index: Value.Index) -> Value.Index {
         wrappedValue.index(after: index)
     }
 
+    /// Replaces `index` with the index immediately after it in the wrapped collection.
     public func formIndex(after index: inout Value.Index) {
         wrappedValue.formIndex(after: &index)
     }
@@ -64,10 +69,12 @@ extension Binding: Sequence, Collection where Value: MutableCollection {
 
 extension Binding: BidirectionalCollection
 where Value: BidirectionalCollection, Value: MutableCollection {
+    /// Returns the index immediately before `index` in the wrapped collection.
     public func index(before index: Value.Index) -> Value.Index {
         wrappedValue.index(before: index)
     }
 
+    /// Replaces `index` with the index immediately before it in the wrapped collection.
     public func formIndex(before index: inout Value.Index) {
         wrappedValue.formIndex(before: &index)
     }

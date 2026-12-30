@@ -289,6 +289,7 @@ extension _SegmentedControlGroup: ResolvesOwnEnvironment {
 /// segmented control. In a menu, a submenu that the group's label opens, or,
 /// for a group with no label, titled by its controls' titles: "Cut / Copy".
 nonisolated public struct AutomaticControlGroupStyle: ControlGroupStyle, Equatable, Sendable {
+    /// Renders the controls as a segmented face, or as a submenu when inside a menu.
     @MainActor public func makeBody(configuration: Configuration) -> some View {
         _SegmentedControlGroup(configuration: configuration, kind: .automatic)
     }
@@ -299,6 +300,7 @@ nonisolated public struct MenuControlGroupStyle: ControlGroupStyle, Equatable, S
     /// Makes the menu style, which has no options.
     public init() {}
 
+    /// Renders a ``Menu`` labelled with `configuration.label` containing `configuration.content`.
     @MainActor public func makeBody(configuration: Configuration) -> some View {
         Menu {
             configuration.content
@@ -314,6 +316,7 @@ nonisolated public struct CompactMenuControlGroupStyle: ControlGroupStyle, Equat
     /// Makes the compact menu style, which has no options.
     public init() {}
 
+    /// Renders the same ``Menu`` body as ``MenuControlGroupStyle``.
     @MainActor public func makeBody(configuration: Configuration) -> some View {
         MenuControlGroupStyle().makeBody(configuration: configuration)
     }
@@ -325,6 +328,7 @@ nonisolated public struct NavigationControlGroupStyle: ControlGroupStyle, Equata
     /// Makes the navigation style, which has no options.
     public init() {}
 
+    /// Renders the controls as a navigation-style segmented face, or as a submenu inside a menu.
     @MainActor public func makeBody(configuration: Configuration) -> some View {
         _SegmentedControlGroup(configuration: configuration, kind: .navigation)
     }
@@ -337,6 +341,7 @@ nonisolated public struct PaletteControlGroupStyle: ControlGroupStyle, Equatable
     /// Makes the palette style, which has no options.
     public init() {}
 
+    /// Renders a side-by-side palette row inside a menu, or a segmented face elsewhere.
     @MainActor public func makeBody(configuration: Configuration) -> some View {
         _SegmentedControlGroup(configuration: configuration, kind: .palette)
     }

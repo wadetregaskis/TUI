@@ -296,22 +296,27 @@ public struct TableColumnCustomizationBehavior: SetAlgebra, Sendable {
     /// Hiding or showing the column.
     public static let visibility = Self(bits: 0b100)
 
+    /// Returns whether every behaviour in `member` is present in this set.
     public func contains(_ member: Self) -> Bool {
         bits & member.bits == member.bits
     }
 
+    /// Returns the behaviours present in either this set or `other`.
     public func union(_ other: Self) -> Self {
         Self(bits: bits | other.bits)
     }
 
+    /// Returns the behaviours present in both this set and `other`.
     public func intersection(_ other: Self) -> Self {
         Self(bits: bits & other.bits)
     }
 
+    /// Returns the behaviours present in exactly one of this set or `other`.
     public func symmetricDifference(_ other: Self) -> Self {
         Self(bits: bits ^ other.bits)
     }
 
+    /// Adds `newMember` to this set and reports whether it was not already fully present.
     @discardableResult
     public mutating func insert(_ newMember: Self) -> (inserted: Bool, memberAfterInsert: Self) {
         let inserted = !contains(newMember)
@@ -319,6 +324,7 @@ public struct TableColumnCustomizationBehavior: SetAlgebra, Sendable {
         return (inserted, newMember)
     }
 
+    /// Removes the behaviours in `member` from this set, returning those that were present or `nil` if none were.
     @discardableResult
     public mutating func remove(_ member: Self) -> Self? {
         let present = intersection(member)
@@ -326,6 +332,7 @@ public struct TableColumnCustomizationBehavior: SetAlgebra, Sendable {
         return present.isEmpty ? nil : present
     }
 
+    /// Inserts `newMember`, returning the overlapping behaviours that were already present or `nil` if none were.
     @discardableResult
     public mutating func update(with newMember: Self) -> Self? {
         let present = intersection(newMember)
@@ -333,14 +340,17 @@ public struct TableColumnCustomizationBehavior: SetAlgebra, Sendable {
         return present.isEmpty ? nil : present
     }
 
+    /// Adds all behaviours in `other` to this set.
     public mutating func formUnion(_ other: Self) {
         bits |= other.bits
     }
 
+    /// Keeps only behaviours present in both this set and `other`.
     public mutating func formIntersection(_ other: Self) {
         bits &= other.bits
     }
 
+    /// Replaces this set with the behaviours present in exactly one of this set or `other`.
     public mutating func formSymmetricDifference(_ other: Self) {
         bits ^= other.bits
     }

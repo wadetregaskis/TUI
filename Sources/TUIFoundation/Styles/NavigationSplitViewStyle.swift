@@ -141,8 +141,10 @@ nonisolated public struct AutomaticNavigationSplitViewStyle: NavigationSplitView
     /// Creates an automatic navigation split view style.
     public init() {}
 
+    /// The sidebar's share of a two-column split (`0.33`).
     public var sidebarProportion: Double { 0.33 }
 
+    /// The column shares of a three-column split: sidebar `0.25`, content `0.25`, detail `0.50`.
     public var threeColumnProportions: (sidebar: Double, content: Double, detail: Double) {
         (0.25, 0.25, 0.50)
     }

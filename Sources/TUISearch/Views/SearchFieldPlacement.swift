@@ -23,12 +23,15 @@ public struct SearchFieldPlacement: Sendable, Equatable {
 
     let kind: Kind
 
+    /// The default placement; drawn at the top of the searchable subtree.
     public static let automatic = Self(kind: .automatic)
+    /// The search field in a toolbar — drawn at the top of the searchable subtree on a terminal.
     public static let toolbar = Self(kind: .toolbar)
 
     /// The search field in the principal section of the toolbar — drawn, as
     /// every placement is here, at the top of the searchable subtree.
     public static var toolbarPrincipal: Self { Self(kind: .toolbarPrincipal) }
+    /// The search field in a sidebar — drawn at the top of the searchable subtree on a terminal.
     public static let sidebar = Self(kind: .sidebar)
 
     /// The search field in a drawer below an iPhone's navigation bar — drawn,

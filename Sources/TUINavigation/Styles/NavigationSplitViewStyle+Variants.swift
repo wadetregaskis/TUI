@@ -54,8 +54,10 @@ nonisolated public struct BalancedNavigationSplitViewStyle: NavigationSplitViewS
     /// Creates a balanced navigation split view style.
     public init() {}
 
+    /// The sidebar's share of a two-column split (`0.42`).
     public var sidebarProportion: Double { 0.42 }
 
+    /// The column shares of a three-column split: sidebar `0.30`, content `0.30`, detail `0.40`.
     public var threeColumnProportions: (sidebar: Double, content: Double, detail: Double) {
         (0.30, 0.30, 0.40)
     }
@@ -76,8 +78,10 @@ nonisolated public struct ProminentDetailNavigationSplitViewStyle: NavigationSpl
     /// Creates a prominent detail navigation split view style.
     public init() {}
 
+    /// The sidebar's share of a two-column split (`0.22`).
     public var sidebarProportion: Double { 0.22 }
 
+    /// The column shares of a three-column split: sidebar `0.18`, content `0.18`, detail `0.64`.
     public var threeColumnProportions: (sidebar: Double, content: Double, detail: Double) {
         (0.18, 0.18, 0.64)
     }

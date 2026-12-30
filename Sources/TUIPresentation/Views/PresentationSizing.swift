@@ -96,6 +96,7 @@ public struct PresentationSizingContext {
 /// > width unless asked (see <doc:DifferencesFromSwiftUI>). Pass `.form` or
 /// > `.page` via ``View/presentationSizing(_:)`` for fixed proportions.
 public struct AutomaticPresentationSizing: PresentationSizing {
+    /// Proposes ``ProposedViewSize/unspecified`` so the sheet fits its content on both axes.
     public func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
         .unspecified
     }
@@ -103,6 +104,7 @@ public struct AutomaticPresentationSizing: PresentationSizing {
 
 /// A sizing that makes the sheet its content's ideal size.
 public struct FittedPresentationSizing: PresentationSizing {
+    /// Proposes ``ProposedViewSize/unspecified`` so the sheet takes its content's ideal size.
     public func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
         .unspecified
     }
@@ -119,6 +121,7 @@ public struct FormPresentationSizing: PresentationSizing {
     /// The rows a form sheet is proposed.
     static let height = 25
 
+    /// Proposes up to 64 columns by 25 rows, clamped to `context.area`.
     public func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
         ProposedViewSize(width: min(Self.width, context.area.width), height: min(Self.height, context.area.height))
     }
@@ -131,6 +134,7 @@ public struct PagePresentationSizing: PresentationSizing {
     /// The columns a page sheet is proposed.
     static let width = 96
 
+    /// Proposes up to 96 columns (clamped to `context.area.width`) by the full height of `context.area`.
     public func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
         ProposedViewSize(width: min(Self.width, context.area.width), height: context.area.height)
     }

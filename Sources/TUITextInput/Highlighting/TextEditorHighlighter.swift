@@ -280,14 +280,16 @@ public struct TextEditorText: Sendable {
 /// and the byte less `utf8Offset(ofLine:)` of that line.
 @_spi(TextEditorHighlighting)
 public struct TextEditorTextChange: Sendable, Equatable {
-    /// The lines of the old text that were replaced, and those of the new
-    /// text in their place.
+    /// The lines of the old text that were replaced.
     public var oldLines: Range<Int>
+    /// The lines of the new text put in place of ``oldLines``.
     public var newLines: Range<Int>
-    /// Their bytes, from the text's start: breaks included.
+    /// The UTF-8 byte range in the old text, from the text's start, line breaks included.
     public var oldUTF8: Range<Int>
+    /// The UTF-8 byte range in the new text, from the text's start, line breaks included.
     public var newUTF8: Range<Int>
 
+    /// Creates a text change describing replaced line and UTF-8 byte ranges.
     public init(oldLines: Range<Int>, newLines: Range<Int>, oldUTF8: Range<Int>, newUTF8: Range<Int>) {
         self.oldLines = oldLines
         self.newLines = newLines
