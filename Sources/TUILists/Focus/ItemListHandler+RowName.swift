@@ -12,6 +12,8 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import TUIView
+
 extension ItemListHandler {
     /// What a row is known by from frame to frame: what the cursor
     /// (``followCursorRow(from:ownMovePending:)``), the top row
@@ -42,11 +44,10 @@ extension ItemListHandler {
     /// `nil` when no row has it.
     func index(ofName name: RowName, near origin: Int) -> Int? {
         if rowOwnIDAt == nil, case .id(let id) = name { return index(of: id, near: origin) }
-        for distance in 0...64 {
-            for candidate in distance == 0 ? [origin] : [origin - distance, origin + distance]
-            where rowName(at: candidate) == name {
-                return candidate
-            }
+        if let found = RowIDLookup.findNearbyIndex(
+            of: name, count: itemCount, near: origin, idAt: rowName(at:))
+        {
+            return found
         }
         return (0..<itemCount).first { rowName(at: $0) == name }
     }

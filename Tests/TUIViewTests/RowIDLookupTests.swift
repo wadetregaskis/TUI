@@ -121,4 +121,33 @@ struct RowIDLookupTests {
         #expect(RowIDLookup.findIndex(of: 99, count: count, idAt: idAt) == 297)
         #expect(RowIDLookup.findIndex(of: 50, count: count, near: 152, idAt: idAt) == 150)
     }
+
+    @Test("Nearby ring helper clamps out-of-range origins and respects radius and earliest flag")
+    func nearbyRingHelper() {
+        let items = [0, 0, 1, 2, 2, 2, 3, 4]
+        var probed: [Int] = []
+        let idAt: (Int) -> Int? = { index in
+            probed.append(index)
+            return items[index]
+        }
+
+        // Empty count returns nil without probing.
+        #expect(RowIDLookup.findNearbyIndex(of: 1, count: 0, near: 3, idAt: idAt) == nil)
+        #expect(probed.isEmpty)
+
+        // Out-of-range origin clamps to the nearest valid edge and probes origin once.
+        #expect(RowIDLookup.findNearbyIndex(of: 4, count: items.count, near: 100, idAt: idAt) == 7)
+        #expect(probed == [7])
+        probed.removeAll()
+        #expect(RowIDLookup.findNearbyIndex(of: 0, count: items.count, near: -10, idAt: idAt) == 0)
+        #expect(probed == [0])
+
+        // `returningEarliest: false` returns the matched slot directly; `true` rewinds the run.
+        #expect(RowIDLookup.findNearbyIndex(of: 2, count: items.count, near: 5, idAt: idAt) == 5)
+        #expect(RowIDLookup.findNearbyIndex(
+            of: 2, count: items.count, near: 5, returningEarliest: true, idAt: idAt) == 3)
+
+        // Target outside radius returns nil.
+        #expect(RowIDLookup.findNearbyIndex(of: 0, count: items.count, near: 7, radius: 3, idAt: idAt) == nil)
+    }
 }

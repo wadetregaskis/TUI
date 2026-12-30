@@ -14,6 +14,7 @@
 //  License: MIT
 
 import TUICore
+import TUIView
 
 /// The rows of a column, as the fill engine walks them: how many there are,
 /// each one's pitch, and each one's key, with the anchor the walk moves.
@@ -188,13 +189,10 @@ extension ScrollFillColumn {
     /// The ordinal holding `key`: nearby ring search first, then the full
     /// key scan. Never builds a row view.
     private func locate(key: String) -> Int? {
-        let count = rowCount
-        let origin = anchor.ordinal
-        for distance in 0...64 {
-            for candidate in [origin - distance, origin + distance]
-            where candidate >= 0 && candidate < count {
-                if self.key(at: candidate) == key { return candidate }
-            }
+        if let found = RowIDLookup.findNearbyIndex(
+            of: key, count: rowCount, near: anchor.ordinal, idAt: { self.key(at: $0) })
+        {
+            return found
         }
         return firstOrdinal(forKey: key)
     }

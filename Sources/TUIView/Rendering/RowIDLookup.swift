@@ -33,20 +33,11 @@ nonisolated package enum RowIDLookup {
 
         // Nearby ring probe first when a caller supplies a hint (top-row hold,
         // anchor rebind) so a nearby match avoids touching row 0.
-        if let origin {
-            let clamped = min(max(0, origin), count - 1)
-            for distance in 0...64 {
-                let before = clamped - distance
-                if before >= 0, idAt(before) == target {
-                    return earliestMatch(at: before, matching: target, idAt: idAt)
-                }
-                if distance > 0 {
-                    let after = clamped + distance
-                    if after < count, idAt(after) == target {
-                        return earliestMatch(at: after, matching: target, idAt: idAt)
-                    }
-                }
-            }
+        if let origin,
+            let found = findNearbyIndex(
+                of: target, count: count, near: origin, returningEarliest: true, idAt: idAt)
+        {
+            return found
         }
 
         // Head probe: exact even with duplicate ids.
@@ -80,6 +71,36 @@ nonisolated package enum RowIDLookup {
         // Linear fallback for unordered or non-Comparable ids.
         for index in 0..<count where idAt(index) == target {
             return index
+        }
+        return nil
+    }
+
+    /// Scans outward up to `radius` slots around `origin` (clamped to
+    /// `0..<count`), checking `clamped - distance` before `clamped + distance`.
+    ///
+    /// When `returningEarliest` is `true`, walks backward over any consecutive
+    /// equal run so the first matching ordinal is returned.
+    package static func findNearbyIndex<ID: Equatable>(
+        of target: ID,
+        count: Int,
+        near origin: Int,
+        radius: Int = 64,
+        returningEarliest: Bool = false,
+        idAt: (Int) -> ID?
+    ) -> Int? {
+        guard count > 0, radius >= 0 else { return nil }
+        let clamped = min(max(0, origin), count - 1)
+        for distance in 0...radius {
+            let before = clamped - distance
+            if before >= 0, idAt(before) == target {
+                return returningEarliest ? earliestMatch(at: before, matching: target, idAt: idAt) : before
+            }
+            if distance > 0 {
+                let after = clamped + distance
+                if after < count, idAt(after) == target {
+                    return returningEarliest ? earliestMatch(at: after, matching: target, idAt: idAt) : after
+                }
+            }
         }
         return nil
     }
