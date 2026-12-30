@@ -196,6 +196,12 @@ extension DisplayChoices {
         return managed ? .available : .unavailable
     }
 
+    /// Whether one of the menu's pickers (``menuPicker(_:)``) is disabled for the
+    /// scene's sake, and says so in its help.
+    package var saysWhyInHelp: Bool {
+        DisplayOption.allCases.contains { availability($0.sceneOption) == .setByScene }
+    }
+
     /// A `Picker` over `options`, titled `title`: in a menu, a submenu with
     /// the selected option checked. Where a choice would not show it is
     /// disabled — in a menu, a submenu of disabled items, which still opens,

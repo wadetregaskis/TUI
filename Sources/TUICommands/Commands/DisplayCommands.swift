@@ -109,6 +109,7 @@ public struct DisplayCommands: Commands {
         CommandGroup(before: .toolbar) {
             Section { choices.pickers }
         }
+        .namingKeys(only: !choices.saysWhyInHelp)
         DisplayChoicesOffered(bindings: .init(palette: palette, appearance: appearance, controlStyle: controlStyle))
     }
 

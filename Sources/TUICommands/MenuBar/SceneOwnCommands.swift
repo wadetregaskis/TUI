@@ -183,9 +183,9 @@ struct SceneOwnCommands {
         let submenus = SettingsSection.submenus.compactMap { submenu in
             submenu.keeping { !overrides.offered($0.settings).isEmpty }
         }
-        return Self.items("view-preferences") {
-            if !displayOptions.isEmpty {
-                let choices = DisplayChoices(environment: environment)
+        let choices = displayOptions.isEmpty ? nil : DisplayChoices(environment: environment)
+        return Self.items("view-preferences", hasHelp: choices?.saysWhyInHelp == true) {
+            if let choices {
                 Section { ForEach(displayOptions, id: \.self) { choices.menuPicker($0) } }
             }
             Section {
@@ -384,10 +384,16 @@ struct SceneOwnCommands {
 
     /// `content`, which makes a row at least, as a group's own items, keyed
     /// apart from every declaration's.
-    private static func items<Content: View>(_ key: String, @ViewBuilder _ content: () -> Content) -> CommandItems {
+    ///
+    /// They only name keys: a key TUI's own item shows is bound elsewhere.
+    /// `hasHelp` says that one may have a `help` too, which is counted as it
+    /// is drawn (``CommandItems/onlyNameKeys``).
+    private static func items<Content: View>(
+        _ key: String, hasHelp: Bool = false, @ViewBuilder _ content: () -> Content
+    ) -> CommandItems {
         let content = content()
         return CommandItems(
             view: AnyView(content), children: { resolveChildViews(from: content, context: $0) }, key: "scene-" + key,
-            areOwn: true)
+            areOwn: true, onlyNameKeys: !hasHelp)
     }
 }

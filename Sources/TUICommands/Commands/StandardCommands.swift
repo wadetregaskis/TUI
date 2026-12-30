@@ -40,6 +40,7 @@ public struct SidebarCommands: Commands {
             .keyboardShortcutHint(chord)
             .disabled(toggle == nil || press == nil)
         }
+        .namingKeys()
     }
 }
 
@@ -125,7 +126,7 @@ struct CustomizeToolbarCommand: Commands, _CommandsPrimitive {
     func collectCommands(into collector: inout CommandsCollector) {
         collector.offersCustomizeToolbar = true
         let chrome = chrome
-        collector.step(0, CommandGroup(after: .toolbar) { Self.item(chrome) })
+        collector.step(0, CommandGroup(after: .toolbar) { Self.item(chrome) }.namingKeys())
     }
 
     /// Customise Toolbar…, which opens the customisation panel of the page's
@@ -178,6 +179,7 @@ public struct TextEditingCommands: Commands {
             .keyboardShortcutHint(findNext)
             .disabled(finding == nil)
         }
+        .namingKeys()
     }
 }
 

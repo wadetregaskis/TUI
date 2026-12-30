@@ -13,8 +13,8 @@ import TUI
 /// bar: for a session that prices what a menu bar costs a frame
 /// (``StressSession/declaresCommands``).
 ///
-/// Every walk renders each closed menu's items for the keyboard shortcuts
-/// they register (`_MenuBarCore`), which no scenario and no other session
+/// Every walk renders the closed menus' items that bind a key, for the
+/// keyboard shortcuts they register (`_MenuBarCore`), which no scenario and no other session
 /// draws: an app's scene is the one place commands live, and `--bench`
 /// renders views, not scenes. The commands are an ordinary app's — the
 /// standard editing and display ones, and a menu of its own whose items carry

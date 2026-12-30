@@ -47,7 +47,8 @@ import TUIFoundation
 /// **Shortcuts with every menu closed.** A command's keyboard shortcut works
 /// whether its menu is open or not, as SwiftUI's do. A closed menu draws
 /// nothing, so each frame the closed menus' items are rendered for their
-/// registrations alone (`RenderContext.withRegistrationOnlyChannels()`): into
+/// registrations alone (`RenderContext.withRegistrationOnlyChannels()`), but
+/// for those of TUI's own that bind no key (``CommandItems/onlyNameKeys``): into
 /// the live shortcut registry, below whatever the page registered on the same
 /// key (`KeyboardShortcutRegistry.registeringCommands(_:)`), and into nothing
 /// else — no focus, no click region, no status-bar item, no frame demand.
@@ -197,6 +198,14 @@ struct _MenuBarCore: View, Renderable {
     /// frame, which register as they draw, each menu rendered at an identity of its
     /// own for its registrations alone, and listed under its title (`names`:
     /// ``KeyboardShortcutRegistry/currentCommandMenu``).
+    ///
+    /// The app's items are rendered in the frame, every one. Whether a key has
+    /// a shortcut is asked before the next key comes (by the status bar, and to
+    /// decide whether the terminal's driver keeps ⌃\), and an item of the
+    /// app's own may keep state or start a task, which goes on while it's drawn.
+    /// TUI's own items that only name a key do neither, and most of a menu bar
+    /// is those: they are rendered when the list of shortcuts asks for the
+    /// names, if it does (``KeyboardShortcutRegistry/leaveNamesOut(_:)``).
     private func registerShortcuts(
         of menus: [ResolvedCommandMenu], named names: [String], except drawn: Range<Int>,
         openSectionID: String?, dismiss: @escaping () -> Void, context: RenderContext
@@ -212,16 +221,38 @@ struct _MenuBarCore: View, Renderable {
             // never render, and never register its key.
             unseen.availableHeight = Self.registrationCanvasHeight
             unseen.hasExplicitHeight = false
+            var leftOut: [LeftOut] = []
             registry.registeringCommands {
                 defer { registry.currentCommandMenu = nil }
                 for (index, menu) in menus.enumerated() where !drawn.contains(index) {
                     registry.currentCommandMenu = names[index]
-                    _ = TUIView.renderToBuffer(
-                        _CommandMenuItems(groups: menu.groups),
-                        context: unseen.withChildIdentity(erasedType: _CommandMenuItems.self, key: menu.key))
+                    let scope = unseen.withChildIdentity(erasedType: _CommandMenuItems.self, key: menu.key)
+                    for items in menu.groups.joined() {
+                        if registry.leavesNamesOut, items.onlyNameKeys {
+                            leftOut.append(LeftOut(items: items, menuKey: menu.key, place: registry.placeForNames()))
+                        } else {
+                            _CommandMenuItems.register(items, in: scope)
+                        }
+                    }
+                }
+            }
+            guard !leftOut.isEmpty else { return }
+            registry.leaveNamesOut { [weak registry] in
+                let context = unseen.outsideTheFrame()
+                for left in leftOut {
+                    let scope = context.withChildIdentity(erasedType: _CommandMenuItems.self, key: left.menuKey)
+                    registry?.name(at: left.place) { _CommandMenuItems.register(left.items, in: scope) }
                 }
             }
         }
+    }
+
+    /// Items a frame left out, since they only name keys, and where their names go.
+    private struct LeftOut {
+        let items: CommandItems
+        /// The key of the menu they are in (``ResolvedCommandMenu/key``).
+        let menuKey: String
+        let place: KeyboardShortcutRegistry.Place
     }
 
     /// How tall a canvas the closed menus' items are rendered on.

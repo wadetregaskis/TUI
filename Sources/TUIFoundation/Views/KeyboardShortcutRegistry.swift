@@ -110,6 +110,15 @@ package final class KeyboardShortcutRegistry {
     /// The app's shortcuts registered inside each pane, by the pane.
     private var paneActions: [String: [KeyboardShortcut.Trigger: Entry]] = [:]
 
+    /// How many keys the app's shortcuts and commands are bound to, in every
+    /// section and pane.
+    var boundKeyCount: Int {
+        var total = actions.count + defaults.count
+        for entries in sectionActions.values { total += entries.count }
+        for entries in paneActions.values { total += entries.count }
+        return total
+    }
+
     /// The pane whose content is rendering now, if any: set around it by
     /// `renderingPane(_:context:_:)`, so what registers meanwhile is the
     /// pane's.
@@ -140,10 +149,11 @@ package final class KeyboardShortcutRegistry {
         return body()
     }
 
-    /// How many shortcuts this frame has registered so far: a mark a presenter
+    /// How many shortcuts this frame has registered so far, and how many places
+    /// it has kept for names left out (``placeForNames()``): a mark a presenter
     /// takes before its content renders, and hands back to
     /// ``entry(for:registeredAfter:)`` once it has.
-    private(set) var registrationCount = 0
+    var registrationCount = 0
 
     /// A framework default, and whether the view that registered it held the
     /// focus.
@@ -174,6 +184,16 @@ package final class KeyboardShortcutRegistry {
     /// (``noteKeyPress(_:title:section:)``), for the list of what is in force.
     var keyPresses: [KeyPressEntry] = []
 
+    /// What names the keys of the menu items the frame did not draw even for
+    /// their keys, in the frame's order (``leaveNamesOut(_:)``): run by the
+    /// first ``listing(activePane:reachesPage:modalSection:reporting:)``, and
+    /// dropped as the next frame begins.
+    var namesLeftOut: [@MainActor () -> Void] = []
+
+    /// Whether the menu bar may leave names out. Off, it draws every closed
+    /// menu's items in the frame, which a test compares the two by.
+    package var leavesNamesOut = true
+
     /// Whether ⇧F10 opens each contextual menu drawn this frame, asked when
     /// the list of keys is.
     package private(set) var contextMenuAnswers: [@MainActor () -> Bool] = []
@@ -200,7 +220,8 @@ package final class KeyboardShortcutRegistry {
     package func beginRenderPass() {
         // Not when nothing has registered since the last call: a frame calls
         // this as it begins and again before its walk, and the second time
-        // would forget what the first noted.
+        // would forget what the first noted. Names left out are only names,
+        // so what the app's shortcuts have is known without them.
         if registrationCount > 0 {
             for trigger in heldLastFrame.keys {
                 // An open menu's items, and every other menu's while it is
@@ -222,6 +243,7 @@ package final class KeyboardShortcutRegistry {
         if !keyPresses.isEmpty { keyPresses.removeAll(keepingCapacity: true) }
         currentCommandMenu = nil
         registrationCount = 0
+        if !namesLeftOut.isEmpty { namesLeftOut.removeAll() }
     }
 
     /// Registers `action` for `shortcut`; the last registration in a frame wins
@@ -277,8 +299,13 @@ package final class KeyboardShortcutRegistry {
     ) {
         registrationCount += 1
         let name = Name(title: title, menu: menu ?? currentCommandMenu, serial: registrationCount)
-        hints[shortcut.trigger] = (name, Scope(section: section))
-        if let section { sectionHints[section, default: [:]][shortcut.trigger] = name }
+        // The last in the frame's order, which one named late may not be (``namesLeftOut``).
+        if hints[shortcut.trigger].map({ $0.name.serial < name.serial }) ?? true {
+            hints[shortcut.trigger] = (name, Scope(section: section))
+        }
+        if let section, sectionHints[section]?[shortcut.trigger].map({ $0.serial < name.serial }) ?? true {
+            sectionHints[section, default: [:]][shortcut.trigger] = name
+        }
     }
 
     /// Puts `entry` on `trigger`, in the pane rendering now or on the page —
@@ -449,6 +476,7 @@ package final class KeyboardShortcutRegistry {
         activePane: String? = nil, reachesPage: Bool = true, modalSection: String? = nil,
         reporting: KeyboardReporting? = nil
     ) -> [ListedShortcut] {
+        nameWhatWasLeftOut()
         var triggers = Set(actions.keys).union(defaults.keys).union(hints.keys)
         if let modalSection {
             if let own = sectionActions[modalSection] { triggers.formUnion(own.keys) }

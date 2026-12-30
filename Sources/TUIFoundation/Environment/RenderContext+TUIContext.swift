@@ -153,6 +153,17 @@ extension RenderContext {
         return copy
     }
 
+    /// A copy of a ``withRegistrationOnlyChannels()`` context for a render made
+    /// once the frame is over: with state and a lifecycle of its own, and no
+    /// render cache, so that nothing it draws is kept, appears, or is taken for
+    /// part of a frame.
+    package func outsideTheFrame() -> Self {
+        var environment = environment
+        environment.stateStorage = StateStorage()
+        environment.renderCache = nil
+        return withEnvironment(environment).withThrowawayLifecycle()
+    }
+
     /// A copy whose key dispatcher, keyboard-shortcut registry and status bar
     /// are throwaways — every channel a key can arrive on except the focus
     /// ring itself.

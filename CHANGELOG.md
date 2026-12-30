@@ -15,6 +15,9 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**A menu bar costs less to draw.** With its menus closed, TUI drew its own items out of sight in every frame, for the names of their keys in the list of
+keyboard shortcuts. It now finds those when the list opens: a page with the standard menus draws about an eighth quicker.
+
 **`TestApp.wait` finds a toast on a busy machine.** In a big suite a wait can look at the screen only every few seconds, and its clock moved on
 a frame each time, so a wait for a toast's words could time out with the toast still fading in. It now moves on by up to a tenth of a second.
 **A scroll of a `TextEditor` with `.textEditorScrollPosition(_:)` draws one frame, not two.** The new place was written while the views were being drawn, so

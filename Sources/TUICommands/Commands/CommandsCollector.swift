@@ -33,6 +33,14 @@ struct CommandItems {
     /// where there are none, so always make a row: nothing need look.
     var areOwn = false
 
+    /// Whether the views, TUI's own, do no more for a closed menu than name the
+    /// keys they show (`keyboardShortcutHint`): they bind none, and have no
+    /// `help`, which is counted wherever it is drawn. The bar then draws them
+    /// for those names only when the list of shortcuts asks
+    /// (`_MenuBarCore.registerShortcuts`). Never the app's own views, which may
+    /// bind keys, keep state and start tasks.
+    var onlyNameKeys = false
+
     /// Whether the views make no row of a menu at all — the empty content of
     /// `CommandGroup(replacing: .help) {}`, or an `if` whose condition is
     /// false — resolved at their place under `menu`, the context a menu's
@@ -168,10 +176,12 @@ struct CommandsCollector {
         path.removeLast()
     }
 
-    /// `content`, at the place being collected.
-    func items<Content: View>(_ content: Content) -> CommandItems {
+    /// `content`, at the place being collected, which may be TUI's own and only
+    /// name keys (``CommandItems/onlyNameKeys``).
+    func items<Content: View>(_ content: Content, onlyNameKeys: Bool = false) -> CommandItems {
         CommandItems(
-            view: AnyView(content), children: { resolveChildViews(from: content, context: $0) }, key: pathKey)
+            view: AnyView(content), children: { resolveChildViews(from: content, context: $0) }, key: pathKey,
+            onlyNameKeys: onlyNameKeys)
     }
 
     /// Adds a menu of the app's own.

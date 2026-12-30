@@ -41,6 +41,10 @@ public struct CommandGroup<Content: View>: Commands {
     /// The views.
     let content: Content
 
+    /// Whether the content is TUI's own and only names keys
+    /// (``CommandItems/onlyNameKeys``).
+    private var onlyNamesKeys = false
+
     /// Adds views at the start of one of the standard groups.
     ///
     /// - Parameters:
@@ -78,8 +82,18 @@ public struct CommandGroup<Content: View>: Commands {
     public var body: Never { fatalError("CommandGroup hands its commands over itself") }
 }
 
+extension CommandGroup {
+    /// This group, whose content is TUI's own and only names keys where `only`
+    /// says so (``CommandItems/onlyNameKeys``).
+    func namingKeys(only: Bool = true) -> Self {
+        var group = self
+        group.onlyNamesKeys = only
+        return group
+    }
+}
+
 extension CommandGroup: _CommandsPrimitive {
     func collectCommands(into collector: inout CommandsCollector) {
-        collector.edit(placement.group, position, with: collector.items(content))
+        collector.edit(placement.group, position, with: collector.items(content, onlyNameKeys: onlyNamesKeys))
     }
 }
