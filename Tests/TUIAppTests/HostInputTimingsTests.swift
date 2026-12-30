@@ -7,6 +7,7 @@
 //  Created by Wade Tregaskis
 //  License: MIT
 
+import Synchronization
 import Testing
 
 @testable import TUIApp
@@ -51,6 +52,74 @@ struct HostInputTimingsTests {
         let windows = seen(half: .milliseconds(530), blinks: true)
         #expect(abs(windows.rate - 350.0 / 530.0) < 1e-9 && windows.blinks)
         #expect(seen(half: nil, blinks: false).blinks == false)
+    }
+
+    @Test("Seeding host timings before frame 1 avoids a cold second-frame cache clear")
+    func seededBeforeFirstFrameAvoidsCacheClear() async {
+        let windowsDefaults = HostSettings(
+            inputTimings: HostInputTimings(
+                doubleClickInterval: .milliseconds(500),
+                textCursorBlinkHalf: .milliseconds(530),
+                textCursorBlinks: true))
+
+        // Baseline: landing after frame 1 moves settingsGeneration and clears the cache.
+        let lateHarness = RenderLoopHarness()
+        let lateLoop = lateHarness.loop(CursorProbeApp())
+        lateLoop.render()
+        lateLoop.viewPreferenceOverrides.host = windowsDefaults
+        lateLoop.render()
+        #expect(lateHarness.tuiContext.renderCache.stats.clears == 1)
+
+        // With StartupProbe seeded before frame 1: zero cache clears across frames 1 and 2,
+        // and no redundant onChange when HostSettingsRefresher refreshes the same values.
+        let probe = HostSettingsRefresher.StartupProbe { windowsDefaults }
+        let initial = HostSettings.resolveLocal(await probe.awaitResult(), isLocal: { true })
+        let seededHarness = RenderLoopHarness()
+        let seededLoop = seededHarness.loop(CursorProbeApp())
+        seededLoop.viewPreferenceOverrides.host = initial
+        var changes = 0
+        let refresher = HostSettingsRefresher(
+            initial: initial,
+            read: { windowsDefaults },
+            onChange: { _ in changes += 1 })
+        seededLoop.render()
+        refresher.refresh()
+        while !refresher.isIdleForTesting { await Task.yield() }
+        seededLoop.render()
+        #expect(seededHarness.tuiContext.renderCache.stats.clears == 0)
+        #expect(changes == 0)
+    }
+
+    @Test("Adopting an in-flight startup probe applies it once without a second read")
+    func adoptInFlightStartupProbe() async {
+        let windowsDefaults = HostSettings(
+            inputTimings: HostInputTimings(
+                doubleClickInterval: .milliseconds(500),
+                textCursorBlinkHalf: .milliseconds(530),
+                textCursorBlinks: true))
+        let probe = HostSettingsRefresher.StartupProbe { windowsDefaults }
+        let fallbackReads = Mutex(0)
+        var received: [HostSettings] = []
+        let refresher = HostSettingsRefresher(
+            read: {
+                fallbackReads.withLock { $0 += 1 }
+                return windowsDefaults
+            },
+            onChange: { received.append($0) })
+        refresher.adopt(probe, isLocal: { true })
+        while !refresher.isIdleForTesting { await Task.yield() }
+        #expect(received == [windowsDefaults])
+        #expect(fallbackReads.withLock { $0 } == 0)
+
+        // Remote sessions drop the adopted probe's settings.
+        let remoteProbe = HostSettingsRefresher.StartupProbe { windowsDefaults }
+        var remoteChanges = 0
+        let remoteRefresher = HostSettingsRefresher(
+            read: { windowsDefaults },
+            onChange: { _ in remoteChanges += 1 })
+        remoteRefresher.adopt(remoteProbe, isLocal: { false })
+        while !remoteRefresher.isIdleForTesting { await Task.yield() }
+        #expect(remoteChanges == 0)
     }
 }
 

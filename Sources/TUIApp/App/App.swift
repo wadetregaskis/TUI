@@ -542,17 +542,17 @@ extension AppRunner {
         return loop
     }
 
-    /// Starts reading the host's own settings, where the user is
-    /// provably at this machine: off the main actor now, and again whenever the
-    /// terminal regains the focus (`terminalFocusChanged`). What it reads goes
-    /// to `renderer`'s root, and a change draws a frame.
-    private func startHostSettings(renderer: RenderLoop<A>) {
-        let hostSettings = HostSettingsRefresher { [weak self, weak renderer] settings in
+    /// Wires the host-settings refresher for the run, seeding `renderer` before
+    /// the first frame when `probe` is ready.
+    private func startHostSettings(
+        renderer: RenderLoop<A>, probe: HostSettingsRefresher.StartupProbe, tmuxClients: [TerminalHost.TmuxClient]?
+    ) async {
+        hostSettings = await HostSettingsRefresher.start(
+            for: renderer.viewPreferenceOverrides, probe: probe, tmuxClients: tmuxClients
+        ) { [weak self, weak renderer] settings in
             renderer?.viewPreferenceOverrides.host = settings
             self?.appState.setNeedsRender()
         }
-        self.hostSettings = hostSettings
-        hostSettings.refresh()
     }
 
     /// Has the focus system ask for the frames its changes need.
@@ -658,14 +658,19 @@ extension AppRunner {
         // Under tmux, start the single combined probe off the main actor so it
         // overlaps with the terminal's startup questions below.
         let startupTmuxProbe = startStartupTmuxProbe()
+        // Start reading the host's settings off the main actor so it overlaps
+        // with `terminal.askingAtLaunch` and is ready before the first frame.
+        let startupHostProbe = HostSettingsRefresher.StartupProbe()
 
         // Everything asked of the terminal, before the render loop below. One
         // that lets a question's deadline pass is asked no more of them.
         terminal.askingAtLaunch(askTerminal)
         defer { TerminalURLOpening.runLoopOpener = nil }
 
-        let renderer = makeRenderLoop(initialTmuxReading: await startupTmuxProbe?.value)
-        startHostSettings(renderer: renderer)
+        let initialTmuxReading = await startupTmuxProbe?.value
+        let renderer = makeRenderLoop(initialTmuxReading: initialTmuxReading)
+        await startHostSettings(
+            renderer: renderer, probe: startupHostProbe, tmuxClients: initialTmuxReading?.clients)
 
         // With `TUI_STILL=1`, nothing on screen changes but as the direct result
         // of user interaction: for clips and screen readers. Not advertised
