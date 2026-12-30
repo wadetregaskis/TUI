@@ -180,18 +180,20 @@ func isatty(_ descriptor: Int32) -> Int32 {
     return unsafe GetConsoleMode(handle, &mode) ? 1 : 0
 }
 
-/// The process's environment variable `name`, or `nil` where it is unset:
-/// what `getenv` answers on POSIX, read from the process's environment
-/// (`GetEnvironmentVariableW`), which is where `ProcessInfo` and `_putenv_s`
-/// read and write it. The C library's `getenv` is deprecated.
-func environmentValue(_ name: String) -> String? {
-    name.withCString(encodedAs: UTF16.self) { key in
-        let length = unsafe GetEnvironmentVariableW(key, nil, 0)
-        guard length > 0 else { return nil }
-        var value = [UInt16](repeating: 0, count: Int(length))
-        let written = unsafe GetEnvironmentVariableW(key, &value, length)
-        guard written > 0, written < length else { return nil }
-        return String(decoding: value[..<Int(written)], as: UTF16.self)
+extension Terminal {
+    /// The process's environment variable `name`, or `nil` where it is unset:
+    /// what `getenv` answers on POSIX, read from the process's environment
+    /// (`GetEnvironmentVariableW`), which is where `ProcessInfo` and `_putenv_s`
+    /// read and write it. The C library's `getenv` is deprecated.
+    nonisolated static func environmentValue(_ name: String) -> String? {
+        name.withCString(encodedAs: UTF16.self) { key in
+            let length = unsafe GetEnvironmentVariableW(key, nil, 0)
+            guard length > 0 else { return nil }
+            var value = [UInt16](repeating: 0, count: Int(length))
+            let written = unsafe GetEnvironmentVariableW(key, &value, length)
+            guard written > 0, written < length else { return nil }
+            return String(decoding: value[..<Int(written)], as: UTF16.self)
+        }
     }
 }
 

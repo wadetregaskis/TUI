@@ -118,15 +118,19 @@ extension Terminal {
         }
     #endif
 
-    /// An environment variable of the process's as a terminal dimension. By `getenv`,
-    /// which walks the environment, where `ProcessInfo` would build a dictionary of
-    /// all of it: this runs on every frame.
+    #if !os(Windows)
+        /// The process's environment variable `name`, or `nil` where it is unset,
+        /// read through `getenv` rather than `ProcessInfo`'s dictionary copy.
+        nonisolated static func environmentValue(_ name: String) -> String? {
+            unsafe getenv(name).map { unsafe String(cString: $0) }
+        }
+    #endif
+
+    /// An environment variable of the process's as a terminal dimension. By
+    /// ``environmentValue(_:)``, avoiding `ProcessInfo`'s dictionary copy of the
+    /// whole environment: this runs on every frame.
     func terminalDimension(fromEnvironment name: String) -> Int? {
-        #if os(Windows)
-            environmentValue(name).flatMap(Self.terminalDimension)
-        #else
-            unsafe getenv(name).flatMap { unsafe Self.terminalDimension(String(cString: $0)) }
-        #endif
+        Self.environmentValue(name).flatMap(Self.terminalDimension)
     }
 
     /// An environment variable in `environment` as a terminal dimension, a question

@@ -8,26 +8,11 @@ import Foundation
 import TUIChrome
 import TUIFoundation
 
-#if canImport(Glibc)
-    import Glibc
-#elseif canImport(Musl)
-    import Musl
-#elseif canImport(Darwin)
-    import Darwin
-#elseif canImport(WASILibc)
-    import WASILibc
-#endif
-
 /// Whether the backtick frame-dump debug shortcut is armed — opt-in via
 /// `TUI_DEBUG_FRAME_DUMP=1`, same convention as `TUI_DEBUG_FOCUS`.
 /// File-scope (the runner is generic, which forbids static stored properties)
 /// and read once: it's consulted per keystroke.
-#if os(Windows)
-    private let frameDumpEnabled: Bool = environmentValue("TUI_DEBUG_FRAME_DUMP") == "1"
-#else
-    private let frameDumpEnabled: Bool =
-        unsafe getenv("TUI_DEBUG_FRAME_DUMP").map { unsafe String(cString: $0) == "1" } ?? false
-#endif
+private let frameDumpEnabled: Bool = Terminal.environmentValue("TUI_DEBUG_FRAME_DUMP") == "1"
 
 // MARK: - Run Loop
 
