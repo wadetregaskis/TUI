@@ -148,7 +148,7 @@ extension RadioButtonGroupHandler {
         guard !itemValues.isEmpty else { return false }
 
         // Clamp focusedIndex to valid range in case items changed
-        focusedIndex = max(0, min(focusedIndex, itemValues.count - 1))
+        focusedIndex = min(focusedIndex, itemValues.count - 1)
 
         // `.selectionFollowsCursor()`: every key here that moves the cursor
         // moves it to an option that can be chosen, so the option it lands on

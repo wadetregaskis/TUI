@@ -325,7 +325,7 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
         handler.shiftStepMultiplier = context.environment.shiftStepMultiplier
         handler.selectionFollowsCursor = context.environment.selectionFollowsCursor
         handler.followSelection()
-        handler.focusedIndex = max(0, min(handler.focusedIndex, values.count - 1))
+        handler.focusedIndex = min(handler.focusedIndex, values.count - 1)
         return handler
     }
 

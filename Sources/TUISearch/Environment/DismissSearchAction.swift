@@ -258,11 +258,9 @@ final class SearchDismissal: Equatable {
         // Each step moves the focus on, and the ring holds the field, which is
         // not in the rows, so this ends: at the content, or back at the field
         // where the content has nothing to focus.
-        let start = focusManager.currentFocusedID
         while focusIsInAccessories, let before = focusManager.currentFocusedID {
             focusManager.focusNext()
-            let now = focusManager.currentFocusedID
-            if now == before || now == start { break }
+            if focusManager.currentFocusedID == before { break }
         }
     }
 
