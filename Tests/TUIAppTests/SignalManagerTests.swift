@@ -63,6 +63,11 @@ struct SignalManagerTests {
     private func afterDelivering(_ signal: Int32, to signals: SignalManager) async {
         let (wakes, continuation) = AsyncStream.makeStream(of: Void.self)
         await signals.install(wake: { continuation.yield() })
+        // One that nothing catches would end the test runner, and say nothing of why.
+        guard disposition(signal) != 0 else {
+            Issue.record("signal \(signal) has its default action, which would end the process")
+            return
+        }
         kill(getpid(), signal)
         var iterator = wakes.makeAsyncIterator()
         _ = await iterator.next()  // suspends → main queue pumps the source handler
@@ -106,6 +111,20 @@ struct SignalManagerTests {
         #expect(signals.shouldShutdown)
         signals.stop()
         #expect(disposition(SIGHUP) == 1, "the shell's own SIGHUP can't cut the app's saving short")
+    }
+
+    @Test("A second watch in the process hears its SIGHUP as the first does")
+    func hangUpHeardAgain() async {
+        var before = sigaction()
+        _ = unsafe sigaction(SIGHUP, nil, &before)
+        defer { _ = unsafe sigaction(SIGHUP, &before, nil) }
+        for _ in 0..<2 {
+            signal(SIGHUP, nil)
+            let signals = SignalManager(hangUpPatience: .never)
+            await afterDelivering(SIGHUP, to: signals)
+            #expect(signals.shouldShutdown)
+            signals.stop()
+        }
     }
 
     @Test("SIGHUP is left alone where the app, or nohup, has it, and put back after a run that didn't hang up")

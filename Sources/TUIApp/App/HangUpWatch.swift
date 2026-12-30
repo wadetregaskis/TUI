@@ -49,6 +49,19 @@ final class HangUpWatch {
     /// Whether the terminal has closed.
     private(set) var hasHungUp = false
 
+    #if os(Linux)
+        // CI, 2026-12-29: a second watch in a process was ended by its signal.
+        // `_dispatch_muxnote_create` in swift-corelibs-libdispatch's
+        // `event_epoll.c` keeps `signals_with_unotes` for this.
+        /// libdispatch's own action for the signal, once it has set it.
+        ///
+        /// A source hears nothing without it, and libdispatch sets it for the
+        /// first source on a signal in the process and never again. ``stop()``
+        /// takes it away, so the next watch puts it back itself. The process's,
+        /// as a signal's action is.
+        nonisolated private static let dispatchAction = Mutex<SignalManager.SavedSignalAction?>(nil)
+    #endif
+
     /// Whether the main actor has answered one hang-up.
     private final class Answer: Sendable {
         let given = Atomic(false)
@@ -73,12 +86,21 @@ final class HangUpWatch {
         else { return nil }
         previous = SignalManager.SavedSignalAction(number: SIGHUP, action: current)
         // Only on Darwin: see `SignalManager.register(_:kind:barrier:)`.
-        #if !os(Linux)
+        #if os(Linux)
+            if var action = Self.dispatchAction.withLock({ $0 })?.action {
+                _ = unsafe sigaction(SIGHUP, &action, nil)
+            }
+        #else
             signal(SIGHUP, SIG_IGN)
         #endif
         let queue = DispatchQueue.global(qos: .userInitiated)
         source = DispatchSource.makeSignalSource(signal: SIGHUP, queue: queue)
-        source.setRegistrationHandler(handler: armed)
+        source.setRegistrationHandler { @Sendable in
+            #if os(Linux)
+                Self.noteDispatchAction()
+            #endif
+            armed()
+        }
         source.setEventHandler { @Sendable [weak self] in
             let answer = Answer()
             DispatchQueue.main.async {
@@ -95,6 +117,21 @@ final class HangUpWatch {
         }
         source.resume()
     }
+
+    #if os(Linux)
+        /// Keeps libdispatch's action for the signal, the first time a source is
+        /// armed, for the watches after this one (``dispatchAction``).
+        nonisolated private static func noteDispatchAction() {
+            dispatchAction.withLock { kept in
+                guard kept == nil else { return }
+                var current = sigaction()
+                guard unsafe sigaction(SIGHUP, nil, &current) == 0,
+                    !FatalSignalTerminalRestore.endsTheProcess(current)
+                else { return }
+                kept = SignalManager.SavedSignalAction(number: SIGHUP, action: current)
+            }
+        }
+    #endif
 
     /// Stops watching. After a hang-up the signal is left ignored, so a second
     /// one cannot cut short what the app does after its run; otherwise its
