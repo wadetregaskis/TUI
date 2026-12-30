@@ -101,7 +101,7 @@ struct ListRowCarryTests {
     }
 
     @Test("At its own list, Return puts the row back until Down moves it, and then reorders")
-    func reordersWithinItsOwnList() {
+    func reordersWithinItsOwnList() throws {
         let board = Board(selection: [])
         let harness = InputChainHarness()
         harness.play([pickUp]) { lists(board) }
@@ -110,7 +110,8 @@ struct ListRowCarryTests {
         #expect(session.carryLabels?.returnKey == "cancel move", "home, Return puts it back")
         harness.play([KeyEvent(key: .down), KeyEvent(key: .down), KeyEvent(key: .enter)]) { lists(board) }
         #expect(board.reordered == ["a"])
-        if let index = board.reorderedAt { #expect(index > 1, "two rows down: \(index)") }
+        let index = try #require(board.reorderedAt, "expected reorderedAt to be recorded")
+        #expect(index > 1, "two rows down: \(index)")
         #expect(board.moved.isEmpty)
     }
 
