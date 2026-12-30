@@ -11,19 +11,19 @@ import TUICore
 
 // See `Documentation/Images and terminal graphics/Pictures sent as tiles.md`.
 extension TerminalImageStore {
-    /// The cells of `token`'s image, changed in the terminal to show `wanted`, or `nil`
-    /// where it has to be sent as a new image.
+    /// Checks whether `token`'s current image can be updated in place to show
+    /// `wanted` and extracts the changed pixel boxes, or returns `nil` when the
+    /// tile must be transmitted as a fresh image.
     ///
     /// Everything that names an image shows the change, and everything made from it doesn't,
     /// so the image has to be one that nothing but `token`'s own cells has to do with
-    /// (``isDrawnOnly(by:_:)``). It is filed under its new pixels here, in the same step: the
-    /// next to ask for them shares it, and the next to ask for the old ones doesn't.
+    /// (``isDrawnOnly(by:_:)``).
     ///
     /// Ask ``sharedImage(of:in:)`` first: an image of `wanted` the terminal already has costs
     /// nothing at all.
-    func editedRows(
-        token: String, as wanted: AnyImageSignature, in slot: Slot, keepsOwnPixels: Bool
-    ) -> [String]? {
+    func candidateEdit(
+        token: String, as wanted: AnyImageSignature, in slot: Slot
+    ) -> (cells: [String], id: KittyGraphics.ImageID, new: TileSignature, boxes: [PixelBox])? {
         guard KittyGraphics.editsPictures, !KittyGraphics.drawsPicturesByClassicPlacement,
             !KittyGraphics.drawsPicturesBySixel,
             let id = entries[token], let image = images[id], isDrawnOnly(by: token, id),
@@ -34,45 +34,38 @@ extension TerminalImageStore {
         let boxes = Self.changes(from: old, to: new)
         guard !boxes.isEmpty else { return nil }
         if shouldDeferEditToRecurring(token: token, old: old, new: new, slot: slot, boxes: boxes) { return nil }
+        return (image.cells, id, new, boxes)
+    }
+
+    /// Encodes `boxes` directly into ``edits`` for the serial single-image path.
+    /// Returns `false` if any box failed to encode, leaving ``edits`` untouched.
+    func encodeEdits(
+        id: KittyGraphics.ImageID, format: KittyGraphics.PixelFormat, boxes: [PixelBox]
+    ) -> Bool {
         var escapes = ""
         for box in boxes {
             let chunk = KittyGraphics.edit(
-                pixels: box.pixels, format: new.format, x: box.x, y: box.y, width: box.width,
+                pixels: box.pixels, format: format, x: box.x, y: box.y, width: box.width,
                 height: box.height, id: id, compressed: KittyGraphics.isCompressionSupported)
-            guard !chunk.isEmpty else { return nil }
+            guard !chunk.isEmpty else { return false }
             escapes += chunk
         }
-        guard !escapes.isEmpty else { return nil }
+        guard !escapes.isEmpty else { return false }
         edits += escapes
-        // What its copies will be made from, should it have any.
-        derivedImages.remember(
-            id, columns: slot.columns, rows: slot.rows, pixels: (new.bytes, new.format, new.width, new.height),
-            keepsOwnPixels: keepsOwnPixels, pixelsHeldByCaller: true)
-        refile(id, as: wanted, in: slot)
-        return image.cells
+        return true
     }
 
-    /// Plans an in-place tile edit without encoding its pixel boxes yet,
-    /// returning the reused placeholder cells and the boxes to encode in
-    /// parallel by ``tiledRows`` (or `nil` if the tile must be transmitted fresh).
-    func planEditedTileRows(
-        token: String, as wanted: AnyImageSignature, in slot: Slot, keepsOwnPixels: Bool
-    ) -> (cells: [String], id: KittyGraphics.ImageID, format: KittyGraphics.PixelFormat, boxes: [PixelBox])? {
-        guard KittyGraphics.editsPictures, !KittyGraphics.drawsPicturesByClassicPlacement,
-            !KittyGraphics.drawsPicturesBySixel,
-            let id = entries[token], let image = images[id], isDrawnOnly(by: token, id),
-            image.slot.columns == slot.columns, image.slot.rows == slot.rows,
-            let old = image.signature.value as? TileSignature, let new = wanted.value as? TileSignature
-        else { return nil }
-        let boxes = Self.changes(from: old, to: new)
-        guard !boxes.isEmpty else { return nil }
-        if shouldDeferEditToRecurring(token: token, old: old, new: new, slot: slot, boxes: boxes) { return nil }
+    /// Files `id` under its edited pixels and updates ``derivedImages`` once
+    /// the edit escapes have been emitted or queued.
+    func commitEdit(
+        id: KittyGraphics.ImageID, as wanted: AnyImageSignature, new: TileSignature,
+        in slot: Slot, keepsOwnPixels: Bool
+    ) {
         derivedImages.remember(
             id, columns: slot.columns, rows: slot.rows,
             pixels: (new.bytes, new.format, new.width, new.height),
             keepsOwnPixels: keepsOwnPixels, pixelsHeldByCaller: true)
         refile(id, as: wanted, in: slot)
-        return (image.cells, id, new.format, boxes)
     }
 
     /// Whether the cells `token` draws are all that image `id` has to do with, on screen or

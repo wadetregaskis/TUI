@@ -142,7 +142,7 @@ package final class TerminalImageStore {
     struct Image {
         let id: KittyGraphics.ImageID
         /// The picture it shows, which changes where a tile is edited in place
-        /// (``editedRows(token:as:in:keepsOwnPixels:)``).
+        /// (``candidateEdit(token:as:in:)``).
         var signature: AnyImageSignature
         /// Where the image is filed: its signature's bucket, and the cell box
         /// declared to the terminal, so a box-only change can be spotted and
@@ -380,6 +380,103 @@ package final class TerminalImageStore {
         // Drawn whole: the tiles it was drawn in before, if any, go.
         releaseTiles(of: token)
 
+        return resolveSingleImage(
+            token: token, wanted: wanted, bucket: bucket,
+            columns: columns, rows: rows, keepsOwnPixels: keepsOwnPixels,
+            payload: {
+                let rawPayload = payload()
+                return convertsOpaqueToRGB && rawPayload.format == .rgba
+                    ? (Self.rgbBytes(droppingAlphaFrom: rawPayload.bytes), .rgb, rawPayload.width, rawPayload.height)
+                    : rawPayload
+            },
+            emit: { emission in
+                switch emission {
+                case .placement(let placement):
+                    pending += placement
+                    return true
+                case .edit(let id, let format, let boxes):
+                    return encodeEdits(id: id, format: format, boxes: boxes)
+                case .transmit(let id, let pixels, let effort, let placement):
+                    // Deflated where the terminal said it would take it — a photograph
+                    // gains a little, a gradient rendered as pixels gains an order of
+                    // magnitude — and raw everywhere else. See ``KittyGraphics/isCompressionSupported``.
+                    // Sixel has no images to hold: the pixels stay here until they are drawn.
+                    if !KittyGraphics.drawsPicturesBySixel {
+                        let transmit = KittyGraphics.transmit(
+                            pixels: pixels.bytes, format: pixels.format,
+                            width: pixels.width, height: pixels.height, id: id,
+                            compressed: KittyGraphics.isCompressionSupported, effort: effort)
+                        guard !transmit.isEmpty else { return false }
+                        pending += transmit
+                        unsent.insert(id)
+                    }
+                    pending += placement
+                    return true
+                }
+            })
+    }
+
+    /// Plans one changed tile strip on the main actor, updating image IDs,
+    /// sharing, and store metadata in strip order and appending any pure
+    /// compression work to `batch` (`TerminalImageStore+Tiles.swift`).
+    func planTileStrip(
+        token: String, signature: TileSignature, wanted: AnyImageSignature,
+        columns: Int, rows: Int, keepsOwnPixels: Bool,
+        into batch: inout StripEncodeBatch
+    ) -> [String]? {
+        resolveSingleImage(
+            token: token, wanted: wanted, bucket: { AnyHashable(signature.storeBucket) },
+            columns: columns, rows: rows, keepsOwnPixels: keepsOwnPixels,
+            payload: { (signature.bytes, signature.format, signature.width, signature.height) },
+            emit: { emission in
+                switch emission {
+                case .placement(let placement):
+                    batch.append(.placement(placement))
+                case .edit(let id, let format, let boxes):
+                    for box in boxes {
+                        batch.append(
+                            .edit(
+                                EditJobPayload(
+                                    pixels: box.pixels, format: format, x: box.x, y: box.y,
+                                    width: box.width, height: box.height, id: id)),
+                            rawBytes: box.pixels.count)
+                    }
+                case .transmit(let id, let pixels, let effort, let placement):
+                    if KittyGraphics.drawsPicturesBySixel {
+                        batch.append(.placement(placement))
+                    } else {
+                        batch.append(
+                            .transmit(
+                                TransmitJobPayload(
+                                    pixels: pixels.bytes, format: pixels.format,
+                                    width: pixels.width, height: pixels.height, id: id, effort: effort,
+                                    placement: placement)),
+                            rawBytes: pixels.bytes.count)
+                        unsent.insert(id)
+                    }
+                }
+                return true
+            })
+    }
+
+    /// What ``resolveSingleImage`` asks its caller to emit (into `pending`/`edits`
+    /// for a whole picture, or into a `StripEncodeBatch` for a parallel tile strip).
+    private enum SingleImageEmission {
+        case placement(String)
+        case edit(id: KittyGraphics.ImageID, format: KittyGraphics.PixelFormat, boxes: [PixelBox])
+        case transmit(id: KittyGraphics.ImageID, pixels: TilePixels, effort: SystemZlib.Effort, placement: String)
+    }
+
+    /// Resolves one whole picture or one tile strip through the store's five
+    /// outcomes (exact hit, sole-holder resize, shared resident image, in-place
+    /// pixel edit, or fresh transmit), performing all store bookkeeping once
+    /// and delegating escape emission to the caller.
+    private func resolveSingleImage(
+        token: String, wanted: AnyImageSignature, bucket: () -> AnyHashable,
+        columns: Int, rows: Int, keepsOwnPixels: Bool,
+        payload: () -> TilePixels,
+        emit: (SingleImageEmission) -> Bool
+    ) -> [String]? {
         // The token's own image, if it still is this picture.
         if let id = entries[token], let image = images[id], image.signature == wanted {
             if image.slot.columns == columns, image.slot.rows == rows {
@@ -397,7 +494,7 @@ package final class TerminalImageStore {
                 releaseRecurring(for: token)
                 let cells = KittyGraphics.placeholderRows(id: id, columns: columns, rows: rows)
                 guard !cells.isEmpty else { return nil }
-                pending += KittyGraphics.placement(id: id, columns: columns, rows: rows)
+                _ = emit(.placement(KittyGraphics.placement(id: id, columns: columns, rows: rows)))
                 refile(id, in: Slot(bucket: image.slot.bucket, columns: columns, rows: rows), cells: cells)
                 // Its copies were placed in the old box; they are made again
                 // when next asked for, from a small copy of the new size.
@@ -416,7 +513,13 @@ package final class TerminalImageStore {
 
         // This token's own image, with only the pixels that changed sent, where
         // the terminal can do that and nothing else has to do with the image.
-        if let cells = editedRows(token: token, as: wanted, in: slot, keepsOwnPixels: keepsOwnPixels) { return cells }
+        if let candidate = candidateEdit(token: token, as: wanted, in: slot),
+            emit(.edit(id: candidate.id, format: candidate.new.format, boxes: candidate.boxes))
+        {
+            commitEdit(
+                id: candidate.id, as: wanted, new: candidate.new, in: slot, keepsOwnPixels: keepsOwnPixels)
+            return candidate.cells
+        }
 
         // A picture the terminal does not have, sent under a FRESH id. The
         // token's previous image is let go — deleted, if this was its only
@@ -434,103 +537,17 @@ package final class TerminalImageStore {
         let cells = KittyGraphics.placeholderRows(id: id, columns: columns, rows: rows)
         guard !cells.isEmpty else { return nil }
 
-        let rawPayload = payload()
-        let payload: TilePixels =
-            convertsOpaqueToRGB && rawPayload.format == .rgba
-            ? (Self.rgbBytes(droppingAlphaFrom: rawPayload.bytes), .rgb, rawPayload.width, rawPayload.height)
-            : rawPayload
-        // Deflated where the terminal said it would take it — a photograph
-        // gains a little, a gradient rendered as pixels gains an order of
-        // magnitude — and raw everywhere else. See ``KittyGraphics/isCompressionSupported``.
-        // Sixel has no images to hold: the pixels stay here until they are drawn.
-        if !KittyGraphics.drawsPicturesBySixel {
-            let transmit = KittyGraphics.transmit(
-                pixels: payload.bytes, format: payload.format,
-                width: payload.width, height: payload.height, id: id,
-                compressed: KittyGraphics.isCompressionSupported, effort: effort)
-            guard !transmit.isEmpty else { return nil }
-            pending += transmit
-            unsent.insert(id)
-        }
-        pending += KittyGraphics.placement(id: id, columns: columns, rows: rows)
+        let pixels = payload()
+        let placement = KittyGraphics.placement(id: id, columns: columns, rows: rows)
+        guard emit(.transmit(id: id, pixels: pixels, effort: effort, placement: placement)) else { return nil }
+
         derivedImages.remember(
-            id, columns: columns, rows: rows, pixels: payload, keepsOwnPixels: keepsOwnPixels,
+            id, columns: columns, rows: rows, pixels: pixels, keepsOwnPixels: keepsOwnPixels,
             pixelsHeldByCaller: wanted.value is TileSignature)
         file(
             Image(
                 id: id, signature: wanted, slot: slot, arrival: nextArrival, cells: cells,
-                pixelSize: (payload.width, payload.height), holders: [token]))
-        nextArrival += 1
-        entries[token] = id
-        return cells
-    }
-
-    /// Plans one changed tile strip on the main actor, updating image IDs,
-    /// sharing, and store metadata in strip order and appending any pure
-    /// compression work to `batch` (`TerminalImageStore+Tiles.swift`).
-    func planTileStrip(
-        token: String, signature: TileSignature, wanted: AnyImageSignature,
-        columns: Int, rows: Int, keepsOwnPixels: Bool,
-        into batch: inout StripEncodeBatch
-    ) -> [String]? {
-        if let id = entries[token], let image = images[id], image.signature == wanted {
-            if image.slot.columns == columns, image.slot.rows == rows {
-                return image.cells
-            }
-            if image.holders == [token] {
-                releaseRecurring(for: token)
-                let cells = KittyGraphics.placeholderRows(id: id, columns: columns, rows: rows)
-                guard !cells.isEmpty else { return nil }
-                batch.append(.placement(KittyGraphics.placement(id: id, columns: columns, rows: rows)))
-                refile(id, in: Slot(bucket: image.slot.bucket, columns: columns, rows: rows), cells: cells)
-                deleteCopies(of: id)
-                derivedImages.resize(id, columns: columns, rows: rows)
-                return cells
-            }
-        }
-
-        let slot = Slot(bucket: AnyHashable(signature.storeBucket), columns: columns, rows: rows)
-        if let id = sharedImage(of: wanted, in: slot) {
-            return switchTileToken(token, toShared: id, in: slot)
-        }
-
-        if let planned = planEditedTileRows(token: token, as: wanted, in: slot, keepsOwnPixels: keepsOwnPixels) {
-            for box in planned.boxes {
-                batch.append(
-                    .edit(
-                        EditJobPayload(
-                            pixels: box.pixels, format: planned.format, x: box.x, y: box.y,
-                            width: box.width, height: box.height, id: planned.id)),
-                    rawBytes: box.pixels.count)
-            }
-            return planned.cells
-        }
-
-        let effort = prepareFreshTransmit(token: token, wanted: wanted, in: slot)
-        let id = claimID()
-        let cells = KittyGraphics.placeholderRows(id: id, columns: columns, rows: rows)
-        guard !cells.isEmpty else { return nil }
-        let placement = KittyGraphics.placement(id: id, columns: columns, rows: rows)
-        if KittyGraphics.drawsPicturesBySixel {
-            batch.append(.placement(placement))
-        } else {
-            batch.append(
-                .transmit(
-                    TransmitJobPayload(
-                        pixels: signature.bytes, format: signature.format,
-                        width: signature.width, height: signature.height, id: id, effort: effort,
-                        placement: placement)),
-                rawBytes: signature.bytes.count)
-            unsent.insert(id)
-        }
-        derivedImages.remember(
-            id, columns: columns, rows: rows,
-            pixels: (signature.bytes, signature.format, signature.width, signature.height),
-            keepsOwnPixels: keepsOwnPixels, pixelsHeldByCaller: true)
-        file(
-            Image(
-                id: id, signature: wanted, slot: slot, arrival: nextArrival, cells: cells,
-                pixelSize: (signature.width, signature.height), holders: [token]))
+                pixelSize: (pixels.width, pixels.height), holders: [token]))
         nextArrival += 1
         entries[token] = id
         return cells

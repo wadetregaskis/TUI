@@ -280,7 +280,7 @@ extension TerminalImageStore {
 
     /// Whether a picture that fits in one tile is one that changes where it stands: `token` drew another in the
     /// same box last, and the terminal can be sent only what differs, which takes a tile, named by its pixels
-    /// (``editedRows(token:as:in:keepsOwnPixels:)``).
+    /// (``candidateEdit(token:as:in:)``).
     ///
     /// Its first draw goes whole, as does one that never changes: two such views with one signature then share an
     /// image, and the second doesn't make its pixels to learn that.

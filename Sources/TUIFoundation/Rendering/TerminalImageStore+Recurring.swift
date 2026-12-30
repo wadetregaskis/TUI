@@ -206,7 +206,7 @@ extension TerminalImageStore {
     /// recurring cache when `wanted` is a tile strip. If `id` was held in
     /// `token`'s recurring cache, promotes it back to active and retains
     /// `token`'s previous image if recurring.
-    func switchTileToken(
+    private func switchTileToken(
         _ token: String, toShared id: KittyGraphics.ImageID, in slot: Slot
     ) -> [String]? {
         guard images[id] != nil else { return nil }
