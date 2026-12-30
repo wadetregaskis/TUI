@@ -45,9 +45,9 @@ struct ModalBackdropStateTests {
     /// prunes every entry whose identity was not marked active during the
     /// pass, so a subtree rendered into a THROWAWAY storage looks departed to
     /// the real one.
-    private func render(
+    private func renderBuffer(
         _ view: some View, tui: TUIContext, fm: FocusManager
-    ) -> [String] {
+    ) -> FrameBuffer {
         var env = EnvironmentValues()
         env.focusManager = fm
         env.applyRuntimeServices(from: tui)
@@ -55,10 +55,16 @@ struct ModalBackdropStateTests {
             availableWidth: 24, availableHeight: 10, environment: env, tuiContext: tui)
         tui.stateStorage.beginRenderPass()
         fm.beginRenderPass()
-        let lines = renderToBuffer(view, context: context).lines.map(\.stripped)
+        let buffer = renderToBuffer(view, context: context)
         fm.endRenderPass()
         tui.stateStorage.endRenderPass()
-        return lines
+        return buffer
+    }
+
+    private func render(
+        _ view: some View, tui: TUIContext, fm: FocusManager
+    ) -> [String] {
+        renderBuffer(view, tui: tui, fm: fm).lines.map(\.stripped)
     }
 
     private func countLine(_ lines: [String]) -> String? {
@@ -91,10 +97,11 @@ struct ModalBackdropStateTests {
         #expect(countLine(bumped) == "count=8", "the bump landed: \(bumped)")
 
         presented.v = true
-        let overlaid = render(view, tui: tui, fm: fm)
+        let overlaid = renderBuffer(view, tui: tui, fm: fm)
+        let modalLines = overlaid.overlays.first { $0.level == .modal }?.content.lines.map(\.stripped) ?? []
         #expect(
-            overlaid.contains { $0.contains("THEMODAL") } || !overlaid.isEmpty,
-            "the modal frame rendered")
+            modalLines.contains { $0.contains("THEMODAL") },
+            "the modal overlay rendered: \(modalLines)")
 
         presented.v = false
         let dismissed = render(view, tui: tui, fm: fm)
