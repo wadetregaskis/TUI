@@ -18,9 +18,13 @@ import TUIStyling
 /// `ColorMatrix`. Each output channel is its row of four weights times the
 /// input's channels, in 0 to 1, plus the row's fifth, a constant.
 public struct ColorMatrix: Equatable, Sendable {
+    /// Red output row: weights for input red (`r1`), green (`r2`), blue (`r3`), alpha (`r4`), and constant offset (`r5`).
     public var r1: Float = 1, r2: Float = 0, r3: Float = 0, r4: Float = 0, r5: Float = 0
+    /// Green output row: weights for input red (`g1`), green (`g2`), blue (`g3`), alpha (`g4`), and constant offset (`g5`).
     public var g1: Float = 0, g2: Float = 1, g3: Float = 0, g4: Float = 0, g5: Float = 0
+    /// Blue output row: weights for input red (`b1`), green (`b2`), blue (`b3`), alpha (`b4`), and constant offset (`b5`).
     public var b1: Float = 0, b2: Float = 0, b3: Float = 1, b4: Float = 0, b5: Float = 0
+    /// Alpha output row: weights for input red (`a1`), green (`a2`), blue (`a3`), alpha (`a4`), and constant offset (`a5`).
     public var a1: Float = 0, a2: Float = 0, a3: Float = 0, a4: Float = 1, a5: Float = 0
 
     /// The identity matrix.

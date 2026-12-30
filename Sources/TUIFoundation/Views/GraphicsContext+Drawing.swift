@@ -19,37 +19,72 @@ extension GraphicsContext {
 
     /// How what a context draws combines with what it lands on — mirrors
     /// SwiftUI's `GraphicsContext.BlendMode`, its raw values `CGBlendMode`'s.
+    ///
+    /// All 28 modes are composited on a `Canvas` pixel surface. The view layer's
+    /// cell grid (``TUI/BlendMode``) supports the 21 modes other than the seven
+    /// Porter-Duff operators `clear`, `copy`, `sourceIn`, `sourceOut`,
+    /// `destinationIn`, `destinationAtop`, and `xor`.
     public struct BlendMode: RawRepresentable, Equatable, Sendable {
+        /// The underlying `CGBlendMode` integer value.
         public let rawValue: Int32
+        /// Creates a blend mode from its raw `CGBlendMode` value.
         public init(rawValue: Int32) { self.rawValue = rawValue }
 
+        /// Paints the source over the backdrop (the default).
         public static var normal: Self { Self(rawValue: 0) }
+        /// Multiplies source and backdrop channels; also supported on the cell grid.
         public static var multiply: Self { Self(rawValue: 1) }
+        /// Inverse of multiplying inverted channels; also supported on the cell grid.
         public static var screen: Self { Self(rawValue: 2) }
+        /// Multiplies or screens according to the backdrop; also supported on the cell grid.
         public static var overlay: Self { Self(rawValue: 3) }
+        /// Keeps the darker value of each channel; also supported on the cell grid.
         public static var darken: Self { Self(rawValue: 4) }
+        /// Keeps the lighter value of each channel; also supported on the cell grid.
         public static var lighten: Self { Self(rawValue: 5) }
+        /// Brightens the backdrop using the source; also supported on the cell grid.
         public static var colorDodge: Self { Self(rawValue: 6) }
+        /// Darkens the backdrop using the source; also supported on the cell grid.
         public static var colorBurn: Self { Self(rawValue: 7) }
+        /// Applies a softened contrast blend; also supported on the cell grid.
         public static var softLight: Self { Self(rawValue: 8) }
+        /// Multiplies or screens according to the source; also supported on the cell grid.
         public static var hardLight: Self { Self(rawValue: 9) }
+        /// Takes the absolute difference of each channel; also supported on the cell grid.
         public static var difference: Self { Self(rawValue: 10) }
+        /// Takes a lower-contrast difference of each channel; also supported on the cell grid.
         public static var exclusion: Self { Self(rawValue: 11) }
+        /// Uses the source's hue with the backdrop's saturation and luminosity; also supported on the cell grid.
         public static var hue: Self { Self(rawValue: 12) }
+        /// Uses the source's saturation with the backdrop's hue and luminosity; also supported on the cell grid.
         public static var saturation: Self { Self(rawValue: 13) }
+        /// Uses the source's hue and saturation with the backdrop's luminosity; also supported on the cell grid.
         public static var color: Self { Self(rawValue: 14) }
+        /// Uses the source's luminosity with the backdrop's hue and saturation; also supported on the cell grid.
         public static var luminosity: Self { Self(rawValue: 15) }
+        /// Clears both source and backdrop (`Fa = 0, Fb = 0`); pixel canvas only.
         public static var clear: Self { Self(rawValue: 16) }
+        /// Replaces the backdrop with the source (`Fa = 1, Fb = 0`); pixel canvas only.
         public static var copy: Self { Self(rawValue: 17) }
+        /// Keeps the source where the backdrop is opaque (`Fa = ba, Fb = 0`); pixel canvas only.
         public static var sourceIn: Self { Self(rawValue: 18) }
+        /// Keeps the source where the backdrop is clear (`Fa = 1 - ba, Fb = 0`); pixel canvas only.
         public static var sourceOut: Self { Self(rawValue: 19) }
+        /// Draws the source only over the backdrop (`Fa = ba, Fb = 1 - sa`); also supported on the cell grid.
         public static var sourceAtop: Self { Self(rawValue: 20) }
+        /// Draws the backdrop over the source (`Fa = 1 - ba, Fb = 1`); also supported on the cell grid.
         public static var destinationOver: Self { Self(rawValue: 21) }
+        /// Keeps the backdrop where the source is opaque (`Fa = 0, Fb = sa`); pixel canvas only.
         public static var destinationIn: Self { Self(rawValue: 22) }
+        /// Keeps the backdrop where the source is clear (`Fa = 0, Fb = 1 - sa`); also supported on the cell grid.
         public static var destinationOut: Self { Self(rawValue: 23) }
+        /// Draws the backdrop only over the source (`Fa = 1 - ba, Fb = sa`); pixel canvas only.
         public static var destinationAtop: Self { Self(rawValue: 24) }
+        /// Keeps regions where only one side is opaque (`Fa = 1 - ba, Fb = 1 - sa`); pixel canvas only.
         public static var xor: Self { Self(rawValue: 25) }
+        /// Adds premultiplied channels and subtracts excess alpha to darken; also supported on the cell grid.
         public static var plusDarker: Self { Self(rawValue: 26) }
+        /// Adds premultiplied channels clamped to the combined alpha; also supported on the cell grid.
         public static var plusLighter: Self { Self(rawValue: 27) }
     }
 

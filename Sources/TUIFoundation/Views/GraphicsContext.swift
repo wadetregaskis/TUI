@@ -263,14 +263,22 @@ public struct GraphicsContext {
 /// their runs' own — a TUI addition (``GraphicsContext/textAttributes``). A
 /// `nil` field keeps the run's.
 public struct TextCellAttributes: Equatable, Sendable {
+    /// Overrides SGR bold (1), or `nil` to keep the run's value.
     public var bold: Bool?
+    /// Overrides SGR italic (3), or `nil` to keep the run's value.
     public var italic: Bool?
+    /// Overrides SGR underline (4), or `nil` to keep the run's value.
     public var underline: Bool?
+    /// Overrides SGR strikethrough (9), or `nil` to keep the run's value.
     public var strikethrough: Bool?
+    /// Overrides SGR dim/faint (2), or `nil` to keep the run's value.
     public var dim: Bool?
+    /// Overrides SGR blink (5), or `nil` to keep the run's value.
     public var blink: Bool?
+    /// Overrides SGR reverse video (7), or `nil` to keep the run's value.
     public var inverse: Bool?
 
+    /// Creates a cell-attribute override set; any omitted field stays `nil` and keeps the run's setting.
     public init(
         bold: Bool? = nil, italic: Bool? = nil, underline: Bool? = nil, strikethrough: Bool? = nil,
         dim: Bool? = nil, blink: Bool? = nil, inverse: Bool? = nil

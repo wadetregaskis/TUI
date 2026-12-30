@@ -34,15 +34,25 @@ public struct UnitPoint: Hashable, Sendable, Codable {
         self.y = y
     }
 
+    /// The origin at `(0, 0)`, the top-leading corner.
     public static let zero = Self(x: 0, y: 0)
+    /// The midpoint at `(0.5, 0.5)`.
     public static let center = Self(x: 0.5, y: 0.5)
+    /// The midpoint of the leading edge at `(0, 0.5)`.
     public static let leading = Self(x: 0, y: 0.5)
+    /// The midpoint of the trailing edge at `(1, 0.5)`.
     public static let trailing = Self(x: 1, y: 0.5)
+    /// The midpoint of the top edge at `(0.5, 0)`.
     public static let top = Self(x: 0.5, y: 0)
+    /// The midpoint of the bottom edge at `(0.5, 1)`.
     public static let bottom = Self(x: 0.5, y: 1)
+    /// The top-leading corner at `(0, 0)`.
     public static let topLeading = Self(x: 0, y: 0)
+    /// The top-trailing corner at `(1, 0)`.
     public static let topTrailing = Self(x: 1, y: 0)
+    /// The bottom-leading corner at `(0, 1)`.
     public static let bottomLeading = Self(x: 0, y: 1)
+    /// The bottom-trailing corner at `(1, 1)`.
     public static let bottomTrailing = Self(x: 1, y: 1)
 }
 

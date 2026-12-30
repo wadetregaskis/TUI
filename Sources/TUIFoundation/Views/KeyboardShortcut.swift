@@ -133,8 +133,15 @@ public struct EventModifiers: OptionSet, Hashable, Sendable {
     /// say as Shift and that letter. A keyboard shortcut ignores it, as
     /// AppKit's key equivalents do, and one that requires it can never fire.
     public static let capsLock = Self(rawValue: 1 << 0)
+    /// The Shift key.
     public static let shift = Self(rawValue: 1 << 1)
+    /// The Control key.
+    ///
+    /// By default a shortcut declared with ``command`` also responds to Control
+    /// unless the app changes ``View/commandKey(_:)`` or asks for a real ⌘ via
+    /// ``View/keyboardShortcutsMatchCommand(_:)``.
     public static let control = Self(rawValue: 1 << 2)
+    /// The Option (Alt) key.
     public static let option = Self(rawValue: 1 << 3)
     /// The Command key (⌘).
     ///
@@ -154,6 +161,7 @@ public struct EventModifiers: OptionSet, Hashable, Sendable {
     /// reported. A keyboard shortcut ignores it, and one that requires it can
     /// never fire.
     public static let numericPad = Self(rawValue: 1 << 5)
+    /// All six modifier flags combined: ``capsLock``, ``shift``, ``control``, ``option``, ``command``, and ``numericPad``.
     public static let all: Self = [.capsLock, .shift, .control, .option, .command, .numericPad]
 
     /// The modifiers a terminal actually reports on `event`: Control, Option

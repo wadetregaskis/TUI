@@ -80,12 +80,19 @@ public enum FontWeight: Sendable, Hashable {
 /// reason: a `Text`'s own answer is resolved AGAINST the cascade, so it needs
 /// to be able to say *no* and not merely *nothing*.
 public struct StyleAttributes: Sendable, Hashable {
+    /// The text foreground colour, or `nil` to inherit from an outer scope.
     public var foreground: Color?
+    /// The text background colour, or `nil` to inherit from an outer scope.
     public var background: Color?
+    /// Whether text is bold, or `nil` to inherit (`false` explicitly turns bold off).
     public var bold: Bool?
+    /// Whether text is italic, or `nil` to inherit (`false` explicitly turns italic off).
     public var italic: Bool?
+    /// Whether text is underlined, or `nil` to inherit (`false` explicitly turns underline off).
     public var underline: Bool?
+    /// Whether text is struck through, or `nil` to inherit (`false` explicitly turns strikethrough off).
     public var strikethrough: Bool?
+    /// Whether text is dimmed, or `nil` to inherit (`false` explicitly turns dim off).
     public var dim: Bool?
 
     // Probe: `Tools/SwiftUIProbes/Text foregroundStyle levels (TXTFG)/nested.out` and `variants.out`.

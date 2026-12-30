@@ -24,9 +24,12 @@ public struct StyleCascade: Sendable, Hashable {
 
     /// One scoped contribution.
     public struct Entry: Sendable, Hashable {
+        /// The role or view scope this entry applies to.
         public let scope: StyleScope
+        /// The partial attributes contributed for ``scope``.
         public let attributes: StyleAttributes
 
+        /// Creates a scoped style entry.
         public init(scope: StyleScope, attributes: StyleAttributes) {
             self.scope = scope
             self.attributes = attributes
