@@ -59,6 +59,7 @@ extension FrameDiffWriter {
         return repaintRows
     }
 
+    // Measured 2026-12-30 on Apple Terminal 455.1: 5/12 captures flashed with `ESC[2K`, 0/12 without.
     /// Removes the opening `ESC[2K` from a built full-width row when nothing
     /// visible precedes it and at least one visible byte follows it.
     ///
@@ -66,8 +67,7 @@ extension FrameDiffWriter {
     /// Apple Terminal lacks synchronized output (mode 2026), so `ESC[2K`
     /// erases the entire row to the page background before the replacement
     /// cells stream across, flashing the remainder of the row black whenever
-    /// a display refresh ticks mid-row (measured 2026-12-30 on 455.1: 5/12
-    /// captures flashed with `ESC[2K`, 0/12 without). Empty lines
+    /// a display refresh ticks mid-row. Empty lines
     /// (`bg + ESC[2K + reset`) have no visible cells after `ESC[2K` and keep
     /// their erase intact.
     static func withoutOpeningErase(_ line: String) -> String {
