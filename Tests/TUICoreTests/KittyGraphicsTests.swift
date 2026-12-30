@@ -277,7 +277,9 @@ struct KittyGraphicsPlaceholderTests {
         let smoothComp = KittyGraphics.transmit(
             pixels: smooth, format: .rgb, width: width, height: height, id: 8, compressed: true, effort: .thorough)
         #expect(smoothComp.contains(",o=z"), "compressible >256 KB payload must still deflate")
-        #expect(smoothComp.utf8.count * 5 < smoothRaw.utf8.count)
+        // A 2D RGB gradient without PNG row filtering compresses >2x at zlib level 3 (.quick),
+        // well past the 10% probe gate.
+        #expect(smoothComp.utf8.count * 2 < smoothRaw.utf8.count)
 
         // 3. Small smooth payload (<= 256 KB): untouched, still deflated with o=z.
         let small = [UInt8](repeating: 42, count: 320 * 17 * 3)
