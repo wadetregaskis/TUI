@@ -294,7 +294,7 @@ final class TextFieldHandler: PersistedFocusable {
 
     /// A drag selection held past an end of a field on one line
     /// (``driveEdgeDrag(context:)``).
-    var edgeDrag: EdgeDrag?
+    var edgeDrag: EdgeDragRepeater<Int>?
 
     /// The text content type used for input character filtering.
     ///

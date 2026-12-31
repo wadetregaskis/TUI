@@ -14,7 +14,7 @@
 import TUICore
 import TUIFoundation
 
-/// A left drag the editor captured, held above or below it.
+/// Editor-specific state for a left drag held above or below the editor.
 struct EditorEdgeDrag {
     /// The drag's last report, in the editor's cells: above or below them.
     var event: MouseEvent
@@ -22,15 +22,6 @@ struct EditorEdgeDrag {
     /// The text's width and the editor's height the report was read against.
     let contentWidth: Int
     let height: Int
-
-    /// The press the drag is the gesture of. The repeat goes on only while
-    /// the dispatcher holds it (``MouseEventDispatcher/leftPressHeld``): the
-    /// release ends it, and so does a newer press, which says this one's
-    /// release was lost.
-    let press: MouseEventDispatcher.LeftPress
-
-    /// When the next row is due, or `0` until a frame has seen the drag.
-    var nextFireNanos: Int64 = 0
 
     /// The rows a tick scrolls: up above the editor, down below it.
     var step: Int { event.y < 0 ? -1 : 1 }
@@ -48,14 +39,15 @@ extension EditorPointer {
         // A report that keeps on past the edge keeps the tick that is due: a
         // pointer moving out there, reporting every few milliseconds, would
         // otherwise put it off for good.
-        let due = handler.edgeDrag.flatMap { $0.press == press ? $0.nextFireNanos : nil } ?? 0
-        handler.edgeDrag = EditorEdgeDrag(
-            event: event, contentWidth: contentWidth, height: height, press: press, nextFireNanos: due)
+        handler.edgeDrag = EdgeDragRepeater.noting(
+            handler.edgeDrag,
+            payload: EditorEdgeDrag(event: event, contentWidth: contentWidth, height: height),
+            press: press)
     }
 }
 
 @MainActor extension _TextEditorCore {
-    /// Steps a drag held above or below the editor (``EditorEdgeDrag``): one
+    /// Steps a drag held above or below the editor (`EditorEdgeDrag`): one
     /// row a tick of the scrollbar's auto-repeat
     /// (``ScrollbarRenderer/autoRepeatIntervalTicks``, 15 a second), the drag
     /// read again at the edge row the scroll brought on. There is no initial
@@ -64,29 +56,16 @@ extension EditorPointer {
     /// out, so the frame shows the row.
     func driveEdgeDrag(_ handler: TextEditorHandler, context: RenderContext) {
         guard !context.isMeasuring, var edge = handler.edgeDrag else { return }
-        guard let dispatcher = context.environment.mouseEventDispatcher, dispatcher.leftPressHeld == edge.press else {
-            handler.edgeDrag = nil
-            return
-        }
-        let ticks = ScrollbarRenderer.autoRepeatIntervalTicks
-        let now = context.environment.frameNowNanos
-        if edge.nextFireNanos == 0 {
-            edge.nextFireNanos = AnimationClock.nanoseconds(ofRepeatTicks: ticks, afterStepAt: now)
-        } else if now >= edge.nextFireNanos {
+        handler.edgeDrag = edge.step(context: context, token: "texteditor-edgedrag-\(context.identity.path)") { payload in
             // At the end of the text there is nothing to bring on: the repeat
             // stops until the pointer moves again.
-            guard handler.scrollByWheel(edge.step, height: edge.height) else {
-                handler.edgeDrag = nil
-                return
-            }
+            guard handler.scrollByWheel(payload.step, height: payload.height) else { return false }
             EditorPointer(
-                handler: handler, contentWidth: edge.contentWidth, height: edge.height,
+                handler: handler, contentWidth: payload.contentWidth, height: payload.height,
                 tabWidth: context.environment.tabWidth
-            ).drag(edge.event)
+            ).drag(payload.event)
             handler.publishSelection()
-            edge.nextFireNanos = AnimationClock.nanoseconds(ofRepeatTicks: ticks, afterStepAt: now)
+            return true
         }
-        handler.edgeDrag = edge
-        context.requestAnimation(token: "texteditor-edgedrag-\(context.identity.path)", frameTicks: ticks)
     }
 }
