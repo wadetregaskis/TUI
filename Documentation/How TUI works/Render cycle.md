@@ -232,7 +232,7 @@ Views that conform to `Renderable` implement `renderToBuffer(context:)` and prod
 
 This path is used by:
 - **Leaf views**: `Text`, `Spacer`, `Divider`, `EmptyView`
-- **Private `_*Core` views**: `_VStackCore`, `_HStackCore`, `_ButtonCore`, `_CardCore`, `_ListCore`, and friends — the procedural rendering behind the public controls
+- **Private `_*Core` views**: `_VStackCore`, `_HStackCore`, `_ButtonCore`, `_FramedContainerCore`, `_ListCore`, and friends — the procedural rendering behind the public controls
 - **Modifier wrappers**: `ModifiedView`, `DimmedModifier`, `OverlayModifier`, `EnvironmentModifier`, `EquatableView`, and all lifecycle modifiers
 
 Public controls are **not** directly `Renderable`: per the project's view-architecture rule, every public control has a real `body` that delegates to a private `_*Core` type (Path 2 below), so modifiers and environment values flow through the whole hierarchy.
@@ -438,7 +438,7 @@ More complex modifiers are full `View + Renderable` implementations that control
 
 ## Lifecycle Tracking
 
-The `LifecycleManager` tracks view visibility across frames using unique tokens (UUIDs):
+The `LifecycleManager` tracks view visibility across frames using stable string tokens derived from `ViewIdentity.path` (not per-construction UUIDs):
 
 ### onAppear
 
@@ -865,12 +865,13 @@ declines when it:
   viewport, or the toasts a scene draws over its content, which a `post`
   changes without writing any state: a page memoized above them was served
   without the toast;
-- **registered an effect** — `onAppear`, `.task`, `onChange`, a focus
-  registration, a preference write. A cache hit skips the body that registers
-  them, so the frame the cache answers is a frame on which the effect does not
-  exist.
+- **registered an effect** — `.task`, `onChange`, a focused control, a
+  preference write. A cache hit skips the body that registers them, so the
+  frame the cache answers is a frame on which the effect does not exist.
+  (`onAppear` and `onDisappear` do not decline the cache: they replay presence
+  on memo hits.)
 
-The last one turns on *placement*. `Leaf().equatable().onAppear { … }` puts the
+The last one turns on *placement*. `Leaf().equatable().task { … }` puts the
 effect **above** the boundary, where it re-registers every frame and caching the
 leaf below it is perfectly correct. Only an effect **inside** the memoized
 subtree declines the cache.
