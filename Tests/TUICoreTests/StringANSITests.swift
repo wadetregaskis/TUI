@@ -14,10 +14,19 @@ struct StringANSITests {
 
     // MARK: - stripped
 
-    @Test("stripped removes ANSI codes from text")
-    func strippedRemovesCodes() {
-        let styled = "\u{1B}[31mHello\u{1B}[0m"
-        #expect(styled.stripped == "Hello")
+    @Test(
+        "stripped removes ANSI codes and leaves plain or empty text unchanged",
+        arguments: [
+            ("\u{1B}[31mHello\u{1B}[0m", "Hello"),
+            ("Hello World", "Hello World"),
+            ("", ""),
+            ("\u{1B}[1m\u{1B}[31mBold Red\u{1B}[0m", "Bold Red"),
+            ("\u{1B}[32mGreen\u{1B}[0m and \u{1B}[34mBlue\u{1B}[0m", "Green and Blue"),
+            ("\u{1B}[38;2;255;0;0mRed\u{1B}[0m", "Red"),
+        ]
+    )
+    func strippedBasicAndANSI(input: String, expected: String) {
+        #expect(input.stripped == expected)
     }
 
     /// `escapeBodyScan` ends a string-family sequence at BEL, `ESC \\` or an
@@ -50,16 +59,6 @@ struct StringANSITests {
         }
         #expect(width == 5)
         #expect(line.exactAnsiAwarePrefixWithWidth(visibleCount: 3).prefix == "\u{1B}(Bhel")
-    }
-
-    @Test("stripped on plain text returns unchanged")
-    func strippedPlainText() {
-        #expect("Hello World".stripped == "Hello World")
-    }
-
-    @Test("stripped on empty string returns empty")
-    func strippedEmpty() {
-        #expect("".stripped.isEmpty)
     }
 
     /// `strippedIsEmpty` stops at the first visible scalar where `stripped`
@@ -114,18 +113,6 @@ struct StringANSITests {
         #expect(blank > 0 && blank < checked, "\(blank) of \(checked)")
     }
 
-    @Test(
-        "stripped removes nested, multiple, and RGB ANSI sequences",
-        arguments: [
-            ("\u{1B}[1m\u{1B}[31mBold Red\u{1B}[0m", "Bold Red"),
-            ("\u{1B}[32mGreen\u{1B}[0m and \u{1B}[34mBlue\u{1B}[0m", "Green and Blue"),
-            ("\u{1B}[38;2;255;0;0mRed\u{1B}[0m", "Red"),
-        ]
-    )
-    func strippedVariousSequences(input: String, expected: String) {
-        #expect(input.stripped == expected)
-    }
-
     @Test("stripped keeps an Extend scalar that immediately follows an SGR terminator")
     func strippedModifierAfterSGR() {
         // A Fitzpatrick modifier (U+1F3FD) right after the `m` terminator must
@@ -138,91 +125,47 @@ struct StringANSITests {
 
     // MARK: - strippedLength
 
-    @Test("strippedLength counts visible characters only")
-    func strippedLengthVisible() {
-        let styled = "\u{1B}[31mHello\u{1B}[0m"
-        #expect(styled.strippedLength == 5)
-    }
-
-    @Test("strippedLength on plain text equals count")
-    func strippedLengthPlain() {
-        let text = "Hello"
-        #expect(text.strippedLength == text.count)
-    }
-
-    @Test("strippedLength on empty string is zero")
-    func strippedLengthEmpty() {
-        #expect("".strippedLength == 0)
+    @Test(
+        "strippedLength counts visible characters only",
+        arguments: [
+            ("\u{1B}[31mHello\u{1B}[0m", 5),
+            ("Hello", 5),
+            ("", 0),
+        ]
+    )
+    func strippedLengthBasic(input: String, expected: Int) {
+        #expect(input.strippedLength == expected)
     }
 
     // MARK: - padToVisibleWidth
 
-    @Test("padToVisibleWidth pads short string")
-    func padShortString() {
-        let result = "Hi".padToVisibleWidth(5)
-        #expect(result == "Hi   ")
-        #expect(result.count == 5)
-    }
-
-    @Test("padToVisibleWidth on exact width returns unchanged")
-    func padExactWidth() {
-        let result = "Hello".padToVisibleWidth(5)
-        #expect(result == "Hello")
-    }
-
-    @Test("padToVisibleWidth on longer string returns unchanged")
-    func padLongerString() {
-        let result = "Hello World".padToVisibleWidth(5)
-        #expect(result == "Hello World")
-    }
-
-    @Test("padToVisibleWidth with ANSI codes pads to visible width")
-    func padWithANSI() {
-        let styled = "\u{1B}[31mHi\u{1B}[0m"  // "Hi" in red
-        let result = styled.padToVisibleWidth(5)
-        // Should pad based on visible width (2), not string length
-        #expect(result.strippedLength == 5)
-        #expect(result.stripped == "Hi   ")
-    }
-
-    @Test("padToVisibleWidth with zero target")
-    func padZeroTarget() {
-        let result = "Hi".padToVisibleWidth(0)
-        #expect(result == "Hi")  // unchanged, already wider
-    }
-
-    @Test("padToVisibleWidth on empty string")
-    func padEmptyString() {
-        let result = "".padToVisibleWidth(3)
-        #expect(result == "   ")
+    @Test(
+        "padToVisibleWidth pads short strings to visible width and leaves wider strings unchanged",
+        arguments: [
+            ("Hi", 5, "Hi   ", 5),
+            ("Hello", 5, "Hello", 5),
+            ("Hello World", 5, "Hello World", 11),
+            ("\u{1B}[31mHi\u{1B}[0m", 5, "Hi   ", 5),
+            ("Hi", 0, "Hi", 2),
+            ("", 3, "   ", 3),
+        ]
+    )
+    func padToVisibleWidthCases(input: String, width: Int, expectedStripped: String, expectedVisibleWidth: Int) {
+        let result = input.padToVisibleWidth(width)
+        #expect(result.stripped == expectedStripped)
+        #expect(result.strippedLength == expectedVisibleWidth)
     }
 
     // MARK: - Emoji width
 
-    @Test("strippedLength of base emoji is 2")
-    func baseEmojiWidth() {
-        #expect("🤙".strippedLength == 2, "Base emoji should be 2 terminal cells wide")
-    }
-
-    @Test("strippedLength of skin-tone emoji equals base emoji width")
-    func skinToneEmojiWidth() {
-        // 🤙🏽 = base emoji + skin-tone modifier. The modifier should not add
-        // extra width — the combined glyph is still 2 terminal cells wide.
-        #expect("🤙🏽".strippedLength == 2, "Skin-tone emoji should be 2 terminal cells wide, same as the base")
-    }
-
-    @Test("strippedLength of skin-tone emoji matches base emoji across all tones")
-    func allSkinToneEmojiWidths() {
-        let tones = ["🤙🏻", "🤙🏼", "🤙🏽", "🤙🏾", "🤙🏿"]
-        for tone in tones {
-            #expect(tone.strippedLength == 2, "\(tone) should be 2 terminal cells wide")
-        }
-    }
-
-    @Test("strippedLength of ANSI-styled skin-tone emoji is 2")
-    func styledSkinToneEmojiWidth() {
-        let styled = "\u{1B}[38;2;200;100;50m🤙🏽\u{1B}[0m"
-        #expect(styled.strippedLength == 2, "ANSI-styled skin-tone emoji should still be 2 terminal cells wide")
+    @Test(
+        "strippedLength of base, skin-tone, and ANSI-styled emoji is 2",
+        arguments: [
+            "🤙", "🤙🏻", "🤙🏼", "🤙🏽", "🤙🏾", "🤙🏿", "\u{1B}[38;2;200;100;50m🤙🏽\u{1B}[0m",
+        ]
+    )
+    func emojiWidths(sample: String) {
+        #expect(sample.strippedLength == 2, "\(sample) should be 2 terminal cells wide")
     }
 
     // MARK: - strippedLength vs manual filtering
