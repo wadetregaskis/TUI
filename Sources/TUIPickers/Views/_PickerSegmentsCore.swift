@@ -210,7 +210,7 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
         let persistedFocusID = FocusRegistration.persistFocusID(
             context: context, explicitFocusID: focusID, defaultPrefix: "segmented",
             propertyIndex: StateIndex.focusID)
-        let handler = resolveHandler(
+        let (handler, erasedSelection) = resolveHandler(
             options: options, focusID: persistedFocusID, isDisabled: isDisabled, storage: stateStorage,
             context: context)
         // Register every control (including disabled ones) for focus bookkeeping;
@@ -285,8 +285,8 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
         if !context.isMeasuring { buffer.animatedCells = runs }
         if !isDisabled {
             attachMouse(
-                to: &buffer, regions: regions, options: options, handler: handler, hoverBox: hoverBox,
-                focusID: persistedFocusID, context: context)
+                to: &buffer, regions: regions, options: options, handler: handler, selection: erasedSelection,
+                hoverBox: hoverBox, focusID: persistedFocusID, context: context)
         }
         return buffer.fadedWithoutColor(if: isDisabled, context: context)
     }
@@ -301,32 +301,21 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
     private func resolveHandler(
         options: [Option], focusID: String, isDisabled: Bool,
         storage: StateStorage, context: RenderContext
-    ) -> RadioButtonGroupHandler {
-        // A choice a person makes is a step in the app's undo manager.
-        let selection = context.undoable(self.selection, propertyIndex: StateIndex.undo)
-        let erased = Binding<AnyHashable>(
-            get: { AnyHashable(selection.wrappedValue) },
-            set: { newValue in
-                if let typed = newValue.base as? SelectionValue { selection.wrappedValue = typed }
-            })
-        let values = options.map { AnyHashable($0.tag) }
-        let box: StateBox<RadioButtonGroupHandler> = storage.storage(
-            for: StateStorage.StateKey(identity: context.identity, propertyIndex: StateIndex.handler),
-            default: RadioButtonGroupHandler(
-                focusID: focusID, selection: erased, itemValues: values, orientation: .horizontal,
-                canBeFocused: !isDisabled))
-        let handler = box.value
-        handler.selection = erased
-        handler.adopt(itemValues: values)
-        handler.disabledIndices = Set(options.indices.filter { options[$0].isDisabled })
-        handler.orientation = .horizontal
-        handler.canBeFocused = !isDisabled
-        handler.edgeBehavior = .wrap
-        handler.shiftStepMultiplier = context.environment.shiftStepMultiplier
-        handler.selectionFollowsCursor = context.environment.selectionFollowsCursor
-        handler.followSelection()
-        handler.focusedIndex = min(handler.focusedIndex, values.count - 1)
-        return handler
+    ) -> (handler: RadioButtonGroupHandler, erasedSelection: Binding<AnyHashable>) {
+        let resolved = RadioButtonGroupHandler.resolve(
+            RadioButtonGroupHandler.SyncConfig(
+                selection: selection,
+                itemValues: options.map(\.tag),
+                disabledIndices: Set(options.indices.filter { options[$0].isDisabled }),
+                orientation: .horizontal,
+                edgeBehavior: .wrap,
+                isDisabled: isDisabled,
+                focusID: focusID,
+                handlerIndex: StateIndex.handler,
+                undoIndex: StateIndex.undo),
+            in: storage, context: context)
+        resolved.handler.focusedIndex = min(resolved.handler.focusedIndex, options.count - 1)
+        return resolved
     }
 
     // MARK: - Drawing
@@ -450,48 +439,34 @@ struct _PickerSegmentsCore<SelectionValue: Hashable>: View, Renderable, Layoutab
     @MainActor
     private func attachMouse(
         to buffer: inout FrameBuffer, regions: [(x: Int, width: Int)], options: [Option],
-        handler: RadioButtonGroupHandler, hoverBox: StateBox<Int>, focusID: String, context: RenderContext
+        handler: RadioButtonGroupHandler, selection: Binding<AnyHashable>, hoverBox: StateBox<Int>,
+        focusID: String, context: RenderContext
     ) {
-        guard !context.isMeasuring, let dispatcher = context.environment.mouseEventDispatcher else { return }
-        dispatcher.requestFeature(.motion, in: context)
-        let focusManager = context.environment.focusManager
-        let suppressesFocus = context.environment.isFocusSuppressed
-        // A choice a person makes is a step in the app's undo manager.
-        let selection = context.undoable(self.selection, propertyIndex: StateIndex.undo)
-        let springLoads = context.environment.springLoadingBehavior.allows(byDefault: false)
-        for (index, region) in regions.enumerated() {
-            let tag = options[index].tag
-            let isDisabled = options[index].isDisabled
-            let id = dispatcher.register(in: context, hoveredPart: hoverBox, part: index) { event in
-                switch event.phase {
-                case .pressed where event.button == .left:
-                    return true
-                case .released where event.button == .left:
-                    guard !isDisabled else { return true }
-                    if !suppressesFocus { focusManager?.focus(id: focusID) }
-                    handler.focusedIndex = index
-                    selection.wrappedValue = tag
-                    return true
-                default:
-                    return false
-                }
-            }
-            // A click: a release off it chooses nothing (decisions B89).
-            dispatcher.fileClickRecognizer(.plain, for: id, in: context)
-            buffer.hitTestRegions.append(
-                HitTestRegion(offsetX: region.x, offsetY: 0, width: region.width, height: 1, handlerID: id))
-            if springLoads, !isDisabled, let session = context.environment.dragAndDropSession {
+        let targets = regions.enumerated().map { index, region in
+            RadioButtonGroupHandler.OptionTarget(
+                x: region.x, y: 0, width: region.width, height: 1,
+                value: AnyHashable(options[index].tag), isDisabled: options[index].isDisabled)
+        }
+        guard let attached = handler.attachOptionMouseHandlers(
+            to: &buffer, options: targets, selection: selection, hoverBox: hoverBox,
+            focusID: focusID, context: context)
+        else { return }
+        if context.environment.springLoadingBehavior.allows(byDefault: false),
+            let session = context.environment.dragAndDropSession
+        {
+            for (index, target) in targets.enumerated() where !target.isDisabled {
+                let value = target.value
                 session.registerSpringLoadTarget(
                     DragAndDropSession.SpringLoadTarget(
-                        handlerID: id, identity: Self.segmentIdentity(index, in: context),
-                        activate: { selection.wrappedValue = tag }),
+                        handlerID: attached.handlerIDs[index], identity: Self.segmentIdentity(index, in: context),
+                        activate: { selection.wrappedValue = value }),
                     in: context)
             }
         }
-        if !suppressesFocus {
+        if !attached.suppressesFocus {
             publishFocusRegions(
-                to: &buffer, regions: regions, handler: handler, focusID: focusID, dispatcher: dispatcher,
-                context: context)
+                to: &buffer, regions: regions, handler: handler, focusID: focusID,
+                dispatcher: attached.dispatcher, context: context)
         }
     }
 

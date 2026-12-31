@@ -260,3 +260,120 @@ extension RadioButtonGroupHandler {
         return candidate
     }
 }
+
+// MARK: - Shared Sync and Pointer Wiring
+
+extension RadioButtonGroupHandler {
+    /// A single option's click region, value, and disabled flag.
+    struct OptionTarget {
+        let x: Int
+        let y: Int
+        let width: Int
+        let height: Int
+        let value: AnyHashable
+        let isDisabled: Bool
+    }
+
+    /// Everything ``RadioButtonGroupHandler/resolve(_:in:context:)`` needs to
+    /// fetch and sync the persisted handler for one render pass.
+    struct SyncConfig<Value: Hashable> {
+        let selection: Binding<Value>
+        let itemValues: [Value]
+        let disabledIndices: Set<Int>
+        let orientation: RadioButtonOrientation
+        let edgeBehavior: RadioButtonGroupEdgeBehavior
+        let isDisabled: Bool
+        let focusID: String
+        let handlerIndex: Int
+        let undoIndex: Int
+    }
+
+    /// What ``attachOptionMouseHandlers(to:options:selection:hoverBox:focusID:context:)``
+    /// returns so callers can attach surface-specific extras (spring loading,
+    /// focus/reveal regions) without duplicating the click loop.
+    struct OptionMouseRegistration {
+        let dispatcher: MouseEventDispatcher
+        let handlerIDs: [HitTestRegion.HandlerID]
+        let suppressesFocus: Bool
+    }
+
+    /// Fetches (or creates) the persisted handler in `storage`, wraps
+    /// `config.selection` in undo tracking, erases it to `AnyHashable`, and
+    /// syncs every render-time field so stale handler state never lingers.
+    @MainActor
+    static func resolve<Value: Hashable>(
+        _ config: SyncConfig<Value>, in storage: StateStorage, context: RenderContext
+    ) -> (handler: RadioButtonGroupHandler, erasedSelection: Binding<AnyHashable>) {
+        // A choice a person makes is a step in the app's undo manager.
+        let selection = context.undoable(config.selection, propertyIndex: config.undoIndex)
+        let erased = Binding<AnyHashable>(
+            get: { AnyHashable(selection.wrappedValue) },
+            set: { newValue in
+                if let typed = newValue.base as? Value { selection.wrappedValue = typed }
+            })
+        let values = config.itemValues.map { AnyHashable($0) }
+        let box: StateBox<RadioButtonGroupHandler> = storage.storage(
+            for: StateStorage.StateKey(identity: context.identity, propertyIndex: config.handlerIndex),
+            default: RadioButtonGroupHandler(
+                focusID: config.focusID, selection: erased, itemValues: values,
+                orientation: config.orientation, canBeFocused: !config.isDisabled))
+        let handler = box.value
+        handler.selection = erased
+        handler.adopt(itemValues: values)
+        handler.disabledIndices = config.disabledIndices
+        handler.orientation = config.orientation
+        handler.canBeFocused = !config.isDisabled
+        handler.edgeBehavior = config.edgeBehavior
+        handler.shiftStepMultiplier = context.environment.shiftStepMultiplier
+        handler.selectionFollowsCursor = context.environment.selectionFollowsCursor
+        handler.followSelection()
+        return (handler, erased)
+    }
+
+    /// Registers one hover-aware left-click hit-test region per option,
+    /// respecting `context.environment.isFocusSuppressed` so a focus-suppressed
+    /// group selects without stealing focus.
+    @MainActor
+    func attachOptionMouseHandlers(
+        to buffer: inout FrameBuffer,
+        options: [OptionTarget],
+        selection: Binding<AnyHashable>,
+        hoverBox: StateBox<Int>,
+        focusID: String,
+        context: RenderContext
+    ) -> OptionMouseRegistration? {
+        guard !context.isMeasuring, let dispatcher = context.environment.mouseEventDispatcher else { return nil }
+        dispatcher.requestFeature(.motion, in: context)
+        let focusManager = context.environment.focusManager
+        let suppressesFocus = context.environment.isFocusSuppressed
+        var handlerIDs: [HitTestRegion.HandlerID] = []
+        handlerIDs.reserveCapacity(options.count)
+        for (index, option) in options.enumerated() {
+            let value = option.value
+            let optionDisabled = option.isDisabled
+            let id = dispatcher.register(in: context, hoveredPart: hoverBox, part: index) { [self] event in
+                switch event.phase {
+                case .pressed where event.button == .left:
+                    return true
+                case .released where event.button == .left:
+                    guard !optionDisabled else { return true }
+                    if !suppressesFocus { focusManager?.focus(id: focusID) }
+                    self.focusedIndex = index
+                    selection.wrappedValue = value
+                    return true
+                default:
+                    return false
+                }
+            }
+            // A click: a release off it chooses nothing (decisions B89).
+            dispatcher.fileClickRecognizer(.plain, for: id, in: context)
+            buffer.hitTestRegions.append(
+                HitTestRegion(
+                    offsetX: option.x, offsetY: option.y, width: option.width, height: option.height,
+                    handlerID: id))
+            handlerIDs.append(id)
+        }
+        return OptionMouseRegistration(
+            dispatcher: dispatcher, handlerIDs: handlerIDs, suppressesFocus: suppressesFocus)
+    }
+}

@@ -182,50 +182,10 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
             width: max(1, labelContext.availableWidth - indent), height: labelContext.availableHeight)
     }
 
-    /// Keeps the persisted handler in sync with the CURRENT render's values —
-    /// every field the view declares, or the handler keeps the creation
-    /// render's (a stale `orientation` kept the old arrow-axis mapping after
-    /// a responsive layout flipped the group).
-    private func syncHandler(
-        _ handler: RadioButtonGroupHandler,
-        selection: Binding<AnyHashable>,
-        itemValues: [AnyHashable],
-        isDisabled: Bool,
-        context: RenderContext
-    ) {
-        handler.selection = selection
-        handler.adopt(itemValues: itemValues)
-        handler.disabledIndices = Set(items.indices.filter { items[$0].isDisabled })
-        handler.orientation = orientation
-        handler.canBeFocused = !isDisabled
-        handler.edgeBehavior = context.environment.radioButtonGroupEdgeBehavior
-        handler.shiftStepMultiplier = context.environment.shiftStepMultiplier
-        handler.selectionFollowsCursor = context.environment.selectionFollowsCursor
-        handler.followSelection()
-    }
-
-    /// `selection`, its value type erased, as the group's handler holds it.
-    private static func erased(_ selection: Binding<Value>) -> Binding<AnyHashable> {
-        Binding<AnyHashable>(
-            get: { AnyHashable(selection.wrappedValue) },
-            set: { newValue in
-                if let typedValue = newValue.base as? Value {
-                    selection.wrappedValue = typedValue
-                }
-            }
-        )
-    }
-
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
         let isDisabled = self.isDisabled || !context.environment.isEnabled
         let palette = context.environment.palette
         let stateStorage = context.requiredStateStorage
-
-        // Create type-erased selection binding and item values. A choice a
-        // person makes is a step in the app's undo manager.
-        let selection = context.undoable(self.selection, propertyIndex: StateIndex.undo)
-        let erasedSelection = Self.erased(selection)
-        let itemValues = items.map { AnyHashable($0.value) }
 
         let persistedFocusID = FocusRegistration.persistFocusID(
             context: context,
@@ -234,25 +194,18 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
             propertyIndex: StateIndex.focusID
         )
 
-        // Get or create persistent handler from state storage.
-        // The handler maintains focusedIndex across renders, enabling Tab navigation.
-        let handlerKey = StateStorage.StateKey(
-            identity: context.identity, propertyIndex: StateIndex.handler)
-        let handlerBox: StateBox<RadioButtonGroupHandler> = stateStorage.storage(
-            for: handlerKey,
-            default: RadioButtonGroupHandler(
-                focusID: persistedFocusID,
-                selection: erasedSelection,
-                itemValues: itemValues,
+        let (handler, erasedSelection) = RadioButtonGroupHandler.resolve(
+            RadioButtonGroupHandler.SyncConfig(
+                selection: selection,
+                itemValues: items.map(\.value),
+                disabledIndices: Set(items.indices.filter { items[$0].isDisabled }),
                 orientation: orientation,
-                canBeFocused: !isDisabled
-            )
-        )
-        let handler = handlerBox.value
-
-        syncHandler(
-            handler, selection: erasedSelection, itemValues: itemValues,
-            isDisabled: isDisabled, context: context)
+                edgeBehavior: context.environment.radioButtonGroupEdgeBehavior,
+                isDisabled: isDisabled,
+                focusID: persistedFocusID,
+                handlerIndex: StateIndex.handler,
+                undoIndex: StateIndex.undo),
+            in: stateStorage, context: context)
 
         FocusRegistration.register(
             context: context, handler: handler, focusID: persistedFocusID)
@@ -294,55 +247,23 @@ struct _RadioButtonGroupCore<Value: Hashable>: View, Renderable, Layoutable {
         var buffer = rendered.buffer
 
         // Mouse: a left-button release on an item row selects that item
-        // and grants the group focus. Each item gets its own hit-test
-        // region so the dispatcher can identify which item was clicked.
-        // The same per-item region drives the hover state — .entered
-        // / .exited synthesised by the dispatcher flip the shared
-        // hoveredIndexBox to that item's index (or back to -1).
-        if !isDisabled, !context.isMeasuring,
-            let mouseDispatcher = context.environment.mouseEventDispatcher
-        {
-            // Ask the dispatcher to enable motion reporting this
-            // frame so the hover state machine sees .moved
-            // events.
-            mouseDispatcher.requestFeature(.motion, in: context)
-
-            let focusManager = context.environment.focusManager
-            let captureFocusID = persistedFocusID
-            let captureItems = items
-            // Already the undoable binding, from above.
-            let captureSelection = selection
-            let captureHoveredIndexBox = hoveredIndexBox
-            // The options' own regions carry no focus id: the group's
-            // goes on inert regions behind them (below the loop).
-            for (index, region) in itemRegions.enumerated() {
-                let mouseHandlerID = mouseDispatcher.register(
-                    in: context, hoveredPart: captureHoveredIndexBox, part: index
-                ) { event in
-                    switch event.phase {
-                    case .pressed where event.button == .left:
-                        return true
-                    case .released where event.button == .left:
-                        // A disabled option takes no click (``RadioButtonItem/disabled(_:)``).
-                        guard !captureItems[index].isDisabled else { return true }
-                        focusManager?.focus(id: captureFocusID)
-                        handler.focusedIndex = index
-                        captureSelection.wrappedValue = captureItems[index].value
-                        return true
-                    default:
-                        return false
-                    }
-                }
-                // A click: a release off it chooses nothing (decisions B89).
-                mouseDispatcher.fileClickRecognizer(.plain, for: mouseHandlerID, in: context)
-                buffer.hitTestRegions.append(
-                    HitTestRegion(
-                        offsetX: region.x, offsetY: region.y, width: region.width, height: region.height,
-                        handlerID: mouseHandlerID))
+        // and grants the group focus (unless focus is suppressed). The same
+        // per-item region drives the shared hoveredIndexBox.
+        if !isDisabled {
+            let targets = itemRegions.enumerated().map { index, region in
+                RadioButtonGroupHandler.OptionTarget(
+                    x: region.x, y: region.y, width: region.width, height: region.height,
+                    value: AnyHashable(items[index].value), isDisabled: items[index].isDisabled)
             }
-            Self.publishFocusRegions(
-                to: &buffer, itemRegions: itemRegions, handler: handler, focusID: captureFocusID,
-                dispatcher: mouseDispatcher, context: context)
+            if let attached = handler.attachOptionMouseHandlers(
+                to: &buffer, options: targets, selection: erasedSelection,
+                hoverBox: hoveredIndexBox, focusID: persistedFocusID, context: context),
+                !attached.suppressesFocus
+            {
+                Self.publishFocusRegions(
+                    to: &buffer, itemRegions: itemRegions, handler: handler, focusID: persistedFocusID,
+                    dispatcher: attached.dispatcher, context: context)
+            }
         }
 
         return buffer
