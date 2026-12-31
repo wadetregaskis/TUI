@@ -143,11 +143,11 @@ struct FileBrowserArrangementTests {
 
         browser.goUp()
         #expect(browser.folderRows[fixture.root.path] == nil)
-        #expect(browser.folderListings[fixture.root.path] == nil)
+        #expect(browser.cachedFolderBacking[fixture.root.path] == nil)
 
         // Turning off hidden files arranges the shown folder once, not a second
         // time via `arrangeFolders`, and does not leak `.hidden` through
-        // `folderIndex` while arranging.
+        // `cachedFolderBacking` while arranging.
         let arranged = ArrangedFolders()
         browser.showsHiddenFiles = false
         await FileArrangementWatch.$current.withValue(arranged.watch) {

@@ -72,8 +72,37 @@ final class FileBrowser {
     /// and should display the "Loading…" placeholder.
     var foldersShowingLoading: Set<String> = []
 
-    /// Timer tasks driving the delay before showing placeholders for individual folders.
-    @ObservationIgnored var folderLoadingTimers: [String: Task<Void, Never>] = [:]
+    /// An in-flight folder read and its loading-placeholder delay timer.
+    struct InFlightRead {
+        let generation: Int
+        let number: Int
+        let read: Task<Void, Never>?
+        let timer: Task<Void, Never>?
+
+        init(generation: Int, number: Int, read: Task<Void, Never>? = nil, timer: Task<Void, Never>? = nil) {
+            self.generation = generation
+            self.number = number
+            self.read = read
+            self.timer = timer
+        }
+    }
+
+    /// Cached non-observable backing for a previously read folder: its raw
+    /// entries, URL-to-row index, and arrangement key. Kept separate from
+    /// ``folderRows`` so `@Observable` tracking stays scoped to visible rows.
+    struct CachedFolderBacking {
+        var entries: [FileEntry]
+        var rowIndex: [URL: Int]
+        var arrangement: Arrangement?
+    }
+
+    /// Non-observable backing for other folders read (outline branches and
+    /// column view columns), by path.
+    @ObservationIgnored var cachedFolderBacking: [String: CachedFolderBacking] = [:]
+
+    /// The folders being read for ``loadFolder(_:)`` now, by path, along with
+    /// each read's loading-placeholder delay timer.
+    @ObservationIgnored var inFlightReads: [String: InFlightRead] = [:]
 
     /// The rows, in order: the folder's items, hidden ones left out unless
     /// ``showsHiddenFiles``, folders first, each folder's with the rows
@@ -116,11 +145,6 @@ final class FileBrowser {
     /// about.
     @ObservationIgnored private var caseRule: (directory: URL, distinguishes: Bool)?
 
-    /// Other folders read — the outline's branches and the column view's
-    /// columns — as read, by path, so a new order or the hidden-files switch
-    /// arranges them again without reading them again.
-    @ObservationIgnored var folderListings: [String: [FileEntry]] = [:]
-
     /// Why each of those folders that could not be read could not, by path:
     /// listed as having no items, so that it is not read again for each ask,
     /// but opened, it is read again — a folder peeked at in the column view
@@ -136,32 +160,9 @@ final class FileBrowser {
     /// folder's own. The panel redraws as one arrives.
     var folderRows: [String: [FileEntry]] = [:]
 
-    /// Each of those folders' rows' places in its ``folderRows``, by URL, for
-    /// the selection's lookups (``entry(for:)``): a branch's items can be
-    /// selected too. Kept a folder at a time, as ``arrange(_:showsHiddenFiles:sortOrder:)``
-    /// makes it off the main actor, so that keeping a folder, or dropping
-    /// one, is a dictionary's work: one index of every folder's rows was
-    /// built again on the main actor after each refresh (45 ms for 50,000
-    /// rows, release), and filtered on each ``open(_:)`` by a URL made for
-    /// each row (350 ms for 50,000).
-    @ObservationIgnored var folderIndex: [String: [URL: Int]] = [:]
-
     /// The "Loading…" rows of folders not read yet (``FileEntry/placeholder(in:)``),
     /// by URL: indexed, so the selection finds one dimmed and refuses it.
     @ObservationIgnored var placeholderIndex: [URL: FileEntry] = [:]
-
-    /// The order and hidden-files switch each of those folders' rows were
-    /// arranged for, by path: a folder arranged as the panel says now is not
-    /// arranged again. Each was, for every folder opened — the parent of
-    /// 50,000 items kept for the column view, a second's sort (release) —
-    /// before the folder opened could show.
-    @ObservationIgnored var folderArrangements: [String: Arrangement] = [:]
-
-    /// The folders being read for ``loadFolder(_:)`` now, by path: each read's
-    /// task, which every ask awaits, the generation it began in, and its own
-    /// number (``folderReadsBegun``), so that a read cancelled and then begun
-    /// again in one generation finds which of the two is still wanted.
-    @ObservationIgnored var foldersReading: [String: (generation: Int, number: Int, read: Task<Void, Never>)] = [:]
 
     /// How many reads ``loadFolder(_:)`` has begun: each read's number.
     @ObservationIgnored var folderReadsBegun = 0
@@ -180,8 +181,10 @@ final class FileBrowser {
 
     isolated deinit {
         loadingPlaceholderTask?.cancel()
-        folderLoadingTimers.values.forEach { $0.cancel() }
-        foldersReading.values.forEach { $0.read.cancel() }
+        for entry in inFlightReads.values {
+            entry.timer?.cancel()
+            entry.read?.cancel()
+        }
     }
 
     private func startLoadingPlaceholderTimer() {
@@ -230,24 +233,17 @@ final class FileBrowser {
         directory = folder
         rowIndex = [:]
         hiddenCount = 0
-        if folderFailures.removeValue(forKey: folder.path) == nil,
-            let read = folderListings.removeValue(forKey: folder.path)
-        {
+        let backing = cachedFolderBacking.removeValue(forKey: folder.path)
+        let cachedRows = folderRows.removeValue(forKey: folder.path)
+        if folderFailures.removeValue(forKey: folder.path) == nil, let backing {
             // Arranged when it was read; `refresh()` arranges it again.
             cancelLoadingPlaceholderTimer()
-            listed = (folder, generation, read)
-            rows = folderRows.removeValue(forKey: folder.path) ?? []
-            rowsArrangement = folderArrangements.removeValue(forKey: folder.path)
-            rowIndex =
-                folderIndex.removeValue(forKey: folder.path)
-                ?? Dictionary(
-                    rows.indices.lazy.map { (self.rows[$0].url, $0) }, uniquingKeysWith: { first, _ in first })
+            listed = (folder, generation, backing.entries)
+            rows = cachedRows ?? []
+            rowsArrangement = backing.arrangement
+            rowIndex = backing.rowIndex
             state = .loaded
         } else {
-            folderListings.removeValue(forKey: folder.path)
-            folderRows.removeValue(forKey: folder.path)
-            folderIndex.removeValue(forKey: folder.path)
-            folderArrangements.removeValue(forKey: folder.path)
             rows = []
             rowsArrangement = nil
             state = .loading
@@ -380,7 +376,7 @@ final class FileBrowser {
         state = .loaded
         if await arrangeFolders(as: key) { attachBranches() }
         guard !Task.isCancelled, refreshKey == key else { return }
-        let toLoad = openBranches.filter { folderListings[$0.panelStandardized.path] == nil }
+        let toLoad = openBranches.filter { cachedFolderBacking[$0.panelStandardized.path] == nil }
         if !toLoad.isEmpty {
             let tasks = toLoad.map { branch in
                 Task { await self.loadFolder(branch) }

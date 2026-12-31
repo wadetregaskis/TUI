@@ -261,9 +261,9 @@ struct FileBrowserTests {
         // read that beat this loop back to the main actor, which would otherwise spin
         // here for good.
         let path = alpha.standardizedFileURL.path
-        await settle(until: { browser.foldersReading[path] != nil || browser.folderRows[path] != nil })
+        await settle(until: { browser.inFlightReads[path] != nil || browser.folderRows[path] != nil })
         #expect(
-            browser.foldersReading[path] != nil || browser.folderRows[path] != nil,
+            browser.inFlightReads[path] != nil || browser.folderRows[path] != nil,
             "loadFolder neither started nor finished for \(path)")
         first.cancel()
         await browser.loadFolder(alpha)

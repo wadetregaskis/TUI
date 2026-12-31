@@ -136,16 +136,18 @@ struct FilePanelLoadingDelayTests {
         let clock = TestClock()
         let keepTask: Task<Void, Never> = Task { _ = try? await clock.sleep(for: .seconds(10)) }
         let dropTask: Task<Void, Never> = Task { _ = try? await clock.sleep(for: .seconds(10)) }
-        browser.folderLoadingTimers[keepUrl.path] = keepTask
-        browser.folderLoadingTimers[dropUrl.path] = dropTask
+        browser.inFlightReads[keepUrl.path] = FileBrowser.InFlightRead(
+            generation: browser.generation, number: 0, timer: keepTask)
+        browser.inFlightReads[dropUrl.path] = FileBrowser.InFlightRead(
+            generation: browser.generation, number: 1, timer: dropTask)
 
         // Navigating to keepUrl is "on the way"
         browser.keepFolders(onTheWayTo: keepUrl)
-        #expect(browser.folderLoadingTimers[keepUrl.path] != nil, "Timer for folder on the way should be preserved")
+        #expect(browser.inFlightReads[keepUrl.path]?.timer != nil, "Timer for folder on the way should be preserved")
         #expect(!keepTask.isCancelled)
 
         // dropUrl is not on the way and should be cancelled
-        #expect(browser.folderLoadingTimers[dropUrl.path] == nil, "Timer for unrelated folder should be cancelled")
+        #expect(browser.inFlightReads[dropUrl.path] == nil, "Timer for unrelated folder should be cancelled")
         #expect(dropTask.isCancelled)
 
         keepTask.cancel()

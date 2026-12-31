@@ -38,18 +38,20 @@ struct FileBrowserReadCancellationTests {
             let (stream, _) = AsyncStream<Never>.makeStream()
             for await _ in stream {}
         }
-        browser.foldersReading[subB.path] = (browser.generation, browser.folderReadsBegun, slowTask)
+        browser.inFlightReads[subB.path] = FileBrowser.InFlightRead(
+            generation: browser.generation, number: browser.folderReadsBegun, read: slowTask)
         browser.keepFolders(onTheWayTo: subA)
-        #expect(browser.foldersReading[subB.path] == nil)
+        #expect(browser.inFlightReads[subB.path] == nil)
         #expect(slowTask.isCancelled)
 
         let slowTask2 = Task<Void, Never> {
             let (stream, _) = AsyncStream<Never>.makeStream()
             for await _ in stream {}
         }
-        browser.foldersReading[subA.path] = (browser.generation, browser.folderReadsBegun, slowTask2)
+        browser.inFlightReads[subA.path] = FileBrowser.InFlightRead(
+            generation: browser.generation, number: browser.folderReadsBegun, read: slowTask2)
         browser.forgetFolders()
-        #expect(browser.foldersReading.isEmpty)
+        #expect(browser.inFlightReads.isEmpty)
         #expect(slowTask2.isCancelled)
     }
 
@@ -64,7 +66,7 @@ struct FileBrowserReadCancellationTests {
     }
 
     /// Begins reading `folder` synchronously on the main actor, returning the
-    /// in-flight read task once made and recorded in `foldersReading` (before it
+    /// in-flight read task once made and recorded in `inFlightReads` (before it
     /// has run, avoiding any polling race against fast folder enumeration).
     private func beginRead(of folder: URL, in browser: FileBrowser) throws -> Task<Void, Never> {
         let path = folder.standardizedFileURL.path
@@ -72,7 +74,7 @@ struct FileBrowserReadCancellationTests {
             browser.beginLoadingFolder(folder),
             "beginLoadingFolder returned nil for \(path)"
         )
-        #expect(browser.foldersReading[path] != nil)
+        #expect(browser.inFlightReads[path] != nil)
         return read
     }
 
@@ -92,10 +94,10 @@ struct FileBrowserReadCancellationTests {
         // Going into Alpha keeps only the folders on the way there.
         browser.keepFolders(onTheWayTo: fixture.url("Alpha"))
         await read.value
-        #expect(browser.folderListings[path] == nil)
+        #expect(browser.cachedFolderBacking[path] == nil)
 
         await browser.loadFolder(many)
-        #expect(browser.folderListings[path]?.count == 1_000)
+        #expect(browser.cachedFolderBacking[path]?.entries.count == 1_000)
     }
 
     /// Cancelled, and the folder asked for again in the same generation: the
@@ -124,10 +126,10 @@ struct FileBrowserReadCancellationTests {
         }
         let number = browser.folderReadsBegun
         browser.folderReadsBegun &+= 1
-        browser.foldersReading[path] = (browser.generation, number, newer)
-        browser.folderLoadingTimers[path] = newerTimer
+        browser.inFlightReads[path] = FileBrowser.InFlightRead(
+            generation: browser.generation, number: number, read: newer, timer: newerTimer)
         await read.value
-        #expect(browser.foldersReading[path]?.number == number)
+        #expect(browser.inFlightReads[path]?.number == number)
         #expect(!newerTimer.isCancelled)
         browser.forgetFolders()
     }

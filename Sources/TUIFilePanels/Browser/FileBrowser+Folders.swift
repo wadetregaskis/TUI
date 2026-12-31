@@ -30,11 +30,11 @@ extension FileBrowser {
     @discardableResult
     func beginLoadingFolder(_ folder: URL) -> Task<Void, Never>? {
         let path = folder.panelStandardized.path
-        guard folderListings[path] == nil, path != directory.path else { return nil }
+        guard cachedFolderBacking[path] == nil, path != directory.path else { return nil }
         // A read begun before the folder shown was read again is not this
         // generation's: it publishes nothing, so this ask reads afresh.
-        if let reading = foldersReading[path], reading.generation == generation {
-            return reading.read
+        if let reading = inFlightReads[path], reading.generation == generation, let read = reading.read {
+            return read
         }
         let started = generation
         let number = folderReadsBegun
@@ -43,14 +43,13 @@ extension FileBrowser {
         let timer = Task { @MainActor [weak self] in
             try? await clock.sleep(for: Self.loadingPlaceholderDelay)
             guard !Task.isCancelled, let self else { return }
-            if self.foldersReading[path]?.number == number {
+            if self.inFlightReads[path]?.number == number {
                 self.foldersShowingLoading.insert(path)
                 self.attachBranches()
             }
         }
-        folderLoadingTimers[path] = timer
         let read = Task { [weak self] in if let self { await self.read(path, generation: started, number: number) } }
-        foldersReading[path] = (started, number, read)
+        inFlightReads[path] = InFlightRead(generation: started, number: number, read: read, timer: timer)
         return read
     }
 
@@ -65,10 +64,9 @@ extension FileBrowser {
         // Only this read's own bookkeeping: cancelled, and the folder asked
         // for again in the same generation, the entry is the new read's.
         defer {
-            if foldersReading[path]?.number == number {
-                foldersReading[path] = nil
-                folderLoadingTimers[path]?.cancel()
-                folderLoadingTimers[path] = nil
+            if let entry = inFlightReads[path], entry.number == number {
+                inFlightReads.removeValue(forKey: path)
+                entry.timer?.cancel()
                 foldersShowingLoading.remove(path)
             }
         }
@@ -94,20 +92,21 @@ extension FileBrowser {
             arranged = await Self.arrange(read, showsHiddenFiles: hidden, sortOrder: order)
             guard !Task.isCancelled, generation == started else { return }
         } while showsHiddenFiles != hidden || sortOrder != order
-        folderListings[path] = read
+        cachedFolderBacking[path] = CachedFolderBacking(
+            entries: read,
+            rowIndex: arranged.rowIndex,
+            arrangement: Arrangement(showsHiddenFiles: hidden, sortOrder: order))
         folderFailures[path] = failure
         folderRows[path] = arranged.rows
-        folderIndex[path] = arranged.rowIndex
-        folderArrangements[path] = Arrangement(showsHiddenFiles: hidden, sortOrder: order)
         attachBranches()
     }
 
     /// The folders read, arranged again as `key` says: after the folder shown
     /// is, for a new order or the hidden-files switch, and whether any was, to
     /// be attached again as branches. Only those arranged
-    /// otherwise (``folderArrangements``): opening a folder changes no other
-    /// folder's order, and sorted again, a kept parent of 50,000 items held
-    /// the folder opened blank for a second (release).
+    /// otherwise (``CachedFolderBacking/arrangement``): opening a folder changes
+    /// no other folder's order, and sorted again, a kept parent of 50,000 items
+    /// held the folder opened blank for a second (release).
     ///
     /// A folder read while they are arranged is arranged too, as the rest
     /// are. The rows were replaced by those of the folders there were when
@@ -115,7 +114,9 @@ extension FileBrowser {
     /// stayed — so nothing read it again, and its column drew "Loading…".
     func arrangeFolders(as key: RefreshKey) async -> Bool {
         let arrangement = key.arrangement
-        var pending = folderListings.filter { folderArrangements[$0.key] != arrangement }
+        var pending = cachedFolderBacking.compactMap { path, backing in
+            backing.arrangement == arrangement ? nil : (path: path, entries: backing.entries)
+        }
         let any = !pending.isEmpty
         while !pending.isEmpty {
             var arranged: [String: (rows: [FileEntry], rowIndex: [URL: Int], hiddenCount: Int)] = [:]
@@ -126,10 +127,16 @@ extension FileBrowser {
             guard !Task.isCancelled, refreshKey == key else { return false }
             for (path, result) in arranged {
                 folderRows[path] = result.rows
-                folderIndex[path] = result.rowIndex
-                folderArrangements[path] = arrangement
+                // Extract before mutating so dictionary/array storage keeps refcount 1 (no CoW copy).
+                if var backing = cachedFolderBacking.removeValue(forKey: path) {
+                    backing.rowIndex = result.rowIndex
+                    backing.arrangement = arrangement
+                    cachedFolderBacking[path] = backing
+                }
             }
-            pending = folderListings.filter { folderArrangements[$0.key] != arrangement }
+            pending = cachedFolderBacking.compactMap { path, backing in
+                backing.arrangement == arrangement ? nil : (path: path, entries: backing.entries)
+            }
         }
         return any
     }
@@ -201,7 +208,9 @@ extension FileBrowser {
 
     /// The row of `url` in the folder read at `path`.
     private func keptEntry(for url: URL, in path: String) -> FileEntry? {
-        guard let place = folderIndex[path]?[url], let rows = folderRows[path], rows.indices.contains(place) else {
+        guard let place = cachedFolderBacking[path]?.rowIndex[url], let rows = folderRows[path],
+            rows.indices.contains(place)
+        else {
             return nil
         }
         return rows[place]
@@ -219,46 +228,35 @@ extension FileBrowser {
     /// showed, without the new folder.
     func keepFolders(onTheWayTo folder: URL) {
         if state == .loaded, let listed, listed.directory.path == directory.path, listed.generation == generation {
-            folderListings[directory.path] = listed.entries
+            cachedFolderBacking[directory.path] = CachedFolderBacking(
+                entries: listed.entries, rowIndex: rowIndex, arrangement: rowsArrangement)
             folderRows[directory.path] = rows
-            folderIndex[directory.path] = rowIndex
-            folderArrangements[directory.path] = rowsArrangement
         }
         let target = folder.panelStandardized.path
-        let isKeptPath: (String) -> Bool = { path in
+        evictFolders { path in
             FolderPath.equals(path, target) || path == "/"
                 || FolderPath.isInside(target, folder: path) || FolderPath.isInside(path, folder: target)
         }
-        folderListings = folderListings.filter { isKeptPath($0.key) }
-        folderFailures = folderFailures.filter { isKeptPath($0.key) }
-        folderRows = folderRows.filter { isKeptPath($0.key) }
-        folderIndex = folderIndex.filter { isKeptPath($0.key) }
-        folderArrangements = folderArrangements.filter { isKeptPath($0.key) }
-        placeholderIndex = placeholderIndex.filter { isKeptPath($0.value.placeholderFolder.panelStandardized.path) }
-        for (path, timer) in folderLoadingTimers where !isKeptPath(path) {
-            timer.cancel()
-            folderLoadingTimers.removeValue(forKey: path)
+    }
+
+    /// Drops cached folders and cancels in-flight reads for every path where
+    /// `shouldKeep` returns `false`.
+    func evictFolders(where shouldKeep: (String) -> Bool) {
+        cachedFolderBacking = cachedFolderBacking.filter { shouldKeep($0.key) }
+        folderFailures = folderFailures.filter { shouldKeep($0.key) }
+        folderRows = folderRows.filter { shouldKeep($0.key) }
+        placeholderIndex = placeholderIndex.filter { shouldKeep($0.value.placeholderFolder.panelStandardized.path) }
+        for (path, entry) in inFlightReads where !shouldKeep(path) {
+            entry.timer?.cancel()
+            entry.read?.cancel()
+            inFlightReads.removeValue(forKey: path)
             foldersShowingLoading.remove(path)
-        }
-        for (path, entry) in foldersReading where !isKeptPath(path) {
-            entry.read.cancel()
-            foldersReading.removeValue(forKey: path)
         }
     }
 
     /// Forgets every folder read but the one shown: they are read again as
     /// they are asked for.
     func forgetFolders() {
-        folderLoadingTimers.values.forEach { $0.cancel() }
-        folderLoadingTimers = [:]
-        foldersReading.values.forEach { $0.read.cancel() }
-        foldersReading = [:]
-        foldersShowingLoading = []
-        folderListings = [:]
-        folderFailures = [:]
-        folderRows = [:]
-        folderIndex = [:]
-        folderArrangements = [:]
-        placeholderIndex = [:]
+        evictFolders { _ in false }
     }
 }
