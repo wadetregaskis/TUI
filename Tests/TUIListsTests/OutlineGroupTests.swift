@@ -15,7 +15,7 @@ import TUICore
 
 @testable import TUIApp
 @testable import TUIFoundation
-import TUILists
+@testable import TUILists
 @testable import TUITestSupport
 
 @MainActor
@@ -786,5 +786,39 @@ struct OutlineGroupTests {
         #expect(
             closed.contains { $0.contains("TUI") } == false,
             "and Left folded it away again: \(closed)")
+    }
+
+    @Test("visibleNodes and subtreeBranchWalk terminate on cyclic trees while preserving diamond DAGs")
+    func cycleProtectionPreservesDiamonds() {
+        final class RefNode: Identifiable {
+            let id: String
+            var children: [RefNode]?
+            init(_ id: String, children: [RefNode]? = nil) {
+                self.id = id
+                self.children = children
+            }
+        }
+
+        // Cycle: A -> B -> A
+        let a = RefNode("A", children: [])
+        let b = RefNode("B", children: [a])
+        a.children = [b]
+        let cyclic = OutlineGroup([a], children: \.children) { node in Text(verbatim: node.id) }
+        let visibleCycle = cyclic.visibleNodes(expanded: ["A", "B"])
+        #expect(visibleCycle.map(\.id) == ["A", "B", "A"] as [String])
+        let branchIDs = cyclic.subtreeBranchWalk()(a)
+        #expect(Set(branchIDs) == Set(["A", "B"]))
+        #expect(branchIDs.count == 2)
+
+        // Diamond DAG: Root -> [Left, Right], both containing Shared -> [Leaf]
+        let leaf = RefNode("Leaf")
+        let shared = RefNode("Shared", children: [leaf])
+        let left = RefNode("Left", children: [shared])
+        let right = RefNode("Right", children: [shared])
+        let root = RefNode("Root", children: [left, right])
+        let diamond = OutlineGroup([root], children: \.children) { node in Text(verbatim: node.id) }
+        let visibleDiamond = diamond.visibleNodes(expanded: ["Root", "Left", "Right", "Shared"])
+        #expect(
+            visibleDiamond.map(\.id) == ["Root", "Left", "Shared", "Leaf", "Right", "Shared", "Leaf"] as [String])
     }
 }

@@ -283,6 +283,18 @@ final class OutlineActivation {
                     id: id, element: element, depth: depth, isBranch: children != nil,
                     isExpanded: isOpen, parent: parent))
             guard let children, isOpen else { continue }
+            // Walk the current ancestor chain (O(depth), zero allocation) so
+            // cycles terminate without suppressing diamond DAGs.
+            var ancestor = parent
+            var isCycle = false
+            while ancestor >= 0 {
+                if nodes[ancestor].id == id {
+                    isCycle = true
+                    break
+                }
+                ancestor = nodes[ancestor].parent
+            }
+            guard !isCycle else { continue }
             let index = nodes.count - 1
             for child in children.reversed() {
                 stack.append((child, depth + 1, index))
@@ -314,10 +326,13 @@ final class OutlineActivation {
         let childrenOf = childrenKeyPath
         return { root in
             var ids: [ID] = []
+            var seen: Set<ID> = []
             var stack = [root]
             while let current = stack.popLast() {
                 guard let children = current[keyPath: childrenOf] else { continue }
-                ids.append(current[keyPath: idOf])
+                let id = current[keyPath: idOf]
+                guard seen.insert(id).inserted else { continue }
+                ids.append(id)
                 stack.append(contentsOf: children)
             }
             return ids
