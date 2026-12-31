@@ -45,15 +45,8 @@ struct RevealOnFocusEndToEndTests {
             availableWidth: 30, availableHeight: 6,
             environment: environment, tuiContext: tuiContext)
 
-        tuiContext.preferences.beginRenderPass()
-        tuiContext.stateStorage.beginRenderPass()
-        tuiContext.renderCache.beginRenderPass()
-        focusManager.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        focusManager.endRenderPass()
-        tuiContext.stateStorage.endRenderPass()
-        tuiContext.renderCache.removeInactive()
-        return buffer.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) }
+        return renderFrameLines(view, in: context, prunesInactiveCache: true)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
     /// Row 199's default focus ID, derived from row 0's registered one (the
@@ -91,15 +84,8 @@ struct RevealOnFocusEndToEndTests {
                 availableWidth: 30, availableHeight: height,
                 environment: environment, tuiContext: tuiContext)
             context.hasExplicitHeight = true
-            tuiContext.preferences.beginRenderPass()
-            tuiContext.stateStorage.beginRenderPass()
-            tuiContext.renderCache.beginRenderPass()
-            focusManager.beginRenderPass()
-            let buffer = renderToBuffer(view(height: height), context: context)
-            focusManager.endRenderPass()
-            tuiContext.stateStorage.endRenderPass()
-            tuiContext.renderCache.removeInactive()
-            return buffer.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) }
+            return renderFrameLines(view(height: height), in: context, prunesInactiveCache: true)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
         }
 
         _ = render(height: 12)

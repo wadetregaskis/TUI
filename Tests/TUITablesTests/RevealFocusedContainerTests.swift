@@ -45,14 +45,7 @@ struct RevealFocusedContainerTests {
             availableWidth: width, availableHeight: height,
             environment: environment, tuiContext: tuiContext)
 
-        tuiContext.preferences.beginRenderPass()
-        tuiContext.stateStorage.beginRenderPass()
-        tuiContext.renderCache.beginRenderPass()
-        focusManager.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        focusManager.endRenderPass()
-        tuiContext.stateStorage.endRenderPass()
-        tuiContext.renderCache.removeInactive()
+        let buffer = TUITestSupport.renderFrame(view, in: context, prunesInactiveCache: true)
         return buffer.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) }
     }
 
@@ -154,14 +147,7 @@ struct RevealFocusedContainerTests {
             availableWidth: 40, availableHeight: 8,
             environment: environment, tuiContext: tuiContext)
 
-        tuiContext.preferences.beginRenderPass()
-        tuiContext.stateStorage.beginRenderPass()
-        tuiContext.renderCache.beginRenderPass()
-        focusManager.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        focusManager.endRenderPass()
-        tuiContext.stateStorage.endRenderPass()
-        tuiContext.renderCache.removeInactive()
+        let buffer = TUITestSupport.renderFrame(view, in: context, prunesInactiveCache: true)
 
         let carried = buffer.hitTestRegions.compactMap(\.focusID)
             .filter { $0.hasPrefix("button-") }

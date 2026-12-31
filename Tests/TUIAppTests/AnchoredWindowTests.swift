@@ -49,13 +49,8 @@ struct AnchoredWindowTests {
             availableWidth: 30, availableHeight: Self.rows * 3,
             environment: environment, tuiContext: tuiContext)
 
-        tuiContext.preferences.beginRenderPass()
-        tuiContext.stateStorage.beginRenderPass()
-        tuiContext.renderCache.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        tuiContext.stateStorage.endRenderPass()
-        tuiContext.renderCache.removeInactive()
-        return buffer.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) }
+        return renderFrameLines(view, in: context, prunesInactiveCache: true)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
     /// The visible slice: what the ScrollView's clip would show.
@@ -137,14 +132,7 @@ struct AnchoredWindowTests {
             availableWidth: 30, availableHeight: Self.viewport,
             environment: environment, tuiContext: tuiContext)
 
-        tuiContext.preferences.beginRenderPass()
-        tuiContext.stateStorage.beginRenderPass()
-        tuiContext.renderCache.beginRenderPass()
-        focusManager.beginRenderPass()
-        _ = renderToBuffer(view, context: context)
-        focusManager.endRenderPass()
-        tuiContext.stateStorage.endRenderPass()
-        tuiContext.renderCache.removeInactive()
+        TUITestSupport.renderFrame(view, in: context, prunesInactiveCache: true)
     }
 
     @Test("Band row measures memoize across growing frames (follow mode)")
@@ -207,13 +195,8 @@ struct AnchoredWindowTests {
             availableWidth: 30, availableHeight: rows * 4,
             environment: environment, tuiContext: tuiContext)
 
-        tuiContext.preferences.beginRenderPass()
-        tuiContext.stateStorage.beginRenderPass()
-        tuiContext.renderCache.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        tuiContext.stateStorage.endRenderPass()
-        tuiContext.renderCache.removeInactive()
-        return buffer.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) }
+        return renderFrameLines(view, in: context, prunesInactiveCache: true)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
     /// Renders wrap-height rows (every 3rd wraps to 2 lines at width 30,
@@ -235,13 +218,8 @@ struct AnchoredWindowTests {
             availableWidth: width, availableHeight: 400 * 3,
             environment: environment, tuiContext: tuiContext)
 
-        tuiContext.preferences.beginRenderPass()
-        tuiContext.stateStorage.beginRenderPass()
-        tuiContext.renderCache.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        tuiContext.stateStorage.endRenderPass()
-        tuiContext.renderCache.removeInactive()
-        return buffer.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) }
+        return renderFrameLines(view, in: context, prunesInactiveCache: true)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
     @Test("A width change re-clamps the anchor's offset-within (no drift)")

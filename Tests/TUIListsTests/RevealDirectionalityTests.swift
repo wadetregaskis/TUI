@@ -43,15 +43,8 @@ struct RevealDirectionalityTests {
             availableWidth: 30, availableHeight: height,
             environment: environment, tuiContext: tuiContext)
 
-        tuiContext.preferences.beginRenderPass()
-        tuiContext.stateStorage.beginRenderPass()
-        tuiContext.renderCache.beginRenderPass()
-        focusManager.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        focusManager.endRenderPass()
-        tuiContext.stateStorage.endRenderPass()
-        tuiContext.renderCache.removeInactive()
-        return buffer.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) }
+        return renderFrameLines(view, in: context, prunesInactiveCache: true)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
     @Test("Shift+Tab walks upward mid-list, viewport following each step")
@@ -121,15 +114,7 @@ struct RevealDirectionalityTests {
             let context = RenderContext(
                 availableWidth: 30, availableHeight: 8,
                 environment: environment, tuiContext: tuiContext)
-            tuiContext.preferences.beginRenderPass()
-            tuiContext.stateStorage.beginRenderPass()
-            tuiContext.renderCache.beginRenderPass()
-            focusManager.beginRenderPass()
-            let buffer = renderToBuffer(view, context: context)
-            focusManager.endRenderPass()
-            tuiContext.stateStorage.endRenderPass()
-            tuiContext.renderCache.removeInactive()
-            return buffer
+            return TUITestSupport.renderFrame(view, in: context, prunesInactiveCache: true)
         }
         func regions203(_ buffer: FrameBuffer) -> [HitTestRegion] {
             buffer.hitTestRegions.filter { $0.focusID?.contains("[203]") == true }

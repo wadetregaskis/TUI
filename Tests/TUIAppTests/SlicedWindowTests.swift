@@ -37,15 +37,8 @@ struct SlicedWindowTests {
             availableWidth: width, availableHeight: height,
             environment: environment, tuiContext: tuiContext)
 
-        tuiContext.preferences.beginRenderPass()
-        tuiContext.stateStorage.beginRenderPass()
-        tuiContext.renderCache.beginRenderPass()
-        focusManager.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        focusManager.endRenderPass()
-        tuiContext.stateStorage.endRenderPass()
-        tuiContext.renderCache.removeInactive()
-        return buffer.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) }
+        return renderFrameLines(view, in: context, prunesInactiveCache: true)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
     @Test("With a reply channel, the stack emits the band, not 100k lines")
@@ -162,14 +155,7 @@ struct SlicedWindowTests {
             availableWidth: 20, availableHeight: 50,
             environment: environment, tuiContext: tuiContext)
 
-        tuiContext.preferences.beginRenderPass()
-        tuiContext.stateStorage.beginRenderPass()
-        tuiContext.renderCache.beginRenderPass()
-        focusManager.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        focusManager.endRenderPass()
-        tuiContext.stateStorage.endRenderPass()
-        tuiContext.renderCache.removeInactive()
+        let buffer = TUITestSupport.renderFrame(view, in: context, prunesInactiveCache: true)
         return (buffer, reply)
     }
 

@@ -66,13 +66,8 @@ struct StateWindowRetentionTests {
             availableWidth: 40, availableHeight: 200,
             environment: environment, tuiContext: tuiContext)
 
-        tuiContext.preferences.beginRenderPass()
-        tuiContext.stateStorage.beginRenderPass()
-        tuiContext.renderCache.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        tuiContext.stateStorage.endRenderPass()
-        tuiContext.renderCache.removeInactive()
-        return buffer.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) }
+        return renderFrameLines(view, in: context, prunesInactiveCache: true)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
     @Test("A row keeps its @State while scrolled out of the window")

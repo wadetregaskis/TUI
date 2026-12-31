@@ -94,15 +94,8 @@ struct ScrollWindowHoldTests {
             environment.applyRuntimeServices(from: tuiContext)
             let context = RenderContext(
                 availableWidth: 20, availableHeight: 8, environment: environment, tuiContext: tuiContext)
-            tuiContext.preferences.beginRenderPass()
-            tuiContext.stateStorage.beginRenderPass()
-            tuiContext.renderCache.beginRenderPass()
-            focusManager.beginRenderPass()
-            let buffer = renderToBuffer(scrollView, context: context)
-            focusManager.endRenderPass()
-            tuiContext.stateStorage.endRenderPass()
-            tuiContext.renderCache.removeInactive()
-            return buffer.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) }
+            return renderFrameLines(scrollView, in: context, prunesInactiveCache: true)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
         }
 
         /// Scrolls to line `y` and lets the view settle there.
@@ -383,15 +376,7 @@ struct ScrollWindowHoldTests {
             environment.applyRuntimeServices(from: tuiContext)
             let context = RenderContext(
                 availableWidth: 20, availableHeight: 8, environment: environment, tuiContext: tuiContext)
-            tuiContext.preferences.beginRenderPass()
-            tuiContext.stateStorage.beginRenderPass()
-            tuiContext.renderCache.beginRenderPass()
-            focusManager.beginRenderPass()
-            let buffer = renderToBuffer(view, context: context)
-            focusManager.endRenderPass()
-            tuiContext.stateStorage.endRenderPass()
-            tuiContext.renderCache.removeInactive()
-            return buffer.lines.map { $0.stripped }
+            return renderFrameLines(view, in: context, prunesInactiveCache: true)
         }
         func shown(_ lines: [String]) -> [Int] {
             lines.compactMap { line in line.firstMatch(of: /row (\d+)/).flatMap { Int($0.1) } }
@@ -481,15 +466,8 @@ struct ScrollWindowHoldTests {
             environment.applyRuntimeServices(from: tuiContext)
             let context = RenderContext(
                 availableWidth: 28, availableHeight: height, environment: environment, tuiContext: tuiContext)
-            tuiContext.preferences.beginRenderPass()
-            tuiContext.stateStorage.beginRenderPass()
-            tuiContext.renderCache.beginRenderPass()
-            focusManager.beginRenderPass()
-            let buffer = renderToBuffer(view.frame(height: height), context: context)
-            focusManager.endRenderPass()
-            tuiContext.stateStorage.endRenderPass()
-            tuiContext.renderCache.removeInactive()
-            return buffer.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) }
+            return renderFrameLines(view.frame(height: height), in: context, prunesInactiveCache: true)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
         }
 
         /// Scrolls down by designating row 25 from off screen, which brings it

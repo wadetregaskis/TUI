@@ -33,14 +33,7 @@ struct LinkDisplayTests {
         let context = RenderContext(
             availableWidth: width, availableHeight: 4, environment: environment,
             tuiContext: tui)
-        tui.stateStorage.beginRenderPass()
-        tui.renderCache.beginRenderPass()
-        environment.focusManager?.beginRenderPass()
-        defer {
-            tui.stateStorage.endRenderPass()
-            environment.focusManager?.endRenderPass()
-        }
-        return renderToBuffer(view, context: context).lines.first?.stripped ?? ""
+        return renderFrameLines(view, in: context).first ?? ""
     }
 
     /// Renders `view`, activates the auto-focused link with Enter, and renders
@@ -93,14 +86,7 @@ struct LinkDisplayTests {
         environment.applyRuntimeServices(from: tui)
         let context = RenderContext(
             availableWidth: 70, availableHeight: 4, environment: environment, tuiContext: tui)
-        tui.stateStorage.beginRenderPass()
-        tui.renderCache.beginRenderPass()
-        manager.beginRenderPass()
-        defer {
-            tui.stateStorage.endRenderPass()
-            manager.endRenderPass()
-        }
-        _ = renderToBuffer(view, context: context)
+        renderFrame(view, in: context)
         return manager.focusableIDs
     }
 
@@ -144,14 +130,7 @@ struct LinkDisplayTests {
         environment.applyRuntimeServices(from: tui)
         let context = RenderContext(
             availableWidth: 70, availableHeight: 4, environment: environment, tuiContext: tui)
-        tui.stateStorage.beginRenderPass()
-        tui.renderCache.beginRenderPass()
-        environment.focusManager?.beginRenderPass()
-        defer {
-            tui.stateStorage.endRenderPass()
-            environment.focusManager?.endRenderPass()
-        }
-        return renderToBuffer(view, context: context).lines.first ?? ""
+        return renderFrame(view, in: context).lines.first ?? ""
     }
 
     private func link(_ display: LinkDisplay) -> some View {

@@ -48,15 +48,7 @@ struct ScrollbarFocusPulseTests {
             let context = RenderContext(
                 availableWidth: 20, availableHeight: 6,
                 environment: environment, tuiContext: tuiContext)
-            tuiContext.preferences.beginRenderPass()
-            tuiContext.stateStorage.beginRenderPass()
-            tuiContext.renderCache.beginRenderPass()
-            focusManager.beginRenderPass()
-            let buffer = renderToBuffer(view, context: context)
-            focusManager.endRenderPass()
-            tuiContext.stateStorage.endRenderPass()
-            tuiContext.renderCache.removeInactive()
-            return buffer
+            return renderFrame(view, in: context, prunesInactiveCache: true)
         }
         _ = frame()
         return frame()
@@ -120,15 +112,7 @@ struct ScrollbarFocusPulseTests {
             let context = RenderContext(
                 availableWidth: 24, availableHeight: 6,
                 environment: environment, tuiContext: tuiContext)
-            tuiContext.preferences.beginRenderPass()
-            tuiContext.stateStorage.beginRenderPass()
-            tuiContext.renderCache.beginRenderPass()
-            focusManager.beginRenderPass()
-            let buffer = renderToBuffer(view, context: context)
-            focusManager.endRenderPass()
-            tuiContext.stateStorage.endRenderPass()
-            tuiContext.renderCache.removeInactive()
-            return buffer
+            return renderFrame(view, in: context, prunesInactiveCache: true)
         }
         _ = frame()
         // Scroll to the middle so BOTH indicators show.

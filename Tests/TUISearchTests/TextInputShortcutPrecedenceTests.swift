@@ -180,18 +180,7 @@ private final class Harness {
 
     @discardableResult
     func frame(_ view: some View) -> FrameBuffer {
-        tui.mouseEventDispatcher.beginRenderPass()
-        tui.keyEventDispatcher.clearHandlers()
-        tui.stateStorage.beginRenderPass()
-        tui.renderCache.beginRenderPass()
-        tui.keyboardShortcuts.beginRenderPass()
-        tui.preferences.beginRenderPass()
-        statusBar.beginRenderPass()
-        focusManager.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        focusManager.endRenderPass()
-        tui.stateStorage.endRenderPass()
-        return buffer
+        renderFrame(view, in: context)
     }
 }
 

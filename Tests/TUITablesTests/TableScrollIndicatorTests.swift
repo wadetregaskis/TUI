@@ -94,15 +94,7 @@ struct TableScrollIndicatorTests {
         let context = RenderContext(
             availableWidth: 30, availableHeight: height, environment: env, tuiContext: tui)
 
-        tui.preferences.beginRenderPass()
-        tui.stateStorage.beginRenderPass()
-        tui.renderCache.beginRenderPass()
-        fm.beginRenderPass()
-        let buffer = renderToBuffer(table, context: context)
-        fm.endRenderPass()
-        tui.stateStorage.endRenderPass()
-        tui.renderCache.removeInactive()
-        return buffer
+        return TUITestSupport.renderFrame(table, in: context, prunesInactiveCache: true)
     }
 
     /// Walking the cursor down lands the reveal on an offset of exactly one

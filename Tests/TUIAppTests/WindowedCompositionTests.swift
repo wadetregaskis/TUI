@@ -39,15 +39,7 @@ struct WindowedCompositionTests {
             availableWidth: width, availableHeight: Self.viewport,
             environment: environment, tuiContext: tuiContext)
 
-        tuiContext.preferences.beginRenderPass()
-        tuiContext.stateStorage.beginRenderPass()
-        tuiContext.renderCache.beginRenderPass()
-        focusManager.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        focusManager.endRenderPass()
-        tuiContext.stateStorage.endRenderPass()
-        tuiContext.renderCache.removeInactive()
-        return buffer.lines.map { $0.stripped }
+        return renderFrameLines(view, in: context, prunesInactiveCache: true)
     }
 
     @Test("A scrollbar over windowed content: geometry converges, End reaches the tail")
@@ -154,15 +146,8 @@ struct WindowedCompositionTests {
         let context = RenderContext(
             availableWidth: 30, availableHeight: 8,
             environment: environment, tuiContext: tuiContext)
-        tuiContext.preferences.beginRenderPass()
-        tuiContext.stateStorage.beginRenderPass()
-        tuiContext.renderCache.beginRenderPass()
-        focusManager.beginRenderPass()
-        let buffer = renderToBuffer(view, context: context)
-        focusManager.endRenderPass()
-        tuiContext.stateStorage.endRenderPass()
-        tuiContext.renderCache.removeInactive()
-        let lines = buffer.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) }
+        let buffer = TUITestSupport.renderFrame(view, in: context, prunesInactiveCache: true)
+        let lines = buffer.strippedLines.map { $0.trimmingCharacters(in: .whitespaces) }
 
         #expect(lines.contains { $0.contains("outer 0") }, "outer content renders: \(lines)")
         #expect(lines.contains { $0.contains("inner 0") }, "the inner list renders its head: \(lines)")
