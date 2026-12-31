@@ -69,7 +69,7 @@ extension Terminal {
     /// How long a lone `ESC` is held before it is taken for the Escape key
     /// (the Escape-vs-sequence timeout), from when the parser first held it.
     /// Once it has run out the `ESC` is held for one more read still
-    /// (``pendingBareEsc``), so the key lands 50 to 75 ms after the press at
+    /// (`inputParser.mode == .deferredEscape(alt: false)`), so the key lands 50 to 75 ms after the press at
     /// the run loop's 25 ms poll (`FramePacer.pendingInputPollNanos`).
     ///
     /// 50 ms is Neovim's `ttimeoutlen`; Vim's `defaults.vim` sets 100 ms, and
@@ -127,7 +127,7 @@ extension Terminal {
     private func tryExtractRegularEvent() -> [UInt8]? {
         // What is left of a sequence given up on as over-long goes first,
         // unread (``abandonSequence(_:)``).
-        if abandonedSequence != nil, !skipAbandonedSequence() { return nil }
+        if inputParser.abandonedSequence != nil, !skipAbandonedSequence() { return nil }
         guard !input.isEmpty else { return nil }
         let first = input[0]
 
@@ -626,11 +626,11 @@ extension Terminal {
     /// ``tryExtractRegularEvent()`` does after a reply it swallows whole.
     private func abandonSequence(_ family: AbandonedSequence) -> [UInt8]? {
         consume(2)
-        abandonedSequence = family
+        inputParser.abandonedSequence = family
         return tryExtractRegularEvent()
     }
 
-    /// While `inPasteMode` is set, scans ``input`` for the
+    /// While `inputParser.isPasting` is set, scans ``input`` for the
     /// paste end marker. If found, builds a paste event from the
     /// content between markers and consumes through the end marker.
     /// Otherwise returns `nil` and leaves the buffer intact.
@@ -640,7 +640,7 @@ extension Terminal {
 
         // Scan for the end marker, RESUMING where the last pass stopped rather
         // than restarting at zero. Note: the start marker is no longer in the
-        // buffer — `readEvent()` consumed it before setting `inPasteMode`.
+        // buffer — `readEvent()` consumed it before entering paste mode.
         //
         // Nothing is consumed from the front while a paste is open, so a byte
         // ruled out on one pass is still that same byte, still ruled out, on
@@ -657,7 +657,7 @@ extension Terminal {
         // `memchr` takes 0.1 s, and 0.34 s against 0.04 s for 64 MiB
         // optimised (measured, macOS, Swift 6.2.4).
         let searchEnd = input.count - endMarker.count + 1
-        var start = pasteScanCursor
+        var start = inputParser.pasteScanCursor
         while start < searchEnd, let escape = input.firstIndex(of: endMarker[0], in: start..<searchEnd) {
             var match = true
             for i in 1..<endMarker.count where input[escape + i] != endMarker[i] {
@@ -668,7 +668,7 @@ extension Terminal {
                 // Content is everything before the marker.
                 let event = pasteEvent(bufferedContent: escape)
                 consume(escape + endMarker.count)
-                inPasteMode = false
+                inputParser.endPaste()
                 return event
             }
             start = escape + 1
@@ -678,7 +678,7 @@ extension Terminal {
         // marker's length: a marker STRADDLING the boundary — `ESC [ 2` in this
         // drain and `0 1 ~` in the next — has to be matched from its first
         // byte, and that first byte is inside the tail we just failed on.
-        pasteScanCursor = input.count - (endMarker.count - 1)
+        inputParser.pasteScanCursor = input.count - (endMarker.count - 1)
         return nil
     }
 
@@ -690,7 +690,7 @@ extension Terminal {
     /// nothing buffered it just leaves paste mode — there is nothing to
     /// deliver, and a paste event carrying "" would be noise.
     private func abandonStalledPaste() -> TerminalInput? {
-        defer { inPasteMode = false }
+        defer { inputParser.endPaste() }
         guard !input.isEmpty else { return nil }
 
         let event = pasteEvent(bufferedContent: input.count)
@@ -712,7 +712,7 @@ extension Terminal {
     /// were once copied into an array first: one more copy the size of the paste,
     /// alive with the buffer and the string, which made a 64 MiB paste peak
     /// at 3.6 times its size where it now peaks at 2.6 (measured, macOS 15;
-    /// see ``inPasteMode``).
+    /// see `TerminalInputParser.mode`).
     private func pasteEvent(bufferedContent length: Int) -> TerminalInput {
         let text = unsafe input.withUnsafeBufferPointer(prefix: length) { bytes in
             unsafe Self.utf8Text(bytes) ?? Self.latin1Text(bytes)
@@ -781,7 +781,7 @@ extension Terminal {
     /// loop. It's `false` the rest of the time, so a genuinely idle screen still
     /// blocks with zero wakeups.
     ///
-    /// ``inPasteMode`` is here even though it is not "bytes we are holding":
+    /// Paste mode is here even though it is not "bytes we are holding":
     /// paste mode with an EMPTY buffer is the one state whose only exit is a
     /// timeout, and ``stalledPasteWaitNanos`` is checked only inside
     /// ``readEvent()``. Leaving it out meant a terminal that emitted `ESC[200~`
@@ -790,9 +790,7 @@ extension Terminal {
     /// user's next keystroke was swallowed as paste content instead of being
     /// dispatched.
     var hasPendingInput: Bool {
-        if !input.isEmpty || pendingBareEsc || pendingAltEsc || inPasteMode || !queuedInputs.isEmpty
-            || abandonedSequence != nil
-        {
+        if !input.isEmpty || !queuedInputs.isEmpty || inputParser.mode != .normal {
             return true
         }
         // What the quit key's watch read for the loop, which stdin won't wake it for.
@@ -814,25 +812,23 @@ extension Terminal {
     /// Replacing a fixed 25 ms poll with the parser's own deadline eliminates
     /// the extra poll rounds after `bareEscWaitNanos` (50 ms) has elapsed,
     /// waking once at the exact deadline and once immediately after for the
-    /// one-read re-attachment check (`pendingBareEsc` / `pendingAltEsc`).
+    /// one-read re-attachment check (`deferredEscape`).
     var pendingInputDeadlineNanos: UInt64? {
         guard hasPendingInput else { return nil }
-        if pendingBareEsc || pendingAltEsc || !queuedInputs.isEmpty {
+        if !queuedInputs.isEmpty { return nowNanos() }
+        switch inputParser.mode {
+        case .deferredEscape:
             return nowNanos()
-        }
-        if inPasteMode {
-            guard let since = heldSince else { return nowNanos() }
+        case .pasting:
+            guard let since = inputParser.heldSince else { return nowNanos() }
             return since &+ Self.stalledPasteWaitNanos
-        }
-        if abandonedSequence != nil {
-            guard let since = heldSince else { return nowNanos() }
+        case .skipping:
+            guard let since = inputParser.heldSince else { return nowNanos() }
             return since &+ Self.deadSequenceWaitNanos
+        case .normal:
+            guard !input.isEmpty, let since = inputParser.heldSince else { return nowNanos() }
+            return since &+ stuckPartialWaitNanos
         }
-        guard !input.isEmpty else {
-            return nowNanos()
-        }
-        guard let since = heldSince else { return nowNanos() }
-        return since &+ stuckPartialWaitNanos
     }
 
     /// The timeout that applies to the partial currently at the front of
@@ -883,10 +879,10 @@ extension Terminal {
             let held = input.count
             guard let bytes = tryExtractRegularEvent() else {
                 guard input.count < held else { return nil }
-                heldSince = nil
+                inputParser.heldSince = nil
                 continue
             }
-            heldSince = nil
+            inputParser.heldSince = nil
             if let size = Self.windowSizeReport(bytes) {
                 reportedWindowSize = size
                 measuredAtWindowSizeReport = measuredSize()
@@ -905,7 +901,7 @@ extension Terminal {
             // STOP, rather than go round again, when that was the paste-start
             // marker and its content has not all arrived: the bytes behind it
             // are the paste, not keystrokes.
-            if inPasteMode { return nil }
+            if inputParser.isPasting { return nil }
         }
     }
 
@@ -948,7 +944,7 @@ extension Terminal {
     ///     before this was called.
     private func pumpPasteMode(now: UInt64, arrived: Bool) -> TerminalInput? {
         if let event = tryExtractPaste() {
-            heldSince = nil
+            inputParser.heldSince = nil
             return event
         }
         // Paste content is still in flight. Give the kernel one
@@ -956,7 +952,7 @@ extension Terminal {
         // the main loop will spin again in ~24ms.
         let added = appendDrain()
         if added > 0, let event = tryExtractPaste() {
-            heldSince = nil
+            inputParser.heldSince = nil
             return event
         }
         // A real paste arrives as a continuous stream, so the wait is timed
@@ -966,12 +962,12 @@ extension Terminal {
         // mode must end, or every keystroke from here on is swallowed into
         // the buffer and the app stops answering the keyboard entirely.
         if added > 0 || arrived {
-            heldSince = now
+            inputParser.heldSince = now
         } else {
-            let since = heldSince ?? now
-            heldSince = since
+            let since = inputParser.heldSince ?? now
+            inputParser.heldSince = since
             if now &- since >= Self.stalledPasteWaitNanos {
-                heldSince = nil
+                inputParser.heldSince = nil
                 return abandonStalledPaste()
             }
         }
@@ -1005,38 +1001,25 @@ extension Terminal {
         // parse the real sequence (no Escape emitted, no `[` leaked as a literal
         // page shortcut). Otherwise the `ESC` really was the Escape key: commit
         // it now (the next byte, if any, is handled on the following call).
-        if pendingBareEsc {
-            pendingBareEsc = false
+        if case .deferredEscape(let alt) = inputParser.mode {
+            inputParser.mode = .normal
+            let prefix: [UInt8] = alt ? [0x1B, 0x1B] : [0x1B]
             if !input.isEmpty, Self.continuesEscapeSequence(input[0]) {
-                input.prepend(0x1B)
+                input.prepend(contentsOf: prefix)
             } else {
-                return finalize(bytes: [0x1B])
+                return finalize(bytes: prefix)
             }
         }
 
-        // The same one-round hold for a deferred `ESC ESC`. The ambiguity is
-        // the same shape one level in: the second ESC may be the Escape key
-        // (Option+Escape) or the introducer of a sequence whose tail is still
-        // in flight (`ESC ESC [ Z` is Option-Shift-Tab). Re-attach both when an
-        // introducer turns up; otherwise the chord stands.
-        if pendingAltEsc {
-            pendingAltEsc = false
-            if !input.isEmpty, Self.continuesEscapeSequence(input[0]) {
-                input.prepend(contentsOf: [0x1B, 0x1B])
-            } else {
-                return finalize(bytes: [0x1B, 0x1B])
-            }
-        }
-
-        if inPasteMode { return pumpPasteMode(now: now, arrived: arrived) }
+        if inputParser.isPasting { return pumpPasteMode(now: now, arrived: arrived) }
 
         if let event = extractDeliverableEvent() { return event }
         // `finalize` may have just opened paste mode with the content still in
         // flight. Everything left in the buffer is that content, so leave it to
         // the paste branch above on the next pump rather than parsing it here;
         // its wait is timed from now, when its start arrived.
-        if inPasteMode {
-            heldSince = now
+        if inputParser.isPasting {
+            inputParser.heldSince = now
             return nil
         }
 
@@ -1045,8 +1028,8 @@ extension Terminal {
         let added = appendDrain()
         if added > 0 {
             if let event = extractDeliverableEvent() { return event }
-            if inPasteMode {
-                heldSince = now
+            if inputParser.isPasting {
+                inputParser.heldSince = now
                 return nil
             }
         }
@@ -1054,8 +1037,8 @@ extension Terminal {
         // Still nothing. If the buffer's empty there's no partial to
         // worry about; just return nil. (Unless a skip is waiting on the rest
         // of a sequence: its wait has to run out on quiet reads too.)
-        guard !input.isEmpty || abandonedSequence != nil else {
-            heldSince = nil
+        guard !input.isEmpty || inputParser.abandonedSequence != nil else {
+            inputParser.heldSince = nil
             return nil
         }
 
@@ -1065,8 +1048,8 @@ extension Terminal {
         // (which looks identical to a partial CSI introducer until something
         // definitive arrives) and any truncated sequence the terminal will
         // never finish.
-        let since = heldSince ?? now
-        heldSince = since
+        let since = inputParser.heldSince ?? now
+        inputParser.heldSince = since
         if added == 0 {
             return resolveStuckPartial(waited: now &- since)
         }
@@ -1099,7 +1082,7 @@ extension Terminal {
     /// Shorter than a read, the wait is still timed from when the sequence was
     /// first held, so typing after a lost sequence cannot make it longer.
     private func restartWaitOfLongSequence(now: UInt64) {
-        if input.count > Self.readChunk { heldSince = now }
+        if input.count > Self.readChunk { inputParser.heldSince = now }
     }
 
     /// Called by each read that brings nothing while a partial sits at the
@@ -1110,7 +1093,7 @@ extension Terminal {
     /// literal keystroke. Returns an event only when it pops a lone non-ESC
     /// byte; otherwise `nil` (still waiting, or it deferred/discarded).
     ///
-    /// - A lone `ESC` is *deferred* (``pendingBareEsc``) after the short
+    /// - A lone `ESC` is *deferred* (`deferredEscape(alt: false)`) after the short
     ///   ``bareEscWaitNanos`` timeout, not committed outright: its
     ///   continuation may be a CSI/SS3 sequence — or a terminal reply — split
     ///   into a later read. The next ``readEvent()`` re-attaches it if an
@@ -1132,10 +1115,10 @@ extension Terminal {
         // consumed (``skipAbandonedSequence()``), where an unfinished
         // sequence's wait is timed from when it was first held. An `ESC` left
         // behind is then an ordinary lone one.
-        if abandonedSequence != nil {
+        if inputParser.abandonedSequence != nil {
             if waited >= Self.deadSequenceWaitNanos {
-                heldSince = nil
-                abandonedSequence = nil
+                inputParser.heldSince = nil
+                inputParser.abandonedSequence = nil
             }
             return nil
         }
@@ -1148,7 +1131,7 @@ extension Terminal {
         // Any other stuck byte (not a recognised escape introducer): make
         // progress by popping one, after the short timeout.
         if waited >= Self.bareEscWaitNanos {
-            heldSince = nil
+            inputParser.heldSince = nil
             if let byte = input.popFirst() {
                 return finalize(bytes: [byte])
             }
@@ -1162,9 +1145,9 @@ extension Terminal {
             // Lone ESC — Escape-vs-sequence ambiguity. Defer after the
             // short timeout so a split sequence's tail can still cancel it.
             if waited >= Self.bareEscWaitNanos {
-                heldSince = nil
+                inputParser.heldSince = nil
                 input.removeFirst(1)
-                pendingBareEsc = true
+                inputParser.mode = .deferredEscape(alt: false)
             }
             return nil
         }
@@ -1172,7 +1155,7 @@ extension Terminal {
             // Incomplete CSI/SS3, or a terminal reply whose terminator has
             // not arrived: wait for it; drop only a long-dead sequence.
             if waited >= Self.deadSequenceWaitNanos {
-                heldSince = nil
+                inputParser.heldSince = nil
                 // Except an ESC and a string introducer with nothing at
                 // all behind them: no reply stops after its introducer,
                 // but a meta-sending terminal's Option chord on that key
@@ -1198,7 +1181,7 @@ extension Terminal {
             // keystrokes.
             guard input.count == 2 else {
                 if waited >= Self.deadSequenceWaitNanos {
-                    heldSince = nil
+                    inputParser.heldSince = nil
                     consume(input.count)
                 }
                 return nil
@@ -1218,9 +1201,9 @@ extension Terminal {
             // press Escape again — against one keystroke reliably doing
             // two things.
             if waited >= Self.bareEscWaitNanos {
-                heldSince = nil
+                inputParser.heldSince = nil
                 consume(2)
-                pendingAltEsc = true
+                inputParser.mode = .deferredEscape(alt: true)
             }
             return nil
         }
@@ -1230,14 +1213,14 @@ extension Terminal {
             // then drop the dead sequence rather than emitting a phantom
             // bare Escape (CORE2-12).
             if waited >= Self.deadSequenceWaitNanos {
-                heldSince = nil
+                inputParser.heldSince = nil
                 consume(input.count)
             }
             return nil
         }
         // Any other stuck byte after ESC: pop one after the short timeout.
         if waited >= Self.bareEscWaitNanos {
-            heldSince = nil
+            inputParser.heldSince = nil
             if let byte = input.popFirst() {
                 return finalize(bytes: [byte])
             }
@@ -1268,7 +1251,7 @@ extension Terminal {
         // Bracketed paste start: switch into paste mode and try to
         // extract the content right now if it's already buffered.
         if bytes == Self.pasteStart {
-            inPasteMode = true
+            inputParser.beginPaste()
             return tryExtractPaste()
         }
 

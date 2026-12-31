@@ -448,7 +448,7 @@ struct TerminalInputParsingTests {
         for _ in 0..<8 {
             stage([UInt8](repeating: 0x61, count: 1000))
             #expect(terminal.readEvent() == nil, "still mid-paste")
-            cursors.append(terminal.pasteScanCursor)
+            cursors.append(terminal.inputParser.pasteScanCursor)
         }
 
         #expect(cursors.first.map { $0 > 0 } == true, "nothing was ruled out: \(cursors)")

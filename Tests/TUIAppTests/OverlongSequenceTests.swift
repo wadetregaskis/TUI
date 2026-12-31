@@ -409,8 +409,8 @@ struct OverlongSequenceTests {
                 if let event = terminal.readEvent() { events.append(event) }
             } while !source.isDry
             #expect(
-                terminal.abandonedSequence == (held ? nil : .string),
-                "terminator at \(terminatorAt): \(String(describing: terminal.abandonedSequence))")
+                terminal.inputParser.abandonedSequence == (held ? nil : .string),
+                "terminator at \(terminatorAt): \(String(describing: terminal.inputParser.abandonedSequence))")
             source.bytes += terminator + Self.bytes("b")
             events += drain(terminal, source)
             #expect(events == [Self.key("a"), Self.key("b")], "terminator at \(terminatorAt)")
@@ -439,6 +439,6 @@ struct OverlongSequenceTests {
         let (terminal, source) = makeTerminal(readLimit: readLimit)
         source.bytes = Self.bytes("a") + answer + Self.bytes("b")
         #expect(drain(terminal, source) == [Self.key("a"), Self.key("b")])
-        #expect(terminal.abandonedSequence == nil)
+        #expect(terminal.inputParser.abandonedSequence == nil)
     }
 }

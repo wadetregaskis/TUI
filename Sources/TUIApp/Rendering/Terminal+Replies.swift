@@ -78,13 +78,14 @@ extension Terminal {
     /// was read once a byte: quadratic in its length, which the cap, then
     /// 4 KiB, held small.
     func sequenceWalkStart(_ offset: Int) -> Int {
-        sequenceWalk.frontGeneration == input.frontGeneration ? max(offset, sequenceWalk.stoppedAt) : offset
+        inputParser.sequenceWalk.frontGeneration == input.frontGeneration
+            ? max(offset, inputParser.sequenceWalk.stoppedAt) : offset
     }
 
     /// Records that a walk of the sequence at the front read up to `offset`
     /// without finding its end, for ``sequenceWalkStart(_:)``.
     func noteSequenceWalk(stoppedAt offset: Int) {
-        sequenceWalk = (input.frontGeneration, offset)
+        inputParser.sequenceWalk = (input.frontGeneration, offset)
     }
 
     // `Documentation/Terminals/Terminal compatibility survey.md` has iTerm2's
@@ -176,7 +177,7 @@ extension Terminal {
     /// typing during the skip — a key held to auto-repeat — keeps it going
     /// and is skipped with it until the typing stops.
     func skipAbandonedSequence() -> Bool {
-        guard let family = abandonedSequence else { return true }
+        guard let family = inputParser.abandonedSequence else { return true }
         var index = 0
         var end: Int?
         scan: while index < input.count {
@@ -207,9 +208,9 @@ extension Terminal {
         let skipped = end ?? index
         if skipped > 0 {
             consume(skipped)
-            heldSince = nil
+            inputParser.heldSince = nil
         }
-        if end != nil { abandonedSequence = nil }
+        if end != nil { inputParser.abandonedSequence = nil }
         return end != nil
     }
 

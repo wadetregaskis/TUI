@@ -216,50 +216,8 @@ final class Terminal: HostStateKeeping {
     /// arrived as its start. The stall timeout had long been that way out, and
     /// all the limit still did was cap the memory a paste takes, which is what
     /// delivering it takes.
-    var inPasteMode: Bool = false {
-        didSet { pasteScanCursor = 0 }
-    }
-
-    /// How many leading bytes of ``input`` have already been checked and ruled
-    /// out as the START of the bracketed-paste end marker.
-    ///
-    /// Meaningful only while ``inPasteMode``, which is why its `didSet` clears
-    /// this: a cursor into a buffer that belongs to a finished paste is
-    /// nonsense, and leaving a stale one behind would skip past the next
-    /// paste's marker. Nothing is consumed from the front while a paste is
-    /// open, so an index taken on one pass still means the same byte on the
-    /// next.
-    var pasteScanCursor: Int = 0
-
-    // A count of reads (`staleFrames`) until 2026-11-22 (hunt H-21; `Large pastes
-    // and over-long input sequences.md`).
-    /// When the parser began waiting on what holds the front of the input
-    /// buffer, on ``nowNanos``'s clock, or `nil` while it waits on nothing.
-    ///
-    /// Set by the first ``readEvent()`` that cannot make progress there, and
-    /// while a paste is open by each that reads a byte of it, so a wait is
-    /// timed from when what it waits on arrived: a lone `ESC`, an unfinished
-    /// sequence, the rest of an over-long one being skipped, a paste that has
-    /// stopped sending. Cleared by progress: an event read, bytes dropped from
-    /// the front (a sequence a new `ESC` cut short, a skip's bytes), a wait
-    /// that ran out. A read that adds to an unfinished sequence longer than a
-    /// read starts it again (`restartWaitOfLongSequence(now:)`); one that adds
-    /// to a shorter one does not, so typing cannot make its wait longer.
-    ///
-    /// Two roles:
-    /// - Bare-Esc disambiguation: `0x1B` alone looks identical to the first
-    ///   byte of a CSI / SS3 / Alt+key sequence until something definitive
-    ///   arrives. After 50 ms we *defer* it via ``pendingBareEsc`` rather than
-    ///   committing it, so a split sequence's late tail can still cancel it
-    ///   (see `resolveStuckPartial(waited:)`).
-    /// - Stuck-byte recovery: if a malformed or truncated sequence sits at the
-    ///   front and the terminal really isn't sending anything more, it is
-    ///   dropped, or one byte is consumed, to make progress.
-    ///
-    /// A time, not the count of reads that made no progress it once was
-    /// (`staleFrames`). The run loop does not pace its reads: any wake of the
-    /// loop is a read, so a burst of wakes ran a wait out in microseconds.
-    var heldSince: UInt64?
+    /// The input parser's mode, wait timestamp, and incremental walk cursor.
+    var inputParser = TerminalInputParser()
 
     /// The clock the parser's waits are timed on, in nanoseconds: read once
     /// per ``readEvent()``. The run loop's (`MonotonicClock`), and
@@ -279,59 +237,6 @@ final class Terminal: HostStateKeeping {
     /// Whether a report has come in that ``consumeWindowSizeReport()`` has not
     /// yet told the run loop about.
     var windowSizeReportPending = false
-
-    /// Set when a lone `ESC` has gone stale and we've removed it from the
-    /// buffer but not yet committed it as the Escape key.
-    ///
-    /// A `0x1B` at the front is ambiguous: it can be the Escape key, OR the
-    /// introducer of a CSI/SS3 sequence (arrow key, mouse report, focus event,
-    /// …) or of a terminal reply (a graphics acknowledgement, an OSC colour
-    /// answer) whose remaining bytes were split into a later `read()`.
-    /// Committing it as Escape too early strands that introducer to be parsed
-    /// as a literal keystroke on the next pass — which is how an arrow key
-    /// could momentarily register as `[` (e.g. jumping `Example` to its `[` =
-    /// Sliders page). So instead we hold the decision one round: the next
-    /// ``readEvent()`` re-attaches the `ESC` if an introducer arrived (parsing
-    /// the real sequence, no Escape emitted), and otherwise commits the
-    /// Escape. `Terminal+Input.swift`'s `continuesEscapeSequence(_:)` is the
-    /// one place that says which bytes those are.
-    var pendingBareEsc: Bool = false
-
-    /// The `ESC ESC` twin of ``pendingBareEsc``: both ESCs have left the buffer
-    /// but the alt+escape chord is held one round, in case the second ESC turns
-    /// out to be a split sequence's introducer rather than the Escape key.
-    var pendingAltEsc: Bool = false
-
-    // Decisions PASTE, B-PASTE-2.
-    /// How far a walk of the escape sequence at the front of ``input`` read
-    /// without finding where it ends, and the buffer's
-    /// ``InputByteBuffer/frontGeneration`` then.
-    ///
-    /// The next walk of a sequence that is still arriving starts there rather
-    /// than at the sequence's start, while the generation says the front has
-    /// not moved, so that a sequence arriving a few bytes a read is read once,
-    /// not once a pass of the run loop. See `sequenceWalkStart(_:)` in
-    /// `Terminal+Replies.swift`.
-    ///
-    /// Not behind a meta prefix (`ESC ESC [ …`): `tryExtractMetaPrefixed()`
-    /// takes the prefix off for the walk and puts it back, and both move the
-    /// front, so that walk starts from the sequence's start every pass. One
-    /// arriving a byte a read then costs its length squared over two, at most
-    /// a limit's worth a pass (16 KiB for a CSI). Only the Escape key pressed
-    /// straight before a sequence puts one there, and every sequence TUI
-    /// expects is under a hundred bytes but a key report carrying a long
-    /// text.
-    var sequenceWalk = (frontGeneration: -1, stoppedAt: 0)
-
-    /// The family of the over-long escape sequence whose rest the parser is
-    /// skipping, or `nil` when it is skipping nothing.
-    ///
-    /// Set when a sequence runs past its family's limit
-    /// (``maxControlSequenceBytes``, ``maxStringSequenceBytes``) with no terminator,
-    /// cleared at its terminator, at a new sequence's `ESC`, or after the
-    /// dead-sequence wait; see `skipAbandonedSequence()` in
-    /// `Terminal+Replies.swift`.
-    var abandonedSequence: AbandonedSequence?
 
     /// The kitty keyboard protocol's enhancements the terminal took when this
     /// process pushed them, or empty for the legacy encodings — which is also
