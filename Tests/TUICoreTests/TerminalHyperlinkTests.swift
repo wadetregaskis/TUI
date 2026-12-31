@@ -124,6 +124,10 @@ struct TerminalHyperlinkSequenceTests {
         #expect(!TerminalHyperlink.opensLink("\u{1B}]8;;\u{07}"))
         #expect(!TerminalHyperlink.opensLink("\u{1B}]0;a title\u{07}"), "a different OSC command")
         #expect(!TerminalHyperlink.opensLink("\u{1B}[31m"))
+        // A combining mark immediately after the `;` merges into one Swift
+        // Character `";\u{0301}"`, which must still parse as a non-empty URI.
+        #expect(TerminalHyperlink.opensLink("\u{1B}]8;;\u{0301}\u{1B}\\"))
+        #expect(TerminalHyperlink.opensLink("\u{1B}]8;;\u{0301}\u{07}"))
     }
 }
 

@@ -302,14 +302,14 @@ package struct TerminalHyperlink: Sendable, Equatable {
     /// the parameters has anything in it.
     static func opensLink(_ sequence: String) -> Bool {
         guard isHyperlink(sequence) else { return false }
-        var body = sequence.dropFirst(introducer.count)
-        if body.hasSuffix(terminator) {
-            body = body.dropLast(terminator.count)
-        } else if body.hasSuffix("\u{07}") {
+        var body = sequence.utf8.dropFirst(introducer.utf8.count)
+        if body.count >= terminator.utf8.count, body.suffix(terminator.utf8.count).elementsEqual(terminator.utf8) {
+            body = body.dropLast(terminator.utf8.count)
+        } else if body.last == 0x07 {
             body = body.dropLast()
         }
         // Everything after the FIRST `;` is the URI, semicolons included.
-        guard let separator = body.firstIndex(of: ";") else { return false }
+        guard let separator = body.firstIndex(of: UInt8(ascii: ";")) else { return false }
         return body.index(after: separator) < body.endIndex
     }
 }
