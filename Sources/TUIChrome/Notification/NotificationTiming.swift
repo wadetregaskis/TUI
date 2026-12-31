@@ -53,12 +53,13 @@ enum NotificationTiming {
     static func timeUntilOpacityChanges(
         elapsed: TimeInterval, visibleDuration: TimeInterval
     ) -> TimeInterval {
+        let clampedVisible = visibleDuration.isNaN || visibleDuration < 0 ? 0 : visibleDuration
         // Mid-fade, either end: the value moves continuously, so the next frame draws it.
         if elapsed < fadeInDuration { return 0 }
         let afterFadeIn = elapsed - fadeInDuration
         // The flat stretch: nothing changes until it ends.
-        if afterFadeIn < visibleDuration { return visibleDuration - afterFadeIn }
-        let afterVisible = afterFadeIn - visibleDuration
+        if afterFadeIn < clampedVisible { return clampedVisible - afterFadeIn }
+        let afterVisible = afterFadeIn - clampedVisible
         if afterVisible < fadeOutDuration { return 0 }
         // Gone. The caller stops on its own expiry check; this simply asks for
         // nothing more.

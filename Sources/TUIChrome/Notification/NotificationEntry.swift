@@ -109,10 +109,10 @@ struct NotificationEntry: Identifiable, Sendable {
         self.staysUntilDismissed = duration == .infinity
         self.style = style
         self.placement = placement
-        // A NaN duration has no end to count to: taken as none, so the toast
-        // fades in and straight back out. An infinite one stays, and the
-        // clock saturates at its end (``AnimationClock/nanoseconds(_:)``).
-        self.duration = duration.isNaN ? 0 : duration
+        // A NaN or negative duration has no positive stretch to count to: taken
+        // as none, so the toast fades in and straight back out. An infinite one
+        // stays, and the clock saturates at its end (``AnimationClock/nanoseconds(_:)``).
+        self.duration = duration.isNaN || duration < 0 ? 0 : duration
         self.postedAtNanos = postedAtNanos
     }
 

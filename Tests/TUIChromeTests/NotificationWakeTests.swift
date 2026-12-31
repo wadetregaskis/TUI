@@ -143,4 +143,21 @@ struct NotificationWakeTests {
         #expect(nanVisible > 0.4 && nanVisible < 0.6, "NaN visibleDuration should still fade out cleanly, got \(nanVisible)")
         #expect(NotificationTiming.opacity(elapsed: 100.0, visibleDuration: .infinity) == 1.0)
     }
+
+    @Test("Negative and infinite-negative durations clamp to 0 in NotificationEntry and timeUntilOpacityChanges")
+    func negativeDurationsClampToZero() {
+        for raw in [-5.0, -.infinity, .nan] {
+            let entry = NotificationEntry(message: "m", duration: raw, postedAtNanos: 0)
+            #expect(entry.duration == 0, "duration \(raw) should clamp to 0, got \(entry.duration)")
+            #expect(!entry.staysUntilDismissed)
+
+            let midFadeOut = NotificationTiming.fadeInDuration + NotificationTiming.fadeOutDuration / 2
+            let due = NotificationTiming.timeUntilOpacityChanges(elapsed: midFadeOut, visibleDuration: raw)
+            #expect(due == 0, "visibleDuration \(raw) should still schedule fade-out frames, got \(due)")
+            let expired = NotificationTiming.fadeInDuration + NotificationTiming.fadeOutDuration + 0.1
+            #expect(
+                NotificationTiming.timeUntilOpacityChanges(elapsed: expired, visibleDuration: raw) == .infinity,
+                "visibleDuration \(raw) should report .infinity after fade-out")
+        }
+    }
 }
