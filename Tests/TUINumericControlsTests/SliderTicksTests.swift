@@ -107,4 +107,24 @@ struct SliderTicksTests {
             })[0]
         #expect(row.contains("half") && !row.contains("50%"), "\(row)")
     }
+
+    @Test("NaN tick values sort last by offset without disturbing finite tick labels")
+    func nanTickSortsLastWithoutBreakingOrder() throws {
+        var value = 0.5
+        let rows = lines(
+            Slider(value: Binding(get: { value }, set: { value = $0 }), in: 0...1) {
+                EmptyView()
+            } ticks: {
+                SliderTick("nan", Double.nan)
+                SliderTick("lo", 0.0)
+                SliderTick("mid", 0.5)
+                SliderTick("hi", 1.0)
+            })
+        try #require(rows.count == 3, "\(rows)")
+        let labelRow = rows[2]
+        let lo = try #require(labelRow.range(of: "lo")?.lowerBound, "lo missing: \(labelRow)")
+        let mid = try #require(labelRow.range(of: "mid")?.lowerBound, "mid missing: \(labelRow)")
+        let hi = try #require(labelRow.range(of: "hi")?.lowerBound, "hi missing: \(labelRow)")
+        #expect(lo < mid && mid < hi, "finite tick labels out of order: \(labelRow)")
+    }
 }

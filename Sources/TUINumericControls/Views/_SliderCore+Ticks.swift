@@ -79,7 +79,13 @@ extension _SliderCore {
 
         var labels = ""
         var drawn = 0
-        for (index, tick) in ticks.enumerated().sorted(by: { $0.element.value < $1.element.value }) {
+        let ordered = ticks.enumerated().sorted { lhs, rhs in
+            let left = lhs.element.value.isNaN ? Double.infinity : lhs.element.value
+            let right = rhs.element.value.isNaN ? Double.infinity : rhs.element.value
+            if left != right { return left < right }
+            return lhs.offset < rhs.offset
+        }
+        for (index, tick) in ordered {
             guard let label = tick.label else { continue }
             var labelContext = context.withChildIdentity(type: _SliderTickMark.self, index: index)
             if isDisabled {
