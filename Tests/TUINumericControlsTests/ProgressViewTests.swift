@@ -85,51 +85,41 @@ struct ProgressViewTests {
         #expect(!barLine.contains("░"), "block no longer mixes in a shade glyph")
     }
 
-    @Test("0% progress shows no filled blocks (all background)")
-    func zeroProgressAllEmpty() {
-        let view = ProgressView(value: 0.0)
-        let context = testContext()
-        let buffer = renderToBuffer(view, context: context)
+    nonisolated struct FractionCase: Sendable, CustomTestStringConvertible {
+        let fraction: Double
+        let width: Int
+        let expectedFilled: Int
+        var testDescription: String { "\(Int(fraction * 100))% at width \(width)" }
+    }
 
+    @Test(
+        "Block bar filled and background counts match fraction and width",
+        arguments: [
+            FractionCase(fraction: 0.0, width: 30, expectedFilled: 0),
+            FractionCase(fraction: 0.5, width: 20, expectedFilled: 10),
+            FractionCase(fraction: 1.0, width: 30, expectedFilled: 30),
+        ])
+    func fractionCounts(_ testCase: FractionCase) {
+        let buffer = renderToBuffer(
+            ProgressView(value: testCase.fraction), context: testContext(width: testCase.width))
         let barLine = buffer.lines[0].stripped
-        #expect(!barLine.contains("█"))
+        #expect(barLine.count == testCase.width)
         #expect(!barLine.contains("░"))
-        #expect(barLine.allSatisfy { $0 == " " }, "empty bar is all background: '\(barLine)'")
+        #expect(barLine.filter { $0 == "█" }.count == testCase.expectedFilled)
+        #expect(barLine.filter { $0 == " " }.count == testCase.width - testCase.expectedFilled)
     }
 
-    @Test("100% progress shows all filled blocks")
-    func fullProgressAllFilled() {
-        let view = ProgressView(value: 1.0)
-        let context = testContext()
-        let buffer = renderToBuffer(view, context: context)
-
-        let barLine = buffer.lines[0].stripped
-        #expect(barLine.contains("█"))
-        #expect(!barLine.contains("░"))
-    }
-
-    @Test("Bar width equals available width")
-    func barFillsAvailableWidth() {
-        let view = ProgressView(value: 0.5)
-        let context = testContext(width: 20)
-        let buffer = renderToBuffer(view, context: context)
-
-        let barLine = buffer.lines[0].stripped
-        #expect(barLine.count == 20)
-    }
-
-    @Test("Filled count scales with fraction at 50%")
-    func filledCountScalesWithFraction() {
-        let view = ProgressView(value: 0.5)
-        let context = testContext(width: 20)
-        let buffer = renderToBuffer(view, context: context)
-
-        let barLine = buffer.lines[0].stripped
-        let filledCount = barLine.filter { $0 == "█" }.count
-        let emptyCount = barLine.filter { $0 == " " }.count  // unfilled = background spaces
-
-        #expect(filledCount == 10)
-        #expect(emptyCount == 10)
+    @Test("Block bar filled count is monotonic with fraction")
+    func filledCountMonotonicity() {
+        var previous = 0
+        for step in 0...20 {
+            let fraction = Double(step) / 20.0
+            let barLine = renderToBuffer(
+                ProgressView(value: fraction), context: testContext(width: 20)).lines[0].stripped
+            let filled = barLine.filter { $0 == "█" }.count
+            #expect(filled >= previous, "fraction \(fraction) decreased fill from \(previous) to \(filled)")
+            previous = filled
+        }
     }
 }
 
