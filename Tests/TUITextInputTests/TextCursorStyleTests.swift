@@ -14,19 +14,15 @@ import TUITextInput
 struct TextCursorStyleTests {
     // MARK: - Shape Character Tests
 
-    @Test("Block shape returns full block character")
-    func blockShapeCharacter() {
-        #expect(TextCursorStyle.Shape.block.character == "█")
-    }
-
-    @Test("Bar shape returns a left-edge insertion bar")
-    func barShapeCharacter() {
-        #expect(TextCursorStyle.Shape.bar.character == "▎")
-    }
-
-    @Test("Underscore shape returns lower block")
-    func underscoreShapeCharacter() {
-        #expect(TextCursorStyle.Shape.underscore.character == "▁")
+    @Test(
+        "Each shape maps to its terminal character",
+        arguments: [
+            (TextCursorStyle.Shape.block, "█"),
+            (.bar, "▎"),
+            (.underscore, "▁"),
+        ] as [(TextCursorStyle.Shape, Character)])
+    func shapeCharacter(shape: TextCursorStyle.Shape, expected: Character) {
+        #expect(shape.character == expected)
     }
 
     // MARK: - Default Values
@@ -40,94 +36,55 @@ struct TextCursorStyleTests {
 
     /// The presets are named for a shape, not an animation, so each takes the
     /// default animation rather than picking one of its own.
-    @Test("Static block convenience uses block shape with the default pulse")
-    func staticBlockConvenience() {
-        let style = TextCursorStyle.block
-        #expect(style.shape == .block)
-        #expect(style.animation == .pulse)
-    }
-
-    @Test("Static bar convenience uses bar shape with the default pulse")
-    func staticBarConvenience() {
-        let style = TextCursorStyle.bar
-        #expect(style.shape == .bar)
-        #expect(style.animation == .pulse)
-    }
-
-    @Test("Static underscore convenience uses underscore shape with the default pulse")
-    func staticUnderscoreConvenience() {
-        let style = TextCursorStyle.underscore
-        #expect(style.shape == .underscore)
+    @Test(
+        "Each static shape convenience uses its shape with the default pulse",
+        arguments: [
+            (TextCursorStyle.block, TextCursorStyle.Shape.block),
+            (.bar, .bar),
+            (.underscore, .underscore),
+        ] as [(TextCursorStyle, TextCursorStyle.Shape)])
+    func staticConvenience(style: TextCursorStyle, expectedShape: TextCursorStyle.Shape) {
+        #expect(style.shape == expectedShape)
         #expect(style.animation == .pulse)
     }
 
     // MARK: - Custom Initialization
 
-    @Test("Custom style with bar and blink")
-    func customStyleBarBlink() {
-        let style = TextCursorStyle(shape: .bar, animation: .blink)
-        #expect(style.shape == .bar)
-        #expect(style.animation == .blink)
-    }
-
-    @Test("Custom style with underscore and no animation")
-    func customStyleUnderscoreNone() {
-        let style = TextCursorStyle(shape: .underscore, animation: .none)
-        #expect(style.shape == .underscore)
-        #expect(style.animation == .none)
+    @Test(
+        "Custom style stores its shape and animation",
+        arguments: [
+            (TextCursorStyle.Shape.bar, TextCursorStyle.Animation.blink),
+            (.underscore, .none),
+        ] as [(TextCursorStyle.Shape, TextCursorStyle.Animation)])
+    func customStyle(shape: TextCursorStyle.Shape, animation: TextCursorStyle.Animation) {
+        let style = TextCursorStyle(shape: shape, animation: animation)
+        #expect(style.shape == shape)
+        #expect(style.animation == animation)
     }
 
     // MARK: - Equatable
 
-    @Test("Styles with same values are equal")
-    func equalityWithSameValues() {
-        let style1 = TextCursorStyle(shape: .bar, animation: .blink)
-        let style2 = TextCursorStyle(shape: .bar, animation: .blink)
-        #expect(style1 == style2)
+    @Test(
+        "Style equality compares shape and animation",
+        arguments: [
+            (TextCursorStyle(shape: .bar, animation: .blink), TextCursorStyle(shape: .bar, animation: .blink), true),
+            (TextCursorStyle(shape: .block, animation: .pulse), TextCursorStyle(shape: .bar, animation: .pulse), false),
+            (TextCursorStyle(shape: .block, animation: .pulse), TextCursorStyle(shape: .block, animation: .blink), false),
+        ] as [(TextCursorStyle, TextCursorStyle, Bool)])
+    func equality(lhs: TextCursorStyle, rhs: TextCursorStyle, expectedEqual: Bool) {
+        #expect((lhs == rhs) == expectedEqual)
     }
 
-    @Test("Styles with different shapes are not equal")
-    func inequalityWithDifferentShapes() {
-        let style1 = TextCursorStyle(shape: .block, animation: .pulse)
-        let style2 = TextCursorStyle(shape: .bar, animation: .pulse)
-        #expect(style1 != style2)
+    // MARK: - CaseIterable
+
+    @Test("Shape cases are block, bar, and underscore")
+    func shapeAllCases() {
+        #expect(TextCursorStyle.Shape.allCases == [.block, .bar, .underscore])
     }
 
-    @Test("Styles with different animations are not equal")
-    func inequalityWithDifferentAnimations() {
-        let style1 = TextCursorStyle(shape: .block, animation: .pulse)
-        let style2 = TextCursorStyle(shape: .block, animation: .blink)
-        #expect(style1 != style2)
-    }
-
-    // MARK: - Shape CaseIterable
-
-    @Test("Shape has exactly three cases")
-    func shapeHasThreeCases() {
-        #expect(TextCursorStyle.Shape.allCases.count == 3)
-    }
-
-    @Test("Shape cases are block, bar, underscore")
-    func shapeCasesCorrect() {
-        let cases = TextCursorStyle.Shape.allCases
-        #expect(cases.contains(.block))
-        #expect(cases.contains(.bar))
-        #expect(cases.contains(.underscore))
-    }
-
-    // MARK: - Animation CaseIterable
-
-    @Test("Animation has exactly three cases")
-    func animationHasThreeCases() {
-        #expect(TextCursorStyle.Animation.allCases.count == 3)
-    }
-
-    @Test("Animation cases are none, blink, pulse")
-    func animationCasesCorrect() {
-        let cases = TextCursorStyle.Animation.allCases
-        #expect(cases.contains(.none))
-        #expect(cases.contains(.blink))
-        #expect(cases.contains(.pulse))
+    @Test("Animation cases are none, blink, and pulse")
+    func animationAllCases() {
+        #expect(TextCursorStyle.Animation.allCases == [.none, .blink, .pulse])
     }
 
     // MARK: - Environment Default

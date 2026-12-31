@@ -103,43 +103,23 @@ final class LocalizationServiceTests {
 
     // MARK: - Bundle Loading Tests
 
-    @Test("Loads English translations from bundle")
-    func loadEnglishTranslations() {
-        let sut = LocalizationService(configDirectoryPath: configDir)
-        let englishStrings = sut.string(for: "button.ok")
-        #expect(englishStrings == "OK")
-    }
-
-    @Test("Loads German translations from bundle")
-    func loadGermanTranslations() {
-        let sut = LocalizationService(configDirectoryPath: configDir)
-        sut.setLanguage(.german)
-        let germanStrings = sut.string(for: "button.ok")
-        #expect(germanStrings == "OK")
-    }
-
-    @Test("Loads French translations from bundle")
-    func loadFrenchTranslations() {
-        let sut = LocalizationService(configDirectoryPath: configDir)
-        sut.setLanguage(.french)
-        let frenchStrings = sut.string(for: "button.cancel")
-        #expect(frenchStrings == "Annuler")
-    }
-
-    @Test("Loads Italian translations from bundle")
-    func loadItalianTranslations() {
-        let sut = LocalizationService(configDirectoryPath: configDir)
-        sut.setLanguage(.italian)
-        let italianStrings = sut.string(for: "button.yes")
-        #expect(italianStrings == "Sì")
-    }
-
-    @Test("Loads Spanish translations from bundle")
-    func loadSpanishTranslations() {
-        let sut = LocalizationService(configDirectoryPath: configDir)
-        sut.setLanguage(.spanish)
-        let spanishStrings = sut.string(for: "button.no")
-        #expect(spanishStrings == "No")
+    @Test(
+        "Loads bundled translations for each language",
+        arguments: [
+            (LocalizationService.Language.english, "button.ok", "OK"),
+            (.german, "button.ok", "OK"),
+            (.french, "button.cancel", "Annuler"),
+            (.italian, "button.yes", "Sì"),
+            (.spanish, "button.no", "No"),
+            (.simplifiedChinese, "button.ok", "确定"),
+            (.simplifiedChinese, "button.cancel", "取消"),
+            (.japanese, "button.cancel", "キャンセル"),
+            (.japanese, "menu.file", "ファイル"),
+        ] as [(LocalizationService.Language, String, String)])
+    func loadBundledTranslations(language: LocalizationService.Language, key: String, expected: String) {
+        let service = LocalizationService(configDirectoryPath: configDir)
+        service.setLanguage(language)
+        #expect(service.string(for: key) == expected)
     }
 
     // MARK: - String Resolution Tests
@@ -292,38 +272,25 @@ final class LocalizationServiceTests {
 
     // MARK: - Language Enum Tests
 
-    @Test("Language enum raw values are correct")
-    func languageRawValues() {
-        #expect(LocalizationService.Language.english.rawValue == "en")
-        #expect(LocalizationService.Language.german.rawValue == "de")
-        #expect(LocalizationService.Language.french.rawValue == "fr")
-        #expect(LocalizationService.Language.italian.rawValue == "it")
-        #expect(LocalizationService.Language.spanish.rawValue == "es")
-        #expect(LocalizationService.Language.simplifiedChinese.rawValue == "zh")
-        #expect(LocalizationService.Language.japanese.rawValue == "ja")
+    @Test(
+        "Language enum raw values and display names match",
+        arguments: [
+            (LocalizationService.Language.english, "en", "English"),
+            (.german, "de", "Deutsch"),
+            (.french, "fr", "Français"),
+            (.italian, "it", "Italiano"),
+            (.spanish, "es", "Español"),
+            (.simplifiedChinese, "zh", "简体中文"),
+            (.japanese, "ja", "日本語"),
+        ] as [(LocalizationService.Language, String, String)])
+    func languageMetadata(language: LocalizationService.Language, rawValue: String, displayName: String) {
+        #expect(language.rawValue == rawValue)
+        #expect(language.displayName == displayName)
+    }
+
+    @Test("Language enum exposes all seven supported languages")
+    func languageCaseCount() {
         #expect(LocalizationService.Language.allCases.count == 7)
-    }
-
-    @Test("Language enum display names are correct")
-    func languageDisplayNames() {
-        #expect(LocalizationService.Language.english.displayName == "English")
-        #expect(LocalizationService.Language.german.displayName == "Deutsch")
-        #expect(LocalizationService.Language.french.displayName == "Français")
-        #expect(LocalizationService.Language.italian.displayName == "Italiano")
-        #expect(LocalizationService.Language.spanish.displayName == "Español")
-        #expect(LocalizationService.Language.simplifiedChinese.displayName == "简体中文")
-        #expect(LocalizationService.Language.japanese.displayName == "日本語")
-    }
-
-    @Test("Simplified Chinese and Japanese translations resolve")
-    func asianLanguageTranslations() {
-        sut.setLanguage(.simplifiedChinese)
-        #expect(sut.string(for: "button.ok") == "确定")
-        #expect(sut.string(for: "button.cancel") == "取消")
-
-        sut.setLanguage(.japanese)
-        #expect(sut.string(for: "button.cancel") == "キャンセル")
-        #expect(sut.string(for: "menu.file") == "ファイル")
     }
 
     // MARK: - App-registered translations
@@ -352,20 +319,11 @@ final class LocalizationServiceTests {
         #expect(sut.string(for: "app.totally.unknown.key") == "app.totally.unknown.key")
     }
 
-    @Test("Language enum is codable")
-    func languageIsCodable() {
-        let encoder = JSONEncoder()
-        let decoder = JSONDecoder()
-
-        let english = LocalizationService.Language.english
-        let encodedEnglish = try? encoder.encode(english)
-        let decodedEnglish = try? decoder.decode(LocalizationService.Language.self, from: encodedEnglish ?? Data())
-        #expect(decodedEnglish == english)
-
-        let german = LocalizationService.Language.german
-        let encodedGerman = try? encoder.encode(german)
-        let decodedGerman = try? decoder.decode(LocalizationService.Language.self, from: encodedGerman ?? Data())
-        #expect(decodedGerman == german)
+    @Test("Language enum is codable", arguments: LocalizationService.Language.allCases)
+    func languageIsCodable(language: LocalizationService.Language) throws {
+        let encoded = try JSONEncoder().encode(language)
+        let decoded = try JSONDecoder().decode(LocalizationService.Language.self, from: encoded)
+        #expect(decoded == language)
     }
 
     // MARK: - Caching Tests
@@ -475,62 +433,52 @@ final class LocalizationKeyTests {
 @Suite("Language auto-detection")
 struct LanguageDetectionTests {
 
-    @Test("A POSIX locale variable names the language")
-    func posixVariableIsRead() {
-        // The Linux shape: the sentinel Foundation returns off Darwin, and a
-        // LANG that says otherwise.
-        #expect(
-            LocalizationService.systemPreferredLanguage(
-                environment: ["LANG": "de_DE.UTF-8"], preferredLanguages: ["en-001"]) == .german)
+    @Test(
+        "POSIX locale variables follow gettext precedence and C/POSIX map to English",
+        arguments: [
+            (
+                [
+                    "LANGUAGE": "ja", "LC_ALL": "de_DE.UTF-8",
+                    "LC_MESSAGES": "fr_FR.UTF-8", "LANG": "it_IT.UTF-8",
+                ],
+                LocalizationService.Language?.some(.japanese)
+            ),
+            (["LC_ALL": "de_DE.UTF-8", "LC_MESSAGES": "fr_FR.UTF-8", "LANG": "it_IT.UTF-8"], .german),
+            (["LC_MESSAGES": "fr", "LANG": "it"], .french),
+            (["LANG": "it_IT"], .italian),
+            // LANGUAGE alone carries a priority list, and the first entry this
+            // framework has wins — not the first entry.
+            (["LANGUAGE": "pt:es:fr"], .spanish),
+            // The untranslated locale names English rather than "no preference"
+            // or a two-character prefix ("C" and "po").
+            (["LC_ALL": "C"], .english),
+            (["LANG": "POSIX"], .english),
+            (["LANG": ""], nil),
+            ([:], nil),
+        ] as [([String: String], LocalizationService.Language?)])
+    func posixEnvironmentLanguage(environment: [String: String], expected: LocalizationService.Language?) {
+        #expect(LocalizationService.posixEnvironmentLanguage(environment) == expected)
     }
 
-    @Test("The POSIX variables are consulted in gettext's precedence order")
-    func posixPrecedence() {
-        let all = [
-            "LANGUAGE": "ja", "LC_ALL": "de_DE.UTF-8", "LC_MESSAGES": "fr_FR.UTF-8",
-            "LANG": "it_IT.UTF-8",
-        ]
-        #expect(LocalizationService.posixEnvironmentLanguage(all) == .japanese)
-        #expect(LocalizationService.posixEnvironmentLanguage(all.filter { $0.key != "LANGUAGE" }) == .german)
-        #expect(LocalizationService.posixEnvironmentLanguage(["LC_MESSAGES": "fr", "LANG": "it"]) == .french)
-        #expect(LocalizationService.posixEnvironmentLanguage(["LANG": "it_IT"]) == .italian)
-
-        // LANGUAGE alone carries a priority list, and the first entry this
-        // framework has wins — not the first entry.
-        #expect(LocalizationService.posixEnvironmentLanguage(["LANGUAGE": "pt:es:fr"]) == .spanish)
-    }
-
-    @Test("The C and POSIX locales name English")
-    func neutralLocalesNameEnglish() {
-        // The untranslated locale (O-07 (b), 2026-11-21; they meant "no
-        // preference" before), and a two-character prefix would have read
-        // them as languages: "C" and "po". CLocaleTests has the rest.
-        #expect(LocalizationService.posixEnvironmentLanguage(["LC_ALL": "C"]) == .english)
-        #expect(LocalizationService.posixEnvironmentLanguage(["LANG": "POSIX"]) == .english)
-        #expect(LocalizationService.posixEnvironmentLanguage(["LANG": ""]) == nil)
-        #expect(LocalizationService.posixEnvironmentLanguage([:]) == nil)
-    }
-
-    @Test("A language with no bundled translations falls through to the next source")
-    func unsupportedLanguageFallsThrough() {
+    @Test(
+        "System preferred language reads POSIX variables before falling back to preferred languages",
+        arguments: [
+            // The Linux shape: the sentinel Foundation returns off Darwin, and
+            // a LANG that says otherwise.
+            (["LANG": "de_DE.UTF-8"], ["en-001"], LocalizationService.Language?.some(.german)),
+            // Unsupported language falls through to the next source.
+            (["LANG": "pt_BR.UTF-8"], ["fr-FR"], .french),
+            (["LANG": "pt_BR.UTF-8"], ["en-001"], .english),
+            // Darwin's genuine answer when no POSIX locale variables are set.
+            ([:], ["de-DE", "en-US"], .german),
+            ([:], [], nil),
+        ] as [([String: String], [String], LocalizationService.Language?)])
+    func systemPreferredLanguage(
+        environment: [String: String], preferredLanguages: [String], expected: LocalizationService.Language?
+    ) {
         #expect(
             LocalizationService.systemPreferredLanguage(
-                environment: ["LANG": "pt_BR.UTF-8"], preferredLanguages: ["fr-FR"]) == .french)
-        #expect(
-            LocalizationService.systemPreferredLanguage(
-                environment: ["LANG": "pt_BR.UTF-8"], preferredLanguages: ["en-001"]) == .english)
-    }
-
-    @Test("The preferred-languages list still decides when nothing is set")
-    func preferredLanguagesStillDecide() {
-        // Darwin's genuine answer, unchanged: a process with no POSIX locale
-        // variables — a GUI-launched one — reads the same list it always did.
-        #expect(
-            LocalizationService.systemPreferredLanguage(
-                environment: [:], preferredLanguages: ["de-DE", "en-US"]) == .german)
-        #expect(
-            LocalizationService.systemPreferredLanguage(
-                environment: [:], preferredLanguages: []) == nil)
+                environment: environment, preferredLanguages: preferredLanguages) == expected)
     }
 
     @Test("The real process environment reaches the detection")
