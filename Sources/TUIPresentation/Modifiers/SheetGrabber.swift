@@ -231,17 +231,19 @@ enum SheetGrabber {
         func region(_ handlerID: HitTestRegion.HandlerID) -> HitTestRegion {
             HitTestRegion(offsetX: 0, offsetY: 0, width: sheet.width, height: sheet.height, handlerID: handlerID)
         }
-        let behind = dispatcher.registerWheelHandler(in: context) { event in
+        let behind = dispatcher.registerWheelHandler(in: context) { [weak dispatcher, weak handler] event in
+            guard let dispatcher, let handler else { return false }
             switch event.button {
-            case .scrollDown: handler.wheelStep(by: 1, nowNanos: dispatcher.nowNanos())
-            case .scrollUp: handler.wheelStep(by: -1, nowNanos: dispatcher.nowNanos())
-            default: false
+            case .scrollDown: return handler.wheelStep(by: 1, nowNanos: dispatcher.nowNanos())
+            case .scrollUp: return handler.wheelStep(by: -1, nowNanos: dispatcher.nowNanos())
+            default: return false
             }
         }
         sheet.hitTestRegions.insert(region(behind), at: 0)
         guard interaction.kind == .resizes else { return }
-        let inFront = dispatcher.registerWheelHandler(in: context) { event in
-            event.button == .scrollDown && handler.wheelStep(by: 1, nowNanos: dispatcher.nowNanos())
+        let inFront = dispatcher.registerWheelHandler(in: context) { [weak dispatcher, weak handler] event in
+            guard let dispatcher, let handler else { return false }
+            return event.button == .scrollDown && handler.wheelStep(by: 1, nowNanos: dispatcher.nowNanos())
         }
         sheet.hitTestRegions.append(region(inFront))
     }
@@ -314,7 +316,8 @@ enum SheetGrabber {
         // enter/exit transitions that light the handle.
         dispatcher.requestFeature(.motion, in: context)
         let focusManager = context.environment.focusManager
-        let handlerID = dispatcher.register(in: context, reportingChangesTo: { handler.isHovered }, { event in
+        let handleDrag: (MouseEvent) -> Bool = { [weak dispatcher, weak handler, weak focusManager] event in
+            guard let handler else { return false }
             switch event.phase {
             case .entered:
                 handler.isHovered = true
@@ -331,11 +334,13 @@ enum SheetGrabber {
                     },
                     move: { delta, height in
                         if !handler.snap(toHeight: height - delta), event.phase == .dragged {
-                            dispatcher.suppressFrameForCurrentDrag()
+                            dispatcher?.suppressFrameForCurrentDrag()
                         }
                     })
             }
-        })
+        }
+        let handlerID = dispatcher.register(
+            in: context, reportingChangesTo: { [weak handler] in handler?.isHovered ?? false }, handleDrag)
         // Up and down, as a divider between rows is: dragged, it resizes the
         // sheet as a split view's divider resizes its panes (the owner's
         // pointer survey, 2026-10-28).
