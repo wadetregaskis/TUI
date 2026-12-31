@@ -341,8 +341,7 @@ struct GridLattice {
                 heights.reduce(0) { Self.clampedAdd($0, max(1, $1)) },
                 Self.clampedMultiply(max(0, heights.count - 1), spacing))
         }
-        guard let last = heights.last else { return 0 }
-        return (rowTops(spacing: spacing).last ?? 0) + max(1, last)
+        return zip(rowTops(spacing: spacing), heights).reduce(0) { max($0, $1.0 + max(1, $1.1)) }
     }
 
     /// Where a cell of the given size sits inside its box.

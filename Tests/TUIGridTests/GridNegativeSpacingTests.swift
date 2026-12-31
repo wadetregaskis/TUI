@@ -99,4 +99,19 @@ struct GridNegativeSpacingTests {
         let tallSize = measureChild(tallerFirst, proposal: .unspecified, context: context())
         #expect(tallSize.height == 4, "earlier 4-row line still spans 4 rows: \(tallSize)")
     }
+
+    @Test("GridLattice.totalHeight with negative spacing keeps the tallest row's bottom edge")
+    func gridLatticeNegativeSpacingDoesNotClipEarlierTallerRow() {
+        let rows = [10, 1].map { height in
+            GridLattice.Row(
+                cells: [
+                    GridLattice.Cell(
+                        span: 1, size: ViewSize(width: 4, height: height),
+                        columnAlignment: nil, unsizedAxes: [])
+                ],
+                spansFullWidth: false)
+        }
+        let lattice = GridLattice(rows: rows, horizontalSpacing: 0)
+        #expect(lattice.totalHeight(spacing: -5) == 10)
+    }
 }
