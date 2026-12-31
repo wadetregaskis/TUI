@@ -116,6 +116,18 @@ where Value == KeyframePath.Value {
             let isMidPlay = isPlaying && !playback.hasFinished
             play(from: isMidPlay ? playback.current ?? initialValue : initialValue)
         }
+        .onChange(of: repeating) {
+            guard trigger == nil else { return }
+            if repeating {
+                play(from: initialValue)
+            } else {
+                isPlaying = false
+                playback.timeline = nil
+                playback.startDate = nil
+                playback.current = nil
+                playback.hasFinished = false
+            }
+        }
     }
 
     /// Starts a timeline from `start`, timed from the next frame drawn.

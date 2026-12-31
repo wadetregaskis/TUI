@@ -406,6 +406,28 @@ struct AnimatorViewTests {
         driver.frames(60, prefix: "P")
         #expect(driver.seen.contains(1) && driver.seen.contains(2) && driver.seen.last == 0, "\(driver.seen)")
     }
+
+    @Test("Toggling repeating on a mounted KeyframeAnimator starts, stops, and restarts playback")
+    func togglingRepeatingStartsAndStops() {
+        let model = RepeatingToggleApp.model
+        let driver = Driver(RepeatingToggleApp())
+        driver.frames(5, prefix: "V")
+        #expect(driver.seen == [3] as [Int], "should stay at start while repeating is false: \(driver.seen)")
+
+        model.repeating = true
+        driver.frames(20, prefix: "V")
+        #expect(driver.seen.contains { $0 > 3 } && driver.seen.contains(10), "should play when turned on: \(driver.seen)")
+
+        model.repeating = false
+        driver.frames(5, prefix: "V")
+        #expect(driver.app.screen.contains("V3"), "should rest at start when turned off: \(driver.app.screen.lines)")
+
+        let beforeRestart = driver.seen.count
+        model.repeating = true
+        driver.frames(20, prefix: "V")
+        let afterRestart = Array(driver.seen.dropFirst(beforeRestart))
+        #expect(afterRestart.contains { $0 > 3 }, "should restart when turned on again: \(afterRestart)")
+    }
 }
 
 @Observable
@@ -424,6 +446,26 @@ private struct GrowingPhasesApp: App {
                 Text("P\(phase)")
             } animation: { _ in
                 .linear(duration: 0.2)
+            }
+        }
+    }
+}
+
+@Observable
+@MainActor
+private final class RepeatingToggleModel {
+    var repeating = false
+}
+
+private struct RepeatingToggleApp: App {
+    static let model = RepeatingToggleModel()
+    init() {}
+    var body: some Scene {
+        WindowGroup {
+            KeyframeAnimator(initialValue: 3.0, repeating: Self.model.repeating) { value in
+                Text("V\(Int(value.rounded()))")
+            } keyframes: { _ in
+                LinearKeyframe(10.0, duration: 0.2)
             }
         }
     }
