@@ -110,7 +110,8 @@ extension GraphicsContext {
     ///   - rect: Where to draw it, in the context's coordinates. Each pixel is a
     ///     sharp block of it.
     public func drawPixels(_ pixels: [Color], width: Int, height: Int, in rect: CGRect) {
-        guard width > 0, height > 0, pixels.count == width * height, rect.width > 0, rect.height > 0 else { return }
+        let (expected, overflow) = width.multipliedReportingOverflow(by: height)
+        guard width > 0, height > 0, !overflow, pixels.count == expected, rect.width > 0, rect.height > 0 else { return }
         let device = transform.concatenating(surface.deviceMatrix)
         let det = device.a * device.d - device.b * device.c
         guard det.isFinite, abs(det) > 1e-12 else { return }

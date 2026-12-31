@@ -341,4 +341,13 @@ struct CanvasGlyphAndPixelTests {
         #expect(runs == 0)
         #expect(buffer.lines.isEmpty)
     }
+
+    @Test("drawPixels guards against width * height integer overflow")
+    func drawPixelsOverflowDimensions() {
+        let drawn = canvasSurface { context, size in
+            context.drawPixels([], width: Int.max, height: 2, in: CGRect(origin: .zero, size: size))
+        }
+        let allEmpty = drawn.pixelCells(monochrome: false).cells.allSatisfy(\.isEmpty)
+        #expect(allEmpty)
+    }
 }
