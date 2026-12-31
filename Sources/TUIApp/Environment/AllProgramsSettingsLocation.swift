@@ -9,6 +9,7 @@
 //  License: MIT
 
 import Foundation
+import TUIStrings
 
 // The owner's USET-PLACE, 2026-11-10: one file in TUI's own folder.
 /// Where the person's settings for all TUI programs are kept: `defaults.json`

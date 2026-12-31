@@ -4,6 +4,8 @@
 //  Created by LAYERED.work
 //  License: MIT
 
+import TUICore
+
 /// A protocol abstracting terminal operations for testability.
 ///
 /// `TerminalProtocol` defines the interface for terminal I/O operations,

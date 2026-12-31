@@ -84,7 +84,7 @@ package func appConfigDirectory() -> URL {
 
 /// Where a configuration folder goes on each system: an app's own
 /// (``appConfigDirectory()``) and TUI's, which holds the person's settings for
-/// every program (``AllProgramsSettingsLocation``). One rule for both, so
+/// every program (`AllProgramsSettingsLocation`). One rule for both, so
 /// `TUI_CONFIG_DIR` moves both alike.
 ///
 /// Every system's rule is here, chosen by an argument rather than by `#if`
