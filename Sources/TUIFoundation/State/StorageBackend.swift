@@ -95,7 +95,7 @@ public protocol StorageBackend: Sendable {
     /// `StorageDiagnostics` failure: the reader falls back to its default,
     /// which is ``AppStorage``'s defined behaviour when a stored value predates
     /// a change of type. Built-in stores emit a one-shot diagnostic on
-    /// ``DiagnosticChannel`` outside their lock for corrupt JSON bytes (and for
+    /// `DiagnosticChannel` outside their lock for corrupt JSON bytes (and for
     /// schema mismatches when `TUI_DIAGNOSTICS_FILE` is set).
     func entry<T: Codable>(forKey key: String, as type: T.Type) -> (value: T?, key: StoredKey)
 

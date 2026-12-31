@@ -172,7 +172,7 @@ import TUICore
         /// field between releases — falls back to the caller's default, which
         /// is ``AppStorage``'s defined behaviour rather than a storage failure.
         /// Corrupt bytes (and schema mismatches when `TUI_DIAGNOSTICS_FILE` is
-        /// set) emit once per distinct `(data, T)` on ``DiagnosticChannel``
+        /// set) emit once per distinct `(data, T)` on `DiagnosticChannel`
         /// after the lock is released. Write failures, which are genuinely
         /// lossy, DO report to ``StorageDiagnostics`` (see
         /// ``store(_:forKey:)``).
