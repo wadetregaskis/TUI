@@ -525,8 +525,8 @@ private struct _AsyncImageCore<Content: View>: View, Renderable, Layoutable {
         }
         context.environment.volatileReadTracker?.recordRenderSideEffect()
         _ = lifecycle.recordAppear(token: token) {}
-        lifecycle.registerDisappear(token: token) { [lifecycle] in
-            lifecycle.cancelTask(token: token)
+        lifecycle.registerDisappear(token: token) { [weak lifecycle] in
+            lifecycle?.cancelTask(token: token)
             // Gone before it drew them: a row's state outlives it, and must not
             // keep its pixels (``ImagePixelPin``).
             if case .loaded(let image, _) = box.value { image.letGoOfLandedPixels() }

@@ -41,8 +41,8 @@ extension _TextEditorCore {
             start(wanted, for: handler, token: token, lifecycle: lifecycle, stateStorage: stateStorage, context: context)
         }
         if !appeared {
-            lifecycle.registerDisappear(token: token) { [weak handler, lifecycle] in
-                lifecycle.cancelTask(token: token)
+            lifecycle.registerDisappear(token: token) { [weak handler, weak lifecycle] in
+                lifecycle?.cancelTask(token: token)
                 handler?.disconnectHighlighter()
             }
         }

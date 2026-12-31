@@ -74,7 +74,7 @@ extension RenderContext {
                 apply: { replay in
                     guard let lifecycle = replay.environment.lifecycle else { return }
                     Self.recordPresence(
-                        token: token, onAppear: {}, onDisappear: { [lifecycle] in lifecycle.cancelTask(token: token) },
+                        token: token, onAppear: {}, onDisappear: { [weak lifecycle] in lifecycle?.cancelTask(token: token) },
                         in: lifecycle)
                 }))
     }

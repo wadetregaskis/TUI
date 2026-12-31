@@ -439,6 +439,21 @@ struct LifecycleManagerRetentionTests {
             nesting: [:])
         #expect(order == [outer, siblingChild])
     }
+
+    @Test("LifecycleManager deallocates when a view with .task leaves scope without reset()")
+    func lifecycleManagerDeallocatesWithActiveTask() {
+        weak var weakLifecycle: LifecycleManager?
+        do {
+            let tuiContext = TUIContext()
+            let lifecycle = tuiContext.lifecycle
+            weakLifecycle = lifecycle
+            let context = RenderContext(availableWidth: 20, availableHeight: 2, tuiContext: tuiContext)
+            lifecycle.beginRenderPass()
+            _ = renderToBuffer(Text("hi").task { await waitUntilCancelled() }, context: context)
+            lifecycle.endRenderPass()
+        }
+        #expect(weakLifecycle == nil, "disappearCallbacks closure retained LifecycleManager")
+    }
 }
 
 /// Suspends until the calling task is cancelled, and only then — unlike a

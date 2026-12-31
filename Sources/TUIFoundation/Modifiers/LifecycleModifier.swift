@@ -216,8 +216,8 @@ nonisolated struct TaskModifier<Content: View>: View {
             }
 
             // Cancel the task when the view leaves the tree.
-            lifecycle.registerDisappear(token: token) { [lifecycle] in
-                lifecycle.cancelTask(token: token)
+            lifecycle.registerDisappear(token: token) { [weak lifecycle] in
+                lifecycle?.cancelTask(token: token)
             }
             context.journalTaskPresence(token: token)
         }
