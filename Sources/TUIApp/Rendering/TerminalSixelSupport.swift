@@ -6,6 +6,7 @@
 
 import Foundation
 import TUIFoundation
+import TUITerminalHost
 
 // MARK: - Whether this terminal draws pictures by Sixel
 
@@ -67,8 +68,7 @@ extension TerminalClient {
 
     /// Whether a Primary Device Attributes reply lists attribute 4.
     static func deviceAttributesAdvertiseSixel(_ reply: String) -> Bool {
-        guard reply.hasPrefix("\u{1B}[?"), reply.hasSuffix("c") else { return false }
-        return reply.dropFirst(3).dropLast().split(separator: ";").contains("4")
+        TerminalHost.primaryAttributeList(reply)?.contains("4") ?? false
     }
 
     /// A cell in Sixel's pixels, from what the terminal reports: `reported`, the

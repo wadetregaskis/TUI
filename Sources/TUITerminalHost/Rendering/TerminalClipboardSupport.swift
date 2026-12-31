@@ -441,8 +441,6 @@ extension TerminalClient {
     /// Whether a Primary Device Attributes reply (`ESC[?…c`) lists `52`, the
     /// extension a number of terminals use to say they take OSC 52 writes.
     static func deviceAttributesAdvertiseClipboard(_ reply: String) -> Bool {
-        guard reply.hasPrefix("\u{1B}[?"), reply.hasSuffix("c") else { return false }
-        let parameters = reply.dropFirst(3).dropLast()
-        return parameters.split(separator: ";").contains("52")
+        TerminalHost.primaryAttributeList(reply)?.contains("52") ?? false
     }
 }

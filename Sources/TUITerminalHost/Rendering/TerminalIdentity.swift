@@ -182,7 +182,7 @@ extension TerminalHost {
 
     /// The attributes a Primary Device Attributes reply lists — `["61", "4",
     /// "6", …]` for `ESC[?61;4;6;…c` — or `nil` for anything not shaped as one.
-    private static func primaryAttributeList(_ reply: String?) -> [Substring]? {
+    package static func primaryAttributeList(_ reply: String?) -> [Substring]? {
         guard let reply, reply.hasPrefix("\u{1B}[?"), reply.hasSuffix("c") else { return nil }
         return reply.dropFirst(3).dropLast().split(separator: ";")
     }
