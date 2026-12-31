@@ -122,7 +122,8 @@ extension RGBAImage {
         let trail = Swift.min(Swift.max(0, trailing), source - lead)
         var leadCells = Int(clamping: (Double(lead) / scale).rounded())
         var trailCells = Int(clamping: (Double(trail) / scale).rounded())
-        if leadCells + trailCells > cells {
+        let (totalCells, overflow) = leadCells.addingReportingOverflow(trailCells)
+        if overflow || totalCells > cells {
             let total = Double(leadCells) + Double(trailCells)
             leadCells = Swift.min(cells, Swift.max(0, Int(clamping: (Double(leadCells) * Double(cells) / total).rounded(.down))))
             trailCells = cells - leadCells

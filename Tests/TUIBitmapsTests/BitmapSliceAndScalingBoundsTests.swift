@@ -30,4 +30,12 @@ struct BitmapSliceAndScalingBoundsTests {
         let maxFitted = _ImageCore.pixelSize(of: (4, 4), fitting: (.max, .max))
         #expect(maxFitted == (4, 4))
     }
+
+    @Test("RGBAImage.sliceMap does not trap on integer overflow when fittedCells is Int.max")
+    func sliceMapHandlesOverflowingCapCells() {
+        let map = RGBAImage.sliceMap(
+            source: 2, leading: 1, trailing: 1, cells: 10, fittedCells: .max, tiles: false)
+        #expect(!map.isEmpty)
+        #expect(map.allSatisfy { (0..<2).contains($0) })
+    }
 }
