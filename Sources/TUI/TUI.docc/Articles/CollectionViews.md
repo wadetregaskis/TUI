@@ -109,6 +109,8 @@ Table(processes, selection: $selection) {
 }
 ```
 
+For custom focusable views that are not a `List` or `Table`, attach ``View/typeSelect(_:selection:text:)-(Data,Binding<Data.Element.ID?>,_)`` to get the same one-second prefix buffer, case and diacritic folding, wrap-around cycling, `.typeSelectDisabled(_:)` support, and bare-key shortcut suppression while focused inside it.
+
 ### Selection That Follows the Cursor
 
 The cursor is apart from the selection by default, so the keys browse a list or table without changing what is selected. Where the selection should follow the keys instead, as it does on macOS — a list of processes whose selected row's details show beside it — add ``View/selectionFollowsCursor(_:)``:

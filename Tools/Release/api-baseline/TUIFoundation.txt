@@ -4750,6 +4750,8 @@ View.transformEnvironment(_:transform:) | nonisolated func transformEnvironment<
 View.transformPreference(_:_:) | nonisolated func transformPreference<K>(_ key: K.Type = K.self, _ callback: @escaping (inout K.Value) -> Void) -> some View where K : PreferenceKey
 View.transitionSpace(_:) | nonisolated func transitionSpace(_ space: TransitionSpace) -> some View
 View.truncationMode(_:) | nonisolated func truncationMode(_ mode: TruncationMode) -> some View
+View.typeSelect(_:selection:text:) | nonisolated func typeSelect<Data>(_ data: Data, selection: Binding<Data.Element.ID>, text: @escaping (Data.Element) -> String?) -> some View where Data : RandomAccessCollection, Data.Element : Identifiable
+View.typeSelect(_:selection:text:) | nonisolated func typeSelect<Data>(_ data: Data, selection: Binding<Data.Element.ID?>, text: @escaping (Data.Element) -> String?) -> some View where Data : RandomAccessCollection, Data.Element : Identifiable
 View.typeSelectDisabled(_:) | nonisolated func typeSelectDisabled(_ disabled: Bool = true) -> some View
 View.typeSelectEquivalent(_:) | nonisolated func typeSelectEquivalent(_ stringKey: LocalizedStringKey) -> some View
 View.typeSelectEquivalent(_:) | nonisolated func typeSelectEquivalent(_ text: Text?) -> some View

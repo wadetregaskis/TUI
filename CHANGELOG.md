@@ -15,6 +15,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 ## Unreleased
 
+**Custom focusable views can opt into type-to-select with `View.typeSelect(_:selection:text:)`.** Both optional (`Binding<ID?>`) and non-optional (`Binding<ID>`) overloads reuse the shared prefix buffer with a one-second event-clock burst, case and diacritic folding, wrap-around cycling from the current selection, `nil`-text skipping, `.typeSelectDisabled(_:)` support, and bare-key shortcut suppression while typing inside the wrapped subtree.
+
 **Outlines over computed or class-backed trees can opt into caching with `View.outlineDataVersion(_:)`.** Supplying an equality-comparable version token lets hierarchical `List` and `Table` outlines skip re-flattening across passes while the token matches and splice only changed branches when expansion toggles. In debug builds, outlines that repeatedly re-flatten without storage comparison or a version emit a one-shot diagnostic.
 
 **`DocumentGroup.initialDocument(url:createIfMissing:)` opens a launch file directly.** Passing an existing URL shows it on the first frame without flashing an empty untitled document, and setting `createIfMissing: true` on an editor binds a new document to a missing URL so Save writes straight to it without opening the save panel. Viewers ignore `createIfMissing`.
