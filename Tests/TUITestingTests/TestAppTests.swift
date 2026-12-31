@@ -546,4 +546,27 @@ struct TestAppIsolationTests {
         #expect(!TestScreen.recordsSnapshots(environment: ["TUI_RECORD_SNAPSHOTS": ""]))
         #expect(!TestScreen.recordsSnapshots(environment: [:]))
     }
+
+    @Test("compareToSnapshot propagates read errors on corrupt existing snapshots without overwriting them")
+    func corruptSnapshotIsNotOverwritten() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("TestAppTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let source = directory.appendingPathComponent("SomeTests.swift").path
+        let snapshots = directory.appendingPathComponent("__Snapshots__")
+        try FileManager.default.createDirectory(at: snapshots, withIntermediateDirectories: true)
+        let corruptURL = snapshots.appendingPathComponent("corrupt.txt")
+        let invalidUTF8 = Data([0xFF, 0xFE, 0x80])
+        try invalidUTF8.write(to: corruptURL)
+
+        let app = TestApp(width: 20, height: 3) { Text("Hello") }
+        do {
+            try app.screen.compareToSnapshot("corrupt", filePath: source)
+            Issue.record("Expected compareToSnapshot to throw on invalid UTF-8 snapshot")
+        } catch is TestAppError {
+            Issue.record("Expected underlying read/decoding error, not missing-snapshot TestAppError")
+        } catch {
+            // Expected Foundation read/decoding error.
+        }
+        #expect(try Data(contentsOf: corruptURL) == invalidUTF8, "corrupt snapshot must not be overwritten")
+    }
 }

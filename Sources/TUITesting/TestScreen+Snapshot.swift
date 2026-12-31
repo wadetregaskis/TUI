@@ -37,13 +37,13 @@ extension TestScreen {
             .appendingPathComponent("__Snapshots__")
         let file = directory.appendingPathComponent("\(name).txt")
         let isRecording = Self.recordsSnapshots(environment: ProcessInfo.processInfo.environment)
-        let stored = isRecording ? nil : try? String(contentsOf: file, encoding: .utf8)
-        guard let stored else {
+        if isRecording || !FileManager.default.fileExists(atPath: file.path) {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Data(text.utf8).writeAtomicallyWherePossible(to: file)
             if isRecording { return }
             throw TestAppError("No snapshot “\(name)”, so it was written to \(file.path). Check it and run the test again.")
         }
+        let stored = try String(contentsOf: file, encoding: .utf8)
         let normalizedStored = stored.replacingOccurrences(of: "\r\n", with: "\n")
         guard normalizedStored != text else { return }
         throw TestAppError("The screen differs from snapshot “\(name)”:\n\(Self.difference(from: normalizedStored, to: text))")
