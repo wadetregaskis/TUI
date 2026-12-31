@@ -21,9 +21,10 @@ enum SplitPaneMove: Equatable {
     func collapses(_ index: Int) -> Bool { self == .collapsed(index) }
 
     /// How the panes either side of divider `index` stand in `base`, or `nil`
-    /// where neither has any room.
+    /// where neither has any room or `index` is out of range.
     static func standing(index: Int, base: SplitPaneSizes.Moment) -> Self? {
-        switch (base.sizes[index], base.sizes[index + 1]) {
+        guard index >= 0, index + 1 < base.sizes.count else { return nil }
+        return switch (base.sizes[index], base.sizes[index + 1]) {
         case (0, 0): nil
         case (0, _): .collapsed(index)
         case (_, 0): .collapsed(index + 1)

@@ -543,6 +543,19 @@ struct SplitPaneCollapseTests {
         harness.play([KeyEvent(key: .home)]) { view() }
         #expect(flags.isCollapsed("list"))
     }
+
+    @Test("SplitPaneMove.standing returns nil for out-of-range divider indices without trapping")
+    func standingOutOfRangeReturnsNil() {
+        let empty = SplitPaneSizes.Moment(
+            layout: 0, sizes: [], collapsed: [:], chosen: nil, bounds: [], panes: [], dividerCells: [])
+        #expect(SplitPaneMove.standing(index: 0, base: empty) == nil)
+        #expect(SplitPaneMove.standing(index: -1, base: empty) == nil)
+
+        let shrunk = SplitPaneSizes.Moment(
+            layout: 0, sizes: [20], collapsed: [:], chosen: nil, bounds: [], panes: [nil], dividerCells: [(0, 0)])
+        #expect(SplitPaneMove.standing(index: 0, base: shrunk) == nil)
+        #expect(SplitPaneMove.standing(index: -1, base: shrunk) == nil)
+    }
 }
 
 /// Two even panes, the left collapsed and brought back by C.
