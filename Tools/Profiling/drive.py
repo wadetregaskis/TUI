@@ -460,6 +460,10 @@ def main():
     args = ap.parse_args()
 
     config_dir = config_directory()
+    # Snapshot existing ktraces before launching the child (and only when
+    # --trace is set), so `getconf DARWIN_USER_TEMP_DIR` + listing $TMPDIR
+    # cannot stall the PTY read loop right after the child's first burst.
+    ktraces_before = leftover_ktraces() if args.trace else set()
     master, slave = pty.openpty()
     set_winsize(slave, args.rows, args.cols)
 
@@ -542,7 +546,6 @@ def main():
               file=sys.stderr)
 
     xctrace = None
-    ktraces_before = leftover_ktraces()
     if args.trace:
         xctrace = subprocess.Popen(
             ["xcrun", "xctrace", "record", "--template", "Time Profiler",
