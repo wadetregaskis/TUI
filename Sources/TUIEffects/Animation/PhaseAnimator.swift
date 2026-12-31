@@ -60,7 +60,7 @@ public struct PhaseAnimator<Phase: Equatable, Content: View> {
     @State private var index = 0
 
     /// The run's bookkeeping, which no frame draws.
-    @State private var run = PhaseRun()
+    @State private var run = PhaseRun<Phase>()
 
     /// Makes an animator that runs once through `phases`, and back to the
     /// first, each time `trigger` changes.
@@ -98,21 +98,31 @@ public struct PhaseAnimator<Phase: Equatable, Content: View> {
     }
 
     /// The content, drawn at the current phase.
-    @MainActor @ViewBuilder public var body: some View {
+    @MainActor public var body: some View {
+        // Keep the latest phases and animation on `run` so in-flight step
+        // completions never index a stale captured snapshot of `self`.
+        run.phases = phases
+        run.animation = animation
+        run.isCycling = trigger == nil
+        run.currentIndex = min(index, max(0, phases.count - 1))
+        return phaseContent
+    }
+
+    @MainActor @ViewBuilder private var phaseContent: some View {
         // An empty sequence has no phase to draw: SwiftUI warns and draws a
         // warning in its place; here it draws nothing.
         if !phases.isEmpty {
             content(phases[min(index, phases.count - 1)])
                 .modifier(PhaseStepPacing(run: run))
                 .onScrollVisibilityChange(threshold: .leastNonzeroMagnitude) { [run] isVisible in
-                    guard trigger == nil, phases.count > 1 else { return }
+                    guard run.isCycling, run.phases.count > 1 else { return }
                     guard run.isShownInScroll != isVisible else { return }
                     run.isShownInScroll = isVisible
                     if isVisible, run.isInTree, !run.isStepping { advance() }
                 }
                 .onAppear {
                     run.isInTree = true
-                    if trigger == nil, run.isShownInScroll, !run.isStepping { advance() }
+                    if run.isCycling, run.isShownInScroll, !run.isStepping { advance() }
                 }
                 .onDisappear { run.isInTree = false }
                 .onChange(of: trigger) { beginRun() }
@@ -122,6 +132,13 @@ public struct PhaseAnimator<Phase: Equatable, Content: View> {
     /// A trigger change: a run through the phases, from the second to the
     /// first. Under way already, the step being taken finishes first.
     @MainActor private func beginRun() {
+        run.phases = phases
+        run.animation = animation
+        run.isCycling = trigger == nil
+        guard !phases.isEmpty else {
+            run.queue = []
+            return
+        }
         run.queue = Array(1..<phases.count) + [0]
         if !run.isStepping { advance() }
     }
@@ -129,12 +146,18 @@ public struct PhaseAnimator<Phase: Equatable, Content: View> {
     /// Takes the next step: the next in the run's queue, or — trigger-less —
     /// the next phase round. Nothing, with no step to take.
     @MainActor private func advance() {
-        guard run.isShown, !phases.isEmpty else { return }
+        Self.advance(run: run, index: _index)
+    }
+
+    /// Advances `run` using its latest stored phases and animation rather than a
+    /// captured view value snapshot.
+    @MainActor private static func advance(run: PhaseRun<Phase>, index: State<Int>) {
+        guard run.isShown, !run.phases.isEmpty else { return }
         let next: Int
         if !run.queue.isEmpty {
             next = run.queue.removeFirst()
-        } else if trigger == nil, phases.count > 1 {
-            next = (index + 1) % phases.count
+        } else if run.isCycling, run.phases.count > 1 {
+            next = (run.currentIndex + 1) % run.phases.count
         } else {
             // A run's end, or one phase with nowhere to step: at rest. One
             // phase stepping into itself still claimed its completion (a
@@ -142,18 +165,18 @@ public struct PhaseAnimator<Phase: Equatable, Content: View> {
             // at the end of every frame and asked for the next.
             return
         }
-        let stepAnimation = animation(phases[next])
+        guard run.phases.indices.contains(next) else { return }
+        let stepAnimation = run.animation(run.phases[next])
         if stepAnimation != nil { run.animatedThisCycle = true }
         run.unplacedPace = stepAnimation
         run.paceDeadline = nil
         run.isStepping = true
         run.isInsideStep = true
         defer { run.isInsideStep = false }
-        let run = run
-        let advance = advance
-        let isCycling = trigger == nil
+        let isCycling = run.isCycling
         withAnimation(stepAnimation, completionCriteria: .logicallyComplete) {
-            index = next
+            run.currentIndex = next
+            index.wrappedValue = next
         } completion: {
             run.isStepping = false
             let onward = {
@@ -162,7 +185,7 @@ public struct PhaseAnimator<Phase: Equatable, Content: View> {
                     guard run.animatedThisCycle else { return }
                     run.animatedThisCycle = false
                 }
-                advance()
+                Self.advance(run: run, index: index)
             }
             // Fired by the frame that finished the step, the next step starts
             // there. Fired inside this very call — a step that changed nothing,
@@ -181,9 +204,17 @@ extension PhaseAnimator: View {}
 
 /// A phase animator's run, kept across its body's evaluations.
 @MainActor
-private final class PhaseRun {
+private final class PhaseRun<Phase> {
     nonisolated init() {}
 
+    /// Latest phases from the most recent body evaluation or trigger change.
+    var phases: [Phase] = []
+    /// Latest animation closure from the most recent body evaluation or trigger change.
+    var animation: (Phase) -> Animation? = { _ in .default }
+    /// Whether this animator runs continuously without a trigger.
+    var isCycling = false
+    /// Most recently committed phase index.
+    var currentIndex = 0
     /// The phases still to step into, in order, for a trigger's run.
     var queue: [Int] = []
     /// Whether a step's animation is under way.
@@ -223,8 +254,8 @@ private final class PhaseRun {
 /// completion waits for the animation's logical completion; and it asks for a
 /// frame at that instant, as nothing else may. Content that does animate
 /// started the same animation in the same frame, so its pace is unchanged.
-private struct PhaseStepPacing: BufferModifier {
-    let run: PhaseRun
+private struct PhaseStepPacing<Phase>: BufferModifier {
+    let run: PhaseRun<Phase>
 
     func modify(buffer: FrameBuffer, context: RenderContext) -> FrameBuffer {
         guard !context.isMeasuring else { return buffer }

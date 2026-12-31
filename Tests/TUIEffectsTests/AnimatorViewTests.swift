@@ -391,4 +391,40 @@ struct AnimatorViewTests {
         still.frames(30, prefix: "V")
         #expect(still.seen == [3] as [Int], "\(still.seen)")
     }
+
+    @Test("Growing phases while a step is in flight uses the updated phases without crashing")
+    func phasesGrowingMidRunDoesNotCrash() {
+        let model = GrowingPhasesApp.model
+        let driver = Driver(GrowingPhasesApp())
+        driver.frames(2, prefix: "P")
+        // Kick off step 0 on the 1-element phase list.
+        model.trigger += 1
+        driver.frames(1, prefix: "P")
+        // Grow phases to 3 elements and fire trigger again while step 0 is still in flight.
+        model.phases = [0, 1, 2]
+        model.trigger += 1
+        driver.frames(60, prefix: "P")
+        #expect(driver.seen.contains(1) && driver.seen.contains(2) && driver.seen.last == 0, "\(driver.seen)")
+    }
+}
+
+@Observable
+@MainActor
+private final class GrowingPhasesModel {
+    var phases = [0]
+    var trigger = 0
+}
+
+private struct GrowingPhasesApp: App {
+    static let model = GrowingPhasesModel()
+    init() {}
+    var body: some Scene {
+        WindowGroup {
+            PhaseAnimator(Self.model.phases, trigger: Self.model.trigger) { phase in
+                Text("P\(phase)")
+            } animation: { _ in
+                .linear(duration: 0.2)
+            }
+        }
+    }
 }
