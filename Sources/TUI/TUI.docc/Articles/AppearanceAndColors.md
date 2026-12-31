@@ -406,13 +406,17 @@ Available semantic tokens include:
 | `.palette.foregroundQuaternary` | Dimmest foreground (subtle UI, e.g. spinner tracks) |
 | `.palette.accent` | Highlighted elements, titles |
 | `.palette.border` | Container borders |
+| `.palette.focus` | Focus indicator marks (defaults to `accent`) |
+| `.palette.focusBackground` | Focused row wash behind the cursor |
+| `.palette.cursorColor` | Editable text caret |
+| `.palette.fieldBackground` | Editable field background |
 | `.palette.background` | App background |
 | `.palette.statusBarBackground` | Status bar background |
 | `.palette.appHeaderBackground` | The window's top bar background |
 | `.palette.overlayBackground` | Overlay / dimmed background |
 | `.palette.success` / `.warning` / `.error` / `.info` | Status indicators |
 
-A ``Palette`` also defines `focusBackground`, `cursorColor` and `fieldBackground`, which the built-in controls draw with. They have no token: set them in a custom palette (<doc:ThemingGuide>).
+See <doc:ThemingGuide> for overriding these roles in a custom ``Palette``.
 
 
 ## Colours in Custom Rendering

@@ -35,9 +35,9 @@ extension AnimatedColor {
         // luminance (Homebrew: 1.009:1), the defect the button breath had.
         //
         // Through `Color.breathEnds`, so BOTH ends spend a translucent tint's
-        // alpha against that surface. The bright end used to be a bare `accent`
-        // and carried it while the dim end consumed it — §29.
-        let ends = environment.palette.accent.breathEnds(
+        // alpha against that surface. The bright end used to be a bare `focus`
+        // (then `accent`) and carried it while the dim end consumed it.
+        let ends = environment.palette.focus.breathEnds(
             dimmedTo: ViewConstants.focusBorderDim, over: environment.enclosingSurface)
         return environment.selectionEmphasis.animatedColor(
             true, dim: ends.dim, bright: ends.bright)

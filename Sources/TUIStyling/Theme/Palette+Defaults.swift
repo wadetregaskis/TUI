@@ -52,6 +52,10 @@ extension Palette {
 
     // MARK: - UI Element Defaults
 
+    /// The focus indicator colour. Defaults to ``accent`` so focus cues match
+    /// the palette's active-element hue unless a palette separates them.
+    public var focus: Color { accent }
+
     // On the 256-colour cube: `Documentation/Terminals/Terminal compatibility survey.md`.
     /// The wash behind a focused control. Defaults to the tertiary foreground
     /// at 30% *composited over* the background rather than made translucent —

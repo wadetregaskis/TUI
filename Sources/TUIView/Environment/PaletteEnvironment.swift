@@ -143,7 +143,7 @@ package struct GroundedPalette: DerivedPalette {
 
     /// `palette` as the environment should hold it.
     ///
-    /// Unchanged unless a root ground is translucent or one of the fifteen stated roles
+    /// Unchanged unless a root ground is translucent or one of the sixteen stated roles
     /// is spelled `Color.default`, and no bundled palette has either (or an ink is lost at
     /// sixteen colours). So the common case
     /// pays three alpha compares and fifteen reads at the WRITE and nothing on the hot
@@ -173,6 +173,7 @@ package struct GroundedPalette: DerivedPalette {
             || isDefault(palette.accent) || isDefault(palette.success)
             || isDefault(palette.warning) || isDefault(palette.error)
             || isDefault(palette.info) || isDefault(palette.border)
+            || isDefault(palette.focus)
             || isDefault(palette.cursorColor)
             || (ColorDepth.current == .basic16 && hidesAnInk(palette))
     }
@@ -183,7 +184,7 @@ package struct GroundedPalette: DerivedPalette {
         return [
             palette.foreground, palette.foregroundSecondary, palette.foregroundTertiary, palette.foregroundQuaternary,
             palette.accent, palette.success, palette.warning, palette.error, palette.info, palette.border,
-            palette.cursorColor,
+            palette.focus, palette.cursorColor,
         ].contains { $0 != $0.told16(from: page) }
     }
 
@@ -257,6 +258,7 @@ package struct GroundedPalette: DerivedPalette {
 
         border = Self.visible(
             border: ink(base.border), over: page, orElse: foregroundQuaternary)
+        focus = ink(base.focus)
         cursorColor = ink(base.cursorColor)
 
         // The base's own values first, so every stored property is set before the two
@@ -294,6 +296,7 @@ package struct GroundedPalette: DerivedPalette {
     package let info: Color
 
     package let border: Color
+    package let focus: Color
     package private(set) var focusBackground: Color
     package let cursorColor: Color
     package private(set) var fieldBackground: Color

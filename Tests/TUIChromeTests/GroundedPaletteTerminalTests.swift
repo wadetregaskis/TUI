@@ -38,13 +38,14 @@ private struct RolePalette: Palette {
     var error = Color.rgb(220, 40, 40)
     var info = Color.rgb(40, 120, 220)
     var border = Color.rgb(120, 120, 130)
+    var focus = Color.rgb(255, 120, 0)
     var cursorColor = Color.rgb(250, 250, 0)
 
-    /// The fifteen roles a palette states, as opposed to the two it derives.
+    /// The sixteen roles a palette states, as opposed to the two it derives.
     static let statedRoles = [
         "background", "statusBarBackground", "appHeaderBackground", "overlayBackground",
         "foreground", "foregroundSecondary", "foregroundTertiary", "foregroundQuaternary",
-        "accent", "success", "warning", "error", "info", "border", "cursorColor",
+        "accent", "success", "warning", "error", "info", "border", "focus", "cursorColor",
     ]
 
     /// The three grounds nothing inside the app is behind.
@@ -71,6 +72,7 @@ private struct RolePalette: Palette {
         case "error": copy.error = colour
         case "info": copy.info = colour
         case "border": copy.border = colour
+        case "focus": copy.focus = colour
         case "cursorColor": copy.cursorColor = colour
         default: Issue.record("no role \(role)")
         }
@@ -89,12 +91,19 @@ private struct RolePalette: Palette {
         case "foregroundSecondary": palette.foregroundSecondary
         case "foregroundTertiary": palette.foregroundTertiary
         case "foregroundQuaternary": palette.foregroundQuaternary
+        default: readAccentOrElement(role, from: palette)
+        }
+    }
+
+    private static func readAccentOrElement(_ role: String, from palette: any Palette) -> Color {
+        switch role {
         case "accent": palette.accent
         case "success": palette.success
         case "warning": palette.warning
         case "error": palette.error
         case "info": palette.info
         case "border": palette.border
+        case "focus": palette.focus
         default: palette.cursorColor
         }
     }

@@ -63,6 +63,7 @@ struct TintedPalette: DerivedPalette {
     var info: Color { base.info }
 
     var border: Color { base.border }
+    var focus: Color { base.focus }
     var focusBackground: Color { base.focusBackground }
     var cursorColor: Color { base.cursorColor }
     var fieldBackground: Color { base.fieldBackground }

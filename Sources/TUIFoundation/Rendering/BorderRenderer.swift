@@ -78,7 +78,7 @@ extension BorderRenderer {
     static func focusIndicatorEnds(
         palette: any Palette, on surface: Color
     ) -> (dim: Color, bright: Color) {
-        breathEnds(from: palette.accent, on: surface)
+        breathEnds(from: palette.focus, on: surface)
     }
 
     /// Renders a pulsing focus indicator for inline focusable elements, at one

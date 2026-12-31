@@ -134,6 +134,7 @@ package struct SchemedPalette: DerivedPalette {
     package var info: Color { base.info }
 
     package var border: Color { base.border }
+    package var focus: Color { base.focus }
     package var focusBackground: Color { base.focusBackground }
     package var cursorColor: Color { base.cursorColor }
     package var fieldBackground: Color { base.fieldBackground }

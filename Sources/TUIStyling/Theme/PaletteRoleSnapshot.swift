@@ -34,6 +34,8 @@ struct PaletteRoleSnapshot: Hashable {
     let tertiary: Color
     /// `accent`, resolved.
     let accent: Color
+    /// `focus`, resolved.
+    let focus: Color
     /// `focusBackground`, as stated.
     let focusBackground: Color
     /// `focusBackground`, resolved: a stated wash's dim end.
@@ -48,6 +50,7 @@ struct PaletteRoleSnapshot: Hashable {
         secondary = palette.foregroundSecondary.resolve(with: palette)
         tertiary = palette.foregroundTertiary.resolve(with: palette)
         accent = palette.accent.resolve(with: palette)
+        focus = palette.focus.resolve(with: palette)
         focusBackground = palette.focusBackground
         wash = palette.focusBackground.resolve(with: palette)
     }

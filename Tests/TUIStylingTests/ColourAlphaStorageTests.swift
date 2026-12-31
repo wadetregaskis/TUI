@@ -394,6 +394,7 @@ struct FadedPaletteDerivationTests {
             ("foregroundSecondary", palette.foregroundSecondary),
             ("foregroundTertiary", palette.foregroundTertiary),
             ("foregroundQuaternary", palette.foregroundQuaternary),
+            ("focus", palette.focus),
             ("cursorColor", palette.cursorColor),
             ("readableText(on:)", palette.readableText(on: palette.accent)),
             // The one that was neither: a lerp toward an opaque extreme brought a

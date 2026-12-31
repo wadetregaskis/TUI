@@ -308,6 +308,27 @@ struct BorderRendererFocusIndicatorTests {
         )
     }
 
+    @Test("focusIndicatorEnds uses palette.focus rather than palette.accent")
+    func focusIndicatorEndsUsesFocusRole() {
+        struct CustomFocusPalette: Palette {
+            let id = "custom-focus-ends"
+            let name = "Custom focus ends"
+            let background = Color.rgb(0, 0, 0)
+            let foreground = Color.rgb(255, 255, 255)
+            let accent = Color.rgb(0, 200, 255)
+            let focus = Color.rgb(255, 120, 0)
+            let success = Color.green
+            let warning = Color.yellow
+            let error = Color.red
+            let info = Color.blue
+            let border = Color.gray
+        }
+        let palette = CustomFocusPalette()
+        let ends = BorderRenderer.focusIndicatorEnds(palette: palette, on: palette.background)
+        #expect(ends == BorderRenderer.breathEnds(from: palette.focus, on: palette.background))
+        #expect(ends != BorderRenderer.breathEnds(from: palette.accent, on: palette.background))
+    }
+
     @Test("Title border with focus indicator contains both")
     func titleBorderWithIndicator() {
         let result = BorderRenderer.standardTopBorder(

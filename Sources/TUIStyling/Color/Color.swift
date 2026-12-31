@@ -446,6 +446,14 @@ public struct Color: Sendable, Hashable {
         // UI element colors
         /// The palette's border and divider colour (``Palette/border``).
         public static let border = Color(value: .semantic(.border))
+        /// The palette's focus indicator colour (``Palette/focus``).
+        public static let focus = Color(value: .semantic(.focus))
+        /// The palette's focused row wash colour (``Palette/focusBackground``).
+        public static let focusBackground = Color(value: .semantic(.focusBackground))
+        /// The palette's text cursor colour (``Palette/cursorColor``).
+        public static let cursorColor = Color(value: .semantic(.cursorColor))
+        /// The palette's editable field surface colour (``Palette/fieldBackground``).
+        public static let fieldBackground = Color(value: .semantic(.fieldBackground))
     }
 
     /// Access palette-aware semantic colours.
@@ -592,9 +600,9 @@ extension Color {
     /// resolving any other colour never computes a scheme.
     package func resolve(with palette: any Palette, systemColorsIn scheme: ColorScheme?) -> Color {
         var resolved = self
-        // 16 > the number of palette roles, so any acyclic reference chain
+        // 32 > the number of palette roles, so any acyclic reference chain
         // resolves fully within the cap; only a cycle reaches it.
-        for _ in 0..<16 {
+        for _ in 0..<32 {
             // `resolved` carries the accumulated alpha of every hop so far — it
             // starts as `self`, so the reference's own alpha is in it from the
             // outset and the exits need no further arithmetic.

@@ -53,6 +53,7 @@ private struct EveryRolePalette: Palette {
     let error = Color.rgb(12, 12, 12)
     let info = Color.rgb(13, 13, 13)
     let border = Color.rgb(14, 14, 14)
+    let focus = Color.rgb(18, 18, 18)
     let focusBackground = Color.rgb(15, 15, 15)
     let cursorColor = Color.rgb(16, 16, 16)
     let fieldBackground = Color.rgb(17, 17, 17)
@@ -84,6 +85,7 @@ private let paletteRoles: [(name: String, read: @Sendable (any Palette) -> Color
     ("error", { $0.error }),
     ("info", { $0.info }),
     ("border", { $0.border }),
+    ("focus", { $0.focus }),
     ("focusBackground", { $0.focusBackground }),
     ("cursorColor", { $0.cursorColor }),
     ("fieldBackground", { $0.fieldBackground }),

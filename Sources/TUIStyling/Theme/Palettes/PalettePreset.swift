@@ -66,6 +66,7 @@ public struct SystemPalette: Palette, Hashable {
 
     // UI elements
     public let border: Color
+    public let focus: Color
     public let focusBackground: Color
     public let cursorColor: Color
 
@@ -117,6 +118,7 @@ public struct SystemPalette: Palette, Hashable {
 
         // UI elements
         self.border = Color.hsl(hue, tuning.borderSaturation, tuning.borderLightness)
+        self.focus = self.accent
         self.focusBackground = Color.hsl(tuning.fgHue, tuning.fgTerSaturation, tuning.focusBgLightness)
         self.cursorColor = Color.hsl(tuning.cursorHue, tuning.cursorSaturation, tuning.cursorLightness)
     }

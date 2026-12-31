@@ -40,6 +40,10 @@ public enum SemanticColor: String, Sendable, Equatable {
 
     // UI Elements
     case border
+    case focus
+    case focusBackground
+    case cursorColor
+    case fieldBackground
 }
 
 // MARK: - Color Resolution
@@ -60,11 +64,27 @@ extension SemanticColor {
         case .foregroundTertiary: palette.foregroundTertiary
         case .foregroundQuaternary: palette.foregroundQuaternary
         case .accent: palette.accent
+        case .success, .warning, .error, .info: resolveStatus(with: palette)
+        case .border, .focus, .focusBackground, .cursorColor, .fieldBackground: resolveElement(with: palette)
+        }
+    }
+
+    private func resolveStatus(with palette: any Palette) -> Color {
+        switch self {
         case .success: palette.success
         case .warning: palette.warning
         case .error: palette.error
-        case .info: palette.info
+        default: palette.info
+        }
+    }
+
+    private func resolveElement(with palette: any Palette) -> Color {
+        switch self {
         case .border: palette.border
+        case .focus: palette.focus
+        case .focusBackground: palette.focusBackground
+        case .cursorColor: palette.cursorColor
+        default: palette.fieldBackground
         }
     }
 }

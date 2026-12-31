@@ -165,7 +165,11 @@ Color.Semantic.accent | static let accent: Color
 Color.Semantic.appHeaderBackground | static let appHeaderBackground: Color
 Color.Semantic.background | static let background: Color
 Color.Semantic.border | static let border: Color
+Color.Semantic.cursorColor | static let cursorColor: Color
 Color.Semantic.error | static let error: Color
+Color.Semantic.fieldBackground | static let fieldBackground: Color
+Color.Semantic.focus | static let focus: Color
+Color.Semantic.focusBackground | static let focusBackground: Color
 Color.Semantic.foreground | static let foreground: Color
 Color.Semantic.foregroundQuaternary | static let foregroundQuaternary: Color
 Color.Semantic.foregroundSecondary | static let foregroundSecondary: Color
@@ -327,6 +331,8 @@ Palette.default | static var `default`: SystemPalette { get } [extension where S
 Palette.error | var error: Color { get }
 Palette.fieldBackground | var fieldBackground: Color { get }
 Palette.fieldBackground | var fieldBackground: Color { get }
+Palette.focus | var focus: Color { get }
+Palette.focus | var focus: Color { get }
 Palette.focusBackground | var focusBackground: Color { get }
 Palette.focusBackground | var focusBackground: Color { get }
 Palette.foreground | var foreground: Color { get }
@@ -370,7 +376,11 @@ SemanticColor.accent | case accent
 SemanticColor.appHeaderBackground | case appHeaderBackground
 SemanticColor.background | case background
 SemanticColor.border | case border
+SemanticColor.cursorColor | case cursorColor
 SemanticColor.error | case error
+SemanticColor.fieldBackground | case fieldBackground
+SemanticColor.focus | case focus
+SemanticColor.focusBackground | case focusBackground
 SemanticColor.foreground | case foreground
 SemanticColor.foregroundQuaternary | case foregroundQuaternary
 SemanticColor.foregroundSecondary | case foregroundSecondary
@@ -405,6 +415,7 @@ SystemPalette.background | let background: Color
 SystemPalette.border | let border: Color
 SystemPalette.cursorColor | let cursorColor: Color
 SystemPalette.error | let error: Color
+SystemPalette.focus | let focus: Color
 SystemPalette.focusBackground | let focusBackground: Color
 SystemPalette.foreground | let foreground: Color
 SystemPalette.foregroundQuaternary | let foregroundQuaternary: Color

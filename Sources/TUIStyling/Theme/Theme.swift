@@ -104,6 +104,13 @@ public protocol Palette: Sendable {
     /// Border colour for boxes, cards, etc.
     var border: Color { get }
 
+    /// Colour for focus indicators such as the breathing focus mark on active
+    /// sections and buttons.
+    ///
+    /// Defaults to ``accent``. Custom palettes can override this to separate
+    /// keyboard focus cues from the primary accent hue.
+    var focus: Color { get }
+
     /// Background colour for the cursor row of a focused list or table, on a row
     /// the selection does not include.
     ///
