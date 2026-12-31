@@ -26,73 +26,60 @@ struct ANSIRendererStyleTests {
         #expect(result == "Hello")
     }
 
-    @Test("Bold text wraps with bold code")
-    func boldText() {
-        var style = TextStyle()
-        style.isBold = true
-        let result = ANSIRenderer.render("Bold", with: style)
-        #expect(result.contains("\u{1B}[1m"))
-        #expect(result.contains("Bold"))
-        #expect(result.hasSuffix(ANSIRenderer.reset))
+    fileprivate struct AttributeCase: CustomTestStringConvertible, Sendable {
+        let testDescription: String
+        let sample: String
+        let code: String
+        let apply: @Sendable (inout TextStyle) -> Void
     }
 
-    @Test("Dim text wraps with ESC[2m dim code")
-    func dimText() {
-        var style = TextStyle()
-        style.isDim = true
-        let result = ANSIRenderer.render("Dim", with: style)
-        #expect(result.contains("\u{1B}[2m"))
-        #expect(result.contains("Dim"))
-        #expect(result.hasSuffix(ANSIRenderer.reset))
+    fileprivate struct ColorCase: CustomTestStringConvertible, Sendable {
+        let testDescription: String
+        let sample: String
+        let color: Color
+        let isBackground: Bool
+        let depth: ColorDepth?
+        let expected: String
     }
 
-    @Test("Italic text wraps with ESC[3m italic code")
-    func italicText() {
-        var style = TextStyle()
-        style.isItalic = true
-        let result = ANSIRenderer.render("Italic", with: style)
-        #expect(result.contains("\u{1B}[3m"))
-        #expect(result.contains("Italic"))
-        #expect(result.hasSuffix(ANSIRenderer.reset))
-    }
+    nonisolated private static let attributeCases: [AttributeCase] = [
+        AttributeCase(testDescription: "bold", sample: "Bold", code: "\u{1B}[1m") { $0.isBold = true },
+        AttributeCase(testDescription: "dim", sample: "Dim", code: "\u{1B}[2m") { $0.isDim = true },
+        AttributeCase(testDescription: "italic", sample: "Italic", code: "\u{1B}[3m") { $0.isItalic = true },
+        AttributeCase(testDescription: "underlined", sample: "Underline", code: "\u{1B}[4m") { $0.isUnderlined = true },
+        AttributeCase(testDescription: "blink", sample: "Blink", code: "\u{1B}[5m") { $0.isBlink = true },
+        AttributeCase(testDescription: "inverted", sample: "Inv", code: "\u{1B}[7m") { $0.isInverted = true },
+        AttributeCase(testDescription: "strikethrough", sample: "Strike", code: "\u{1B}[9m") { $0.isStrikethrough = true },
+    ]
 
-    @Test("Underlined text wraps with ESC[4m underline code")
-    func underlinedText() {
-        var style = TextStyle()
-        style.isUnderlined = true
-        let result = ANSIRenderer.render("Underline", with: style)
-        #expect(result.contains("\u{1B}[4m"))
-        #expect(result.contains("Underline"))
-        #expect(result.hasSuffix(ANSIRenderer.reset))
-    }
+    nonisolated private static let colorCases: [ColorCase] = [
+        ColorCase(
+            testDescription: "foreground ANSI red", sample: "Red",
+            color: .ansi(.red), isBackground: false, depth: nil, expected: "\u{1B}[31m"),
+        ColorCase(
+            testDescription: "background ANSI blue", sample: "Blue",
+            color: .ansi(.blue), isBackground: true, depth: nil, expected: "\u{1B}[44m"),
+        ColorCase(
+            testDescription: "palette256 foreground", sample: "Pal",
+            color: .palette256(42), isBackground: false, depth: .palette256, expected: "38;5;42"),
+        ColorCase(
+            testDescription: "palette256 background", sample: "Pal",
+            color: .palette256(200), isBackground: true, depth: .palette256, expected: "48;5;200"),
+        ColorCase(
+            testDescription: "bright foreground red", sample: "Bright",
+            color: .ansi(.brightRed), isBackground: false, depth: nil, expected: "\u{1B}[91m"),
+        ColorCase(
+            testDescription: "bright background blue", sample: "Bright",
+            color: .ansi(.brightBlue), isBackground: true, depth: nil, expected: "\u{1B}[104m"),
+    ]
 
-    @Test("Blink text wraps with ESC[5m blink code")
-    func blinkText() {
+    @Test("Single attribute wraps text with its SGR code and reset", arguments: attributeCases)
+    fileprivate func singleAttribute(_ item: AttributeCase) {
         var style = TextStyle()
-        style.isBlink = true
-        let result = ANSIRenderer.render("Blink", with: style)
-        #expect(result.contains("\u{1B}[5m"))
-        #expect(result.contains("Blink"))
-        #expect(result.hasSuffix(ANSIRenderer.reset))
-    }
-
-    @Test("Inverted text wraps with ESC[7m inverse code")
-    func invertedText() {
-        var style = TextStyle()
-        style.isInverted = true
-        let result = ANSIRenderer.render("Inv", with: style)
-        #expect(result.contains("\u{1B}[7m"))
-        #expect(result.contains("Inv"))
-        #expect(result.hasSuffix(ANSIRenderer.reset))
-    }
-
-    @Test("Strikethrough text wraps with ESC[9m strikethrough code")
-    func strikethroughText() {
-        var style = TextStyle()
-        style.isStrikethrough = true
-        let result = ANSIRenderer.render("Strike", with: style)
-        #expect(result.contains("\u{1B}[9m"))
-        #expect(result.contains("Strike"))
+        item.apply(&style)
+        let result = ANSIRenderer.render(item.sample, with: style)
+        #expect(result.contains(item.code))
+        #expect(result.contains(item.sample))
         #expect(result.hasSuffix(ANSIRenderer.reset))
     }
 
@@ -105,20 +92,23 @@ struct ANSIRendererStyleTests {
         #expect(result.contains("\u{1B}[1;4m"))
     }
 
-    @Test("Foreground color produces correct code")
-    func foregroundColor() {
+    @Test("Single color produces its expected SGR code", arguments: colorCases)
+    fileprivate func singleColor(_ item: ColorCase) {
         var style = TextStyle()
-        style.foregroundColor = .ansi(.red)
-        let result = ANSIRenderer.render("Red", with: style)
-        #expect(result.contains("\u{1B}[31m"))
-    }
-
-    @Test("Background color produces correct code")
-    func backgroundColor() {
-        var style = TextStyle()
-        style.backgroundColor = .ansi(.blue)
-        let result = ANSIRenderer.render("Blue", with: style)
-        #expect(result.contains("\u{1B}[44m"))
+        if item.isBackground {
+            style.backgroundColor = item.color
+        } else {
+            style.foregroundColor = item.color
+        }
+        let check = {
+            let result = ANSIRenderer.render(item.sample, with: style)
+            #expect(result.contains(item.expected))
+        }
+        if let depth = item.depth {
+            withColorDepth(depth, check)
+        } else {
+            check()
+        }
     }
 
     @Test("RGB foreground uses 38;2;r;g;b format at truecolor depth")
@@ -131,42 +121,6 @@ struct ANSIRendererStyleTests {
     func rgbBackground() {
         let codes = Color.rgb(0, 255, 128).backgroundCodes(depth: .truecolor)
         #expect(codes == ["48", "2", "0", "255", "128"])
-    }
-
-    @Test("Palette256 foreground uses 38;5;n format")
-    func palette256Foreground() {
-        var style = TextStyle()
-        style.foregroundColor = Color.palette256(42)
-        withColorDepth(.palette256) {
-            let result = ANSIRenderer.render("Pal", with: style)
-            #expect(result.contains("38;5;42"))
-        }
-    }
-
-    @Test("Palette256 background uses 48;5;n format")
-    func palette256Background() {
-        var style = TextStyle()
-        style.backgroundColor = Color.palette256(200)
-        withColorDepth(.palette256) {
-            let result = ANSIRenderer.render("Pal", with: style)
-            #expect(result.contains("48;5;200"))
-        }
-    }
-
-    @Test("Bright foreground uses correct code")
-    func brightForeground() {
-        var style = TextStyle()
-        style.foregroundColor = .ansi(.brightRed)
-        let result = ANSIRenderer.render("Bright", with: style)
-        #expect(result.contains("\u{1B}[91m"))
-    }
-
-    @Test("Bright background uses correct code")
-    func brightBackground() {
-        var style = TextStyle()
-        style.backgroundColor = .ansi(.brightBlue)
-        let result = ANSIRenderer.render("Bright", with: style)
-        #expect(result.contains("\u{1B}[104m"))
     }
 }
 
