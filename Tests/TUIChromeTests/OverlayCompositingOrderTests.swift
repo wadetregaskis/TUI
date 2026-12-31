@@ -37,4 +37,42 @@ struct OverlayCompositingOrderTests {
         let drawn = page.compositingOverlays(maxWidth: 6, maxHeight: 1, palette: EnvironmentValues().palette)
         #expect(drawn.lines.first?.stripped.hasPrefix("roo") == true, "\(drawn.lines.map(\.stripped))")
     }
+
+    @Test("A layer with NaN zIndex sorts as zIndex 0 alongside finite layers")
+    func nanZIndexOrdersAsZero() {
+        // With NaN left unnormalized, `zIndex != other` is true and `zIndex < other`
+        // is false in both directions, breaking strict weak ordering in `sort`.
+        let low = OverlayLayer(
+            offsetX: 0, offsetY: 0, content: FrameBuffer(lines: ["LLLL"]), level: .popover,
+            zIndex: -1, clampsToScreen: false, isOpaque: false)
+        let nan = OverlayLayer(
+            offsetX: 0, offsetY: 0, content: FrameBuffer(lines: ["NNNN"]), level: .popover,
+            zIndex: .nan, clampsToScreen: false, isOpaque: false)
+        let zero = OverlayLayer(
+            offsetX: 0, offsetY: 0, content: FrameBuffer(lines: ["ZZZZ"]), level: .popover,
+            zIndex: 0, clampsToScreen: false, isOpaque: false)
+        let high = OverlayLayer(
+            offsetX: 0, offsetY: 0, content: FrameBuffer(lines: ["HHHH"]), level: .popover,
+            zIndex: 1, clampsToScreen: false, isOpaque: false)
+
+        // Check `nan` placed before `high` and after `low` across permutations.
+        for layers in [[high, nan, low], [nan, high, low], [low, high, nan]] {
+            var page = FrameBuffer(lines: ["    "])
+            page.overlays = layers
+            let drawn = page.compositingOverlays(maxWidth: 4, maxHeight: 1, palette: EnvironmentValues().palette)
+            #expect(drawn.lines.first?.stripped == "HHHH", "high must win over nan and low: \(drawn.lines.map(\.stripped))")
+        }
+
+        // `nan` draws over `low` (zIndex -1).
+        var overLow = FrameBuffer(lines: ["    "])
+        overLow.overlays = [nan, low]
+        let drawnOverLow = overLow.compositingOverlays(maxWidth: 4, maxHeight: 1, palette: EnvironmentValues().palette)
+        #expect(drawnOverLow.lines.first?.stripped == "NNNN", "\(drawnOverLow.lines.map(\.stripped))")
+
+        // Tied with `zero`, original emission order breaks the tie (later wins on top).
+        var tie = FrameBuffer(lines: ["    "])
+        tie.overlays = [zero, nan]
+        let drawnTie = tie.compositingOverlays(maxWidth: 4, maxHeight: 1, palette: EnvironmentValues().palette)
+        #expect(drawnTie.lines.first?.stripped == "NNNN", "\(drawnTie.lines.map(\.stripped))")
+    }
 }

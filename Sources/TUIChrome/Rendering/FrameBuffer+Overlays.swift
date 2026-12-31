@@ -116,9 +116,8 @@ extension FrameBuffer {
                 if lhs.layer.level != rhs.layer.level {
                     return lhs.layer.level < rhs.layer.level
                 }
-                if lhs.layer.zIndex != rhs.layer.zIndex {
-                    return lhs.layer.zIndex < rhs.layer.zIndex
-                }
+                let (lhsZ, rhsZ) = (lhs.layer.zIndex.isNaN ? 0 : lhs.layer.zIndex, rhs.layer.zIndex.isNaN ? 0 : rhs.layer.zIndex)
+                if lhsZ != rhsZ { return lhsZ < rhsZ }
                 // Content past its region is its view's own cells at its place
                 // in the stacking order (`OverlayLayer.isOverflow`) — `.offset`
                 // and `.position` too since L6 moved them there. A layer that
