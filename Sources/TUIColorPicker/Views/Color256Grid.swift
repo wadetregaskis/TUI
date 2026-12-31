@@ -325,57 +325,39 @@ struct _Color256GridCore: View, Renderable {
         // whatever spelling the binding hands it back in.
         handler.track(selection.wrappedValue, palette: context.environment.palette)
 
-        if !context.isMeasuring {
-            FocusRegistration.register(
-            context: context, handler: handler, focusID: persistedFocusID)
-        }
-        let isFocused = FocusRegistration.isFocused(context: context, focusID: persistedFocusID)
-        // The CYCLE, not this tick's colour: the cursor swatch's mark is handed
-        // to the run loop rather than rebuilt by re-rendering the whole panel
-        // (and the page behind it) on every tick.
-        //
-        // Drawing only — see `RenderContext.indicatesFocus(_:)`. The check mark
-        // on the cursor swatch announces focus, so it goes with the effect; the
-        // keys never read this.
-        let cycle = context.environment.selectionEmphasis.cycle(context.indicatesFocus(isFocused))
-        let indicator = cycle.frames[cycle.step % max(1, cycle.frames.count)]
+        let mark = PlacedSwatch.resolveMark(for: handler, focusID: persistedFocusID, context: context)
 
         // Fold the palette to whatever the width on offer allows — 3 cube blocks
         // across and unwrapped strips when there is room, narrower profiles when
         // there is not. Scrolling is the last resort, not the first.
         let arrangement = Palette256Layout.arrangement(
             cellWidth: cellWidth, availableWidth: context.availableWidth)
-        let markGlyph = context.textSpelling.isASCII ? _SwatchGridCore.asciiSelectionMark : _SwatchGridCore.selectionMark
         let (lines, cells) = Self.renderGrid(
-            cursor: handler.cursor, indicator: indicator,
+            cursor: handler.cursor, indicator: mark.indicator,
             cellWidth: cellWidth, showNumbers: showNumbers,
             numbersBold: context.environment.legibilityWeight.drawsPlainBold,
             palette: context.environment.palette, arrangement: arrangement,
-            markGlyph: markGlyph)
+            markGlyph: mark.glyph)
         handler.placements = cells
 
         var buffer = FrameBuffer(lines: lines)
         // One run, over the cursor swatch alone: it is the only cell whose
         // appearance moves, and `cells` already says exactly where it landed.
-        if !context.isMeasuring, let placement = cells.first(where: { $0.index == handler.cursor }),
-            let run = placement.markRun(
-                cycle,
-                ends: Self.cursorMarkEnds(forIndex: placement.index, palette: context.environment.palette),
-                text: {
-                    Self.cellText(
-                        index: placement.index, cellWidth: cellWidth, mark: $0, showNumbers: showNumbers,
-                        palette: context.environment.palette, markGlyph: markGlyph)
-                })
-        {
-            buffer.animatedCells = [run]
-        }
-
-        if !isDisabled, !context.isMeasuring, let dispatcher = context.environment.mouseEventDispatcher {
-            PlacedSwatch.attachRegions(
-                for: cells, cursor: handler.cursor, to: &buffer, focusID: persistedFocusID,
-                dispatcher: dispatcher, context: context
-            ) { handler.commit(to: $0) }
-        }
+        PlacedSwatch.attachCursorRunAndRegions(
+            to: &buffer, cursor: handler.cursor, focusID: persistedFocusID, context: context,
+            cursorRun: {
+                guard let placement = cells.first(where: { $0.index == handler.cursor }) else { return nil }
+                return placement.markRun(
+                    mark.cycle,
+                    ends: Self.cursorMarkEnds(forIndex: placement.index, palette: context.environment.palette),
+                    text: {
+                        Self.cellText(
+                            index: placement.index, cellWidth: cellWidth, mark: $0, showNumbers: showNumbers,
+                            palette: context.environment.palette, markGlyph: mark.glyph)
+                    })
+            },
+            swatches: { cells },
+            commit: { handler.commit(to: $0) })
 
         return buffer
     }

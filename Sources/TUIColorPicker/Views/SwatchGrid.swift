@@ -153,21 +153,7 @@ struct _SwatchGridCore: View, Renderable {
         // rather than defaulting to the first swatch.
         handler.syncCursor(to: Self.nearestIndex(of: selection.wrappedValue, in: entries, palette: palette))
 
-        if !context.isMeasuring {
-            FocusRegistration.register(
-            context: context, handler: handler, focusID: persistedFocusID)
-        }
-        let isFocused = FocusRegistration.isFocused(context: context, focusID: persistedFocusID)
-        // The CYCLE, not this tick's colour: the cursor swatch's mark is handed
-        // to the run loop rather than rebuilt by re-rendering the whole panel
-        // on every tick. Resolved once (the phase is shared across cells); each
-        // cell applies it against its own colour.
-        //
-        // Drawing only — see `RenderContext.indicatesFocus(_:)`. The check mark
-        // on the cursor swatch announces focus, so it goes with the effect; the
-        // keys never read this.
-        let cycle = context.environment.selectionEmphasis.cycle(context.indicatesFocus(isFocused))
-        let indicator = cycle.frames[cycle.step % max(1, cycle.frames.count)]
+        let mark = PlacedSwatch.resolveMark(for: handler, focusID: persistedFocusID, context: context)
 
         // Whether to draw the cursor marker at all. With exactMatchOnly, only
         // when the bound colour is genuinely one of the swatches (the cursor
@@ -183,9 +169,8 @@ struct _SwatchGridCore: View, Renderable {
             ? Self.markEnds(for: entries[handler.cursor], palette: palette)
             : nil
         let cursorMarkNow = cursorMark.map {
-            (color: indicator.color(dim: $0.dim, bright: $0.bright), isBold: indicator.isFocused)
+            (color: mark.indicator.color(dim: $0.dim, bright: $0.bright), isBold: mark.indicator.isFocused)
         }
-        let markGlyph = context.textSpelling.isASCII ? Self.asciiSelectionMark : Self.selectionMark
         for row in 0..<rows {
             var sublines = [String](repeating: "", count: max(1, cellHeight))
             for col in 0..<columns {
@@ -195,7 +180,7 @@ struct _SwatchGridCore: View, Renderable {
                 for h in sublines.indices {
                     sublines[h] += Self.cellText(
                         entries[index], cellWidth: cellWidth,
-                        mark: isCursor && h == markRow ? cursorMarkNow : nil, markGlyph: markGlyph)
+                        mark: isCursor && h == markRow ? cursorMarkNow : nil, markGlyph: mark.glyph)
                 }
             }
             lines.append(contentsOf: sublines)
@@ -203,23 +188,19 @@ struct _SwatchGridCore: View, Renderable {
         var buffer = FrameBuffer(lines: lines)
         // One run, over the cursor swatch's marked sub-line alone: it is the
         // only cell whose appearance moves.
-        if !context.isMeasuring, markerVisible, let cursorMark,
-            let run = placement(of: handler.cursor).markRun(
-                cycle, ends: cursorMark, line: markRow,
-                text: {
-                    Self.cellText(
-                        entries[handler.cursor], cellWidth: cellWidth, mark: $0, markGlyph: markGlyph)
-                })
-        {
-            buffer.animatedCells = [run]
-        }
-
-        if !isDisabled, !context.isMeasuring, let dispatcher = context.environment.mouseEventDispatcher {
-            PlacedSwatch.attachRegions(
-                for: entries.indices.map(placement(of:)), cursor: handler.cursor, to: &buffer,
-                focusID: persistedFocusID, dispatcher: dispatcher, context: context
-            ) { handler.commit(to: $0) }
-        }
+        PlacedSwatch.attachCursorRunAndRegions(
+            to: &buffer, cursor: handler.cursor, focusID: persistedFocusID, context: context,
+            cursorRun: {
+                guard markerVisible, let cursorMark else { return nil }
+                return placement(of: handler.cursor).markRun(
+                    mark.cycle, ends: cursorMark, line: markRow,
+                    text: {
+                        Self.cellText(
+                            entries[handler.cursor], cellWidth: cellWidth, mark: $0, markGlyph: mark.glyph)
+                    })
+            },
+            swatches: { entries.indices.map(placement(of:)) },
+            commit: { handler.commit(to: $0) })
 
         return buffer
     }

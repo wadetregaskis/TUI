@@ -107,6 +107,56 @@ struct PlacedSwatch: Equatable, Sendable {
             offsetX: x, offsetY: y, width: width, height: height, handlerID: handlerID, focusID: focusID)
     }
 
+    /// The focus-resolved emphasis cycle, current frame, and mark glyph shared
+    /// by both swatch grids.
+    struct GridMark {
+        let cycle: SelectionEmphasisCycle
+        let indicator: SelectionEmphasis
+        let glyph: String
+    }
+
+    /// Registers `handler` (when not measuring) and resolves the emphasis cycle,
+    /// current indicator frame, and mark glyph for a swatch grid.
+    @MainActor
+    static func resolveMark(
+        for handler: any Focusable, focusID: String, context: RenderContext
+    ) -> GridMark {
+        if !context.isMeasuring {
+            FocusRegistration.register(context: context, handler: handler, focusID: focusID)
+        }
+        let isFocused = FocusRegistration.isFocused(context: context, focusID: focusID)
+        // The CYCLE, not this tick's colour: the cursor swatch's mark is handed
+        // to the run loop rather than rebuilt by re-rendering the whole panel
+        // (and the page behind it) on every tick.
+        //
+        // Drawing only — see `RenderContext.indicatesFocus(_:)`. The check mark
+        // on the cursor swatch announces focus, so it goes with the effect; the
+        // keys never read this.
+        let cycle = context.environment.selectionEmphasis.cycle(context.indicatesFocus(isFocused))
+        let indicator = cycle.frames[cycle.step % max(1, cycle.frames.count)]
+        let glyph = context.textSpelling.isASCII ? _SwatchGridCore.asciiSelectionMark : _SwatchGridCore.selectionMark
+        return GridMark(cycle: cycle, indicator: indicator, glyph: glyph)
+    }
+
+    /// Attaches the cursor swatch's animated mark run and the per-swatch mouse
+    /// and reveal regions when the current pass is live.
+    @MainActor
+    static func attachCursorRunAndRegions(
+        to buffer: inout FrameBuffer, cursor: Int, focusID: String, context: RenderContext,
+        cursorRun: () -> AnimatedCellRun?, swatches: () -> [Self],
+        commit: @escaping @MainActor (Int) -> Void
+    ) {
+        guard !context.isMeasuring else { return }
+        if let run = cursorRun() {
+            buffer.animatedCells = [run]
+        }
+        if context.environment.isEnabled, let dispatcher = context.environment.mouseEventDispatcher {
+            attachRegions(
+                for: swatches(), cursor: cursor, to: &buffer, focusID: focusID,
+                dispatcher: dispatcher, context: context, commit: commit)
+        }
+    }
+
     /// The cursor swatch's mark for the run loop to play, so that the breath
     /// redraws one line of one swatch and not the panel around it; `nil` where
     /// the mark is still.
