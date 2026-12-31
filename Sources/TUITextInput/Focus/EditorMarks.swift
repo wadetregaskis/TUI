@@ -184,10 +184,12 @@ struct EditorMarkStore {
     /// Whether the find bar has matches drawn.
     var hasFindMatches: Bool { !(find?.isEmpty ?? true) }
 
-    /// Whether two texts are one: the same storage at once, else compared,
-    /// lengths first, so two texts of different lengths cost nothing.
+    /// Whether two texts are byte-for-byte identical: shared storage at once,
+    /// else `memcmp` over UTF-8 bytes. Marks and find matches store UTF-8 byte
+    /// offsets, so canonically equivalent strings with different byte layouts
+    /// (e.g. NFD vs NFC at equal length) must not compare equal.
     static func isSameText(_ lhs: String, _ rhs: String) -> Bool {
-        lhs.utf8.count == rhs.utf8.count && lhs == rhs
+        TextEdit.sameBytes(lhs, rhs)
     }
 
     /// Takes a frame's statements, in `layout`'s text: the app's marks kept

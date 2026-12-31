@@ -320,4 +320,22 @@ struct FindMatchSetTests {
         harness.frame(view())
         #expect(selected() == 0..<5, "the app's selection did not follow Shift-Right")
     }
+
+    @Test("Canonically equivalent texts with shifted UTF-8 byte offsets do not reuse stale match offsets")
+    func canonicalEquivalenceDoesNotReuseStaleByteOffsets() {
+        // Same 8-byte UTF-8 length and canonically equal (`==`), but "x" sits
+        // at byte 4..<5 in `nfdFirst` and byte 3..<4 in `nfcFirst`.
+        let nfdFirst = "e\u{0301} x \u{00E9}"
+        let nfcFirst = "\u{00E9} x e\u{0301}"
+        #expect(nfdFirst.utf8.count == nfcFirst.utf8.count)
+        #expect(nfdFirst == nfcFirst)
+        #expect(!EditorMarkStore.isSameText(nfdFirst, nfcFirst))
+
+        let cache = FindMatchCache()
+        let first = cache.matches(of: "x", options: FindOptions(), in: nfdFirst)
+        #expect(first.utf8 == [4..<5])
+        let second = cache.matches(of: "x", options: FindOptions(), in: nfcFirst)
+        #expect(second.utf8 == [3..<4])
+        #expect(FindMatches.replacing(second.utf8, in: nfcFirst, with: "Y") == "\u{00E9} Y e\u{0301}")
+    }
 }
