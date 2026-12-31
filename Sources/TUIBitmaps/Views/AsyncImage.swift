@@ -113,90 +113,83 @@ package final class _DecodedImage: @unchecked Sendable {  // swiftlint:disable:t
     /// place. Pixels an app hands over have a source that is only a name.
     let isLoad: Bool
 
-    /// Pixels already decoded, at `scale` pixels per point: an app's, or an
-    /// ``AsyncImage``'s load that the cache doesn't keep (`isLoad`).
-    init(_ pixels: RGBAImage, scale: Double = 1, isLoad: Bool = false) {
+    private struct Backing {
+        var cachedPicture: CachedPicture?
+        var reducedPicture: ReducedPicture?
+        var cache: URLImageCache?
+        var catalogFilePath: String?
+    }
+
+    private init(
+        isLoad: Bool,
+        owner: AnyObject? = nil,
+        drawn: RGBAImage? = nil,
+        landedPixels: RGBAImage? = nil,
+        pointSizing: PointSizing,
+        backing: Backing = Backing(),
+        draw: @escaping () -> RGBAImage
+    ) {
         self.isLoad = isLoad
-        self.owner = nil
-        self.drawn = Mutex(pixels)
-        self.landedPixels = Mutex(nil)
-        self.draw = { pixels }
-        self.pointSizing = .scale(Self.sanitized(scale))
-        self.cachedPicture = nil
-        self.reducedPicture = nil
-        self.cache = nil
-        self.catalogFilePath = nil
-    }
-
-    /// A reduced picture decoded without a cache keeping it, at `scale` pixels
-    /// per point — an ``AsyncImage``'s load when the cache limit is zero or
-    /// smaller than the picture.
-    init(reduced picture: ReducedPicture, scale: Double = 1) {
-        self.isLoad = true
-        self.owner = nil
-        self.drawn = Mutex(picture.image)
-        self.landedPixels = Mutex(nil)
-        self.draw = { picture.image }
-        self.pointSizing = .scale(Self.sanitized(scale))
-        self.cachedPicture = nil
-        self.reducedPicture = picture
-        self.cache = nil
-        self.catalogFilePath = nil
-    }
-
-    /// The picture `cache` keeps as `picture`, at `scale` pixels per point —
-    /// an ``AsyncImage``'s load. Its owner is the decode: a new load is a new
-    /// picture to the view that keeps its owner.
-    ///
-    /// - Parameter landedPixels: The pixels the load decoded, held here until
-    ///   the view has drawn them.
-    init(cached picture: CachedPicture, in cache: URLImageCache?, scale: Double = 1, landedPixels: RGBAImage? = nil) {
-        self.isLoad = true
-        self.owner = picture.decode
-        self.drawn = Mutex(nil)
-        self.landedPixels = Mutex(landedPixels)
-        // Empty once the cache has let the decode go: the view drawing it reads
-        // the phase (``phase``), and never asks for these then.
-        self.draw = { picture.pixels(in: cache) ?? RGBAImage(width: 0, height: 0, pixels: []) }
-        self.pointSizing = .scale(Self.sanitized(scale))
-        self.cachedPicture = picture
-        self.reducedPicture = nil
-        self.cache = cache
-        self.catalogFilePath = nil
-    }
-
-    /// Pixels drawn out of `owner` by `draw`, the first time they are wanted,
-    /// sized in points as `pointSizing` says.
-    package init(owner: AnyObject, pointSizing: PointSizing = .scale(1), draw: @escaping () -> RGBAImage) {
-        self.isLoad = false
         self.owner = owner
-        self.drawn = Mutex(nil)
-        self.landedPixels = Mutex(nil)
+        self.drawn = Mutex(drawn)
+        self.landedPixels = Mutex(landedPixels)
         self.draw = draw
-        self.cachedPicture = nil
-        self.reducedPicture = nil
-        self.cache = nil
-        self.catalogFilePath = nil
         switch pointSizing {
         case .scale(let scale): self.pointSizing = .scale(Self.sanitized(scale))
         case .points: self.pointSizing = pointSizing
         }
+        self.cachedPicture = backing.cachedPicture
+        self.reducedPicture = backing.reducedPicture
+        self.cache = backing.cache
+        self.catalogFilePath = backing.catalogFilePath
+    }
+
+    /// Pixels already decoded, at `scale` pixels per point: an app's, or an
+    /// `AsyncImage`'s load that the cache doesn't keep (`isLoad`).
+    convenience init(_ pixels: RGBAImage, scale: Double = 1, isLoad: Bool = false) {
+        self.init(isLoad: isLoad, drawn: pixels, pointSizing: .scale(scale)) { pixels }
+    }
+
+    /// A reduced picture decoded without a cache keeping it, at `scale` pixels
+    /// per point — an `AsyncImage`'s load when the cache limit is zero or
+    /// smaller than the picture.
+    convenience init(reduced picture: ReducedPicture, scale: Double = 1) {
+        self.init(
+            isLoad: true, drawn: picture.image, pointSizing: .scale(scale),
+            backing: Backing(reducedPicture: picture)
+        ) { picture.image }
+    }
+
+    /// The picture `cache` keeps as `picture`, at `scale` pixels per point —
+    /// an `AsyncImage`'s load. Its owner is the decode: a new load is a new
+    /// picture to the view that keeps its owner.
+    ///
+    /// - Parameter landedPixels: The pixels the load decoded, held here until
+    ///   the view has drawn them.
+    convenience init(cached picture: CachedPicture, in cache: URLImageCache?, scale: Double = 1, landedPixels: RGBAImage? = nil) {
+        self.init(
+            isLoad: true, owner: picture.decode, landedPixels: landedPixels, pointSizing: .scale(scale),
+            backing: Backing(cachedPicture: picture, cache: cache)
+        ) {
+            // Empty once the cache has let the decode go: the view drawing it
+            // reads the phase, and never asks for these then.
+            picture.pixels(in: cache) ?? RGBAImage(width: 0, height: 0, pixels: [])
+        }
+    }
+
+    /// Pixels drawn out of `owner` by `draw`, the first time they are wanted,
+    /// sized in points as `pointSizing` says.
+    package convenience init(owner: AnyObject, pointSizing: PointSizing = .scale(1), draw: @escaping () -> RGBAImage) {
+        self.init(isLoad: false, owner: owner, pointSizing: pointSizing, draw: draw)
     }
 
     /// A scaled uncompiled asset-catalogue file whose pixels are loaded on
-    /// demand into the environment's bounded ``URLImageCache`` instead of being
+    /// demand into the environment's bounded `URLImageCache` instead of being
     /// held permanently on this object.
-    init(catalogFilePath: String, owner: AnyObject, scale: Double, draw: @escaping () -> RGBAImage) {
-        self.isLoad = false
-        self.owner = owner
-        self.drawn = Mutex(nil)
-        self.landedPixels = Mutex(nil)
-        self.draw = draw
-        self.pointSizing = .scale(Self.sanitized(scale))
-        self.cachedPicture = nil
-        self.reducedPicture = nil
-        self.cache = nil
-        self.catalogFilePath = catalogFilePath
+    convenience init(catalogFilePath: String, owner: AnyObject, scale: Double, draw: @escaping () -> RGBAImage) {
+        self.init(
+            isLoad: false, owner: owner, pointSizing: .scale(scale),
+            backing: Backing(catalogFilePath: catalogFilePath), draw: draw)
     }
 
     /// The image's size in points, given its pixels.
