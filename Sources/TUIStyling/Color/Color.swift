@@ -1200,7 +1200,7 @@ extension Color {
     /// - Returns: The adjusted colour as HSL at this colour's alpha, or self if
     ///   semantic (unresolved).
     fileprivate func adjusted(by percentage: Double) -> Self {
-        guard let (red, green, blue) = rgbComponents else {
+        guard !percentage.isNaN, let (red, green, blue) = rgbComponents else {
             return self
         }
 

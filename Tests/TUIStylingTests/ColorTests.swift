@@ -123,41 +123,39 @@ struct ColorTests {
         #expect(semantic.opacity(0.5, over: .rgb(0, 0, 0)) == semantic)
     }
 
-    @Test("lerp at phase 0 returns from color")
-    func lerpAtZero() {
-        let from = Color.rgb(0, 0, 0)
-        let to = Color.rgb(255, 255, 255)
-        let result = Color.lerp(from, to, phase: 0)
-        #expect(result == from)
+    nonisolated struct LerpCase: Sendable, CustomTestStringConvertible {
+        let name: String
+        let from: Color
+        let to: Color
+        let phase: Double
+        let expected: Color
+        var testDescription: String { name }
     }
 
-    @Test("lerp at phase 1 returns to color")
-    func lerpAtOne() {
-        let from = Color.rgb(0, 0, 0)
-        let to = Color.rgb(255, 255, 255)
-        let result = Color.lerp(from, to, phase: 1)
-        #expect(result == to)
+    @Test(
+        "lerp interpolates endpoints, midpoints, and clamps out-of-range phases",
+        arguments: [
+            LerpCase(name: "phase 0", from: .rgb(0, 0, 0), to: .rgb(255, 255, 255), phase: 0, expected: .rgb(0, 0, 0)),
+            LerpCase(name: "phase 1", from: .rgb(0, 0, 0), to: .rgb(255, 255, 255), phase: 1, expected: .rgb(255, 255, 255)),
+            LerpCase(
+                name: "midpoint", from: .rgb(0, 100, 200), to: .rgb(100, 200, 50),
+                phase: 0.5, expected: .rgb(50, 150, 125)),
+            LerpCase(name: "underflow", from: .rgb(0, 0, 0), to: .rgb(200, 200, 200), phase: -0.5, expected: .rgb(0, 0, 0)),
+            LerpCase(name: "overflow", from: .rgb(0, 0, 0), to: .rgb(200, 200, 200), phase: 1.5, expected: .rgb(200, 200, 200)),
+        ])
+    func lerpTable(_ testCase: LerpCase) {
+        #expect(Color.lerp(testCase.from, testCase.to, phase: testCase.phase) == testCase.expected)
     }
 
-    @Test("lerp at midpoint produces average")
-    func lerpAtMidpoint() {
-        let from = Color.rgb(0, 100, 200)
-        let to = Color.rgb(100, 200, 50)
-        let result = Color.lerp(from, to, phase: 0.5)
-        let components = result.rgbComponents!
-        #expect(components.red == 50)
-        #expect(components.green == 150)
-        #expect(components.blue == 125)
-    }
-
-    @Test("lerp clamps phase to 0-1 range")
-    func lerpClampsPhase() {
-        let from = Color.rgb(0, 0, 0)
-        let to = Color.rgb(200, 200, 200)
-        let underflow = Color.lerp(from, to, phase: -0.5)
-        let overflow = Color.lerp(from, to, phase: 1.5)
-        #expect(underflow == from)
-        #expect(overflow == to)
+    @Test("lerp is symmetric under swapping endpoints and complementing phase")
+    func lerpSymmetry() {
+        let first = Color.rgb(12, 100, 220)
+        let second = Color.rgb(212, 40, 80)
+        for phase in [0.0, 0.25, 0.5, 0.75, 1.0] {
+            let forward = Color.lerp(first, second, phase: phase)
+            let reverse = Color.lerp(second, first, phase: 1 - phase)
+            #expect(forward == reverse, "phase \(phase): \(forward) vs \(reverse)")
+        }
     }
 
     @Test("lerp with ANSI colors converts to RGB once the terminal reports them, and snaps before")
@@ -237,5 +235,15 @@ struct ColorTests {
         // The colour itself is never touched — that is the whole difference from
         // the mix-toward-black spelling this replaced.
         #expect(colour.opacity(0.25).value == colour.value)
+    }
+
+    @Test("lighter(by: .nan) and darker(by: .nan) leave the color unchanged")
+    func nanAdjustmentLeavesColorUnchanged() {
+        let base = Color.rgb(100, 150, 200)
+        #expect(base.lighter(by: .nan) == base)
+        #expect(base.darker(by: .nan) == base)
+        let translucent = base.opacity(0.5)
+        #expect(translucent.lighter(by: .nan) == translucent)
+        #expect(translucent.darker(by: .nan) == translucent)
     }
 }
