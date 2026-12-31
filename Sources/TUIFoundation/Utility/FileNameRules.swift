@@ -38,10 +38,14 @@ package enum FileNameRules {
             !name.utf8.contains(0)
         else { return true }
         guard onWindows else { return false }
-        if name.utf8.contains(where: isForbiddenWindowsByte) || name.hasSuffix(".") || name.hasSuffix(" ") {
+        if name.utf8.contains(where: isForbiddenWindowsByte)
+            || name.utf8.last == UInt8(ascii: ".")
+            || name.utf8.last == UInt8(ascii: " ")
+        {
             return true
         }
-        let stem = name.prefix { $0 != "." }.uppercased()
+        let stemEnd = name.utf8.firstIndex(of: UInt8(ascii: ".")) ?? name.utf8.endIndex
+        let stem = String(name.unicodeScalars[..<stemEnd]).uppercased()
         return windowsDeviceNames.contains(stem)
     }
 

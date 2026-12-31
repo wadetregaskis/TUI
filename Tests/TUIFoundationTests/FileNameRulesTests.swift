@@ -67,5 +67,14 @@ struct FileNameRulesTests {
         #expect(FileNameRules.isForbiddenOnWindows(Character("\r\n")))
         #expect(FileNameRules.isForbiddenOnWindows(Character("/\u{0301}")))
         #expect(FileNameRules.isForbiddenOnWindows(Character(":\u{0301}")))
+
+        // A combining mark after the dot turns `".\u{0301}"` into one Swift
+        // Character not equal to `"."`, yet the byte stream still splits the
+        // Windows device stem at byte 0x2E.
+        for name in ["CON.\u{0301}", "nul.\u{0301}", "COM1.\u{0301}txt"] {
+            #expect(FileNameRules.refuses(name, onWindows: true), "\(name.debugDescription)")
+            #expect(!FileNameRules.refuses(name, onWindows: false), "\(name.debugDescription)")
+        }
+        #expect(!FileNameRules.refuses("notes.\u{0301}", onWindows: true))
     }
 }
