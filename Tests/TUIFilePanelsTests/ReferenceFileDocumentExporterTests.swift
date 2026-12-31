@@ -105,7 +105,7 @@ struct ReferenceFileDocumentExporterTests {
         #expect(!driver.screen().contains("notes.md"))
     }
 
-    #if !os(Windows)
+    #if !os(Windows) && !os(WASI)
         @Test("Write fails instead of passing nil existingFile when reading the existing package fails")
         func writePropagatesExistingReadError() async throws {
             guard getuid() != 0 else { return }
