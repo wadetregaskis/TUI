@@ -27,16 +27,7 @@ struct TextEditorStyledRowsTests {
 
     /// Each visible cell of `line` with the SGR state in force on it.
     private func cells(_ line: String) -> [(character: Character, state: SGRState)] {
-        var state = SGRState()
-        var result: [(character: Character, state: SGRState)] = []
-        for segment in line.ansiSegments() {
-            switch segment {
-            case .ansi(let sequence, true): state.apply(sequence)
-            case .ansi: continue
-            case .visible(let character): result.append((character, state))
-            }
-        }
-        return result
+        sgrCells(line)
     }
 
     private static let red = Color.rgb(200, 30, 30)
@@ -45,9 +36,7 @@ struct TextEditorStyledRowsTests {
     private static func ink(_ colour: Color) -> SGRState {
         var style = TextStyle()
         style.foregroundColor = colour.opaqueSpelling
-        var state = SGRState()
-        if let sequence = ANSIRenderer.styleSequence(for: style) { state.apply(sequence) }
-        return state
+        return sgrState(for: style)
     }
 
     /// "abcd" bold and red, "efgh" italic and underlined, the rest plain.

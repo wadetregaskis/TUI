@@ -92,9 +92,7 @@ struct ForegroundStyleReachesContentTests {
     static func ink(_ colour: Color) -> SGRState.Colour? {
         var style = TextStyle()
         style.foregroundColor = colour.opaqueSpelling
-        var state = SGRState()
-        if let sequence = ANSIRenderer.styleSequence(for: style) { state.apply(sequence) }
-        return state.foregroundColour
+        return sgrState(for: style).foregroundColour
     }
 
     /// `view` under `.foregroundStyle(style)`, or as it is for `nil`, below a

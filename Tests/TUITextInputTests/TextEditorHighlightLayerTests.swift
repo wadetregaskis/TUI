@@ -68,16 +68,7 @@ struct TextEditorHighlightLayerTests {
 
     /// Each visible cell of `line` with the SGR state in force on it.
     static func cells(_ line: String) -> [(character: Character, state: SGRState)] {
-        var state = SGRState()
-        var result: [(character: Character, state: SGRState)] = []
-        for segment in line.ansiSegments() {
-            switch segment {
-            case .ansi(let sequence, true): state.apply(sequence)
-            case .ansi: continue
-            case .visible(let character): result.append((character, state))
-            }
-        }
-        return result
+        sgrCells(line)
     }
 
     /// The SGR state of a cell drawn in `ink`, on `field` where one is given.
@@ -86,9 +77,7 @@ struct TextEditorHighlightLayerTests {
         if bold { style.isBold = true }
         style.foregroundColor = ink?.opaqueSpelling
         style.backgroundColor = field?.opaqueSpelling
-        var state = SGRState()
-        if let sequence = ANSIRenderer.styleSequence(for: style) { state.apply(sequence) }
-        return state
+        return sgrState(for: style)
     }
 
     /// An editor of `view`, rendered once so its handler exists, `layer` given

@@ -44,17 +44,3 @@ func typeDigits(_ digits: String, into handler: DatePickerHandler) {
         _ = handler.handleKeyEvent(KeyEvent(key: .character(digit)))
     }
 }
-
-/// Each visible cell of `line` paired with the ``SGRState`` active on it.
-func sgrCells(_ line: String) -> [(character: Character, state: SGRState)] {
-    var state = SGRState()
-    var result: [(character: Character, state: SGRState)] = []
-    for segment in line.ansiSegments() {
-        switch segment {
-        case .ansi(let sequence, true): state.apply(sequence)
-        case .ansi: continue
-        case .visible(let character): result.append((character, state))
-        }
-    }
-    return result
-}

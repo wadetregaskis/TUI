@@ -65,14 +65,7 @@ struct FadeOverUnreportedPageTests {
     /// Whether any visible character of `line` is drawn with an attribute that inks a
     /// blank cell: underline, blink or strike.
     private func inksABlank(_ line: String) -> Bool {
-        var state = SGRState()
-        for segment in line.ansiSegments() {
-            switch segment {
-            case .ansi(let sequence, _): state.apply(sequence)
-            case .visible: if state.paintsInkOnBlankCell { return true }
-            }
-        }
-        return false
+        sgrCells(line).contains { $0.state.paintsInkOnBlankCell }
     }
 
     @Test("Below ½ a label over the unreported page draws nothing", arguments: [0.3, 0.49])
@@ -166,15 +159,7 @@ struct FadeOverUnreportedPageTests {
 
     /// The visible characters of `line` drawn with an attribute that inks a blank cell.
     private func inkedBlanks(_ line: String) -> String {
-        var state = SGRState()
-        var inked = ""
-        for segment in line.ansiSegments() {
-            switch segment {
-            case .ansi(let sequence, _): state.apply(sequence)
-            case .visible(let character): if state.paintsInkOnBlankCell { inked.append(character) }
-            }
-        }
-        return inked
+        String(sgrCells(line).filter { $0.state.paintsInkOnBlankCell }.map(\.character))
     }
 
     @Test("Below ½ a dissolve over the unreported page draws nothing", arguments: [0, 0.3, 0.49])
@@ -222,16 +207,7 @@ struct FadeOverUnreportedPageTests {
 
     /// Each visible character of `line` with whether reverse video is in force on it.
     private func reversals(_ line: String) -> [(character: Character, reversed: Bool)] {
-        var state = SGRState()
-        var result: [(character: Character, reversed: Bool)] = []
-        for segment in line.ansiSegments() {
-            switch segment {
-            case .ansi(let sequence, true): state.apply(sequence)
-            case .ansi: continue
-            case .visible(let character): result.append((character, state.reversesVideo))
-            }
-        }
-        return result
+        sgrCells(line).map { ($0.character, $0.state.reversesVideo) }
     }
 
     /// The characters of `line` drawn reversed, spaces included.

@@ -23,16 +23,7 @@ struct BackgroundLayerTests {
     /// The first row's cells — glyph and SGR state — so two renders that state
     /// the same cells in a different escape order compare equal.
     private func cells<V: View>(_ view: V) -> [Cell] {
-        var state = SGRState()
-        var result: [Cell] = []
-        for segment in (render(view).lines.first ?? "").ansiSegments() {
-            switch segment {
-            case .ansi(let sequence, true): state.apply(sequence)
-            case .ansi: continue
-            case .visible(let character): result.append(Cell(character: character, state: state))
-            }
-        }
-        return result
+        sgrCells(render(view).lines.first ?? "").map { Cell(character: $0.character, state: $0.state) }
     }
 
     private struct Cell: Equatable {

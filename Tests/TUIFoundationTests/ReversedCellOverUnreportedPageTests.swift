@@ -57,16 +57,7 @@ struct ReversedCellOverUnreportedPageTests {
 
     /// Each visible character of `line` with whether reverse video is in force on it.
     private func reversals(_ line: String) -> [(character: Character, reversed: Bool)] {
-        var state = SGRState()
-        var result: [(character: Character, reversed: Bool)] = []
-        for segment in line.ansiSegments() {
-            switch segment {
-            case .ansi(let sequence, true): state.apply(sequence)
-            case .ansi: continue
-            case .visible(let character): result.append((character, state.reversesVideo))
-            }
-        }
-        return result
+        sgrCells(line).map { ($0.character, $0.state.reversesVideo) }
     }
 
     /// The characters of `line` drawn reversed, spaces included.

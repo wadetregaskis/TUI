@@ -27,25 +27,14 @@ struct TextEditorForegroundStyleTests {
 
     /// Each visible cell of `line` with the SGR state in force on it.
     private func cells(_ line: String) -> [(character: Character, state: SGRState)] {
-        var state = SGRState()
-        var result: [(character: Character, state: SGRState)] = []
-        for segment in line.ansiSegments() {
-            switch segment {
-            case .ansi(let sequence, true): state.apply(sequence)
-            case .ansi: continue
-            case .visible(let character): result.append((character, state))
-            }
-        }
-        return result
+        sgrCells(line)
     }
 
     /// The ink a cell drawn in `colour` states.
     private static func ink(_ colour: Color) -> SGRState {
         var style = TextStyle()
         style.foregroundColor = colour.opaqueSpelling
-        var state = SGRState()
-        if let sequence = ANSIRenderer.styleSequence(for: style) { state.apply(sequence) }
-        return state
+        return sgrState(for: style)
     }
 
     /// The first row of `view`, framed 20 by 3, cell by cell, and the context
@@ -133,18 +122,14 @@ struct TextEditorForegroundStyleTests {
     private static func field(_ colour: Color) -> SGRState {
         var style = TextStyle()
         style.backgroundColor = colour.opaqueSpelling
-        var state = SGRState()
-        if let sequence = ANSIRenderer.styleSequence(for: style) { state.apply(sequence) }
-        return state
+        return sgrState(for: style)
     }
 
     /// The underline colour a cell underlined in `colour` states.
     private static func line(_ colour: Color) -> SGRState {
         var style = TextStyle()
         style.underline = .some(Text.LineStyle(color: colour.opaqueSpelling))
-        var state = SGRState()
-        if let sequence = ANSIRenderer.styleSequence(for: style) { state.apply(sequence) }
-        return state
+        return sgrState(for: style)
     }
 
     /// Cells 1 and 2 of `row` — past the caret's cell 0, a run's — drawn in

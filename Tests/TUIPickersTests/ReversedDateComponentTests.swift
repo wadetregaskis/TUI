@@ -120,9 +120,7 @@ struct ReversedDateComponentTests {
         style.isUnderlined = true
         style.foregroundColor = palette.foreground.opaqueSpelling
         style.backgroundColor = palette.background.opaqueSpelling
-        var state = SGRState()
-        if let sequence = ANSIRenderer.styleSequence(for: style) { state.apply(sequence) }
-        return state
+        return sgrState(for: style)
     }
 
     /// A focused date field: the first focusable auto-focuses under `makeRenderContext`,

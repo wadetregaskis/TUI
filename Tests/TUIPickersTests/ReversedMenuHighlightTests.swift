@@ -104,9 +104,7 @@ struct ReversedMenuHighlightTests {
         style.isInverted = true
         style.foregroundColor = palette.foreground.opaqueSpelling
         style.backgroundColor = palette.background.opaqueSpelling
-        var state = SGRState()
-        if let sequence = ANSIRenderer.styleSequence(for: style) { state.apply(sequence) }
-        return state
+        return sgrState(for: style)
     }
 
     /// A cell's state with its INK taken off, so two cells that differ only in the

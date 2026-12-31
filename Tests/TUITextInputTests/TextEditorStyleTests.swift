@@ -27,16 +27,7 @@ struct TextEditorStyleTests {
     /// the focused editor draws on its first character — names a background.
     private func paintsField<V: View>(_ view: V) -> Bool {
         let line = renderToBuffer(view, context: makeRenderContext(width: 20, height: 3)).lines.first ?? ""
-        var state = SGRState()
-        var last = false
-        for segment in line.ansiSegments() {
-            switch segment {
-            case .ansi(let sequence, true): state.apply(sequence)
-            case .ansi: continue
-            case .visible: last = state.namesBackground
-            }
-        }
-        return last
+        return sgrCells(line).last?.state.namesBackground ?? false
     }
 
     @Test("The automatic style paints the field surface; the plain style does not")

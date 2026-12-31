@@ -23,15 +23,7 @@ struct PictureSelectionTintTests {
 
     /// Each visible cell's glyph and the SGR state it is drawn in.
     private func cells(_ line: String) -> [(glyph: Character, state: SGRState)] {
-        var state = SGRState()
-        var cells: [(Character, SGRState)] = []
-        for segment in line.ansiSegments() {
-            switch segment {
-            case .ansi(let sequence, _): state.apply(sequence)
-            case .visible(let glyph): cells.append((glyph, state))
-            }
-        }
-        return cells
+        sgrCells(line).map { (glyph: $0.character, state: $0.state) }
     }
 
     @Test("A picture's cells keep their glyphs and take a tint; the text beside them is selected as text")

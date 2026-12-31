@@ -37,16 +37,7 @@ struct ContainerBackgroundTests {
 
     /// The SGR state each cell of `line` is drawn in.
     private func states(_ line: String) -> [SGRState] {
-        var state = SGRState()
-        var result: [SGRState] = []
-        for segment in line.ansiSegments() {
-            switch segment {
-            case .ansi(let sequence, true): state.apply(sequence)
-            case .ansi: continue
-            case .visible: result.append(state)
-            }
-        }
-        return result
+        sgrCells(line).map(\.state)
     }
 
     @Test("A style fills the whole content area, under the centred content")

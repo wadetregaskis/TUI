@@ -127,16 +127,7 @@ struct ReversedSplitDividerTests {
     }
 
     private func cellStates(_ line: String) -> [(character: Character, state: SGRState)] {
-        var state = SGRState()
-        var result: [(character: Character, state: SGRState)] = []
-        for segment in line.ansiSegments() {
-            switch segment {
-            case .ansi(let sequence, true): state.apply(sequence)
-            case .ansi: continue
-            case .visible(let character): result.append((character, state))
-            }
-        }
-        return result
+        sgrCells(line)
     }
 
     /// What a reversed divider states: SGR 7 with the palette's ink and page, both opaque.
@@ -145,9 +136,7 @@ struct ReversedSplitDividerTests {
         style.isInverted = true
         style.foregroundColor = palette.foreground.opaqueSpelling
         style.backgroundColor = palette.background.opaqueSpelling
-        var state = SGRState()
-        if let sequence = ANSIRenderer.styleSequence(for: style) { state.apply(sequence) }
-        return state
+        return sgrState(for: style)
     }
 
     /// The divider's column, found by the grip glyphs it draws.
