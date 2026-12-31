@@ -302,21 +302,21 @@ extension GraphicsContext {
 
     /// The ramp at `phase`, mixed in linear light between the stops either side.
     private func linearSample(_ gradient: Gradient, at phase: Double) -> CanvasRGBA {
-        let stops = gradient.ordered
-        guard let first = stops.first else { return .clear }
-        guard phase > first.location else { return surface.pixel(of: first.color) }
-        guard let after = stops.firstIndex(where: { $0.location >= phase }), after > 0 else {
-            return surface.pixel(of: stops[stops.count - 1].color)
+        guard let segment = Gradient.sampleSegment(at: phase, in: gradient.ordered) else {
+            return .clear
         }
-        let (a, b) = (surface.pixel(of: stops[after - 1].color), surface.pixel(of: stops[after].color))
-        let span = stops[after].location - stops[after - 1].location
-        let t = span > 0 ? (phase - stops[after - 1].location) / span : 1
-        func mix(_ x: UInt8, _ y: UInt8) -> UInt8 {
-            let start = Color.linearChannel(x)
-            return Color.encodedChannel(start + (Color.linearChannel(y) - start) * t)
+        switch segment {
+        case .exact(let color):
+            return surface.pixel(of: color)
+        case .blend(let lower, let upper, let t):
+            let (a, b) = (surface.pixel(of: lower), surface.pixel(of: upper))
+            func mix(_ x: UInt8, _ y: UInt8) -> UInt8 {
+                let start = Color.linearChannel(x)
+                return Color.encodedChannel(start + (Color.linearChannel(y) - start) * t)
+            }
+            return CanvasRGBA(
+                red: mix(a.red, b.red), green: mix(a.green, b.green), blue: mix(a.blue, b.blue),
+                alpha: UInt8.clampedByte(Double(a.alpha) + (Double(b.alpha) - Double(a.alpha)) * t))
         }
-        return CanvasRGBA(
-            red: mix(a.red, b.red), green: mix(a.green, b.green), blue: mix(a.blue, b.blue),
-            alpha: UInt8.clampedByte(Double(a.alpha) + (Double(b.alpha) - Double(a.alpha)) * t))
     }
 }

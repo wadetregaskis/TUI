@@ -265,16 +265,24 @@ extension Gradient {
         Self.color(at: phase, in: ordered, space: colorSpace)
     }
 
-    /// The evaluation itself, against a list already known to be in order — so
-    /// a caller sampling many cells orders once rather than per cell.
-    private static func color(at phase: Double, in list: [Stop], space: ColorSpace) -> Color {
+    /// A resolved stop or segment for sampling a gradient at a phase.
+    package enum SampleSegment {
+        case exact(Color)
+        case blend(Color, Color, phase: Double)
+    }
+
+    /// Resolves `phase` against an already-ordered stop list, ignoring trailing
+    /// NaN stops and scaling wide or infinite spans without overflowing.
+    package static func sampleSegment(at phase: Double, in list: [Stop]) -> SampleSegment? {
         // `ordered` sorts NaN-location stops last, so valid stops form a contiguous prefix.
         let validCount = list.firstIndex(where: \.location.isNaN) ?? list.count
         let active = list[..<validCount]
-        guard let first = active.first else { return list.first?.color ?? .rgb(0, 0, 0) }
-        guard active.count > 1 else { return first.color }
-        guard phase > first.location else { return first.color }
-        guard let last = active.last, phase < last.location else { return active[active.count - 1].color }
+        guard let first = active.first else {
+            return list.first.map { .exact($0.color) }
+        }
+        guard active.count > 1 else { return .exact(first.color) }
+        guard phase > first.location else { return .exact(first.color) }
+        guard let last = active.last, phase < last.location else { return .exact(active[active.count - 1].color) }
 
         // The last segment whose start is at or before `phase`. Searching from
         // the END is what makes a hard edge work: stops sharing a location
@@ -287,7 +295,7 @@ extension Gradient {
         let lower = active[index]
         let upper = active[index + 1]
         let span = upper.location - lower.location
-        guard span > 0 else { return upper.color }
+        guard span > 0 else { return .exact(upper.color) }
         let local: Double
         if span.isFinite {
             local = (phase - lower.location) / span
@@ -301,8 +309,19 @@ extension Gradient {
                 local = lower.location < 0 ? 1 : 0
             }
         }
-        return Color.interpolate(
-            lower.color, upper.color, phase: local, in: space)
+        return .blend(lower.color, upper.color, phase: local)
+    }
+
+    /// The evaluation itself, against a list already known to be in order — so
+    /// a caller sampling many cells orders once rather than per cell.
+    private static func color(at phase: Double, in list: [Stop], space: ColorSpace) -> Color {
+        guard let segment = sampleSegment(at: phase, in: list) else { return .rgb(0, 0, 0) }
+        switch segment {
+        case .exact(let color):
+            return color
+        case .blend(let lower, let upper, let local):
+            return Color.interpolate(lower, upper, phase: local, in: space)
+        }
     }
 
     /// `count` colours evenly sampled across `0…1`.
