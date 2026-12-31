@@ -8,31 +8,69 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 
 extension LocalizationService {
     /// Loads TUI's translations into `language` from the JSON file in
     /// ``resources``; `nil` where there is no such file, or it cannot be read.
-    func loadTranslationsFromBundle(language: String) -> [String: String]? {
+    ///
+    /// A missing file is normal and stays silent (the bundle lookup may return
+    /// a path that does not exist). An existing file that cannot be read or
+    /// parsed as a JSON object of strings is reported through
+    /// ``DiagnosticChannel``.
+    func loadTranslationsFromBundle(
+        language: String,
+        diagnosticsDestination: String? = DiagnosticChannel.destination
+    ) -> [String: String]? {
         guard let url = resources.url(named: language, extension: "json", subdirectory: "translations"),
-            let data = try? Data(contentsOf: url)
+            FileManager.default.fileExists(atPath: url.path)
         else {
             return nil
         }
-        return Self.translationTable(from: data)
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch {
+            DiagnosticChannel.emit(
+                "[localization] could not read \(url.lastPathComponent): \(error)\n",
+                to: diagnosticsDestination)
+            return nil
+        }
+        return Self.translationTable(
+            from: data, source: url.lastPathComponent, diagnosticsDestination: diagnosticsDestination)
     }
 
     /// A translation file's table — a JSON object of strings — or `nil` where
     /// `data` is not one. The one parser for the bundled files and for the
     /// English compiled in (``builtInEnglish``).
-    static func translationTable(from data: Data) -> [String: String]? {
+    ///
+    /// Corrupt JSON or a non-object / non-string shape is reported through
+    /// ``DiagnosticChannel``.
+    static func translationTable(
+        from data: Data,
+        source: String? = nil,
+        diagnosticsDestination: String? = DiagnosticChannel.destination
+    ) -> [String: String]? {
+        let label = source ?? "built-in translations"
+        let parsed: Any
         do {
-            return try JSONSerialization.jsonObject(
+            parsed = try JSONSerialization.jsonObject(
                 with: data,
                 options: .fragmentsAllowed
-            ) as? [String: String]
+            )
         } catch {
+            DiagnosticChannel.emit(
+                "[localization] could not parse \(label): \(error)\n",
+                to: diagnosticsDestination)
             return nil
         }
+        guard let table = parsed as? [String: String] else {
+            DiagnosticChannel.emit(
+                "[localization] invalid table shape in \(label): expected JSON object of strings\n",
+                to: diagnosticsDestination)
+            return nil
+        }
+        return table
     }
 
     /// Loads stored language preference from the default config file.
@@ -53,6 +91,8 @@ extension LocalizationService {
             )
             return Language(rawValue: content)
         } catch {
+            StorageDiagnostics.report(
+                StorageFailure(operation: .load, key: "language", path: path, underlying: error))
             return nil
         }
     }
