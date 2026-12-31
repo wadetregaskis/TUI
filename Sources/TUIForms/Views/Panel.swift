@@ -173,7 +173,7 @@ nonisolated public struct Panel<Content: View, Footer: View>: View {
     }
 
     @MainActor public var body: some View {
-        _PanelCore(
+        _FramedContainerCore(
             title: title,
             titleSource: titleSource,
             content: content,
@@ -268,47 +268,60 @@ extension Panel where Footer == EmptyView {
 
 // MARK: - Panel Core Rendering
 
-/// Internal view that handles Panel rendering.
+/// Internal rendering core shared by `Card` and `Panel`.
 ///
-/// This separation ensures `Panel.body` returns a real `View`, allowing
-/// environment modifiers like `.foregroundStyle()` to propagate correctly.
-struct _PanelCore<Content: View, Footer: View>: View, Renderable, Layoutable {
-    let title: String
+/// This separation ensures `Card.body` and `Panel.body` return real `View`
+/// values, allowing environment modifiers like `.foregroundStyle()` to
+/// propagate correctly.
+struct _FramedContainerCore<Content: View, Footer: View>: View, Renderable, Layoutable {
+    let title: String?
     let titleSource: LocalizedTextSource?
     let content: Content
     let footer: Footer?
     let config: ContainerConfig
+    var backgroundColor: Color?
 
     var body: Never {
-        fatalError("_PanelCore renders via Renderable")
+        fatalError("_FramedContainerCore renders via Renderable")
     }
 
-    @MainActor private func resolvedTitle(in context: RenderContext) -> String {
+    @MainActor private func resolvedTitle(in context: RenderContext) -> String? {
         titleSource?.relocalizedWords(in: context) ?? title
     }
 
-    /// Measures via the shared container path so a Panel sizes analytically
-    /// (through the `Layoutable` `_ContainerViewCore`) instead of falling into
-    /// `measureChild`'s render-to-measure fallback.
+    /// Measures via the shared container path analytically instead of falling
+    /// into `measureChild`'s render-to-measure fallback.
     func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        config.measure(
+        if let backgroundColor {
+            return config.measure(
+                title: resolvedTitle(in: context),
+                content: content.background(backgroundColor),
+                footer: footer, proposal: proposal, context: context)
+        }
+        return config.measure(
             title: resolvedTitle(in: context),
             content: content,
             footer: footer,
             proposal: proposal,
-            context: context
-        )
+            context: context)
     }
 
-    /// Draws the panel, marked as a box (``FrameBuffer/markDividerEdge(_:drawnIn:)``),
-    /// so a split view's divider beside it is drawn into its edge.
+    /// Draws the container, marked as a box so a split view's divider beside it
+    /// is drawn into its edge.
     func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        var buffer = config.render(
-            title: resolvedTitle(in: context),
-            content: content,
-            footer: footer,
-            context: context
-        )
+        var buffer: FrameBuffer
+        if let backgroundColor {
+            buffer = config.render(
+                title: resolvedTitle(in: context),
+                content: content.background(backgroundColor),
+                footer: footer, context: context)
+        } else {
+            buffer = config.render(
+                title: resolvedTitle(in: context),
+                content: content,
+                footer: footer,
+                context: context)
+        }
         if config.hasBorder { buffer.markDividerEdge(.box, drawnIn: context) }
         return buffer
     }

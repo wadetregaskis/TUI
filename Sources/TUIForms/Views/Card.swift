@@ -235,7 +235,7 @@ nonisolated public struct Card<Content: View, Footer: View>: View {
     }
 
     @MainActor public var body: some View {
-        _CardCore(
+        _FramedContainerCore(
             title: title,
             titleSource: titleSource,
             content: content,
@@ -251,61 +251,6 @@ nonisolated public struct Card<Content: View, Footer: View>: View {
 // Synthesized, so it compares every stored property. Not a hand-written `static func ==`: a public one
 // joins the overloads that every `==` in an app's code is checked against (TC3-API-COST).
 extension Card: Equatable where Content: Equatable, Footer: Equatable {}
-
-// MARK: - Internal Core View
-
-/// Internal view that handles the actual rendering of Card.
-private struct _CardCore<Content: View, Footer: View>: View, Renderable, Layoutable {
-    let title: String?
-    let titleSource: LocalizedTextSource?
-    let content: Content
-    let footer: Footer?
-    let config: ContainerConfig
-    let backgroundColor: Color?
-
-    var body: Never {
-        fatalError("_CardCore renders via Renderable")
-    }
-
-    /// The body as `renderToBuffer` assembles it: wrapped in its optional
-    /// background, then type-erased. Shared so measure and render size the same
-    /// content.
-    private var bodyContent: AnyView {
-        if let bgColor = backgroundColor {
-            return AnyView(content.background(bgColor))
-        }
-        return AnyView(content)
-    }
-
-    @MainActor private func resolvedTitle(in context: RenderContext) -> String? {
-        titleSource?.relocalizedWords(in: context) ?? title
-    }
-
-    /// Measures via the shared container path (analytical) instead of the
-    /// render-to-measure fallback.
-    func sizeThatFits(proposal: ProposedViewSize, context: RenderContext) -> ViewSize {
-        config.measure(
-            title: resolvedTitle(in: context),
-            content: bodyContent,
-            footer: footer,
-            proposal: proposal,
-            context: context
-        )
-    }
-
-    /// Draws the card, marked as a box (``FrameBuffer/markDividerEdge(_:drawnIn:)``),
-    /// so a split view's divider beside it is drawn into its edge.
-    func renderToBuffer(context: RenderContext) -> FrameBuffer {
-        var buffer = config.render(
-            title: resolvedTitle(in: context),
-            content: bodyContent,
-            footer: footer,
-            context: context
-        )
-        if config.hasBorder { buffer.markDividerEdge(.box, drawnIn: context) }
-        return buffer
-    }
-}
 
 // MARK: - Convenience Initializer (no footer)
 
