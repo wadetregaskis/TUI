@@ -298,6 +298,8 @@ public struct Spring: Hashable, Sendable {
     public func settlingDuration<V: VectorArithmetic>(
         target: V, initialVelocity: V = .zero, epsilon: Double
     ) -> TimeInterval {
+        guard epsilon.isFinite else { return epsilon == .infinity ? 0 : .infinity }
+        guard epsilon > 0 else { return .infinity }
         let displacement = target.magnitudeSquared.squareRoot()
         guard displacement > 0 || initialVelocity.magnitudeSquared > 0 else { return 0 }
         // An instant spring is settled the moment it starts.

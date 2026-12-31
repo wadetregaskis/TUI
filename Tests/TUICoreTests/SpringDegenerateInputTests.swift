@@ -60,4 +60,19 @@ struct SpringDegenerateInputTests {
             #expect(value.isFinite, "(\(duration), \(ratio), \(epsilon)) -> value \(value)")
         }
     }
+
+    @Test("settlingDuration handles non-positive and non-finite epsilon without spinning or returning 0")
+    func settlingDurationHandlesDegenerateEpsilon() {
+        let springs = [
+            Spring(duration: 0.5, bounce: 0.3),  // underdamped (ratio < 1)
+            Spring(duration: 0.5, bounce: 0.0),  // critically damped (ratio == 1)
+        ]
+        for spring in springs {
+            #expect(spring.settlingDuration(target: 1.0, epsilon: 0.0) == .infinity)
+            #expect(spring.settlingDuration(target: 1.0, epsilon: -0.01) == .infinity)
+            #expect(spring.settlingDuration(target: 1.0, epsilon: .nan) == .infinity)
+            #expect(spring.settlingDuration(target: 1.0, epsilon: -.infinity) == .infinity)
+            #expect(spring.settlingDuration(target: 1.0, epsilon: .infinity) == 0.0)
+        }
+    }
 }
