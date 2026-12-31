@@ -114,6 +114,47 @@ struct OutputCaptureTests {
         #expect(count == 5)
     }
 
+    /// A write that fails (unwritable path or already-closed spool) must not
+    /// notify the observer for a record that was never written, and a truncated
+    /// header stops `forEachRecord` at the last good record.
+    @Test("The spool's observer only fires for records actually written")
+    func observerNotCalledWhenWriteFails() throws {
+        let observed = Mutex<[String]>([])
+        let unwritable = OutputSpool(
+            path: "/nonexistent-tui-spool-dir-\(UUID().uuidString)/spool.log",
+            observer: { _, data in
+                observed.withLock { $0.append(String(bytes: data, encoding: .utf8) ?? "") }
+            })
+        unwritable.append(.standardOutput, Array("dropped".utf8)[...])
+        #expect(unwritable.length == 0)
+        #expect(observed.withLock { $0 }.isEmpty, "observer fired when file creation failed")
+
+        let spool = OutputSpool(
+            path: Self.temporaryPath(),
+            observer: { _, data in
+                observed.withLock { $0.append(String(bytes: data, encoding: .utf8) ?? "") }
+            })
+        defer { spool.delete() }
+        spool.append(.standardOutput, Array("kept".utf8)[...])
+        spool.close()
+        spool.append(.standardOutput, Array("after-close".utf8)[...])
+        #expect(observed.withLock { $0 } == ["kept"] as [String])
+
+        // Truncated header (fewer than headerLength bytes) stops cleanly at the last good record.
+        let handle = try #require(FileHandle(forWritingAtPath: spool.path))
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data("o000".utf8))
+        try handle.close()
+        var read: [String] = []
+        let end = spool.forEachRecord { _, payload, _ in
+            read.append(String(bytes: payload, encoding: .utf8) ?? "")
+            return true
+        }
+        #expect(read == ["kept"] as [String])
+        #expect(end == OutputSpool.headerLength + 4)
+        #expect(spool.forEachRecord(from: -1) { _, _, _ in true } == -1)
+    }
+
     /// The file is the shape the documentation gives, so it can be read by
     /// eye after a crash.
     @Test("A record's header is its stream's letter, eight hex digits and a line feed")

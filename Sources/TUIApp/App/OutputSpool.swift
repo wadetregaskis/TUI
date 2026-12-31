@@ -115,8 +115,8 @@ final class OutputSpool: Sendable {
         var record = Data(capacity: Self.headerLength + payload.count)
         record.append(contentsOf: Self.header(stream, count: payload.count))
         record.append(contentsOf: payload)
-        let madeNow = state.withLock { state -> Bool in
-            guard !state.closed else { return false }
+        let (wrote, madeNow) = state.withLock { state -> (wrote: Bool, madeNow: Bool) in
+            guard !state.closed else { return (false, false) }
             var madeNow = false
             if state.handle == nil {
                 guard
@@ -125,18 +125,18 @@ final class OutputSpool: Sendable {
                     let handle = FileHandle(forWritingAtPath: path)
                 else {
                     state.closed = true
-                    return false
+                    return (false, false)
                 }
                 state.handle = handle
                 madeNow = true
             }
             // A failed write (a full disk) loses this record, never the app.
-            guard (try? state.handle?.write(contentsOf: record)) != nil else { return madeNow }
+            guard (try? state.handle?.write(contentsOf: record)) != nil else { return (false, madeNow) }
             state.length += record.count
-            return madeNow
+            return (true, madeNow)
         }
         if madeNow { created?(path) }
-        observer?(stream, record.dropFirst(Self.headerLength))
+        if wrote { observer?(stream, record.dropFirst(Self.headerLength)) }
     }
 
     /// A record's header: the stream's letter, the length in eight hex digits,
@@ -195,19 +195,37 @@ final class OutputSpool: Sendable {
     func forEachRecord(
         from offset: Int = 0, _ body: (CapturedStream, Data, _ offset: Int) -> Bool
     ) -> Int {
-        guard let reader = FileHandle(forReadingAtPath: path) else { return offset }
+        guard offset >= 0, let reader = FileHandle(forReadingAtPath: path) else { return offset }
         defer { try? reader.close() }
         var position = offset
-        guard (try? reader.seek(toOffset: UInt64(offset))) != nil else { return offset }
-        while true {
-            guard let headerBytes = try? reader.read(upToCount: Self.headerLength),
-                let (stream, count) = Self.parseHeader(headerBytes)
-            else { return position }
-            let payload = count == 0 ? Data() : (try? reader.read(upToCount: count)) ?? Data()
-            guard payload.count == count else { return position }
-            let start = position
-            position += Self.headerLength + count
-            guard body(stream, payload, start) else { return position }
+        do {
+            try reader.seek(toOffset: UInt64(offset))
+            while true {
+                guard let headerBytes = try reader.read(upToCount: Self.headerLength), !headerBytes.isEmpty else {
+                    // Normal EOF on a record boundary.
+                    return position
+                }
+                guard let (stream, count) = Self.parseHeader(headerBytes) else {
+                    // Truncated or corrupt header stops at the last complete record.
+                    return position
+                }
+                let payload: Data
+                if count == 0 {
+                    payload = Data()
+                } else {
+                    guard let read = try reader.read(upToCount: count), read.count == count else {
+                        // Truncated payload stops at the last complete record.
+                        return position
+                    }
+                    payload = read
+                }
+                let start = position
+                position += Self.headerLength + count
+                guard body(stream, payload, start) else { return position }
+            }
+        } catch {
+            // I/O failure stops at the last complete record delivered.
+            return position
         }
     }
 }
