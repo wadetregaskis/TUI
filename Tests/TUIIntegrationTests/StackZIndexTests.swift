@@ -197,4 +197,38 @@ struct StackZIndexTests {
         app.click(at: CellPoint(x: 5, y: 0))
         #expect(tapped == ["A", "B"])
     }
+
+    @Test("NaN zIndex normalizes to 0 and sorts cleanly with 16+ siblings including infinities")
+    func nanAndInfiniteZIndexSortSafely() {
+        let app = TestApp(width: 10, height: 1) {
+            ZStack {
+                ForEach(0..<16, id: \.self) { index in
+                    Text("L\(index)").zIndex(Double(index - 8))
+                }
+                Text("NEG").zIndex(-.infinity)
+                Text("NAN").zIndex(.nan)
+                Text("INF").zIndex(.infinity)
+            }
+        }
+        // Infinity draws last (on top of all finite and NaN layers).
+        #expect(app.screen.lines.first?.hasPrefix("INF") == true, "\(app.screen.lines)")
+
+        // With only NaN and a positive layer, NaN behaves as 0 (under zIndex 1).
+        let under = TestApp(width: 10, height: 1) {
+            ZStack {
+                Text("NAN").zIndex(.nan)
+                Text("ONE").zIndex(1)
+            }
+        }
+        #expect(under.screen.lines == ["ONE"])
+
+        // With only NaN and a negative layer, NaN behaves as 0 (over zIndex -1).
+        let over = TestApp(width: 10, height: 1) {
+            ZStack {
+                Text("NAN").zIndex(.nan)
+                Text("NEG").zIndex(-1)
+            }
+        }
+        #expect(over.screen.lines == ["NAN"])
+    }
 }

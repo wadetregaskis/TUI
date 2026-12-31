@@ -86,7 +86,7 @@ extension View {
     /// - Parameter value: The relative drawing order. Higher draws later.
     /// - Returns: A view with the given z-index.
     nonisolated public func zIndex(_ value: Double) -> some View {
-        _ZIndexView(zIndexValue: value, content: self)
+        _ZIndexView(zIndexValue: value.isNaN ? 0 : value, content: self)
     }
 }
 
