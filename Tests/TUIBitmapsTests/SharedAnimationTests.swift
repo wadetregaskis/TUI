@@ -297,4 +297,19 @@ struct SharedAnimationTests {
         #expect(oneFinal.isComplete && oneFinal.animation.frames.count == 6)
         #expect(animations.decodeCount == 1)
     }
+
+    @Test("_ImageCore.decodedAnimation returns nil when cancelled with cache == nil")
+    func uncachedDecodedAnimationReturnsNilOnCancellation() async throws {
+        let path = try spinner()
+        let result: _ImageCore.DecodedAnimation? = await withTaskGroup(of: _ImageCore.DecodedAnimation?.self) { group in
+            group.cancelAll()
+            group.addTask {
+                await _ImageCore.decodedAnimation(
+                    path: path, maxPixelCount: nil, reduction: 1, cache: nil,
+                    initialMonoSettings: nil, onProgress: nil)
+            }
+            return await group.next().flatMap { $0 }
+        }
+        #expect(result == nil)
+    }
 }

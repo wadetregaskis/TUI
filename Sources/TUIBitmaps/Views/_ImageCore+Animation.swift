@@ -444,13 +444,13 @@ extension _ImageCore {
     /// frames, where there are any, and — when the view started decoding in
     /// monochrome with no explicit threshold — the shared ink threshold
     /// measured across them off the main actor.
-    private struct DecodedAnimation: Sendable {
+    struct DecodedAnimation: Sendable {
         let animation: SharedAnimation?
         let sharedInkThreshold: (settings: SharedInkThresholdSettings, value: Double)?
     }
 
     @concurrent
-    private static func decodedAnimation(
+    static func decodedAnimation(
         path: String, maxPixelCount: Int?, reduction: Int, cache: URLImageCache?,
         initialMonoSettings: SharedInkThresholdSettings?,
         onProgress: (@MainActor @Sendable (SharedAnimation) -> Void)?
@@ -464,17 +464,12 @@ extension _ImageCore {
                 nil
             }
         let animation: SharedAnimation?
-        if let cache {
-            do {
-                animation = try await cache.animations.animation(
-                    atPath: path, maxPixelCount: maxPixelCount, reduction: reduction, onProgress: progressCallback)
-            } catch {
-                return nil
-            }
-        } else {
-            let uncached = SharedAnimations()
-            animation = try? await uncached.animation(
+        do {
+            let animations = cache?.animations ?? SharedAnimations()
+            animation = try await animations.animation(
                 atPath: path, maxPixelCount: maxPixelCount, reduction: reduction, onProgress: progressCallback)
+        } catch {
+            return nil
         }
         let threshold: (settings: SharedInkThresholdSettings, value: Double)? =
             if let shared = animation, let settings = initialMonoSettings {
