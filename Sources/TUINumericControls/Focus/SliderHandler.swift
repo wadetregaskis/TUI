@@ -82,8 +82,8 @@ final class SliderHandler<V: BinaryFloatingPoint>: PersistedFocusable where V.St
     /// ``beginEditingIfNeeded()``.
     var onEditingChanged: ((Bool) -> Void)?
 
-    /// Whether the slider is currently being edited.
-    private var isEditing = false
+    /// Tracks the current editing span for `onEditingChanged`.
+    private var editing = NumericEditingSession()
 
     /// Whether the press under way landed on the track, so that a drag moves
     /// the thumb wherever the pointer goes; `false` for one on an arrow or the
@@ -183,7 +183,7 @@ extension SliderHandler {
 
     /// `value`, or the nearer of `bounds`; the lower for one that isn't a number, which is where it is drawn.
     static func clamped(_ value: V, to bounds: ClosedRange<V>) -> V {
-        value > bounds.lowerBound ? min(value, bounds.upperBound) : bounds.lowerBound
+        NumericEditingSession.clamped(value, to: bounds)
     }
 
     /// The value `steps` steps from `value` along the grid of `step`s from
@@ -278,16 +278,12 @@ extension SliderHandler {
     /// while the keyboard, which SwiftUI has no equivalent of, reported
     /// everything.
     func beginEditingIfNeeded() {
-        guard !isEditing else { return }
-        isEditing = true
-        onEditingChanged?(true)
+        editing.beginIfNeeded(notifying: onEditingChanged)
     }
 
     /// Ends editing if currently editing.
     func endEditingIfNeeded() {
-        guard isEditing else { return }
-        isEditing = false
-        onEditingChanged?(false)
+        editing.endIfNeeded(notifying: onEditingChanged)
     }
 }
 

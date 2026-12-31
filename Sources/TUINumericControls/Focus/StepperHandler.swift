@@ -110,8 +110,8 @@ final class StepperHandler<V: Strideable>: PersistedFocusable where V.Stride: Si
     /// Whether a step down does anything. See ``canIncrement``.
     var canDecrement: Bool { !stepsByCallbacks || onDecrement != nil }
 
-    /// Whether the stepper is currently being edited.
-    private var isEditing = false
+    /// Tracks the current editing span for `onEditingChanged`.
+    private var editing = NumericEditingSession()
 
     /// Creates a stepper handler with a value binding.
     ///
@@ -227,56 +227,32 @@ extension StepperHandler {
     /// time clamps to `bounds` at each move and fires `onIncrement` per step, so a
     /// Shift-accelerated press behaves exactly like that many ordinary presses.
     func increment(times: Int = 1) {
-        guard canIncrement else { return }
-        for _ in 0..<max(1, times) {
-            if let onIncrement {
-                onIncrement()
-            } else if let bounds {
-                // Saturate, then clamp — this does NOT test for overshoot
-                // first, as it used to. That guard pivoted off the BOUND
-                // (`upperBound - step`), which is trapping arithmetic in its
-                // own right: it underflowed whenever the ceiling sat within
-                // `step` of the type's MINIMUM, and on an unsigned value type
-                // an ordinary `0...2` with `step: 5` was enough. Saturating
-                // costs nothing here because a sum that saturated is past
-                // every representable bound, so it and the true
-                // (unrepresentable) sum clamp to the same answer. The final
-                // `min`/`max` still pins the bound and neutralises a NaN value
-                // the way it always did.
-                let previous = Self.clamped(value.wrappedValue, to: bounds)
-                let next = Self.clamped(previous.advancedSaturating(by: step), to: bounds)
-                value.wrappedValue = next
-                if next == previous { break }
-            } else {
-                // Unbounded, so there is no clamp to fall back on: saturating
-                // is the whole answer, and pins a value already at the type's
-                // extreme instead of trapping on the press.
-                let previous = value.wrappedValue
-                let next = previous.advancedSaturating(by: step)
-                value.wrappedValue = next
-                if next == previous { break }
-            }
-        }
+        applyStep(times: times, canStep: canIncrement, callback: onIncrement, by: step)
     }
 
     /// Decrements the value by `times` step sizes (default one). See ``increment(times:)``.
     func decrement(times: Int = 1) {
-        guard canDecrement else { return }
-        let negativeStep = step.negatedSaturating
+        applyStep(times: times, canStep: canDecrement, callback: onDecrement, by: step.negatedSaturating)
+    }
+
+    /// Steps `times` times by `delta`, clamping to `bounds` (or saturating at the
+    /// type's extremes when unbounded) and stopping early if a step makes no progress.
+    private func applyStep(times: Int, canStep: Bool, callback: (() -> Void)?, by delta: V.Stride) {
+        guard canStep else { return }
         for _ in 0..<max(1, times) {
-            if let onDecrement {
-                onDecrement()
+            if let callback {
+                callback()
             } else if let bounds {
-                // Mirror of `increment`: a step that runs off the bottom of
-                // the type saturates at the type's minimum, which is at or
-                // below `lowerBound`, so the clamp lands on the floor.
+                // Saturate before clamping so sums near the type's extremes never
+                // trap; a saturated sum clamps to the same bound as the true sum.
                 let previous = Self.clamped(value.wrappedValue, to: bounds)
-                let next = Self.clamped(previous.advancedSaturating(by: negativeStep), to: bounds)
+                let next = Self.clamped(previous.advancedSaturating(by: delta), to: bounds)
                 value.wrappedValue = next
                 if next == previous { break }
             } else {
+                // Unbounded: saturating pins a value already at the type's extreme.
                 let previous = value.wrappedValue
-                let next = previous.advancedSaturating(by: negativeStep)
+                let next = previous.advancedSaturating(by: delta)
                 value.wrappedValue = next
                 if next == previous { break }
             }
@@ -301,7 +277,7 @@ extension StepperHandler {
     /// SwiftUI, so the app's value can be outside the bounds until a person
     /// steps it: 12 in `1...10` steps down to 9 and up to 10.
     private static func clamped(_ value: V, to bounds: ClosedRange<V>) -> V {
-        value > bounds.lowerBound ? min(value, bounds.upperBound) : bounds.lowerBound
+        NumericEditingSession.clamped(value, to: bounds)
     }
 }
 
@@ -396,16 +372,12 @@ extension StepperHandler {
     /// decrement button", which is a press and a release, and `Stepper` drives
     /// those from its own mouse closure rather than through here.
     func beginEditingIfNeeded() {
-        guard !isEditing else { return }
-        isEditing = true
-        onEditingChanged?(true)
+        editing.beginIfNeeded(notifying: onEditingChanged)
     }
 
     /// Ends editing if currently editing.
     func endEditingIfNeeded() {
-        guard isEditing else { return }
-        isEditing = false
-        onEditingChanged?(false)
+        editing.endIfNeeded(notifying: onEditingChanged)
     }
 }
 
