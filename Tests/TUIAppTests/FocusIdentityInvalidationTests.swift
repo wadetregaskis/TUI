@@ -59,13 +59,7 @@ struct FocusIdentityInvalidationTests {
         let context = RenderContext(
             availableWidth: 40, availableHeight: 10,
             environment: environment, tuiContext: tui)
-        tui.stateStorage.beginRenderPass()
-        tui.renderCache.beginRenderPass()
-        focus.beginRenderPass()
-        _ = renderToBuffer(view, context: context)
-        focus.endRenderPass()
-        tui.stateStorage.endRenderPass()
-        tui.renderCache.removeInactive()
+        renderFrame(view, in: context, prunesInactiveCache: true)
     }
 
     /// Three focus stops, rendered once, with a buffer planted in the cache at

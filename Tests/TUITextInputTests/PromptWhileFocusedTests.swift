@@ -31,14 +31,7 @@ struct PromptWhileFocusedTests {
             env.applyRuntimeServices(from: tui)
             let context = RenderContext(
                 availableWidth: width, availableHeight: 4, environment: env, tuiContext: tui)
-            tui.preferences.beginRenderPass()
-            tui.stateStorage.beginRenderPass()
-            tui.renderCache.beginRenderPass()
-            fm.beginRenderPass()
-            let buffer = renderToBuffer(view, context: context)
-            fm.endRenderPass()
-            tui.stateStorage.endRenderPass()
-            rendered = buffer.lines.map(\.stripped)
+            rendered = renderFrameLines(view, in: context)
         }
         return rendered
     }

@@ -68,17 +68,7 @@ private final class MaskHarness {
     }
 
     private func frame(_ view: some View) {
-        tui.mouseEventDispatcher.beginRenderPass()
-        tui.keyEventDispatcher.clearHandlers()
-        tui.stateStorage.beginRenderPass()
-        tui.renderCache.beginRenderPass()
-        tui.keyboardShortcuts.beginRenderPass()
-        tui.preferences.beginRenderPass()
-        statusBar.beginRenderPass()
-        focusManager.beginRenderPass()
-        _ = renderToBuffer(view, context: context)
-        focusManager.endRenderPass()
-        tui.stateStorage.endRenderPass()
+        renderFrame(view, in: context)
     }
 
     /// Whether the user's quit key, ⌃\'s 0x1C, needs masking for what was

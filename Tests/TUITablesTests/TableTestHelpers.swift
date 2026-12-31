@@ -22,19 +22,12 @@ struct TableOutlineNode: Identifiable, Hashable, Sendable {
 func renderTableFrame(
     _ view: some View, tui: TUIContext, context: RenderContext
 ) -> [String] {
-    tui.mouseEventDispatcher.beginRenderPass()
-    tui.keyEventDispatcher.clearHandlers()
-    tui.stateStorage.beginRenderPass()
-    tui.renderCache.beginRenderPass()
-    context.environment.focusManager?.beginRenderPass()
-    let buffer = renderToBuffer(view, context: context)
+    let buffer = renderFrame(view, in: context)
     let composited = buffer.compositingOverlays(
         maxWidth: context.availableWidth, maxHeight: context.availableHeight,
         palette: context.environment.palette)
     tui.mouseEventDispatcher.setRegions(composited.hitTestRegions)
-    tui.stateStorage.endRenderPass()
-    context.environment.focusManager?.endRenderPass()
-    return buffer.lines.map(\.stripped)
+    return buffer.strippedLines
 }
 
 /// The column index of the first occurrence of `needle` across `lines`.

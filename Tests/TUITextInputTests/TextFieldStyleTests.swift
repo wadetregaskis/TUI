@@ -160,12 +160,7 @@ struct TextFieldStyleTests {
             let renderContext = RenderContext(
                 availableWidth: 20, availableHeight: 1, environment: environment, tuiContext: tui)
 
-            tui.mouseEventDispatcher.beginRenderPass()
-            tui.stateStorage.beginRenderPass()
-            focusManager.beginRenderPass()
-            let buffer = renderToBuffer(view, context: renderContext)
-            focusManager.endRenderPass()
-            tui.mouseEventDispatcher.setRegions(buffer.hitTestRegions)
+            renderFrame(view, in: renderContext, installsHitRegions: true)
             _ = tui.mouseEventDispatcher.dispatch(
                 MouseEvent(button: .left, phase: .pressed, x: column, y: 0))
             _ = focusManager.dispatchKeyEvent(KeyEvent(key: .character("X")))

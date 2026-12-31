@@ -325,12 +325,7 @@ struct MouseHitTestPropagationTests {
             availableWidth: 40, availableHeight: 10,
             environment: environment, tuiContext: tuiContext)
 
-        tuiContext.mouseEventDispatcher.beginRenderPass()
-        tuiContext.stateStorage.beginRenderPass()
-        tuiContext.renderCache.beginRenderPass()
-        _ = renderToBuffer(view, context: context)
-        tuiContext.stateStorage.endRenderPass()
-        tuiContext.renderCache.removeInactive()
+        renderFrame(view, in: context, prunesInactiveCache: true)
         return tuiContext.mouseEventDispatcher.effectiveSupport(baseConfig: .standard)
     }
 

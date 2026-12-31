@@ -31,14 +31,7 @@ struct FocusSectionDefaultIDTests {
         let context = RenderContext(
             availableWidth: 40, availableHeight: 10,
             environment: environment, tuiContext: tuiContext)
-        tuiContext.preferences.beginRenderPass()
-        tuiContext.stateStorage.beginRenderPass()
-        tuiContext.renderCache.beginRenderPass()
-        focusManager.beginRenderPass()
-        _ = renderToBuffer(view, context: context)
-        focusManager.endRenderPass()
-        tuiContext.stateStorage.endRenderPass()
-        tuiContext.renderCache.removeInactive()
+        TUITestSupport.renderFrame(view, in: context, prunesInactiveCache: true)
     }
 
     private func makeView() -> some View {

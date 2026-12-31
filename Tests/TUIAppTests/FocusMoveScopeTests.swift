@@ -65,15 +65,7 @@ struct FocusMoveScopeTests {
         environment.applyRuntimeServices(from: tui)
         let context = RenderContext(
             availableWidth: 30, availableHeight: 12, environment: environment, tuiContext: tui)
-        tui.mouseEventDispatcher.beginRenderPass()
-        tui.keyEventDispatcher.clearHandlers()
-        tui.stateStorage.beginRenderPass()
-        tui.renderCache.beginRenderPass()
-        manager.beginRenderPass()
-        let lines = renderToBuffer(view, context: context).lines.map(\.stripped)
-        manager.endRenderPass()
-        tui.stateStorage.endRenderPass()
-        tui.renderCache.removeInactive()
+        let lines = renderFrameLines(view, in: context, prunesInactiveCache: true)
         return lines.joined(separator: "\n")
     }
 

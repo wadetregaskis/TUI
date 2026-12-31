@@ -51,17 +51,7 @@ struct WindowedFocusReachTests {
             availableWidth: 40, availableHeight: 600,
             environment: environment, tuiContext: tuiContext)
 
-        tuiContext.keyEventDispatcher.clearHandlers()
-        tuiContext.keyboardShortcuts.beginRenderPass()
-        statusBar?.beginRenderPass()
-        tuiContext.preferences.beginRenderPass()
-        tuiContext.stateStorage.beginRenderPass()
-        tuiContext.renderCache.beginRenderPass()
-        focusManager.beginRenderPass()
-        _ = renderToBuffer(view, context: context)
-        focusManager.endRenderPass()
-        tuiContext.stateStorage.endRenderPass()
-        tuiContext.renderCache.removeInactive()
+        TUITestSupport.renderFrame(view, in: context, prunesInactiveCache: true)
     }
 
     /// The probe must not START anything on the rows it walks past.

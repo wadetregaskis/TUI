@@ -43,13 +43,7 @@ struct ChromeAndDimmedFocusTests {
             environment: environment, tuiContext: tui)
         var buffer = FrameBuffer()
         for _ in 0..<passes {
-            tui.mouseEventDispatcher.beginRenderPass()
-            tui.stateStorage.beginRenderPass()
-            tui.renderCache.beginRenderPass()
-            focusManager.beginRenderPass()
-            buffer = renderToBuffer(view, context: context)
-            focusManager.endRenderPass()
-            tui.stateStorage.endRenderPass()
+            buffer = renderFrame(view, in: context)
         }
         return (buffer, focusManager.registeredFocusIDsInActiveSection())
     }

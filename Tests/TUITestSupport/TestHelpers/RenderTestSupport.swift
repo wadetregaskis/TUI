@@ -243,6 +243,56 @@ func renderedLines(
     return renderedLines(view, in: context)
 }
 
+/// Runs one live-loop-shaped render pass of `view` in `context` — bracketing
+/// mouse, key, shortcut, preference, status-bar, state, render-cache, and
+/// focus-manager pass hooks — and returns the rendered `FrameBuffer`.
+@MainActor
+@discardableResult
+func renderFrame(
+    _ view: some View,
+    in context: RenderContext,
+    installsHitRegions: Bool = false,
+    prunesInactiveCache: Bool = false
+) -> FrameBuffer {
+    let env = context.environment
+    env.mouseEventDispatcher?.beginRenderPass()
+    env.keyEventDispatcher?.clearHandlers()
+    env.keyboardShortcutRegistry?.beginRenderPass()
+    env.preferenceStorage?.beginRenderPass()
+    env.statusBar?.beginRenderPass()
+    env.stateStorage?.beginRenderPass()
+    context.renderCache?.beginRenderPass()
+    env.focusManager?.beginRenderPass()
+    let buffer = renderToBuffer(view, context: context)
+    if installsHitRegions {
+        env.mouseEventDispatcher?.setRegions(buffer.hitTestRegions)
+    }
+    env.focusManager?.endRenderPass()
+    env.stateStorage?.endRenderPass()
+    if prunesInactiveCache {
+        context.renderCache?.removeInactive()
+    }
+    return buffer
+}
+
+/// Runs one live-loop-shaped render pass of `view` in `context` and returns
+/// its lines with ANSI styling stripped.
+@MainActor
+@discardableResult
+func renderFrameLines(
+    _ view: some View,
+    in context: RenderContext,
+    installsHitRegions: Bool = false,
+    prunesInactiveCache: Bool = false
+) -> [String] {
+    renderFrame(
+        view,
+        in: context,
+        installsHitRegions: installsHitRegions,
+        prunesInactiveCache: prunesInactiveCache
+    ).strippedLines
+}
+
 /// Builds a `TUIContext` whose lifecycle manager does not fire effects, for
 /// snapshot/rendering tests that inspect buffers or image stores directly.
 func makeSnapshotTUIContext() -> TUIContext {

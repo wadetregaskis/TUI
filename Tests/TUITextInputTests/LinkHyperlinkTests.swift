@@ -148,12 +148,7 @@ struct LinkHyperlinkTests {
             availableWidth: 40, availableHeight: 6, environment: environment, tuiContext: tui)
         var buffer = FrameBuffer()
         for _ in 0..<2 {
-            tui.stateStorage.beginRenderPass()
-            tui.renderCache.beginRenderPass()
-            environment.focusManager?.beginRenderPass()
-            buffer = renderToBuffer(view, context: context)
-            environment.focusManager?.endRenderPass()
-            tui.stateStorage.endRenderPass()
+            buffer = renderFrame(view, in: context)
         }
         return buffer
     }

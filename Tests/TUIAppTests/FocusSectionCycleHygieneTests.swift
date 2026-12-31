@@ -52,14 +52,7 @@ struct FocusSectionCycleHygieneTests {
             let context = RenderContext(
                 availableWidth: 40, availableHeight: 8,
                 environment: environment, tuiContext: tuiContext)
-            tuiContext.preferences.beginRenderPass()
-            tuiContext.stateStorage.beginRenderPass()
-            tuiContext.renderCache.beginRenderPass()
-            focusManager.beginRenderPass()
-            _ = renderToBuffer(view, context: context)
-            focusManager.endRenderPass()
-            tuiContext.stateStorage.endRenderPass()
-            tuiContext.renderCache.removeInactive()
+            renderFrame(view, in: context, prunesInactiveCache: true)
         }
         frame()
         frame()
@@ -104,14 +97,7 @@ struct FocusSectionCycleHygieneTests {
             let context = RenderContext(
                 availableWidth: 40, availableHeight: 10,
                 environment: environment, tuiContext: tuiContext)
-            tuiContext.preferences.beginRenderPass()
-            tuiContext.stateStorage.beginRenderPass()
-            tuiContext.renderCache.beginRenderPass()
-            focusManager.beginRenderPass()
-            _ = renderToBuffer(view, context: context)
-            focusManager.endRenderPass()
-            tuiContext.stateStorage.endRenderPass()
-            tuiContext.renderCache.removeInactive()
+            renderFrame(view, in: context, prunesInactiveCache: true)
         }
         frame()
         frame()
@@ -158,14 +144,7 @@ struct FocusSectionCycleHygieneTests {
             let context = RenderContext(
                 availableWidth: 40, availableHeight: 10,
                 environment: environment, tuiContext: tuiContext)
-            tuiContext.preferences.beginRenderPass()
-            tuiContext.stateStorage.beginRenderPass()
-            tuiContext.renderCache.beginRenderPass()
-            focusManager.beginRenderPass()
-            _ = renderToBuffer(view, context: context)
-            focusManager.endRenderPass()
-            tuiContext.stateStorage.endRenderPass()
-            tuiContext.renderCache.removeInactive()
+            renderFrame(view, in: context, prunesInactiveCache: true)
         }
         frame()
         frame()

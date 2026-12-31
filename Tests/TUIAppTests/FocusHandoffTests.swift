@@ -129,15 +129,7 @@ struct FocusHandoffTests {
 
     /// One live-loop-shaped frame: real focus manager, state storage and render cache.
     private func render(_ view: some View, _ tui: TUIContext, _ manager: FocusManager) {
-        tui.mouseEventDispatcher.beginRenderPass()
-        tui.keyEventDispatcher.clearHandlers()
-        tui.stateStorage.beginRenderPass()
-        tui.renderCache.beginRenderPass()
-        manager.beginRenderPass()
-        _ = renderToBuffer(view, context: context(tui, manager))
-        manager.endRenderPass()
-        tui.stateStorage.endRenderPass()
-        tui.renderCache.removeInactive()
+        renderFrame(view, in: context(tui, manager), prunesInactiveCache: true)
     }
 
     private func context(_ tui: TUIContext, _ manager: FocusManager) -> RenderContext {
