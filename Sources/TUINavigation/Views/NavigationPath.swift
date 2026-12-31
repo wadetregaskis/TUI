@@ -5,6 +5,7 @@
 //  License: MIT
 
 import Foundation
+import TUICore
 import TUIFoundation
 
 // MARK: - NavigationPath
@@ -187,15 +188,31 @@ extension NavigationPath {
     /// `TUINavigation`'s), so a path holding one of them is best not kept
     /// across TUI versions.
     public var codable: CodableRepresentation? {
+        codableRepresentation()
+    }
+
+    /// Encodes each pushed value into a `CodableRepresentation`, emitting on
+    /// `DiagnosticChannel` if encoding a `Codable` element throws.
+    func codableRepresentation(
+        diagnosticsDestination: String? = DiagnosticChannel.destination
+    ) -> CodableRepresentation? {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         var entries: [CodableRepresentation.Entry] = []
         for element in elements {
             guard let value = PushedNavigationValue.value(of: element).base as? any Codable,
-                  let typeName = _mangledTypeName(type(of: value)),
-                  let data = try? encoder.encode(value),
-                  let json = String(bytes: data, encoding: .utf8)
+                  let typeName = _mangledTypeName(type(of: value))
             else { return nil }
+            let data: Data
+            do {
+                data = try encoder.encode(value)
+            } catch {
+                DiagnosticChannel.emit(
+                    "[navigation] could not encode NavigationPath element of type \(type(of: value)): \(error)\n",
+                    to: diagnosticsDestination)
+                return nil
+            }
+            guard let json = String(bytes: data, encoding: .utf8) else { return nil }
             entries.append(.init(typeName: typeName, json: json, value: element))
         }
         return CodableRepresentation(entries: entries)

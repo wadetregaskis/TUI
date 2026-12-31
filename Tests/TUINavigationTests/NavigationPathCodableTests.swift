@@ -118,6 +118,21 @@ struct NavigationPathCodableTests {
         #expect(try roundTrip(path) == path)
     }
 
+    @Test("A Codable element whose encode throws emits a diagnostic and returns nil")
+    func encodeFailureEmitsDiagnostic() throws {
+        struct Metric: Codable, Hashable {
+            let value: Double
+        }
+        let logURL = TestFiles.folder
+            .appendingPathComponent("nav-diag-\(UUID().uuidString).log")
+        defer { try? FileManager.default.removeItem(at: logURL) }
+
+        let path = NavigationPath([Metric(value: .nan)])
+        #expect(path.codableRepresentation(diagnosticsDestination: logURL.path) == nil)
+        let log = try String(contentsOf: logURL, encoding: .utf8)
+        #expect(log.contains("NavigationPath"), "expected diagnostic log, got: \(log)")
+    }
+
     @Test("A type name this process does not know fails to decode, rather than dropping a screen")
     func unknownTypeThrows() throws {
         let data = Data(#"["NoSuchModule.NoSuchType", "{}"]"#.utf8)
