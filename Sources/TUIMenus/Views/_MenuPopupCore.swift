@@ -12,21 +12,23 @@ import TUIFoundation
 /// and the Picker drop-down use.
 @MainActor
 final class MenuPopupState {
+    private var presentedSync = PopupPresentedSync()
+
     /// Whether the menu is currently shown.
-    var isOpen = false {
-        didSet {
-            guard oldValue != isOpen else { return }
-            lastBoundPresented = isOpen
-            if let presentedBinding, presentedBinding.wrappedValue != isOpen {
-                presentedBinding.wrappedValue = isOpen
-            }
-            if let stateBox { stateBox.value = self }
+    var isOpen: Bool {
+        get { presentedSync.isOpen }
+        set {
+            let changed = presentedSync.isOpen != newValue
+            presentedSync.isOpen = newValue
+            if changed, let stateBox { stateBox.value = self }
         }
     }
-    /// The menu's `isPresented:` binding, as of the latest render pass.
-    var presentedBinding: Binding<Bool>?
-    /// The last value synced with ``presentedBinding``.
-    var lastBoundPresented: Bool?
+
+    func beginPresentedSync(
+        _ binding: Binding<Bool>?, canOpen: Bool, context: RenderContext
+    ) -> PopupPresentedSync.SyncAction {
+        presentedSync.beginSync(binding: binding, canOpen: canOpen, context: context)
+    }
     /// The open menu's highlight and its rows — see ``MenuPopupController``.
     let controller = MenuPopupController()
     /// Back-reference to the owning `StateBox`, so flipping ``isOpen`` bumps the
@@ -168,29 +170,15 @@ struct _MenuPopupCore: View, Renderable, Layoutable {
 
     /// Syncs `state.isOpen` two-way with ``isPresented``.
     private func syncPresentedBinding(_ state: MenuPopupState, context: RenderContext) {
-        let binding = isPresented
-        state.presentedBinding = binding
-        guard let binding else {
-            state.lastBoundPresented = nil
-            return
-        }
-        context.environment.volatileReadTracker?.recordRenderSideEffect()
-        let bound = binding.wrappedValue
-        if bound != state.lastBoundPresented {
-            state.lastBoundPresented = bound
-            if bound, context.environment.isEnabled, !state.isOpen {
-                state.isOpen = true
-                state.controller.opened(withSelection: true)
-                context.environment.menuOpenAction?()
-            } else if !bound, state.isOpen {
-                state.close()
-            } else if bound, !context.environment.isEnabled {
-                binding.wrappedValue = false
-                state.lastBoundPresented = false
-            }
-        } else if bound != state.isOpen {
-            binding.wrappedValue = state.isOpen
-            state.lastBoundPresented = state.isOpen
+        switch state.beginPresentedSync(isPresented, canOpen: context.environment.isEnabled, context: context) {
+        case .open:
+            state.isOpen = true
+            state.controller.opened(withSelection: true)
+            context.environment.menuOpenAction?()
+        case .close:
+            state.close()
+        case .none:
+            break
         }
     }
 

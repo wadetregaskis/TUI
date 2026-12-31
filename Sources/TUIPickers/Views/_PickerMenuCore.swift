@@ -327,30 +327,16 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
     private func syncPresentedBinding(
         _ handler: _PickerMenuHandler, isDisabled: Bool, context: RenderContext
     ) {
-        let binding = isPresented
-        handler.presentedBinding = binding
-        guard let binding else {
-            handler.lastBoundPresented = nil
-            return
-        }
-        context.environment.volatileReadTracker?.recordRenderSideEffect()
-        let bound = binding.wrappedValue
         let canOpen = !isDisabled && !handler.itemValues.isEmpty
-        if bound != handler.lastBoundPresented {
-            handler.lastBoundPresented = bound
-            if bound, canOpen, !handler.isOpen {
-                handler.isOpen = true
-                handler.highlightedIndex = handler.itemValues.firstIndex(of: handler.selection.wrappedValue)
-                    ?? handler.itemValues.indices.first
-            } else if !bound, handler.isOpen {
-                handler.isOpen = false
-            } else if bound, !canOpen {
-                binding.wrappedValue = false
-                handler.lastBoundPresented = false
-            }
-        } else if bound != handler.isOpen {
-            binding.wrappedValue = handler.isOpen
-            handler.lastBoundPresented = handler.isOpen
+        switch handler.beginPresentedSync(isPresented, canOpen: canOpen, context: context) {
+        case .open:
+            handler.isOpen = true
+            handler.highlightedIndex = handler.itemValues.firstIndex(of: handler.selection.wrappedValue)
+                ?? handler.itemValues.indices.first
+        case .close:
+            handler.isOpen = false
+        case .none:
+            break
         }
     }
 

@@ -38,24 +38,22 @@ final class _PickerMenuHandler: PersistedFocusable {
 
     var canBeFocused: Bool
 
+    private var presentedSync = PopupPresentedSync()
+
     /// Whether the drop-down list is currently expanded — drawn, which is what
     /// the dispatcher takes it to mean: never left `true` with no options,
     /// which the render closes (`_PickerMenuCore.resolveHandler`).
-    var isOpen: Bool = false {
-        didSet {
-            guard oldValue != isOpen else { return }
-            lastBoundPresented = isOpen
-            if let presentedBinding, presentedBinding.wrappedValue != isOpen {
-                presentedBinding.wrappedValue = isOpen
-            }
-        }
+    var isOpen: Bool {
+        get { presentedSync.isOpen }
+        set { presentedSync.isOpen = newValue }
     }
 
-    /// The picker's `isPresented:` binding, as of the latest render pass.
-    var presentedBinding: Binding<Bool>?
-
-    /// The last value synced with ``presentedBinding``.
-    var lastBoundPresented: Bool?
+    @MainActor
+    func beginPresentedSync(
+        _ binding: Binding<Bool>?, canOpen: Bool, context: RenderContext
+    ) -> PopupPresentedSync.SyncAction {
+        presentedSync.beginSync(binding: binding, canOpen: canOpen, context: context)
+    }
 
     /// The highlighted option while the drop-down is open, and every gesture
     /// that moves it — shared with the pop-up `Menu` and the combo box, so all
