@@ -369,45 +369,31 @@ public struct ChannelCurveEditorPanel {
     @MainActor private var actionRow: some View {
         let points = ramp.points
         let selection = clampedSelection
-        return HStack(spacing: 1) {
-            Button("+") {
+        return _CurveActionRow(
+            count: points.count,
+            selection: selection,
+            onAdd: {
                 let before = channels.wrappedValue
                 let (updated, index) = Self.adding(to: points, after: selection)
                 write(ASCIIToneCurve.Ramp(updated))
                 undoManager?.registerRestoring(channels, to: before, owner: undoSteps)
                 selectedPoint = index
-            }
-            Button("−") {
+            },
+            onRemove: {
                 let before = channels.wrappedValue
                 var updated = points
                 updated.remove(at: selection)
                 write(ASCIIToneCurve.Ramp(updated))
                 undoManager?.registerRestoring(channels, to: before, owner: undoSteps)
                 selectedPoint = max(0, selection - 1)
-            }
-            .disabled(points.count <= 2)
-            Button("◀") { selectedPoint = selection - 1 }
-                .disabled(selection == 0)
-            Button("▶") { selectedPoint = selection + 1 }
-                .disabled(selection >= points.count - 1)
-        }
+            },
+            onSelect: { selectedPoint = $0 }
+        )
     }
 
     // MARK: The pointer
 
-    /// What a drag on the plot or the marker row is holding.
-    ///
-    /// Gesture state (`@GestureState`), not view state: it lives from the press
-    /// to the release — or to whatever else ends the drag — and goes back to
-    /// `.idle` by itself afterwards.
-    private enum Grab {
-        /// No drag, or one that has not been delivered its press yet.
-        case idle
-
-        /// The point the press grabbed, as it was last moved to — `nil` for a
-        /// press that grabbed none, so the rest of that drag moves nothing.
-        case holding(ASCIIToneCurve.Ramp.Point?)
-    }
+    private typealias Grab = _CurveEditorHelpers.Grab<ASCIIToneCurve.Ramp.Point>
 
     /// How far from a control point a press still counts as grabbing it.
     ///
@@ -430,11 +416,8 @@ public struct ChannelCurveEditorPanel {
     @MainActor static func point(in points: [ASCIIToneCurve.Ramp.Point], near column: Int)
         -> ASCIIToneCurve.Ramp.Point?
     {
-        points
-            .map { (point: $0, distance: abs(Self.column(forInput: $0.input) - column)) }
-            .filter { $0.distance <= grabRadius }
-            .min { $0.distance < $1.distance }?
-            .point
+        _CurveEditorHelpers.nearest(
+            in: points, near: column, width: plotWidth, radius: grabRadius, position: \.input)
     }
 
     /// Adds a point where the pointer pressed and returns it, selected.
@@ -539,8 +522,8 @@ public struct ChannelCurveEditorPanel {
     static func index(
         of point: ASCIIToneCurve.Ramp.Point, afterMovesIn points: [ASCIIToneCurve.Ramp.Point]
     ) -> Int? {
-        points.indices.filter { points[$0].output == point.output }
-            .min { abs(points[$0].input - point.input) < abs(points[$1].input - point.input) }
+        _CurveEditorHelpers.indexAfterMoves(
+            of: point, in: points, sameInvariant: { $0.output == $1.output }, position: \.input)
     }
 
     @MainActor private var outputBinding: Binding<Double> {

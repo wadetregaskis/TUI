@@ -14,7 +14,7 @@ extension ChannelCurveEditorPanel {
     /// The input a plot column stands for: `0` at the left edge, `1` at the
     /// right, so the plot and the markers agree.
     @MainActor static func input(atColumn column: Int) -> Double {
-        plotWidth > 1 ? Double(column) / Double(plotWidth - 1) : 0
+        _CurveEditorHelpers.unit(atColumn: column, width: plotWidth)
     }
 
     // Bug hunt 11-20, CTRLS-3.
@@ -24,7 +24,7 @@ extension ChannelCurveEditorPanel {
     /// binding holds, and a point at NaN or 1e308 trapped `Int(_:)`, which ran
     /// first, as the editor opened. It sits at an end.
     @MainActor static func column(forInput input: Double) -> Int {
-        min(plotWidth - 1, max(0, Int(clamping: (input * Double(plotWidth - 1)).rounded())))
+        _CurveEditorHelpers.column(forUnit: input, width: plotWidth)
     }
 
     // CTRLS-3: `1e308 * 100` trapped `Int(_:)`.
@@ -60,21 +60,8 @@ extension ChannelCurveEditorPanel {
         guard !points.isEmpty else {
             return ([ASCIIToneCurve.Ramp.Point(input: 0, output: 0)], 0)
         }
-        func clampedUnit(_ value: Double) -> Double {
-            value.isNaN ? 0 : min(1, max(0, value))
-        }
         let at = min(max(0, index), points.count - 1)
-        let here = clampedUnit(points[at].input)
-        let next = at + 1 < points.count ? clampedUnit(points[at + 1].input) : 1
-        let previous = at > 0 ? clampedUnit(points[at - 1].input) : 0
-        let landing =
-            if here < next {
-                here + (next - here) / 2
-            } else if previous < here {
-                previous + (here - previous) / 2
-            } else {
-                here / 2
-            }
+        let landing = _CurveEditorHelpers.midpointLanding(in: points, after: at, position: \.input)
         let sampledOutput = ASCIIToneCurve.Ramp(points).value(at: landing)
         let added = ASCIIToneCurve.Ramp.Point(
             input: landing, output: sampledOutput.isNaN ? 0 : sampledOutput)

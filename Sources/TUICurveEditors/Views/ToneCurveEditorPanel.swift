@@ -348,26 +348,24 @@ public struct ToneCurveEditorPanel {
     @MainActor private var actionRow: some View {
         let list = ordered
         let selection = clampedSelection
-        return HStack(spacing: 1) {
-            Button("+") {
+        return _CurveActionRow(
+            count: list.count,
+            selection: selection,
+            onAdd: {
                 let (updated, selected) = Self.adding(to: list, after: selection)
                 stops.wrappedValue = updated
                 undoManager?.registerRestoring(stops, to: list, owner: undoSteps)
                 selectedStop = selected
-            }
-            Button("−") {
+            },
+            onRemove: {
                 var updated = list
                 updated.remove(at: selection)
                 stops.wrappedValue = updated
                 undoManager?.registerRestoring(stops, to: list, owner: undoSteps)
                 selectedStop = max(0, selection - 1)
-            }
-            .disabled(list.count <= 2)
-            Button("◀") { selectedStop = selection - 1 }
-                .disabled(selection == 0)
-            Button("▶") { selectedStop = selection + 1 }
-                .disabled(selection >= list.count - 1)
-        }
+            },
+            onSelect: { selectedStop = $0 }
+        )
     }
 
     /// Where the selected stop sits on the tone axis.
@@ -391,19 +389,7 @@ public struct ToneCurveEditorPanel {
 
     // MARK: The pointer
 
-    /// What a drag across the diagram is holding.
-    ///
-    /// Gesture state (`@GestureState`), not view state: it lives from the press
-    /// to the release — or to whatever else ends the drag — and goes back to
-    /// `.idle` by itself afterwards.
-    private enum Grab {
-        /// No drag, or one that has not been delivered its press yet.
-        case idle
-
-        /// The stop the press grabbed, as it was last moved to — `nil` for a
-        /// press that grabbed none, so the rest of that drag moves nothing.
-        case holding(ASCIIToneCurve.Stop?)
-    }
+    private typealias Grab = _CurveEditorHelpers.Grab<ASCIIToneCurve.Stop>
 
     /// How far from a stop a press still counts as grabbing it.
     ///
@@ -414,11 +400,8 @@ public struct ToneCurveEditorPanel {
 
     /// The stop nearest `column`, if any is within ``grabRadius`` of it.
     @MainActor static func stop(in list: [ASCIIToneCurve.Stop], near column: Int) -> ASCIIToneCurve.Stop? {
-        list
-            .map { (stop: $0, distance: abs(Self.column(forTone: Self.position(of: $0)) - column)) }
-            .filter { $0.distance <= grabRadius }
-            .min { $0.distance < $1.distance }?
-            .stop
+        _CurveEditorHelpers.nearest(
+            in: list, near: column, width: stripWidth, radius: grabRadius, position: Self.position(of:))
     }
 
     /// Adds a stop where the pointer pressed and returns it, selected.
@@ -518,9 +501,8 @@ public struct ToneCurveEditorPanel {
     /// list re-sorts as a stop moves, so an index remembered from then may be
     /// another stop's by now.
     @MainActor static func index(of stop: ASCIIToneCurve.Stop, afterMovesIn list: [ASCIIToneCurve.Stop]) -> Int? {
-        let tone = position(of: stop)
-        return list.indices.filter { list[$0].to == stop.to }
-            .min { abs(position(of: list[$0]) - tone) < abs(position(of: list[$1]) - tone) }
+        _CurveEditorHelpers.indexAfterMoves(
+            of: stop, in: list, sameInvariant: { $0.to == $1.to }, position: Self.position(of:))
     }
 
     // MARK: Internals
@@ -528,14 +510,14 @@ public struct ToneCurveEditorPanel {
     /// The tone a strip column stands for: `0` at the left edge, `1` at the
     /// right, so the two strips and the markers all agree.
     @MainActor static func tone(atColumn column: Int) -> Double {
-        stripWidth > 1 ? Double(column) / Double(stripWidth - 1) : 0
+        _CurveEditorHelpers.unit(atColumn: column, width: stripWidth)
     }
 
     /// The inverse of ``tone(atColumn:)``, clamped into the strip.
     @MainActor static func column(forTone tone: Double) -> Int {
         // `Int(clamping:)` before the clamp, as `ChannelCurveEditorPanel`'s
         // `column(forInput:)` explains.
-        min(stripWidth - 1, max(0, Int(clamping: (tone * Double(stripWidth - 1)).rounded())))
+        _CurveEditorHelpers.column(forUnit: tone, width: stripWidth)
     }
 
     /// A stop's position, reading an unresolved semantic `from` as black — it
@@ -573,17 +555,7 @@ public struct ToneCurveEditorPanel {
             return ([ASCIIToneCurve.Stop(at: 0, to: .rgb(0, 0, 0))], 0)
         }
         let at = min(max(0, index), list.count - 1)
-        let here = position(of: list[at])
-        let next = at + 1 < list.count ? position(of: list[at + 1]) : 1
-        let previous = at > 0 ? position(of: list[at - 1]) : 0
-        let landing =
-            if here < next {
-                here + (next - here) / 2
-            } else if previous < here {
-                previous + (here - previous) / 2
-            } else {
-                here / 2  // one stop, already at the top: halfway back to black
-            }
+        let landing = _CurveEditorHelpers.midpointLanding(in: list, after: at, position: Self.position(of:))
         let added = ASCIIToneCurve.Stop(at: landing, to: ASCIIToneCurve(list).color(atTone: landing))
         let updated = sorted(list + [added])
         return (updated, updated.firstIndex(of: added) ?? at)
