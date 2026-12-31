@@ -22,7 +22,7 @@ A frame is drawn when something asks for one: a key, the mouse, a state change, 
 
 **The cache can tell for a view of yours, by comparing what it holds, and for `.equatable()` views and `ForEach` rows, by their `==`.** Anything else draws again.
 
-**A view of yours whose inputs didn't change doesn't run `body` again, as in SwiftUI.** A closure or a `Binding` it holds counts as changed only when something above it wrote. What the cache can't compare, an existential say (a value stored as `any SomeProtocol`, whose type is known only at run time), or a subtree with an `.onAppear` or a focused control in it, draws on every frame, usually running `body` twice: once to measure the view and once to draw it. A read nothing tracks, of a global, a plain class or the clock, stays as it was drawn: if a part of your screen goes stale, `TUI_VERIFY_RENDER_MEMO=1` names the view, and `TUI_RUN_BODY_ON_EVERY_FRAME=1`, which runs every body on every frame, shows it fresh. The fix is to keep the value where TUI can see it change: in `@State`, the environment, an `@Observable` model, or a property the parent hands the view.
+**A view of yours whose inputs didn't change doesn't run `body` again, as in SwiftUI.** A closure or a `Binding` it holds counts as changed only when something above it wrote. What the cache can't compare, an existential say (a value stored as `any SomeProtocol`, whose type is known only at run time), or a subtree with a `.task` or a focused control in it, draws on every frame, usually running `body` twice: once to measure the view and once to draw it. A read nothing tracks, of a global, a plain class or the clock, stays as it was drawn: if a part of your screen goes stale, `TUI_VERIFY_RENDER_MEMO=1` names the view, and `TUI_RUN_BODY_ON_EVERY_FRAME=1`, which runs every body on every frame, shows it fresh. The fix is to keep the value where TUI can see it change: in `@State`, the environment, an `@Observable` model, or a property the parent hands the view.
 
 ## The Controls
 
@@ -155,7 +155,7 @@ It's worth it for a view that's slow to draw, or one that sits beside something 
 Two limits come up in practice:
 
 - A view must be able to say that it's equal, which a closure can't. A view holding a `Button` won't get a synthesised `==`. Wrap the parts around the button instead, or write `==` yourself to compare what the view draws, if you can be sure the closure doesn't change anything that it draws.
-- A view that reads its own `@State` directly compares as equal even when that state has changed, because `@State` is a box and what's compared is the box. Put `.equatable()` on a view that's handed its data, and keep the state above it.
+- `@State` writes invalidate the cache automatically, but `@State` itself isn't `Equatable`, so a view holding `@State` won't get a synthesised `==`. Put `.equatable()` on a child view that's handed plain data, and keep the state above it.
 
 A `ForEach` row whose view is `Equatable` gets this without asking, when the data above it changes: its value is built again and compared, and only the rows that differ are drawn. A row holding a `Binding` isn't compared, since the bytes of a binding don't say what its value is.
 

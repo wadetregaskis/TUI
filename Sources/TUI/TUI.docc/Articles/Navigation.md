@@ -163,7 +163,7 @@ are pushed, takes them off the path first, and Back returns to the root.
   on a pushed screen, the root's shows. A destination declared on a pushed
   screen goes with it when it is popped.
 - **To save a `NavigationPath`, use its ``NavigationPath/codable`` property**,
-  which is `nil` if any value in the path isn't `Codable`, and rebuild it with
+  which is `nil` if any value in the path isn't `Codable` or fails to encode, and rebuild it with
   `NavigationPath(_:)`. It records each value's type by name, so a saved path
   can stop decoding when that type is renamed or moved; see <doc:ChoosingProducts>.
   Saving your own array of values, and rebuilding the path from that, avoids this.

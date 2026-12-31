@@ -264,7 +264,7 @@ What isn't here:
 ### A view without a transition leaves at once
 
 - **In SwiftUI:** a view removed under an animation fades out by default.
-- **In TUI:** a view coming in fades in, but one going, such as the branch an `if` leaves or a `ForEach` row removed, goes at once, while the views around it glide into the room.
+- **In TUI:** a view coming in fades in, but one going, such as the branch an `if`/`else` leaves or a `ForEach` row removed, goes at once, while the views around it glide into the room.
 - **Why:** fading something out after it's gone means keeping a picture of every view from frame to frame, which made ordinary screens slower and could double the memory they used.
 - **When porting:** write a `.transition` on the view to control how it leaves.
 

@@ -346,7 +346,7 @@ Table(of: File.self) {
 
 ### A Tree That Starts Open
 
-`Table(_:children:)` and ``OutlineGroup`` start with every branch closed, as SwiftUI's do. SwiftUI's take no expansion of their own; TUI's take one as an extra, defaulted argument, `expansion:`, a binding to the set of open branches' identifiers. Handed one, the table opens exactly the identifiers in the set, and Right, Left, `⌥Right`, `⌥Left`, and a click on a triangle write it, so the app can open a root at launch, or a match's ancestors when Find lands on it:
+`Table(_:children:)` and ``OutlineGroup`` start with every branch closed, as SwiftUI's do. SwiftUI's take no expansion of their own; TUI's `Table(_:children:)` takes one as an extra, defaulted argument, `expansion:`, a binding to the set of open branches' identifiers (a table-row ``OutlineGroup`` inside `rows:` does not — use `Table(_:children:expansion:)` or ``DisclosureTableRow`` with `isExpanded:`). Handed one, the table opens exactly the identifiers in the set, and Right, Left, `⌥Right`, `⌥Left`, and a click on a triangle write it, so the app can open a root at launch, or a match's ancestors when Find lands on it:
 
 ```swift
 @State private var open: Set<File.ID> = [root.id]
