@@ -181,11 +181,12 @@ package struct GroundedPalette: DerivedPalette {
     /// Whether, at sixteen colours, an ink of `palette` rounds to its page.
     private static func hidesAnInk(_ palette: any Palette) -> Bool {
         let page = palette.background
-        return [
+        let inks: [Color] = [
             palette.foreground, palette.foregroundSecondary, palette.foregroundTertiary, palette.foregroundQuaternary,
             palette.accent, palette.success, palette.warning, palette.error, palette.info, palette.border,
             palette.focus, palette.cursorColor,
-        ].contains { $0 != $0.told16(from: page) }
+        ]
+        return inks.contains { $0 != $0.told16(from: page) }
     }
 
     /// Whether `colour` is spelled `Color.default`, at any alpha.
