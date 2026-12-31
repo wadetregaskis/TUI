@@ -9,6 +9,7 @@
 
 import Foundation
 import Synchronization
+import TUICore
 import TUIFoundation
 import TUIImage
 
@@ -135,13 +136,23 @@ extension AssetCatalog {
     /// scale than 1, reused so the same object — and the same name, to a memo —
     /// comes back every frame. Its decoded pixels live in the environment's
     /// bounded ``URLImageCache`` rather than here.
-    static func decodedImage(for file: ImageFile) -> _DecodedImage {
+    static func decodedImage(
+        for file: ImageFile,
+        diagnosticsDestination: String? = DiagnosticChannel.destination
+    ) -> _DecodedImage {
         let key = "\(file.scale)@\(file.path)"
         return decoded.withLock { decoded in
             if let known = decoded[key] { return known }
             let path = file.path
             let made = _DecodedImage(catalogFilePath: path, owner: key as NSString, scale: file.scale) {
-                (try? PlatformImageLoader().loadImage(from: path)) ?? RGBAImage(width: 0, height: 0, pixels: [])
+                do {
+                    return try PlatformImageLoader().loadImage(from: path)
+                } catch {
+                    DiagnosticChannel.emit(
+                        "[assets] could not load image \(path): \(error)\n",
+                        to: diagnosticsDestination)
+                    return RGBAImage(width: 0, height: 0, pixels: [])
+                }
             }
             decoded[key] = made
             return made

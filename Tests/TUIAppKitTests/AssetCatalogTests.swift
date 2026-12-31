@@ -304,4 +304,50 @@ struct AssetCatalogTests {
             #expect(Color(nsColor: NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)) == .rgb(255, 0, 0))
         }
     #endif
+
+    @Test("Image set ignores non-finite or non-positive scale strings like infx and falls back to 1x")
+    func imageSetRejectsNonFiniteScale() throws {
+        let made = try TemporaryBundle()
+        defer { withExtendedLifetime(made) {} }
+        try made.write(
+            """
+            {"images": [
+              {"idiom": "universal", "filename": "bad.png", "scale": "infx"},
+              {"idiom": "universal", "filename": "good.png", "scale": "2x"}]}
+            """, to: "Assets.xcassets/Icon.imageset/Contents.json")
+        try made.write("not-used", to: "Assets.xcassets/Icon.imageset/bad.png")
+        try made.write("not-used", to: "Assets.xcassets/Icon.imageset/good.png")
+        let bundle = try #require(Bundle(path: made.path))
+        let chosen = try #require(AssetCatalog.imageFile(named: "Icon", in: bundle, for: .light))
+        #expect(chosen.scale == 2.0, "infx must fall back to 1x so 2x wins, got \(chosen.scale)")
+        #expect((chosen.path as NSString).lastPathComponent == "good.png")
+    }
+
+    @Test("Corrupt Contents.json and corrupt image files emit diagnostics instead of failing silently")
+    func corruptAssetsEmitDiagnostics() throws {
+        let made = try TemporaryBundle()
+        defer { withExtendedLifetime(made) {} }
+        try made.write("{ not valid json", to: "Assets.xcassets/Broken.imageset/Contents.json")
+        try made.write("not a png", to: "Assets.xcassets/Broken.imageset/corrupt.png")
+
+        let jsonLog = TestFiles.folder
+            .appendingPathComponent("asset-json-diag-\(UUID().uuidString).log")
+        defer { try? FileManager.default.removeItem(at: jsonLog) }
+        let folder = (made.path as NSString).appendingPathComponent("Assets.xcassets/Broken.imageset")
+        #expect(AssetCatalog.contents(of: folder, diagnosticsDestination: jsonLog.path) == nil)
+        let jsonDiag = try String(contentsOf: jsonLog, encoding: .utf8)
+        #expect(jsonDiag.contains("[assets]"), "expected JSON parse diagnostic, got: \(jsonDiag)")
+
+        let imgLog = TestFiles.folder
+            .appendingPathComponent("asset-img-diag-\(UUID().uuidString).log")
+        defer { try? FileManager.default.removeItem(at: imgLog) }
+        let corruptPath = (folder as NSString).appendingPathComponent("corrupt.png")
+        let decoded = AssetCatalog.decodedImage(
+            for: AssetCatalog.ImageFile(path: corruptPath, scale: 1),
+            diagnosticsDestination: imgLog.path)
+        let pixels = decoded.pixels
+        #expect(pixels.width == 0 && pixels.height == 0)
+        let imgDiag = try String(contentsOf: imgLog, encoding: .utf8)
+        #expect(imgDiag.contains("[assets]"), "expected image load diagnostic, got: \(imgDiag)")
+    }
 }

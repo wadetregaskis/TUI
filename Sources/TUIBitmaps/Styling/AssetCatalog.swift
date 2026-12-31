@@ -9,6 +9,7 @@
 
 import Foundation
 import Synchronization
+import TUICore
 import TUIFoundation
 
 /// The named colours and images of the uncompiled asset catalogues a bundle
@@ -193,11 +194,22 @@ enum AssetCatalog {
         }
     }
 
-    /// The JSON object at `folder/Contents.json`.
-    private static func contents(of folder: String) -> [String: Any]? {
+    /// The JSON object at `folder/Contents.json`, emitting on
+    /// `DiagnosticChannel` when an existing file fails to parse.
+    static func contents(
+        of folder: String,
+        diagnosticsDestination: String? = DiagnosticChannel.destination
+    ) -> [String: Any]? {
         let path = (folder as NSString).appendingPathComponent("Contents.json")
         guard let data = FileManager.default.contents(atPath: path) else { return nil }
-        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        do {
+            return try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        } catch {
+            DiagnosticChannel.emit(
+                "[assets] could not parse \(path): \(error)\n",
+                to: diagnosticsDestination)
+            return nil
+        }
     }
 
     /// Whether a set's entry is for a dark appearance — Xcode writes
@@ -333,8 +345,10 @@ enum AssetCatalog {
                 Image.resourceExtensions.contains((filename as NSString).pathExtension.lowercased())
             else { continue }
             let scaleText = (entry["scale"] as? String)?.trimmingCharacters(in: CharacterSet(charactersIn: "x")) ?? "1"
+            let parsed = Double(scaleText)
+            let scale = if let parsed, parsed.isFinite, parsed > 0 { parsed } else { 1.0 }
             let file = ImageFile(
-                path: (folder as NSString).appendingPathComponent(filename), scale: Double(scaleText) ?? 1)
+                path: (folder as NSString).appendingPathComponent(filename), scale: scale)
             guard FileManager.default.fileExists(atPath: file.path) else { continue }
             if isDark {
                 if file.scale > dark?.scale ?? 0 { dark = file }
