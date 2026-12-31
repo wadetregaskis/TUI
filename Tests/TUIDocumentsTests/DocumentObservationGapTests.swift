@@ -42,6 +42,20 @@ private final class ObservedRefDoc: ReferenceFileDocument, @unchecked Sendable {
     }
 }
 
+@Observable
+private final class FailingRefDoc: ReferenceFileDocument, @unchecked Sendable {
+    struct SnapshotFailure: Error, CustomStringConvertible {
+        var description: String { "boom-snapshot" }
+    }
+    static var readableContentTypes: [UTType] { [.plainText] }
+    init() {}
+    init(configuration: ReadConfiguration) throws {}
+    func snapshot(contentType: UTType) throws -> String { throw SnapshotFailure() }
+    func fileWrapper(snapshot: String, configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: Data(snapshot.utf8))
+    }
+}
+
 @MainActor
 private final class PausingReferenceStore: DocumentStore {
     let inner: ReferenceDocumentStore<ObservedRefDoc>
@@ -171,5 +185,19 @@ struct DocumentObservationGapTests {
         session.isAskingToSave = false
         session.answerCancel()
         _ = try? await openTask.value
+    }
+
+    @Test("A throwing snapshot while arming observation emits a diagnostic instead of failing silently")
+    func throwingSnapshotEmitsDiagnostic() throws {
+        let logFile = TestFiles.folder.appendingPathComponent("doc-obs-diag-\(UUID().uuidString).log")
+        defer { try? FileManager.default.removeItem(at: logFile) }
+
+        let store = ReferenceDocumentStore<FailingRefDoc>(make: { FailingRefDoc() })
+        store.snapshotDiagnosticDestination = logFile.path
+        store.watchForEdits(contentType: .plainText) {}
+
+        let logged = try #require(String(bytes: Data(contentsOf: logFile), encoding: .utf8))
+        #expect(logged.contains("snapshot during observation failed"), "\(logged)")
+        #expect(logged.contains("boom-snapshot"), "\(logged)")
     }
 }

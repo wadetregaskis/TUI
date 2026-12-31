@@ -10,6 +10,7 @@
 import Foundation
 import Observation
 import Synchronization
+import TUICore
 import TUIFilePanels
 import TUIFoundation
 
@@ -163,6 +164,9 @@ final class ReferenceDocumentStore<Document: ReferenceFileDocument>: DocumentSto
         @ObservationIgnored private var announcements: AnyCancellable?
     #endif
 
+    /// Where observation-snapshot errors are emitted (overridden in tests).
+    @ObservationIgnored var snapshotDiagnosticDestination: String? = DiagnosticChannel.destination
+
     init(make: (@Sendable () -> Document)?) {
         self.make = make
         self.document = make?()
@@ -250,8 +254,14 @@ final class ReferenceDocumentStore<Document: ReferenceFileDocument>: DocumentSto
         generation: UInt64, contentType: UTType, edited: @escaping @MainActor @Sendable () -> Void
     ) {
         guard watchGeneration == generation, let current = document else { return }
+        let destination = snapshotDiagnosticDestination
         withObservationTracking {
-            _ = try? current.snapshot(contentType: contentType)
+            do {
+                _ = try current.snapshot(contentType: contentType)
+            } catch {
+                DiagnosticChannel.emit(
+                    "[documents] snapshot during observation failed: \(error)\n", to: destination)
+            }
         } onChange: { [weak self] in
             if MainActorCheck.isCurrent {
                 MainActor.assumeIsolated {
