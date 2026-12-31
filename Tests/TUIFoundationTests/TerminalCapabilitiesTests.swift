@@ -22,7 +22,7 @@ struct TerminalCapabilitiesTests {
     /// Every member, one by one, as the type declares them.
     private static let members: [Feature] = [
         .doubleUnderline, .curlyUnderline, .dottedUnderline, .dashedUnderline, .underlineColor, .strikethrough,
-        .strikethroughColor, .pictures, .hyperlinks, .clipboardWrites, .notifications, .progressReports,
+        .strikethroughColor, .colorEmoji, .pictures, .hyperlinks, .clipboardWrites, .notifications, .progressReports,
         .pointerShapes, .disambiguatedKeys, .shiftedKeys, .keyRepeats, .keyReleases, .modifierKeys, .capsLock,
         .numericPad, .optionAsMeta,
     ]
@@ -68,6 +68,9 @@ struct TerminalCapabilitiesTests {
         let known = TerminalCapabilities(supported: .pictures, unsupported: [.pictures, .hyperlinks])
         #expect(known.status(of: .pictures) == .supported)
         #expect(known.unsupported == .hyperlinks)
+        #expect(known.drawsAmbiguousWide == nil)
+        #expect(TerminalCapabilities(supported: [], unsupported: [], drawsAmbiguousWide: true).drawsAmbiguousWide == true)
+        #expect(TerminalCapabilities(supported: [], unsupported: [], drawsAmbiguousWide: false).drawsAmbiguousWide == false)
     }
 
     // MARK: Groups
@@ -81,7 +84,7 @@ struct TerminalCapabilitiesTests {
         #expect(Feature(Self.members) == Feature.all)
         #expect(Feature.patternedUnderline == [.curlyUnderline, .dottedUnderline, .dashedUnderline])
         #expect(Feature.textDecorations.isSuperset(of: .patternedUnderline))
-        let groups: [Feature] = [.textDecorations, .pictures, .hostIntegration, .keyboard]
+        let groups: [Feature] = [.textDecorations, .colorEmoji, .pictures, .hostIntegration, .keyboard]
         let bits: Int = groups.map(\.rawValue.nonzeroBitCount).reduce(0, +)  // Typed, for the type checker.
         #expect(bits == Self.members.count, "no member in two")
         #expect(Feature(groups) == Feature.all)

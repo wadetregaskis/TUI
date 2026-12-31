@@ -263,6 +263,10 @@ extension TUIEnvironmentVariables {
             effect: "Whether Apple's SF Symbols are drawn as icons, such as beside a label or a tab's title. They show only in a terminal whose font has them. `1`: drawn, for example over ssh from a Mac whose terminal has the SF Symbols font. `0`: never, and labels show their words alone. Unset, they're drawn where the SF Symbols font is installed on the Mac the program runs on and you're at that Mac, so not over ssh.",
             code: .overrides("`.environment(\\.drawsSFSymbols, _)` for part of an app, either way.")),
         TUIEnvironmentVariable(
+            "TUI_COLOR_EMOJI", .endUser, .terminal,
+            values: "`0` or `1`",
+            effect: "Whether the terminal draws emoji in colour. `0`: says it does not. `1`: says it does. Unset, the program goes by the terminal it recognised, says no under `TUI_PLAIN_TEXT=1` or `TUI_PLAIN_TEXT=transliterate`, and leaves it unknown on unrecognised terminals and under tmux."),
+        TUIEnvironmentVariable(
             "TUI_KEYBOARD_PROTOCOL", .endUser, .terminal,
             values: "`0`",
             effect: "Doesn't turn on the terminal's fuller report of the keys (the Kitty keyboard protocol). Try it if keys or shortcuts do the wrong thing.",

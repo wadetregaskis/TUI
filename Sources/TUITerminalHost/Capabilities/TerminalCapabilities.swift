@@ -70,6 +70,10 @@ public struct TerminalCapabilities: Hashable, Sendable {
     /// the terminal, or turned off by a switch.
     public private(set) var unsupported: Feature
 
+    /// Whether the terminal's startup probe found East Asian ambiguous-width
+    /// characters drawn two columns wide, or `nil` when not probed.
+    public private(set) var drawsAmbiguousWide: Bool?
+
     /// The terminal TUI identified, ``TerminalClient/Program/unidentified``
     /// where it named none: what a key's hint chosen from these capabilities
     /// reads the chords the host keeps for its own bindings from
@@ -93,7 +97,12 @@ public struct TerminalCapabilities: Hashable, Sendable {
     /// What is known of a terminal TUI has not asked anything: every
     /// feature undetermined. What a view rendered outside a running app (a
     /// test, a snapshot) reads.
-    package static let nothingKnown = Self(supported: [], unsupported: [])
+    ///
+    /// Computed rather than a stored `static let`: with the 1-byte
+    /// `drawsAmbiguousWide` and `host` fields, Swift 6.2 miscompiled
+    /// implicit-member `.nothingKnown` reads in `swift-testing` expectations
+    /// when backed by a `static let` global.
+    package static var nothingKnown: Self { Self(supported: [], unsupported: []) }
 
     /// The capabilities with `supported` and `unsupported` known, and
     /// everything else undetermined. A feature in both is taken as supported.
@@ -105,9 +114,10 @@ public struct TerminalCapabilities: Hashable, Sendable {
     /// ```swift
     /// app.terminalCapabilities = TerminalCapabilities(supported: .keyReleases, unsupported: [])
     /// ```
-    public init(supported: Feature, unsupported: Feature) {
+    public init(supported: Feature, unsupported: Feature, drawsAmbiguousWide: Bool? = nil) {
         self.supported = supported
         self.unsupported = unsupported.subtracting(supported)
+        self.drawsAmbiguousWide = drawsAmbiguousWide
         for member in supported.union(unsupported).members {
             provenances[member.rawValue] = .configured
         }
@@ -180,6 +190,13 @@ public struct TerminalCapabilities: Hashable, Sendable {
         var hosted = self
         hosted.host = program
         return hosted
+    }
+
+    /// These capabilities with the startup ambiguous-width probe's answer.
+    package func withAmbiguousWide(_ drawsWide: Bool?) -> Self {
+        var updated = self
+        updated.drawsAmbiguousWide = drawsWide
+        return updated
     }
 }
 

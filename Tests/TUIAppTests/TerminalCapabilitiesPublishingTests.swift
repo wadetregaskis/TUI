@@ -202,4 +202,47 @@ struct TerminalCapabilitiesPublishingTests {
             TerminalCapabilities.clipboardWritesAnswer(program: .unidentified, writes: .unsupported, forced: false).status
                 == .undetermined)
     }
+
+    @Test(
+        "colorEmoji settles from host, plain-text mode, Linux console, and TUI_COLOR_EMOJI",
+        arguments: [
+            (TerminalClient.Program.appleTerminal, [:] as [String: String], TerminalCapabilities.Status.supported),
+            (.iTerm2, [:], .supported),
+            (.ghostty, [:], .supported),
+            (.warp, [:], .supported),
+            (.gnomeTerminal, [:], .supported),
+            (.windowsConsole, [:], .unsupported),
+            (.tmux, [:], .undetermined),
+            (.unidentified, [:], .undetermined),
+            (.unidentified, ["TERM": "xterm-kitty"], .supported),
+            (.unidentified, ["TERM": "wezterm"], .supported),
+            (.unidentified, ["TERM": "foot-extra"], .supported),
+            (.unidentified, ["TERM_PROGRAM": "kitty"], .supported),
+            (.unidentified, ["TERM_PROGRAM": "WezTerm"], .supported),
+            (.unidentified, ["TERM_PROGRAM": "foot"], .supported),
+            (.unidentified, ["TERM": "linux"], .unsupported),
+            (.ghostty, ["TUI_PLAIN_TEXT": "1"], .unsupported),
+            (.ghostty, ["TUI_PLAIN_TEXT": "transliterate"], .unsupported),
+            (.unidentified, ["TUI_COLOR_EMOJI": "1"], .supported),
+            (.ghostty, ["TUI_COLOR_EMOJI": "0"], .unsupported),
+            (.windowsConsole, ["TUI_COLOR_EMOJI": "1"], .supported),
+            (.ghostty, ["TUI_PLAIN_TEXT": "1", "TUI_COLOR_EMOJI": "1"], .supported),
+        ] as [(TerminalClient.Program, [String: String], TerminalCapabilities.Status)])
+    func colorEmojiAtLaunch(
+        program: TerminalClient.Program, environment: [String: String], expected: TerminalCapabilities.Status
+    ) {
+        let caps = TerminalCapabilities.atLaunch(
+            features: .none, reporting: .legacy, environment: environment, program: program)
+        #expect(caps.status(of: .colorEmoji) == expected)
+    }
+
+    @Test("atLaunch carries the ambiguous-width probe result onto TerminalCapabilities")
+    func drawsAmbiguousWideAtLaunch() {
+        for value in [nil, true, false] as [Bool?] {
+            let caps = TerminalCapabilities.atLaunch(
+                features: .none, reporting: .legacy, environment: [:], program: .ghostty,
+                drawsAmbiguousWide: value)
+            #expect(caps.drawsAmbiguousWide == value)
+        }
+    }
 }

@@ -315,7 +315,8 @@ extension AppRunner {
         // the first frame reads them. The loop adds the progress bar as it
         // learns whether it shows, and a key Option as Meta.
         tuiContext.terminalCapabilities = .atLaunch(
-            features: tuiContext.terminalFeatures, reporting: tuiContext.keyboardReporting)
+            features: tuiContext.terminalFeatures, reporting: tuiContext.keyboardReporting,
+            drawsAmbiguousWide: terminal.drawsAmbiguousWide)
     }
 
     /// The loop that renders this app's frames to its terminal.

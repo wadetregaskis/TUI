@@ -19,6 +19,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **`DocumentGroup.initialDocument(url:createIfMissing:)` opens a launch file directly.** Passing an existing URL shows it on the first frame without flashing an empty untitled document, and setting `createIfMissing: true` on an editor binds a new document to a missing URL so Save writes straight to it without opening the save panel. Viewers ignore `createIfMissing`.
 
+**`TerminalCapabilities` reports colour emoji support and ambiguous-width probing.** `TerminalCapabilities.Feature.colorEmoji` is settled at launch from the identified host (supported on Apple Terminal, iTerm2, Ghostty, Warp, GNOME Terminal, kitty, WezTerm, and foot; unsupported on the Linux console, classic Windows console, and plain-text modes; undetermined on unidentified terminals and tmux), with `TUI_COLOR_EMOJI` (`1` or `0`) overriding either way. `TerminalCapabilities.drawsAmbiguousWide` exposes the startup ambiguous-width probe result (`Bool?`).
+
 **`.mask` with a colour or gradient keeps its masked content without colour.** Under `NO_COLOR`, `TERM=dumb`, or a `.noColor` colour cap, a mask drawn from a `Color` or gradient emitted no background escapes and masked the whole view out; the mask is now rasterised for coverage at full depth while the masked view still honours the terminal's colour depth.
 
 **Animated rows no longer flash black in Apple Terminal.** Rows with emoji on the right (such as a sidebar beside a

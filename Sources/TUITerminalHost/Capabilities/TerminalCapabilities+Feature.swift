@@ -75,6 +75,20 @@ extension TerminalCapabilities {
         /// Undetermined elsewhere, as ``doubleUnderline`` is.
         public static let strikethroughColor = Self(rawValue: 1 << 6)
 
+        // MARK: Emoji
+
+        /// Colour emoji glyphs draw in full colour rather than monochrome or
+        /// plain ASCII fallbacks.
+        ///
+        /// Settled at launch from the identified host terminal: supported on
+        /// GUI terminals with colour emoji (Apple Terminal, iTerm2, Ghostty,
+        /// Warp, GNOME Terminal, kitty, WezTerm, and foot); unsupported on the
+        /// Linux console, the classic Windows console, and when
+        /// `TUI_PLAIN_TEXT=1` or `TUI_PLAIN_TEXT=transliterate`; undetermined
+        /// on unidentified terminals and under tmux. `TUI_COLOR_EMOJI` (`1` or
+        /// `0`) settles it either way.
+        public static let colorEmoji = Self(rawValue: 1 << 8)
+
         // MARK: Pictures
 
         /// An `Image` of a bitmap draws as a picture, in the terminal's own
@@ -242,6 +256,6 @@ extension TerminalCapabilities {
         ]
 
         /// Every feature.
-        package static let all: Self = [.textDecorations, .pictures, .hostIntegration, .keyboard]
+        package static let all: Self = [.textDecorations, .colorEmoji, .pictures, .hostIntegration, .keyboard]
     }
 }

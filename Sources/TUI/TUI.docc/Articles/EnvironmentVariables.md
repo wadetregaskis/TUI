@@ -178,6 +178,7 @@ These tables are generated from the same text an app's man page gets, so the pag
 | `TUI_HAIRLINES` | `0` or `1` | Whether the thin lines between a list's rows are drawn as pictures, finer than any character. `0`: never. `1`: always. Unset, only on Ghostty, where they've been checked. |
 | `TUI_PICTURES_UNDER_TEXT` | `0` or `1` | Whether text over a frosted picture is drawn on top of the picture itself. `0`: never. `1`: always. Unset, only on Ghostty, where it's been checked. |
 | `TUI_SF_SYMBOLS` | `1` or `0` | Whether Apple's SF Symbols are drawn as icons, such as beside a label or a tab's title. They show only in a terminal whose font has them. `1`: drawn, for example over ssh from a Mac whose terminal has the SF Symbols font. `0`: never, and labels show their words alone. Unset, they're drawn where the SF Symbols font is installed on the Mac the program runs on and you're at that Mac, so not over ssh. |
+| `TUI_COLOR_EMOJI` | `0` or `1` | Whether the terminal draws emoji in colour. `0`: says it does not. `1`: says it does. Unset, the program goes by the terminal it recognised, says no under `TUI_PLAIN_TEXT=1` or `TUI_PLAIN_TEXT=transliterate`, and leaves it unknown on unrecognised terminals and under tmux. |
 | `TUI_KEYBOARD_PROTOCOL` | `0` | Doesn't turn on the terminal's fuller report of the keys (the Kitty keyboard protocol). Try it if keys or shortcuts do the wrong thing. |
 | `TUI_PIXEL_MOUSE` | `0` | Doesn't ask the terminal where the mouse is to the pixel, only to the character. Try it if clicks land in the wrong place while you drag or hover. |
 | `TUI_SYNCHRONIZED_OUTPUT` | `0` or `1` | `0`: doesn't ask the terminal to show each change to the screen all at once. Try it if the screen flickers, freezes or tears. `1`: asks under tmux too, which otherwise isn't asked, because tmux then redraws its whole pane each time. |
@@ -293,6 +294,7 @@ Two of the variables above are worth knowing for tests too. `TUI_CONFIG_DIR` kee
 | `TUI_HAIRLINES` | Can't undo it | `.terminalGraphics(false)` leaves them out too, with the app's other pictures, and a list with `.listSeparatorStyle(.line)` never draws one, both even under `1`. Nothing in code undoes `0`. | Each use |
 | `TUI_PICTURES_UNDER_TEXT` | No setting | The variable is the only way. | Each use |
 | `TUI_SF_SYMBOLS` | Wins | `.environment(\.drawsSFSymbols, _)` for part of an app, either way. | Once |
+| `TUI_COLOR_EMOJI` | No setting | The variable is the only way. | Once |
 | `TUI_KEYBOARD_PROTOCOL` | No setting | The variable is the only way. | Each use |
 | `TUI_PIXEL_MOUSE` | No setting | The variable is the only way. | Once |
 | `TUI_SYNCHRONIZED_OUTPUT` | No setting | The variable is the only way. | Each use |

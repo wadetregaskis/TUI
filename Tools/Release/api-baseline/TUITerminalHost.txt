@@ -14,6 +14,7 @@ TerminalCapabilities.Feature | conforms to Swift.SetAlgebra
 TerminalCapabilities.Feature | struct Feature
 TerminalCapabilities.Feature.capsLock | static let capsLock: TerminalCapabilities.Feature
 TerminalCapabilities.Feature.clipboardWrites | static let clipboardWrites: TerminalCapabilities.Feature
+TerminalCapabilities.Feature.colorEmoji | static let colorEmoji: TerminalCapabilities.Feature
 TerminalCapabilities.Feature.curlyUnderline | static let curlyUnderline: TerminalCapabilities.Feature
 TerminalCapabilities.Feature.dashedUnderline | static let dashedUnderline: TerminalCapabilities.Feature
 TerminalCapabilities.Feature.disambiguatedKeys | static let disambiguatedKeys: TerminalCapabilities.Feature
@@ -46,7 +47,8 @@ TerminalCapabilities.Status | enum Status
 TerminalCapabilities.Status.supported | case supported
 TerminalCapabilities.Status.undetermined | case undetermined
 TerminalCapabilities.Status.unsupported | case unsupported
-TerminalCapabilities.init(supported:unsupported:) | init(supported: TerminalCapabilities.Feature, unsupported: TerminalCapabilities.Feature)
+TerminalCapabilities.drawsAmbiguousWide | var drawsAmbiguousWide: Bool? { get }
+TerminalCapabilities.init(supported:unsupported:drawsAmbiguousWide:) | init(supported: TerminalCapabilities.Feature, unsupported: TerminalCapabilities.Feature, drawsAmbiguousWide: Bool? = nil)
 TerminalCapabilities.status(of:) | func status(of feature: TerminalCapabilities.Feature) -> TerminalCapabilities.Status
 TerminalCapabilities.supported | var supported: TerminalCapabilities.Feature { get }
 TerminalCapabilities.supports(_:) | func supports(_ features: TerminalCapabilities.Feature) -> Bool

@@ -10,6 +10,7 @@
 
 import Foundation
 import TUIFoundation
+import TUITerminalHost
 
 extension TerminalCapabilities {
     /// What is known once the terminal has been identified and asked,
@@ -34,7 +35,8 @@ extension TerminalCapabilities {
         features: TerminalFeatures, reporting: KeyboardReporting,
         environment: [String: String] = TerminalHost.environment,
         program: TerminalClient.Program = TerminalHost.program,
-        profile: TerminalClient.Profile? = nil
+        profile: TerminalClient.Profile? = nil,
+        drawsAmbiguousWide: Bool? = nil
     ) -> Self {
         let profile =
             profile
@@ -42,6 +44,7 @@ extension TerminalCapabilities {
                 ? TerminalHost.detectProfile(environment: environment, identity: TerminalHost.startupIdentity)
                 : .measured(program))
         return textDecorations(of: profile)
+            .settling(.colorEmoji, to: colorEmojiAnswer(program: program, environment: environment))
             .settling(
                 negotiatedKeyboard,
                 from: keyboard(reporting, by: keyboardProvenance(program: program, environment: environment)))
@@ -64,6 +67,44 @@ extension TerminalCapabilities {
                             in: environment),
                     evidence: pointerShapesEvidence(program)))
             .hosted(by: program)
+            .withAmbiguousWide(drawsAmbiguousWide)
+    }
+
+    /// Whether the host draws colour emoji: `TUI_COLOR_EMOJI` overrides either
+    /// way, `TUI_PLAIN_TEXT` (`1` or `transliterate`) settles it unsupported,
+    /// GUI terminals known to draw colour emoji settle it supported, Linux
+    /// console and classic Windows console settle it unsupported, and
+    /// unidentified terminals or tmux remain undetermined.
+    static func colorEmojiAnswer(
+        program: TerminalClient.Program, environment: [String: String]
+    ) -> Answer {
+        switch environment["TUI_COLOR_EMOJI"] {
+        case "1": return Answer(.supported, by: .configured)
+        case "0": return Answer(.unsupported, by: .configured)
+        default: break
+        }
+        if environment["TUI_PLAIN_TEXT"] == "1" || environment["TUI_PLAIN_TEXT"] == "transliterate" {
+            return Answer(.unsupported, by: .configured)
+        }
+        switch program {
+        case .appleTerminal, .iTerm2, .ghostty, .warp, .gnomeTerminal:
+            return Answer(.supported, by: documented(program))
+        case .windowsConsole:
+            return Answer(.unsupported, by: documented(program))
+        case .tmux, .windowsTerminal, .xtermJS:
+            return .undetermined
+        case .unidentified:
+            if environment["TERM"] == "linux" {
+                return Answer(.unsupported, by: .secondHand(Record(source: "Linux console documentation")))
+            }
+            if TerminalClient.namesClipboardWritingTerminal(environment)
+                || environment["TERM_PROGRAM"] == "kitty"
+                || environment["TERM_PROGRAM"] == "foot"
+            {
+                return Answer(.supported, by: .secondHand(Record(source: "the terminal's documentation")))
+            }
+            return .undetermined
+        }
     }
 
     /// Where the kitty keyboard protocol's answer came from: the person's
