@@ -349,4 +349,16 @@ struct FileWrapperTests {
         #expect(error.code == .fileWriteOutOfSpace)
         #expect(try folder.read("doc.txt") == "original")
     }
+
+    @Test("Portable directory read preserves canonically equivalent sibling filenames under distinct keys")
+    func portableDirectoryReadPreservesCanonicallyEquivalentSiblings() {
+        let nfc = "caf\u{00E9}.txt"
+        let nfd = "cafe\u{0301}.txt"
+        let children = PortableFileWrapperKeys.dictionary(names: [nfc, nfd]) { name in
+            name.utf8.count
+        }
+        #expect(children.count == 2)
+        #expect(children[nfc] == nfc.utf8.count)
+        #expect(children["1__#$!@%!#__\(nfd)"] == nfd.utf8.count)
+    }
 }

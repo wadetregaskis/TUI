@@ -299,10 +299,7 @@ import Foundation
 
         /// `name`, or if it is taken, the key Foundation's makes of it.
         private static func unusedKey(for name: String, in children: [String: FileWrapper]) -> String {
-            guard children[name] != nil else { return name }
-            var count = 1
-            while children["\(count)__#$!@%!#__\(name)"] != nil { count += 1 }
-            return "\(count)__#$!@%!#__\(name)"
+            PortableFileWrapperKeys.unusedKey(for: name, in: children)
         }
 
         /// The node at `url`, as this type holds one.
@@ -310,9 +307,9 @@ import Foundation
             let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
             switch attributes[.type] as? FileAttributeType {
             case .typeDirectory:
-                var children: [String: FileWrapper] = [:]
-                for name in try FileManager.default.contentsOfDirectory(atPath: url.path) {
-                    children[name] = try FileWrapper(url: url.appendingPathComponent(name), options: options)
+                let names = try FileManager.default.contentsOfDirectory(atPath: url.path)
+                let children = try PortableFileWrapperKeys.dictionary(names: names) { name in
+                    try FileWrapper(url: url.appendingPathComponent(name), options: options)
                 }
                 return .directory(children)
             case .typeSymbolicLink:
@@ -460,5 +457,31 @@ enum PortableFileReplace {
         }
         // Left behind, it is a stray hidden copy, not lost data.
         try? remove(aside)
+    }
+}
+
+/// Key-uniquing for portable `FileWrapper` directory dictionaries, matching
+/// Foundation's collision prefix. Compiled on all platforms so canonically
+/// equivalent sibling names are tested on macOS too.
+enum PortableFileWrapperKeys {
+    /// `name`, or if it is taken in `children`, the key Foundation makes of it.
+    static func unusedKey<Value>(for name: String, in children: [String: Value]) -> String {
+        guard children[name] != nil else { return name }
+        var count = 1
+        while children["\(count)__#$!@%!#__\(name)"] != nil { count += 1 }
+        return "\(count)__#$!@%!#__\(name)"
+    }
+
+    /// Inserts each `(name, load(name))` into a dictionary without overwriting
+    /// canonically equivalent sibling keys.
+    static func dictionary<Value>(
+        names: [String], load: (String) throws -> Value
+    ) rethrows -> [String: Value] {
+        var children: [String: Value] = [:]
+        for name in names {
+            let key = unusedKey(for: name, in: children)
+            children[key] = try load(name)
+        }
+        return children
     }
 }
