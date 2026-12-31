@@ -312,4 +312,30 @@ struct TableColumnFitTests {
         #expect(TableColumnFit.firstRoom(of: .fixed(30), minimum: 30) == 20)
         #expect(TableColumnFit.firstRoom(of: .fixed(8), minimum: 8) == 8)
     }
+
+    @Test("NaN compactPriority normalizes to 0 so sorting preserves strict weak ordering")
+    func nanPriorityNormalizesToZero() {
+        let widths = [20, 8, 8, 8, 8]
+        // Columns 1 (priority 1), 2 (priority .nan -> 0), 3 (priority 0), 4 (priority -1).
+        let priorities: [Double] = [0, 1, .nan, 0, -1]
+        let kept2 = TableColumnFit.kept(
+            widths: widths, firstRoom: 20, priorities: priorities, sortColumn: nil, spacing: 2, room: 40)
+        #expect(kept2 == [0, 1, 2], "priority 1 then NaN(0) before 0: \(kept2)")
+        let kept3 = TableColumnFit.kept(
+            widths: widths, firstRoom: 20, priorities: priorities, sortColumn: nil, spacing: 2, room: 50)
+        #expect(kept3 == [0, 1, 2, 3], "priority -1 must be dropped before NaN(0): \(kept3)")
+
+        // Put NaN between -1 and 1 in reversed index order too, ensuring 1 beats NaN(0) beats -1.
+        let reversed: [Double] = [0, -1, .nan, 1, 0]
+        let keptReversed = TableColumnFit.kept(
+            widths: widths, firstRoom: 20, priorities: reversed, sortColumn: nil, spacing: 2, room: 40)
+        #expect(keptReversed == [0, 2, 3], "1 beats NaN(0) which ties 0 leftmost and beats -1: \(keptReversed)")
+
+        // Larger permutation with NaN placed before, between, and after -1/0/1.
+        let wideWidths = [20, 8, 8, 8, 8, 8]
+        let perm: [Double] = [0, -1, 1, .nan, 0, -1]
+        let keptPerm = TableColumnFit.kept(
+            widths: wideWidths, firstRoom: 20, priorities: perm, sortColumn: nil, spacing: 2, room: 50)
+        #expect(keptPerm == [0, 2, 3, 4], "1 then NaN(0) then 0 beat both -1 columns: \(keptPerm)")
+    }
 }

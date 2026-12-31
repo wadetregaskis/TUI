@@ -72,7 +72,9 @@ package enum TableColumnFit {
         guard widths.count > 1 else { return Array(widths.indices) }
         let others = widths.indices.dropFirst().sorted { lhs, rhs in
             if (lhs == sortColumn) != (rhs == sortColumn) { return lhs == sortColumn }
-            if priorities[lhs] != priorities[rhs] { return priorities[lhs] > priorities[rhs] }
+            let lhsPriority = priorities[lhs].isNaN ? 0 : priorities[lhs]
+            let rhsPriority = priorities[rhs].isNaN ? 0 : priorities[rhs]
+            if lhsPriority != rhsPriority { return lhsPriority > rhsPriority }
             return lhs < rhs
         }
         let count = count(of: others.map { widths[$0] }, beside: firstRoom, spacing: spacing, in: room)
