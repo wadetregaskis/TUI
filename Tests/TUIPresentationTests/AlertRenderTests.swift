@@ -165,36 +165,55 @@ struct AlertRenderTests {
 
     // MARK: - Preset styles
 
-    @Test("Preset alerts render their default titles")
-    func presetTitles() {
-        let warning = lines(renderToBuffer(AlertPanel.warning(message: "w"), context: makeContext()))
-        #expect(warning.first?.contains("Warning") == true)
-
-        let error = lines(renderToBuffer(AlertPanel.error(message: "e"), context: makeContext()))
-        #expect(error.first?.contains("Error") == true)
-
-        let info = lines(renderToBuffer(AlertPanel.info(message: "i"), context: makeContext()))
-        #expect(info.first?.contains("Info") == true)
-
-        let success = lines(renderToBuffer(AlertPanel.success(message: "s"), context: makeContext()))
-        #expect(success.first?.contains("Success") == true)
+    @Test("Preset alerts render their default title and mark", arguments: presetCases)
+    func presetTitleAndMark(_ testCase: PresetAlertCase) {
+        let title = lines(renderToBuffer(testCase.makeAlert(), context: makeContext())).first ?? ""
+        #expect(title.contains(testCase.title))
+        #expect(title.contains("\(testCase.mark) \(testCase.title)"))
     }
 
-    @Test("Each preset's title starts with its sign; a plain alert's with none, a critical one's with ⚠️")
-    func presetMarks() {
+    @Test("A plain alert has no mark, and a critical alert replaces a preset's mark with ⚠️")
+    func plainAndCriticalMarks() {
         func title(_ view: some View) -> String {
             lines(renderToBuffer(view, context: makeContext())).first ?? ""
         }
-        #expect(title(AlertPanel.warning(message: "w")).contains("\u{26A0}\u{FE0F} Warning"))
-        #expect(title(AlertPanel.error(message: "e")).contains("\u{1F6D1} Error"))
-        #expect(title(AlertPanel.info(message: "i")).contains("\u{2139}\u{FE0F} Info"))
-        #expect(title(AlertPanel.success(message: "s")).contains("\u{2705} Success"))
         let plain = title(AlertPanel(title: "Note", message: "m") { EmptyView() })
         #expect(plain.contains("Note") && !plain.contains("\u{FE0F}"))
         // A critical dialog's caution sign takes a preset's place, not beside it.
         let critical = title(AlertPanel.success(message: "s").dialogSeverity(.critical))
         #expect(critical.contains("\u{26A0}\u{FE0F} Success") && !critical.contains("\u{2705}"))
     }
+
+    nonisolated enum PresetAlertKind: Sendable {
+        case warning
+        case error
+        case info
+        case success
+    }
+
+    nonisolated struct PresetAlertCase: Sendable, CustomTestStringConvertible {
+        let kind: PresetAlertKind
+        let title: String
+        let mark: String
+        var testDescription: String { title }
+
+        @MainActor
+        func makeAlert() -> AlertPanel<EmptyView> {
+            switch kind {
+            case .warning: AlertPanel.warning(message: "w")
+            case .error: AlertPanel.error(message: "e")
+            case .info: AlertPanel.info(message: "i")
+            case .success: AlertPanel.success(message: "s")
+            }
+        }
+    }
+
+    nonisolated private static let presetCases: [PresetAlertCase] = [
+        PresetAlertCase(kind: .warning, title: "Warning", mark: "\u{26A0}\u{FE0F}"),
+        PresetAlertCase(kind: .error, title: "Error", mark: "\u{1F6D1}"),
+        PresetAlertCase(kind: .info, title: "Info", mark: "\u{2139}\u{FE0F}"),
+        PresetAlertCase(kind: .success, title: "Success", mark: "\u{2705}"),
+    ]
 
     @Test("A preset alert with actions keeps both the preset title and the buttons")
     func presetWithActions() {

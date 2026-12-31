@@ -27,26 +27,67 @@ final class LanguageScriptAndRegionTests {
         try? FileManager.default.removeItem(atPath: configDir)
     }
 
+    struct TagExpectation: Sendable, CustomTestStringConvertible {
+        let input: String
+        let expected: String?
+        let note: String?
+        init(_ input: String, _ expected: String?, _ note: String? = nil) {
+            self.input = input
+            self.expected = expected
+            self.note = note
+        }
+        var testDescription: String { input.isEmpty ? "<empty>" : input }
+    }
+
+    struct LookupExpectation: Sendable, CustomTestStringConvertible {
+        let input: String
+        let expected: [String]
+        let note: String?
+        init(_ input: String, _ expected: [String], _ note: String? = nil) {
+            self.input = input
+            self.expected = expected
+            self.note = note
+        }
+        var testDescription: String { input }
+    }
+
+    struct FolderExpectation: Sendable, CustomTestStringConvertible {
+        let code: String
+        let folders: [String]
+        let expected: String?
+        let note: String?
+        init(_ code: String, _ folders: [String], _ expected: String?, _ note: String? = nil) {
+            self.code = code
+            self.folders = folders
+            self.expected = expected
+            self.note = note
+        }
+        var testDescription: String { "\(code) in \(folders)" }
+    }
+
     // MARK: - Reading a tag
 
-    @Test("A locale name or tag is read as its language, with the script only where it tells the language apart")
-    func tags() {
-        func bare(_ name: String) -> String? { LanguageTag(name)?.bare }
-        #expect(bare("zh_TW.UTF-8") == "zh-Hant", "Taiwan's Chinese is Traditional")
-        #expect(bare("zh-Hant-TW") == "zh-Hant")
-        #expect(bare("zh_HK") == "zh-Hant")
-        #expect(bare("zh-Hant") == "zh-Hant")
-        #expect(bare("zh-Hans-TW") == "zh", "a script stated wins over the region's")
-        #expect(bare("zh_CN.UTF-8") == "zh")
-        #expect(bare("zh-Hans") == "zh")
-        #expect(bare("zh") == "zh")
-        #expect(bare("de_DE.UTF-8@euro") == "de", "never de-Latn")
-        #expect(bare("sr-Latn") == "sr-Latn", "Serbian's own script is Cyrillic")
-        #expect(bare("fil_PH") == "fil", "a three-letter code is a language of its own")
-        #expect(bare("C") == nil)
-        #expect(bare("POSIX") == nil)
-        #expect(bare("C.UTF-8") == nil)
-        #expect(bare("") == nil)
+    @Test(
+        "A locale name or tag is read as its language, with the script only where it tells the language apart",
+        arguments: [
+            TagExpectation("zh_TW.UTF-8", "zh-Hant", "Taiwan's Chinese is Traditional"),
+            TagExpectation("zh-Hant-TW", "zh-Hant"),
+            TagExpectation("zh_HK", "zh-Hant"),
+            TagExpectation("zh-Hant", "zh-Hant"),
+            TagExpectation("zh-Hans-TW", "zh", "a script stated wins over the region's"),
+            TagExpectation("zh_CN.UTF-8", "zh"),
+            TagExpectation("zh-Hans", "zh"),
+            TagExpectation("zh", "zh"),
+            TagExpectation("de_DE.UTF-8@euro", "de", "never de-Latn"),
+            TagExpectation("sr-Latn", "sr-Latn", "Serbian's own script is Cyrillic"),
+            TagExpectation("fil_PH", "fil", "a three-letter code is a language of its own"),
+            TagExpectation("C", nil),
+            TagExpectation("POSIX", nil),
+            TagExpectation("C.UTF-8", nil),
+            TagExpectation("", nil),
+        ])
+    func tags(_ testCase: TagExpectation) {
+        #expect(LanguageTag(testCase.input)?.bare == testCase.expected, testCase.note.map(Comment.init(rawValue:)))
     }
 
     // MARK: - The environment
@@ -92,15 +133,21 @@ final class LanguageScriptAndRegionTests {
 
     // MARK: - Full tag, then bare (O-06 (a))
 
-    @Test("A tag is read under its full form first, then its bare one")
-    func lookupCodes() {
-        #expect(LanguageTag("pt_BR.UTF-8")?.lookupCodes == ["pt-BR", "pt"])
-        #expect(LanguageTag("zh_TW.UTF-8")?.lookupCodes == ["zh-Hant-TW", "zh-Hant"], "never zh, which is Simplified")
-        #expect(LanguageTag("zh-Hans-CN")?.lookupCodes == ["zh-CN", "zh"])
-        #expect(LanguageTag("zh-Hans-TW")?.lookupCodes == ["zh-Hans-TW", "zh"])
-        #expect(LanguageTag("de")?.lookupCodes == ["de"])
-        #expect(LanguageTag("en_001")?.lookupCodes == ["en"], "the world region is no region")
-        #expect(LanguageTag("es_419")?.lookupCodes == ["es-419", "es"])
+    @Test(
+        "A tag is read under its full form first, then its bare one",
+        arguments: [
+            LookupExpectation("pt_BR.UTF-8", ["pt-BR", "pt"]),
+            LookupExpectation("zh_TW.UTF-8", ["zh-Hant-TW", "zh-Hant"], "never zh, which is Simplified"),
+            LookupExpectation("zh-Hans-CN", ["zh-CN", "zh"]),
+            LookupExpectation("zh-Hans-TW", ["zh-Hans-TW", "zh"]),
+            LookupExpectation("de", ["de"]),
+            LookupExpectation("en_001", ["en"], "the world region is no region"),
+            LookupExpectation("es_419", ["es-419", "es"]),
+        ])
+    func lookupCodes(_ testCase: LookupExpectation) {
+        #expect(
+            LanguageTag(testCase.input)?.lookupCodes == testCase.expected,
+            testCase.note.map(Comment.init(rawValue:)))
     }
 
     @Test("The environment's languages are looked up by full tag, then bare, and the app's registrations by any spelling")
@@ -193,15 +240,20 @@ final class LanguageScriptAndRegionTests {
 
     // MARK: - Folders off Darwin
 
-    @Test("Off Darwin a code finds the folder of its language and script, however spelt")
-    func portableFolders() {
-        let match = BundleStringTables.localization(for:among:)
-        #expect(match("zh-Hant", ["en", "zh-Hans", "zh-Hant"]) == "zh-Hant")
-        #expect(match("zh-Hant", ["en", "zh_CN", "zh_TW"]) == "zh_TW")
-        #expect(match("zh-Hant", ["en", "zh", "zh-Hans"]) == nil, "Simplified is no Traditional")
-        #expect(match("zh", ["en", "zh_TW", "zh-Hans"]) == "zh-Hans")
-        #expect(match("de", ["en", "de_CH", "de"]) == "de", "the folder with no region first")
-        #expect(match("de", ["en", "de_CH"]) == "de_CH")
-        #expect(match("ja", ["en", "de"]) == nil)
+    @Test(
+        "Off Darwin a code finds the folder of its language and script, however spelt",
+        arguments: [
+            FolderExpectation("zh-Hant", ["en", "zh-Hans", "zh-Hant"], "zh-Hant"),
+            FolderExpectation("zh-Hant", ["en", "zh_CN", "zh_TW"], "zh_TW"),
+            FolderExpectation("zh-Hant", ["en", "zh", "zh-Hans"], nil, "Simplified is no Traditional"),
+            FolderExpectation("zh", ["en", "zh_TW", "zh-Hans"], "zh-Hans"),
+            FolderExpectation("de", ["en", "de_CH", "de"], "de", "the folder with no region first"),
+            FolderExpectation("de", ["en", "de_CH"], "de_CH"),
+            FolderExpectation("ja", ["en", "de"], nil),
+        ])
+    func portableFolders(_ testCase: FolderExpectation) {
+        #expect(
+            BundleStringTables.localization(for: testCase.code, among: testCase.folders) == testCase.expected,
+            testCase.note.map(Comment.init(rawValue:)))
     }
 }
