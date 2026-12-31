@@ -426,6 +426,19 @@ struct LifecycleManagerRetentionTests {
         frameWith(false)  // leaves again
         unsafe #expect(fired == 2, "the release of a fired callback must not eat later cycles")
     }
+
+    @Test("disappearanceOrder does not confuse NFC/NFD sibling paths with parent/child nesting")
+    func disappearOrderDoesNotConfuseNFCAndNFDSiblings() {
+        // `root/cafe\u{0301}` is 11 UTF-8 bytes; `root/caf\u{00E9}x/child` has `/` at UTF-8 byte 11.
+        // Mixing canonical `hasPrefix` with UTF-8 byte offsets falsely treats the sibling as inside.
+        let outer = "disappear-root/cafe\u{0301}/mod"
+        let siblingChild = "disappear-root/caf\u{00E9}x/child/mod"
+        let order = LifecycleManager.disappearanceOrder(
+            of: [outer, siblingChild],
+            drawnOrder: [outer, siblingChild],
+            nesting: [:])
+        #expect(order == [outer, siblingChild])
+    }
 }
 
 /// Suspends until the calling task is cancelled, and only then — unlike a

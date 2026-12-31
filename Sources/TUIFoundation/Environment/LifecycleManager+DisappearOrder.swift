@@ -123,7 +123,9 @@ extension LifecycleManager {
     /// of one view (its `onDisappear` and its `.task`) are not inside each
     /// other.
     private static func isInside(_ path: String, _ outer: String) -> Bool {
-        guard !outer.isEmpty, path.utf8.count > outer.utf8.count, path.hasPrefix(outer) else { return false }
+        guard !outer.isEmpty, path.utf8.count > outer.utf8.count, path.utf8.starts(with: outer.utf8) else {
+            return false
+        }
         let next = path.utf8[path.utf8.index(path.utf8.startIndex, offsetBy: outer.utf8.count)]
         return next == UInt8(ascii: "/") || next == UInt8(ascii: "#")
     }
