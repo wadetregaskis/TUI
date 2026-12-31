@@ -256,7 +256,8 @@ struct _TableCore<Value: Identifiable>: View, Renderable, Layoutable {
                             identity: context.identity, propertyIndex: StateIndex.outlineExpansion),
                         default: []) ?? StateBox([]))
             }
-        if let roots = rowTree.roots {
+        if var roots = rowTree.roots {
+            roots.dataVersion = context.environment.outlineDataVersion
             // Kept from pass to pass: a pass that opens nothing and is handed
             // the same roots makes no outline (decisions B-FP2-5). The rows
             // it lists when it makes one are counted as a list's row boxes

@@ -397,4 +397,53 @@ struct OutlineListWindowTests {
         model.tick += 1
         #expect(!app.screen.contains("first"), "the children removed in place: \(app.screen)")
     }
+
+    @Test("computed children skip re-flattening while outlineDataVersion is equal and refresh when it changes")
+    func outlineDataVersionCachesComputedListOutline() {
+        @MainActor
+        final class Arena {
+            var reads = 0
+            var children: [String: [ArenaItem]] = [:]
+            var version = 1
+        }
+        struct ArenaItem: Identifiable {
+            let id: String
+            let arena: Arena
+            var children: [Self]? {
+                MainActor.assumeIsolated {
+                    arena.reads += 1
+                    return arena.children[id]
+                }
+            }
+        }
+        let arena = Arena()
+        let root = ArenaItem(id: "root", arena: arena)
+        arena.children["root"] = [ArenaItem(id: "one", arena: arena)]
+        let model = Model(tree: [])
+        let open = StateBox<Set<String>>(["root"])
+        let expansion = Binding(get: { open.value }, set: { open.value = $0 })
+        let app = TestApp(width: 40, height: 10) {
+            // swiftlint:disable:next redundant_discardable_let
+            let _ = model.tick
+            List {
+                OutlineGroup([root], children: \.children, expansion: expansion) { Text(verbatim: $0.id) }
+            }
+            .outlineDataVersion(arena.version)
+        }
+        app.advance(by: .zero)
+        #expect(app.screen.contains("one"), "\(app.screen)")
+
+        arena.reads = 0
+        arena.children["root"] = [ArenaItem(id: "one", arena: arena), ArenaItem(id: "two", arena: arena)]
+        model.tick += 1
+        app.advance(by: .zero)
+        #expect(arena.reads == 0, "equal outlineDataVersion must reuse the flattened outline")
+        #expect(!app.screen.contains("two"), "equal version must not re-flatten")
+
+        arena.version = 2
+        model.tick += 1
+        app.advance(by: .zero)
+        #expect(arena.reads > 0, "bumped outlineDataVersion must re-flatten")
+        #expect(app.screen.contains("two"), "\(app.screen)")
+    }
 }

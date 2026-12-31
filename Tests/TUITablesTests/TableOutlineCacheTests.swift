@@ -143,4 +143,78 @@ struct TableOutlineCacheTests {
         #expect(second === first)
         #expect(second.values.map(\.label) == ["After", "Child"])
     }
+
+    @Test("Computed children stay cached while outlineDataVersion matches and re-flatten when it changes")
+    func outlineDataVersionCachesComputedChildren() {
+        let arena = Arena()
+        let root = ArenaNode(id: "root", arena: arena)
+        arena.children["root"] = [ArenaNode(id: "c1", arena: arena)]
+        let cache = _TableOutlineCache<ArenaNode>()
+        let box = StateBox<Set<String>>(["root"])
+        let expansion = OutlineExpansion<ArenaNode.ID>(box)
+
+        let first = cache.outline(
+            of: _TableOutlineRoots([root], children: \.children, dataVersion: AnyEquatableBox(1)),
+            expansion: expansion)
+        let listedAfterFirst = cache.listed
+        #expect(first.values.map(\.id) == ["root", "c1"])
+
+        arena.children["root"] = [ArenaNode(id: "c1", arena: arena), ArenaNode(id: "c2", arena: arena)]
+        let cached = cache.outline(
+            of: _TableOutlineRoots([root], children: \.children, dataVersion: AnyEquatableBox(1)),
+            expansion: expansion)
+        #expect(cached === first)
+        #expect(cache.listed == listedAfterFirst)
+
+        let refreshed = cache.outline(
+            of: _TableOutlineRoots([root], children: \.children, dataVersion: AnyEquatableBox(2)),
+            expansion: expansion)
+        #expect(refreshed !== first)
+        #expect(refreshed.values.map(\.id) == ["root", "c1", "c2"])
+
+        // End-to-end through the public `View.outlineDataVersion(_:)` modifier.
+        let tui = TUIContext()
+        var environment = EnvironmentValues()
+        environment.focusManager = FocusManager()
+        environment.applyRuntimeServices(from: tui)
+        let context = RenderContext(availableWidth: 30, availableHeight: 10, environment: environment, tuiContext: tui)
+        func frame(version: Int) -> [String] {
+            tui.stateStorage.beginRenderPass()
+            tui.renderCache.beginRenderPass()
+            context.environment.focusManager?.beginRenderPass()
+            let lines = renderToBuffer(
+                Table([root], children: \.children) { TableColumn("Name", value: \ArenaNode.id) }
+                    .outlineDataVersion(version),
+                context: context
+            ).lines.map(\.stripped)
+            tui.stateStorage.endRenderPass()
+            context.environment.focusManager?.endRenderPass()
+            return lines
+        }
+        arena.children["root"] = [ArenaNode(id: "c1", arena: arena)]
+        _ = frame(version: 10)
+        arena.reads = 0
+        _ = frame(version: 10)
+        #expect(arena.reads == 0, "equal outlineDataVersion must skip re-flattening")
+        arena.children["root"] = [ArenaNode(id: "c1", arena: arena), ArenaNode(id: "c3", arena: arena)]
+        _ = frame(version: 11)
+        #expect(arena.reads > 0, "changed outlineDataVersion must re-flatten")
+    }
+}
+
+@MainActor
+private final class Arena {
+    var reads = 0
+    var children: [String: [ArenaNode]] = [:]
+}
+
+private struct ArenaNode: Identifiable {
+    let id: String
+    let arena: Arena
+    var children: [Self]? {
+        MainActor.assumeIsolated {
+            arena.reads += 1
+            return arena.children[id]
+        }
+    }
 }

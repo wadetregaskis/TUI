@@ -199,7 +199,7 @@ List(selection: $selection) {
 }
 ```
 
-Handed an `expansion:` binding, the list opens exactly the identifiers in the set, and keyboard or pointer toggles write back to it so your app can open a root at launch or reveal a search match's ancestors. This is the windowed way to build a tree that starts open: the list keeps its outline between frames while the rows and expansion set stay unchanged, and builds only the rows on screen.
+Handed an `expansion:` binding, the list opens exactly the identifiers in the set, and keyboard or pointer toggles write back to it so your app can open a root at launch or reveal a search match's ancestors. This is the windowed way to build a tree that starts open: the list keeps its outline between frames while the rows and expansion set stay unchanged, and builds only the rows on screen. If your `children` key path is computed, backed by classes, or rebuilt into a fresh array each pass, attach ``View/outlineDataVersion(_:)`` with a version token that changes when the tree changes so the list still reuses and splices its outline.
 
 > Note: The `expansion:` binding is TUI's own; SwiftUI's `List(_:children:)` and `OutlineGroup` don't take one. To share code with SwiftUI, drop the argument or use nested ``DisclosureGroup`` views bound to your expansion set.
 

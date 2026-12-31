@@ -62,7 +62,11 @@ final class OutlineVisibleNodes<Element, ID: Hashable> {
     /// told apart from another tree's (see above), and are not kept.
     private var roots: [Element]?
     private var keyPaths: [AnyKeyPath] = []
+    private var dataVersion: AnyEquatableBox?
     private var expansionSeen: OutlineExpansion<ID>.Reading?
+    #if DEBUG
+        private var reportedUnversionedReflatten = false
+    #endif
 
     /// Each row's index by the id the list knows it by, made by the first
     /// keystroke that asks after the nodes change, and the id type it is for.
@@ -78,11 +82,19 @@ final class OutlineVisibleNodes<Element, ID: Hashable> {
     /// tree again, once. `isSameRoot` tells one lone root from another (see
     /// above).
     func nodes(
-        roots: [Element], keyPaths: [AnyKeyPath], comparesByStorage: Bool, expansion: OutlineExpansion<ID>.Reading,
+        roots: [Element], keyPaths: [AnyKeyPath], comparesByStorage: Bool, dataVersion: AnyEquatableBox? = nil,
+        expansion: OutlineExpansion<ID>.Reading,
         isSameRoot: (_ kept: Element, _ root: Element) -> Bool, beneath: (Element) -> [OutlineNode<Element, ID>],
         flatten: () -> [OutlineNode<Element, ID>]
     ) -> [OutlineNode<Element, ID>] {
-        if let kept = self.roots, comparesByStorage, self.keyPaths == keyPaths, kept.count == roots.count {
+        if let dataVersion, let keptVersion = self.dataVersion, keptVersion == dataVersion,
+            self.keyPaths == keyPaths, turn(to: expansion, beneath: beneath)
+        {
+            return nodes
+        }
+        if dataVersion == nil, self.dataVersion == nil,
+            let kept = self.roots, comparesByStorage, self.keyPaths == keyPaths, kept.count == roots.count
+        {
             let sameBuffer = kept.withUnsafeBufferPointer { mine in
                 roots.withUnsafeBufferPointer { theirs in unsafe mine.baseAddress == theirs.baseAddress }
             }
@@ -103,10 +115,20 @@ final class OutlineVisibleNodes<Element, ID: Hashable> {
                 return nodes
             }
         }
+        #if DEBUG
+            if !comparesByStorage, dataVersion == nil, !reportedUnversionedReflatten, expansionSeen == expansion {
+                reportedUnversionedReflatten = true
+                DiagnosticChannel.emit(
+                    "OutlineGroup re-flattened with unchanged expansion because its children cannot be compared "
+                        + "by storage; add .outlineDataVersion(_:) to cache it.\n"
+                )
+            }
+        #endif
         nodes = flatten()
         version &+= 1
         self.roots = comparesByStorage ? roots : nil
         self.keyPaths = keyPaths
+        self.dataVersion = dataVersion
         expansionSeen = expansion
         rowIndex = nil
         return nodes
@@ -268,6 +290,7 @@ struct OutlineRowNames<RowID: Hashable>: OutlineRowNaming {
         let (idOf, childrenOf) = (idKeyPath, childrenKeyPath)
         _ = kept.nodes(
             roots: roots, keyPaths: [idKeyPath, childrenKeyPath], comparesByStorage: comparesByStorage,
+            dataVersion: context.environment.outlineDataVersion,
             expansion: reading,
             isSameRoot: { kept, root in
                 kept[keyPath: idOf] == root[keyPath: idOf]

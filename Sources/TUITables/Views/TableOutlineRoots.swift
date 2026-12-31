@@ -38,9 +38,12 @@ struct _TableOutlineRoots<Value: Identifiable> {
     /// the children are a stored property of a value type, and are values
     /// themselves. A class's rows, or children a computed property or a class
     /// collection gives, can change under one buffer, and are flattened again
-    /// every pass: once a pass, the table keeping that outline for the pass's
-    /// measures and its draw.
-    private let comparesByStorage: Bool
+    /// every pass unless `dataVersion` is supplied via
+    /// `View.outlineDataVersion(_:)`.
+    fileprivate let comparesByStorage: Bool
+
+    /// Optional version token supplied by `View.outlineDataVersion(_:)`.
+    var dataVersion: AnyEquatableBox?
 
     /// Whether two lone roots represent the same tree (same id and shared
     /// children buffer), mirroring `OutlineVisibleNodes`.
@@ -54,10 +57,12 @@ struct _TableOutlineRoots<Value: Identifiable> {
 
     @MainActor
     init<Data: RandomAccessCollection>(
-        _ data: Data, children: KeyPath<Value, Data?>, expansion: Binding<Set<Value.ID>>? = nil
+        _ data: Data, children: KeyPath<Value, Data?>, expansion: Binding<Set<Value.ID>>? = nil,
+        dataVersion: AnyEquatableBox? = nil
     ) where Data.Element == Value {
         values = Array(data)
         self.expansion = expansion
+        self.dataVersion = dataVersion
         self.children = children
         isBranch = { $0[keyPath: children] != nil }
         node = { TableOutlineGroupContent<Data>.node($0, children: children) }
@@ -89,8 +94,12 @@ struct _TableOutlineRoots<Value: Identifiable> {
     /// children. A single-root array literal `[root]` also matches when the
     /// root's id and children buffer match.
     func match(with other: Self) -> Match {
-        guard comparesByStorage, other.comparesByStorage, values.count == other.values.count,
-            children == other.children
+        guard children == other.children else { return .none }
+        if let version = dataVersion, let otherVersion = other.dataVersion {
+            return version == otherVersion ? .sameBuffer : .none
+        }
+        guard dataVersion == nil, other.dataVersion == nil,
+            comparesByStorage, other.comparesByStorage, values.count == other.values.count
         else { return .none }
         if values.withUnsafeBufferPointer({ mine in
             other.values.withUnsafeBufferPointer { theirs in unsafe mine.baseAddress == theirs.baseAddress }
@@ -176,6 +185,9 @@ final class _TableOutlineCache<Value: Identifiable> {
     private var branchIndices: [Int] = []
     private var outline: _TableOutline<Value>?
     private var expansionSeen: OutlineExpansion<Value.ID>.Reading?
+    #if DEBUG
+        private var reportedUnversionedReflatten = false
+    #endif
 
     /// The rows the outlines made here have listed, all told — every row of
     /// one made whole, the rows put in or taken out of one spliced: what a
@@ -236,6 +248,17 @@ final class _TableOutlineCache<Value: Identifiable> {
                 }
             }
         }
+        #if DEBUG
+            if !roots.comparesByStorage, roots.dataVersion == nil, !reportedUnversionedReflatten,
+                expansionSeen == reading
+            {
+                reportedUnversionedReflatten = true
+                DiagnosticChannel.emit(
+                    "Table outline re-flattened with unchanged expansion because its children cannot be compared "
+                        + "by storage; add .outlineDataVersion(_:) to cache it.\n"
+                )
+            }
+        #endif
         let made = _TableOutline(
             _TableOutline.flattening(roots: roots, branches: branchIndices, expansion: reading),
             expansion: expansion)

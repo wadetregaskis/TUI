@@ -365,7 +365,7 @@ ScrollViewReader { proxy in
 }
 ```
 
-This is the windowed way to a tree that starts open. The table keeps its outline between frames while the rows and the set are the same, and builds only the rows it draws, however many are open. A change to the set puts in or takes out only the rows beneath the branches that opened or closed. It is TUI's alone: a SwiftUI port drops the argument and writes its rows as below.
+This is the windowed way to a tree that starts open. The table keeps its outline between frames while the rows and the set are the same, and builds only the rows it draws, however many are open. A change to the set puts in or takes out only the rows beneath the branches that opened or closed. If your `children` key path is computed, backed by classes, or handed a fresh array each pass, attach ``View/outlineDataVersion(_:)`` with a version token that changes when the tree changes so the table still reuses its outline. It is TUI's alone: a SwiftUI port drops the argument and writes its rows as below.
 
 The other way, SwiftUI's, is to write the rows yourself: a ``TableRowContent`` of your own that names itself for each branch's children, each branch a ``DisclosureTableRow`` bound to an expansion you keep. Its rows are built again every frame, every open branch's, so it suits a tree of hundreds of rows rather than one of thousands. Here the app keeps the branches the user has closed, so every other one is open:
 

@@ -4640,6 +4640,7 @@ View.onScrollWheel(_:) | nonisolated func onScrollWheel(_ action: @escaping (Scr
 View.onStorageFailure(perform:) | nonisolated func onStorageFailure(perform action: @escaping @MainActor (StorageFailure) -> Void) -> some View
 View.onSubmit(of:_:) | nonisolated func onSubmit(of triggers: SubmitTriggers = .text, _ action: @escaping () -> Void) -> some View
 View.opacity(_:) | nonisolated func opacity(_ opacity: Double) -> some View
+View.outlineDataVersion(_:) | nonisolated func outlineDataVersion<V>(_ version: V) -> some View where V : Equatable
 View.overlay(_:) | nonisolated func overlay(_ color: Color) -> some View
 View.overlay(_:) | nonisolated func overlay<S>(_ style: S) -> some View where S : ShapeStyle
 View.overlay(_:in:fillStyle:) | nonisolated func overlay<S, T>(_ style: S, in shape: T, fillStyle: FillStyle = FillStyle()) -> some View where S : ShapeStyle, T : Shape
