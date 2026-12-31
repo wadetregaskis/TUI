@@ -123,52 +123,211 @@ struct GroupRenderTests {
         #expect(buffer.lines.map { $0.stripped } == ["x", "y"])
     }
 
-    @Test("A modifier on a Group applies to each member, not to the group")
-    func modifiedGroupAppliesToEachMember() {
-        // SwiftUI's Group documentation: "The modifier applies to all members
-        // of the group --- and not to the group itself." The oracle is
-        // therefore the same views with the modifier written on each of them:
-        // a Group carrying a modifier must render identically.
-        //
-        // `.padding` is the spelling that goes through `ModifiedView`; the
-        // `.foregroundStyle` twin below is the one the audit reported, and it
-        // goes through a wrapper of its own.
-        let grouped = renderToBuffer(
-            HStack(spacing: 1) {
-                Group {
-                    Text("A")
-                    Text("B")
-                }
-                .padding(.horizontal, 1)
-            },
-            context: ctx()
-        )
-        let written = renderToBuffer(
-            HStack(spacing: 1) {
-                Text("A").padding(.horizontal, 1)
-                Text("B").padding(.horizontal, 1)
-            },
-            context: ctx()
-        )
-        #expect(grouped.lines.map { $0.stripped } == written.lines.map { $0.stripped })
+    // MARK: - Modifier Distribution (Metamorphic Oracle)
+
+    /// SwiftUI's rule: a modifier on `Group { A; B }` renders identically to
+    /// writing that modifier on each member individually. Comparing the two
+    /// spellings directly catches both vertical-rotation regressions and any
+    /// modifier that fails to distribute across grouped members.
+    nonisolated enum DistributionKind: Sendable {
+        case padding
+        case foregroundStyle
+        case opacity
+        case frame
+        case disabled
+        case environment
+        case tint
+        case redacted
+        case offset
+        case hidden
+        case grayscale
+        case badge
+        case tag
+        case zIndexRow
+        case layoutPriority
+        case zIndexStack
+        case position
+    }
+
+    nonisolated struct DistributionCase: Sendable, CustomTestStringConvertible {
+        let name: String
+        let kind: DistributionKind
+        var width: Int = 30
+        var height: Int = 8
+        var expectedLines: Int? = 1
+        var checksRawLines = false
+        var testDescription: String { name }
+
+        @MainActor
+        func renderPair(context: RenderContext) -> (grouped: FrameBuffer, written: FrameBuffer) {
+            switch kind {
+            case .padding:
+                let grouped = renderToBuffer(
+                    HStack(spacing: 1) { Group { Text("A"); Text("B") }.padding(.horizontal, 1) }, context: context)
+                let written = renderToBuffer(
+                    HStack(spacing: 1) { Text("A").padding(.horizontal, 1); Text("B").padding(.horizontal, 1) },
+                    context: context)
+                return (grouped, written)
+            case .foregroundStyle:
+                let grouped = renderToBuffer(
+                    HStack(spacing: 1) { Group { Text("A"); Text("B") }.foregroundStyle(.red) }, context: context)
+                let written = renderToBuffer(
+                    HStack(spacing: 1) { Text("A").foregroundStyle(.red); Text("B").foregroundStyle(.red) },
+                    context: context)
+                return (grouped, written)
+            case .opacity:
+                let grouped = renderToBuffer(
+                    HStack(spacing: 1) { Group { Text("A"); Text("B") }.opacity(0.5) }, context: context)
+                let written = renderToBuffer(
+                    HStack(spacing: 1) { Text("A").opacity(0.5); Text("B").opacity(0.5) }, context: context)
+                return (grouped, written)
+            case .frame:
+                let grouped = renderToBuffer(
+                    HStack(spacing: 0) { Group { Text("A"); Text("B") }.frame(width: 5) }, context: context)
+                let written = renderToBuffer(
+                    HStack(spacing: 0) { Text("A").frame(width: 5); Text("B").frame(width: 5) }, context: context)
+                return (grouped, written)
+            case .disabled:
+                let grouped = renderToBuffer(
+                    HStack(spacing: 1) { Group { Text("A"); Text("B") }.disabled(true) }, context: context)
+                let written = renderToBuffer(
+                    HStack(spacing: 1) { Text("A").disabled(true); Text("B").disabled(true) }, context: context)
+                return (grouped, written)
+            case .environment:
+                let grouped = renderToBuffer(
+                    HStack(spacing: 1) { Group { Text("A"); Text("B") }.environment(\.lineLimit, 3) }, context: context)
+                let written = renderToBuffer(
+                    HStack(spacing: 1) { Text("A").environment(\.lineLimit, 3); Text("B").environment(\.lineLimit, 3) },
+                    context: context)
+                return (grouped, written)
+            case .tint:
+                let grouped = renderToBuffer(
+                    HStack(spacing: 1) { Group { Text("A"); Text("B") }.tint(.blue) }, context: context)
+                let written = renderToBuffer(
+                    HStack(spacing: 1) { Text("A").tint(.blue); Text("B").tint(.blue) }, context: context)
+                return (grouped, written)
+            case .redacted:
+                let grouped = renderToBuffer(
+                    HStack(spacing: 1) { Group { Text("A"); Text("B") }.redacted(reason: .placeholder) },
+                    context: context)
+                let written = renderToBuffer(
+                    HStack(spacing: 1) {
+                        Text("A").redacted(reason: .placeholder)
+                        Text("B").redacted(reason: .placeholder)
+                    }, context: context)
+                return (grouped, written)
+            case .offset:
+                let grouped = renderToBuffer(
+                    HStack(spacing: 1) { Group { Text("A"); Text("B") }.offset(x: 1, y: 0) }, context: context)
+                let written = renderToBuffer(
+                    HStack(spacing: 1) { Text("A").offset(x: 1, y: 0); Text("B").offset(x: 1, y: 0) },
+                    context: context)
+                return (grouped, written)
+            default:
+                return renderVisualOrLayoutPair(context: context)
+            }
+        }
+
+        @MainActor
+        private func renderVisualOrLayoutPair(context: RenderContext) -> (grouped: FrameBuffer, written: FrameBuffer) {
+            switch kind {
+            case .hidden:
+                let grouped = renderToBuffer(
+                    HStack(spacing: 1) { Group { Text("A"); Text("B") }.hidden() }, context: context)
+                let written = renderToBuffer(
+                    HStack(spacing: 1) { Text("A").hidden(); Text("B").hidden() }, context: context)
+                return (grouped, written)
+            case .grayscale:
+                let grouped = renderToBuffer(
+                    HStack(spacing: 1) { Group { Text("A"); Text("B") }.grayscale(1) }, context: context)
+                let written = renderToBuffer(
+                    HStack(spacing: 1) { Text("A").grayscale(1); Text("B").grayscale(1) }, context: context)
+                return (grouped, written)
+            case .badge:
+                let grouped = renderToBuffer(
+                    HStack(spacing: 1) { Group { Text("A"); Text("B") }.badge(2) }, context: context)
+                let written = renderToBuffer(
+                    HStack(spacing: 1) { Text("A").badge(2); Text("B").badge(2) }, context: context)
+                return (grouped, written)
+            case .tag:
+                let grouped = renderToBuffer(
+                    HStack(spacing: 1) { Group { Text("A"); Text("B") }.tag(1) }, context: context)
+                let written = renderToBuffer(
+                    HStack(spacing: 1) { Text("A").tag(1); Text("B").tag(1) }, context: context)
+                return (grouped, written)
+            case .zIndexRow:
+                let grouped = renderToBuffer(
+                    HStack(spacing: 1) { Group { Text("A"); Text("B") }.zIndex(1) }, context: context)
+                let written = renderToBuffer(
+                    HStack(spacing: 1) { Text("A").zIndex(1); Text("B").zIndex(1) }, context: context)
+                return (grouped, written)
+            case .layoutPriority:
+                let grouped = renderToBuffer(
+                    HStack(spacing: 1) { Group { Text("A"); Text("B") }.layoutPriority(1) }, context: context)
+                let written = renderToBuffer(
+                    HStack(spacing: 1) { Text("A").layoutPriority(1); Text("B").layoutPriority(1) }, context: context)
+                return (grouped, written)
+            case .zIndexStack:
+                let grouped = renderToBuffer(
+                    ZStack(alignment: .leading) { Group { Text("AAA"); Text("B") }.zIndex(1); Text("ccccc") },
+                    context: context)
+                let written = renderToBuffer(
+                    ZStack(alignment: .leading) { Text("AAA").zIndex(1); Text("B").zIndex(1); Text("ccccc") },
+                    context: context)
+                return (grouped, written)
+            case .position:
+                let grouped = renderToBuffer(
+                    HStack(spacing: 0) { Group { Text("A"); Text("B") }.position(x: 1, y: 0) }, context: context)
+                let written = renderToBuffer(
+                    HStack(spacing: 0) { Text("A").position(x: 1, y: 0); Text("B").position(x: 1, y: 0) },
+                    context: context)
+                return (grouped, written)
+            default:
+                preconditionFailure("handled in renderPair: \(kind)")
+            }
+        }
+    }
+
+    nonisolated private static let distributionCases: [DistributionCase] = [
+        DistributionCase(name: "padding", kind: .padding),
+        DistributionCase(name: "foregroundStyle", kind: .foregroundStyle, checksRawLines: true),
+        DistributionCase(name: "opacity", kind: .opacity, checksRawLines: true),
+        DistributionCase(name: "frame", kind: .frame),
+        DistributionCase(name: "disabled", kind: .disabled),
+        DistributionCase(name: "environment", kind: .environment),
+        DistributionCase(name: "tint", kind: .tint, checksRawLines: true),
+        DistributionCase(name: "redacted", kind: .redacted),
+        DistributionCase(name: "offset", kind: .offset),
+        DistributionCase(name: "hidden", kind: .hidden),
+        DistributionCase(name: "grayscale", kind: .grayscale, checksRawLines: true),
+        DistributionCase(name: "badge", kind: .badge),
+        DistributionCase(name: "tag", kind: .tag),
+        DistributionCase(name: "zIndex in HStack", kind: .zIndexRow),
+        DistributionCase(name: "layoutPriority", kind: .layoutPriority),
+        DistributionCase(name: "zIndex in ZStack", kind: .zIndexStack, expectedLines: nil),
+        DistributionCase(name: "position", kind: .position, width: 10, height: 2, expectedLines: nil),
+    ]
+
+    @Test(
+        "A modifier on a Group renders identically to applying it to each member",
+        arguments: distributionCases)
+    func modifierDistributesToEachMember(_ testCase: DistributionCase) {
+        let context = ctx(width: testCase.width, height: testCase.height)
+        let (grouped, written) = testCase.renderPair(context: context)
+        if let expectedLines = testCase.expectedLines {
+            #expect(grouped.lines.count == expectedLines, "\(testCase.name) rotated or changed row count")
+        }
+        #expect(grouped.lines.map(\.stripped) == written.lines.map(\.stripped))
+        if testCase.checksRawLines {
+            #expect(grouped.lines == written.lines, "ANSI styling differed for \(testCase.name)")
+        }
+        #expect(grouped.overlays.count == written.overlays.count)
     }
 
     /// The metadata half of the distribution rule: a member's spacer flag has
     /// to survive the wrapper the distribution puts around it.
-    ///
-    /// Measured in the real framework rather than assumed —
-    /// `HStack { Group { Text("AA"); Spacer(); Text("BB") }.foregroundStyle(.red) }`
-    /// lays the two texts out at the extreme edges, identical to the
-    /// unmodified control, so the `Spacer` is still a spacer to the enclosing
-    /// stack. The flag is read from the static `View` witness and no wrapper
-    /// forwards that witness, so it is carried across in `ChildView` instead
-    /// of re-read off the wrapper.
     @Test("A Spacer inside a modified Group is still a spacer to the stack")
     func modifiedGroupKeepsSpacerMetadata() throws {
-        // The member's spacer flag is read from the static `View` witness, and
-        // no wrapper forwards that witness — so re-reading it off the wrapper
-        // the distribution puts around each member would answer `false` and the
-        // spacer would render as a zero-width buffer instead of eating slack.
         let buffer = renderToBuffer(
             HStack(spacing: 0) {
                 Group {
@@ -184,31 +343,6 @@ struct GroupRenderTests {
         #expect(buffer.lines[0].stripped == "A        B", "the spacer pushed B to the far edge")
     }
 
-    @Test("A cosmetic modifier on a Group does not rotate the layout 90°")
-    func modifiedGroupKeepsTheRowAxis() {
-        let plain = renderToBuffer(
-            HStack(spacing: 1) {
-                Group {
-                    Text("A")
-                    Text("B")
-                }
-            },
-            context: ctx()
-        )
-        let modified = renderToBuffer(
-            HStack(spacing: 1) {
-                Group {
-                    Text("A")
-                    Text("B")
-                }
-                .foregroundStyle(.red)
-            },
-            context: ctx()
-        )
-        #expect(modified.lines.count == 1, "a modified Group must not stack its members vertically")
-        #expect(modified.lines.map { $0.stripped } == plain.lines.map { $0.stripped })
-    }
-
     @Test("A modifier on a Group leaves the enclosing stack's spacing intact")
     func modifiedGroupKeepsStackSpacing() {
         let buffer = renderToBuffer(
@@ -221,233 +355,9 @@ struct GroupRenderTests {
             },
             context: ctx()
         )
-        // Written as one comparison so a wrong height reports rather than traps.
         #expect(
             buffer.lines.map { $0.stripped.trimmingCharacters(in: .whitespaces) } == ["A", "", "B"],
             "Expected A, blank, B — the members are the VStack's own children")
-    }
-
-    // MARK: - The Rule Through Wrappers That Are Not `BufferModifier`s
-    //
-    // `.foregroundStyle` above goes through `_StyleEnvironmentView`. These are
-    // the other three wrappers `SwiftUI compatibility guide.md` section 3 named as
-    // opaque, each one its own type with its own initialiser: `.opacity` builds
-    // `_OpacityView`, `.frame` builds `FlexibleFrameView`, `.disabled` builds
-    // `DisabledModifier`. The oracle is the same one SwiftUI's sentence gives —
-    // the modifier written on each member instead — so each test compares the
-    // two spellings rather than asserting a literal the fix could be tuned to.
-
-    @Test("An opacity on a Group does not rotate the layout 90 degrees")
-    func opacityOnGroupKeepsTheRowAxis() {
-        // Measured in the real framework with `ImageRenderer`: distributing the
-        // fade and compositing the pair as one layer agree even for two FULLY
-        // overlapping members, both giving rgb(156,99,53) where the unfaded
-        // control gives rgb(255,84,62).
-        let plain = renderToBuffer(
-            HStack(spacing: 1) { Group { Text("A"); Text("B") } }, context: ctx())
-        let modified = renderToBuffer(
-            HStack(spacing: 1) { Group { Text("A"); Text("B") }.opacity(0.5) }, context: ctx())
-        #expect(modified.lines.count == 1, "a faded Group must not stack its members vertically")
-        #expect(modified.lines.map { $0.stripped } == plain.lines.map { $0.stripped })
-    }
-
-    @Test("A frame on a Group gives each member its own frame")
-    func frameOnGroupAppliesPerMember() {
-        // The case that distinguishes the two readings: one shared 5-wide box
-        // would hold both letters, while a box EACH lays them out 5 apart.
-        let grouped = renderToBuffer(
-            HStack(spacing: 0) {
-                Group { Text("A"); Text("B") }.frame(width: 5)
-            },
-            context: ctx()
-        )
-        let written = renderToBuffer(
-            HStack(spacing: 0) {
-                Text("A").frame(width: 5)
-                Text("B").frame(width: 5)
-            },
-            context: ctx()
-        )
-        #expect(grouped.lines.map { $0.stripped } == written.lines.map { $0.stripped })
-        #expect(grouped.lines.count == 1, "the members stay the HStack's own children")
-    }
-
-    @Test("A disabled Group does not rotate the layout 90 degrees")
-    func disabledGroupKeepsTheRowAxis() {
-        // `.disabled` publishes `\.isEnabled`, so distributing it changes no
-        // pixel — what it changes is whether the members are the stack's own
-        // children, which is the whole defect.
-        let plain = renderToBuffer(
-            HStack(spacing: 1) { Group { Text("A"); Text("B") } }, context: ctx())
-        let modified = renderToBuffer(
-            HStack(spacing: 1) { Group { Text("A"); Text("B") }.disabled(true) }, context: ctx())
-        #expect(modified.lines.count == 1)
-        #expect(modified.lines.map { $0.stripped } == plain.lines.map { $0.stripped })
-    }
-
-    // MARK: - The Environment and Paint Wrappers
-    //
-    // Fourteen more wrappers conform, and they fall into two families whose
-    // equivalence is provable rather than measured. An ENVIRONMENT publisher
-    // reaches a subtree whether it was set one level up or two, so publishing
-    // around each member is the same value in the same places. A PAINT or
-    // GEOMETRY wrapper rewrites or shifts cells the content already drew, and
-    // the members of a stack do not overlap, so per member and over the pair
-    // give the same cells. What changes in both families is only whether the
-    // members reach the enclosing container as its own children — which is the
-    // defect. One test per family plus the user-facing `.environment(_:_:)`,
-    // rather than fourteen copies of the same assertion.
-
-    /// The oracle every test in this section uses: the row axis. A `Group` of
-    /// two `Text`s in an `HStack` is one line; an opaque wrapper around it
-    /// makes two, because the `TupleView` beneath has already stacked them.
-    ///
-    /// Two `#expect`s rather than one returned `Bool`: a `Bool` helper reports
-    /// the failure as two whole `FrameBuffer` descriptions and names neither
-    /// defect, where these say "2 lines, expected 1" and show the two rows.
-    private func expectRowAxis(
-        _ modified: FrameBuffer, matches plain: FrameBuffer,
-        sourceLocation: SourceLocation = #_sourceLocation
-    ) {
-        #expect(
-            modified.lines.count == 1,
-            "a modified Group must not stack its members vertically",
-            sourceLocation: sourceLocation)
-        #expect(
-            modified.lines.map { $0.stripped } == plain.lines.map { $0.stripped },
-            sourceLocation: sourceLocation)
-    }
-
-    @Test("An .environment(_:_:) on a Group does not rotate the layout 90 degrees")
-    func environmentOnGroupKeepsTheRowAxis() {
-        let plain = renderToBuffer(
-            HStack(spacing: 1) { Group { Text("A"); Text("B") } }, context: ctx())
-        let modified = renderToBuffer(
-            HStack(spacing: 1) {
-                Group { Text("A"); Text("B") }.environment(\.lineLimit, 3)
-            },
-            context: ctx()
-        )
-        expectRowAxis(modified, matches: plain)
-    }
-
-    @Test("A tint on a Group does not rotate the layout 90 degrees")
-    func tintOnGroupKeepsTheRowAxis() {
-        let plain = renderToBuffer(
-            HStack(spacing: 1) { Group { Text("A"); Text("B") } }, context: ctx())
-        let modified = renderToBuffer(
-            HStack(spacing: 1) { Group { Text("A"); Text("B") }.tint(.blue) }, context: ctx())
-        expectRowAxis(modified, matches: plain)
-    }
-
-    @Test("A redaction on a Group does not rotate the layout 90 degrees")
-    func redactionOnGroupKeepsTheRowAxis() {
-        let plain = renderToBuffer(
-            HStack(spacing: 1) { Group { Text("A"); Text("B") } }, context: ctx())
-        let modified = renderToBuffer(
-            HStack(spacing: 1) {
-                Group { Text("A"); Text("B") }.redacted(reason: .placeholder)
-            },
-            context: ctx()
-        )
-        // The characters are redacted in both spellings; what is asserted is the
-        // axis, so `plain` is redacted too and only the grouping differs.
-        let plainRedacted = renderToBuffer(
-            HStack(spacing: 1) {
-                Text("A").redacted(reason: .placeholder)
-                Text("B").redacted(reason: .placeholder)
-            },
-            context: ctx()
-        )
-        #expect(modified.lines.count == 1)
-        #expect(modified.lines.map { $0.stripped } == plainRedacted.lines.map { $0.stripped })
-        #expect(plain.lines.count == 1, "the control is a row to begin with")
-    }
-
-    @Test("An offset on a Group shifts each member, as writing it on each does")
-    func offsetOnGroupAppliesPerMember() {
-        let grouped = renderToBuffer(
-            HStack(spacing: 1) { Group { Text("A"); Text("B") }.offset(x: 1, y: 0) },
-            context: ctx()
-        )
-        let written = renderToBuffer(
-            HStack(spacing: 1) {
-                Text("A").offset(x: 1, y: 0)
-                Text("B").offset(x: 1, y: 0)
-            },
-            context: ctx()
-        )
-        #expect(grouped.lines.map { $0.stripped } == written.lines.map { $0.stripped })
-    }
-
-    @Test("A hidden Group hides each member, as writing it on each does")
-    func hiddenOnGroupAppliesPerMember() {
-        let grouped = renderToBuffer(
-            HStack(spacing: 1) { Group { Text("A"); Text("B") }.hidden() }, context: ctx())
-        let written = renderToBuffer(
-            HStack(spacing: 1) { Text("A").hidden(); Text("B").hidden() }, context: ctx())
-        #expect(grouped.lines.map { $0.stripped } == written.lines.map { $0.stripped })
-        #expect(grouped.lines.count == 1, "hiding does not change the geometry, including the axis")
-    }
-
-    @Test("A colour effect on a Group recolours each member, as writing it on each does")
-    func colorEffectOnGroupAppliesPerMember() {
-        // `_ColorEffectView` could not join the tranche until its `Effect` enum
-        // was hoisted out of the generic type (`bd717624`), so it gets its own
-        // test rather than riding on the family's.
-        let grouped = renderToBuffer(
-            HStack(spacing: 1) { Group { Text("A"); Text("B") }.grayscale(1) }, context: ctx())
-        let written = renderToBuffer(
-            HStack(spacing: 1) { Text("A").grayscale(1); Text("B").grayscale(1) }, context: ctx())
-        #expect(grouped.lines == written.lines, "including the escapes, not only the characters")
-        #expect(grouped.lines.count == 1)
-    }
-
-    @Test("A badge, a tag, a z-index and a layout priority on a Group reach each member, keeping the row axis")
-    func valueModifiersOnGroupKeepTheRowAxis() {
-        // Each drew the two members as one column before 2026-10-18 (S3-WRAPPERS):
-        // the wrapper handed the stack one opaque child, which the `TupleView`
-        // beneath had stacked.
-        let plain = renderToBuffer(
-            HStack(spacing: 1) { Group { Text("A"); Text("B") } }, context: ctx())
-        expectRowAxis(
-            renderToBuffer(HStack(spacing: 1) { Group { Text("A"); Text("B") }.badge(2) }, context: ctx()),
-            matches: plain)
-        expectRowAxis(
-            renderToBuffer(HStack(spacing: 1) { Group { Text("A"); Text("B") }.tag(1) }, context: ctx()),
-            matches: plain)
-        expectRowAxis(
-            renderToBuffer(HStack(spacing: 1) { Group { Text("A"); Text("B") }.zIndex(1) }, context: ctx()),
-            matches: plain)
-        expectRowAxis(
-            renderToBuffer(HStack(spacing: 1) { Group { Text("A"); Text("B") }.layoutPriority(1) }, context: ctx()),
-            matches: plain)
-    }
-
-    @Test("A z-index on a Group lifts each member over a later sibling, as writing it on each does")
-    func zIndexOnGroupAppliesPerMember() {
-        let grouped = renderToBuffer(
-            ZStack(alignment: .leading) { Group { Text("AAA"); Text("B") }.zIndex(1); Text("ccccc") },
-            context: ctx())
-        let written = renderToBuffer(
-            ZStack(alignment: .leading) { Text("AAA").zIndex(1); Text("B").zIndex(1); Text("ccccc") },
-            context: ctx())
-        #expect(grouped.lines.map { $0.stripped } == written.lines.map { $0.stripped })
-    }
-
-    @Test("A position on a Group positions each member, as writing it on each does")
-    func positionOnGroupAppliesPerMember() {
-        let grouped = renderToBuffer(
-            HStack(spacing: 0) { Group { Text("A"); Text("B") }.position(x: 1, y: 0) },
-            context: ctx(width: 10, height: 2))
-        let written = renderToBuffer(
-            HStack(spacing: 0) {
-                Text("A").position(x: 1, y: 0)
-                Text("B").position(x: 1, y: 0)
-            },
-            context: ctx(width: 10, height: 2))
-        #expect(grouped.lines.map { $0.stripped } == written.lines.map { $0.stripped })
-        #expect(grouped.overlays.count == written.overlays.count)
     }
 
     // MARK: - Transparent Child Resolution (the metadata channel)
