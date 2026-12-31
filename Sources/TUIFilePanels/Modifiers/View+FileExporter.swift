@@ -154,6 +154,28 @@ enum FileExportWrite {
             return .failure(error)
         }
     }
+
+    /// Writes `items` into `folder`, each under its name, in order; the first
+    /// failure ends the operation — an item of the name made since the names
+    /// were chosen never replaced.
+    @MainActor
+    static func writeAll<Item>(
+        _ items: [Item], named names: [String], into folder: URL,
+        with writeOne: @MainActor (Item, String, URL) async -> Result<URL, any Error>
+    ) async -> Result<[URL], any Error> {
+        var written: [URL] = []
+        for (item, name) in zip(items, names) {
+            let url = folder.appendingPathComponent(name)
+            if FileManager.default.itemExists(atPath: url.path) {
+                return .failure(CocoaError(.fileWriteFileExists, userInfo: [NSFilePathErrorKey: url.path]))
+            }
+            switch await writeOne(item, name, url) {
+            case .success(let url): written.append(url)
+            case .failure(let error): return .failure(error)
+            }
+        }
+        return .success(written)
+    }
 }
 
 #if canImport(CoreTransferable)
@@ -333,18 +355,9 @@ enum FileExportWrite {
         @MainActor static func write(
             _ exports: [Self], named names: [String], into folder: URL
         ) async -> Result<[URL], any Error> {
-            var written: [URL] = []
-            for (export, name) in zip(exports, names) {
-                let url = folder.appendingPathComponent(name)
-                if FileManager.default.itemExists(atPath: url.path) {
-                    return .failure(CocoaError(.fileWriteFileExists, userInfo: [NSFilePathErrorKey: url.path]))
-                }
-                switch await export.write(to: url) {
-                case .success(let url): written.append(url)
-                case .failure(let error): return .failure(error)
-                }
+            await FileExportWrite.writeAll(exports, named: names, into: folder) { export, _, url in
+                await export.write(to: url)
             }
-            return .success(written)
         }
     }
 #endif

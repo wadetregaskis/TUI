@@ -247,10 +247,6 @@ extension Color {
             Self.oklab(red: rgb.red, green: rgb.green, blue: rgb.blue)
         }
         func hue(_ lab: (l: Double, a: Double, b: Double)) -> Double { atan2(lab.b, lab.a) * 180 / .pi }
-        func hueGap(_ first: Double, _ second: Double) -> Double {
-            let gap = abs(first - second).truncatingRemainder(dividingBy: 360)
-            return min(gap, 360 - gap)
-        }
 
         let dimLab = oklab(dimRGB)
         let brightLab = oklab(brightRGB)
@@ -268,7 +264,9 @@ extension Color {
             else { continue }
             let lab = oklab(rgb)
             if let brightHue, let dimHue {
-                guard hueGap(hue(lab), brightHue) <= 30, hueGap(hue(lab), dimHue) <= 30 else { continue }
+                guard RowFillRule.hueGap(hue(lab), brightHue) <= 30,
+                    RowFillRule.hueGap(hue(lab), dimHue) <= 30
+                else { continue }
             }
             let distance = (lab.l - middle.l) * (lab.l - middle.l) + (lab.a - middle.a) * (lab.a - middle.a)
                 + (lab.b - middle.b) * (lab.b - middle.b)

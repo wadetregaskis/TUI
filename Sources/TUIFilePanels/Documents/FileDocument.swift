@@ -287,18 +287,9 @@ package enum FileDocumentWrite {
         _ documents: [D], named names: [String], as types: [UTType], into folder: URL,
         with writeOne: @MainActor (D, UTType, URL) async -> Result<URL, any Error>
     ) async -> Result<[URL], any Error> {
-        var written: [URL] = []
-        for (index, document) in documents.enumerated() {
-            let url = folder.appendingPathComponent(names[index])
-            if FileManager.default.itemExists(atPath: url.path) {
-                return .failure(CocoaError(.fileWriteFileExists, userInfo: [NSFilePathErrorKey: url.path]))
-            }
-            let type = SaveName.type(for: names[index], among: types) ?? .data
-            switch await writeOne(document, type, url) {
-            case .success(let url): written.append(url)
-            case .failure(let error): return .failure(error)
-            }
+        await FileExportWrite.writeAll(documents, named: names, into: folder) { document, name, url in
+            let type = SaveName.type(for: name, among: types) ?? .data
+            return await writeOne(document, type, url)
         }
-        return .success(written)
     }
 }
