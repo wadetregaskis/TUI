@@ -283,18 +283,23 @@ final class OutlineActivation {
                     id: id, element: element, depth: depth, isBranch: children != nil,
                     isExpanded: isOpen, parent: parent))
             guard let children, isOpen else { continue }
-            // Walk the current ancestor chain (O(depth), zero allocation) so
-            // cycles terminate without suppressing diamond DAGs.
-            var ancestor = parent
-            var isCycle = false
-            while ancestor >= 0 {
-                if nodes[ancestor].id == id {
-                    isCycle = true
-                    break
+            // For reference-type trees, walk the current ancestor chain
+            // (O(depth), zero allocation) by object identity so cycles
+            // terminate without suppressing diamond DAGs or finite value trees
+            // that reuse an id along a branch.
+            if Data.Element.self is AnyObject.Type {
+                let elementID = ObjectIdentifier(element as AnyObject)
+                var ancestor = parent
+                var isCycle = false
+                while ancestor >= 0 {
+                    if ObjectIdentifier(nodes[ancestor].element as AnyObject) == elementID {
+                        isCycle = true
+                        break
+                    }
+                    ancestor = nodes[ancestor].parent
                 }
-                ancestor = nodes[ancestor].parent
+                guard !isCycle else { continue }
             }
-            guard !isCycle else { continue }
             let index = nodes.count - 1
             for child in children.reversed() {
                 stack.append((child, depth + 1, index))
