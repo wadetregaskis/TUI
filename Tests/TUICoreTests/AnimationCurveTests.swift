@@ -159,6 +159,14 @@ struct AnimationCurveTests {
         }
     }
 
+    @Test("Heavily overdamped springs clamp settle duration to the limit instead of 0s")
+    func heavilyOverdampedSpringDoesNotCollapseToZeroDuration() {
+        let still = AnimationCurve.springSettleDuration(omega: 10, zeta: 1e200)
+        #expect(still == 10.0, "expected limit (10.0s) for zero-velocity overdamped spring, got \(still)")
+        let moving = AnimationCurve.springSettleDuration(omega: 10, zeta: 1e200, initialVelocity: 5)
+        #expect(moving == 10.0, "expected limit (10.0s) for moving overdamped spring, got \(moving)")
+    }
+
     /// Recovers a spring's parameters for tests that need to evaluate it past
     /// the settling point the public `fraction(at:)` clamps to.
     private func springParameters(_ animation: Animation) -> (omega: Double, zeta: Double) {

@@ -229,7 +229,7 @@ extension AnimationCurve {
             let r2 = -zeta * omega - root
             settle = log(abs(r2 / (r2 - r1)) / threshold) / -r1
         }
-        return min(max(settle, 0), limit)
+        return settle.isFinite ? min(limit, max(0, settle)) : limit
     }
 
     /// ``springSettleDuration(omega:zeta:initialVelocity:)`` for a spring that
@@ -263,9 +263,9 @@ extension AnimationCurve {
             let r1 = -zeta * omega + root
             let r2 = -zeta * omega - root
             let share = abs((velocity + r2) / (r1 - r2))
-            settle = share > 0 ? log(share / threshold) / -r1 : 0
+            settle = share.isFinite ? (share > 0 ? log(share / threshold) / -r1 : 0) : limit
         }
-        return min(max(settle, 0), limit)
+        return settle.isFinite ? min(limit, max(0, settle)) : limit
     }
 
     /// The damping ratio within which a spring is treated as critically damped.
