@@ -35,14 +35,15 @@ extension TextFieldHandler {
         (cursorPosition, selectionAnchor) = placed
         let kept = text.wrappedValue
         undoHistory.noteWritten(kept)
-        let took = kept != previous || newText == previous
+        let keptSameBytes = kept.utf8.elementsEqual(previous.utf8)
+        let took = !keptSameBytes || newText.utf8.elementsEqual(previous.utf8)
         // The text the caller puts the caret in: a binding that kept something
         // else edited it, from this (``followAppEdit()``).
         if took { selectionText = newText }
         // The app's `TextSelection` holds `String.Index` values from `previous`:
-        // invalidate the cached exchange whenever the text changed so
+        // invalidate the cached exchange whenever the UTF-8 bytes changed so
         // `publishSelection()` writes fresh indices for `kept`.
-        if kept != previous { exchangedSelection = nil }
+        if !keptSameBytes { exchangedSelection = nil }
         return took
     }
 

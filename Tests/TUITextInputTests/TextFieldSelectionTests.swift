@@ -534,4 +534,22 @@ struct TextFieldSelectionTests {
         #expect(handled == false)
         #expect(text == "Hello")  // Unchanged
     }
+
+    @Test("write invalidates exchangedSelection when a binding normalizes NFD to NFC")
+    func writeInvalidatesExchangedSelectionOnNormalization() {
+        // NFD "cafe\u{0301}" (6 UTF-8 bytes) normalized to NFC "caf\u{00E9}" (5 UTF-8 bytes).
+        var text = "cafe\u{0301}"
+        let binding = Binding(
+            get: { text },
+            set: { text = $0.replacingOccurrences(of: "e\u{0301}", with: "\u{00E9}") }
+        )
+        let handler = TextFieldHandler(focusID: "test", text: binding, cursorPosition: 4)
+        handler.exchangedSelection = 4..<4
+
+        let took = handler.write("cafe\u{0301}")
+
+        #expect(took == true)
+        #expect(text.utf8.count == 5)
+        #expect(handler.exchangedSelection == nil)
+    }
 }
