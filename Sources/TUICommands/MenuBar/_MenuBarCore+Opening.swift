@@ -40,9 +40,7 @@ extension _MenuBarCore {
                 if state.openMenu == index {
                     state.close()
                 } else {
-                    state.open(index, withSelection: false)
-                    dispatcher.handOffGesture()
-                    dispatcher.pressOpenedPopup(state.openedPopup)
+                    Self.openFromPointer(index, in: state, dispatcher: dispatcher)
                 }
                 return true
             }
@@ -55,16 +53,40 @@ extension _MenuBarCore {
         return ids
     }
 
+    /// Opens menu `index` from a left press on its title and hands the rest of
+    /// the gesture to the open pop-up.
+    static func openFromPointer(_ index: Int, in state: MenuBarState, dispatcher: MouseEventDispatcher) {
+        state.open(index, withSelection: false)
+        dispatcher.handOffGesture()
+        dispatcher.pressOpenedPopup(state.openedPopup)
+    }
+
+    /// Builds a dismiss-backdrop pass-through that resolves pointer events over
+    /// the bar's title handlers `ids` into a title index before delegating to
+    /// `handle`.
+    func menuTitleBackdrop(
+        _ ids: [HitTestRegion.HandlerID], state: MenuBarState, context: RenderContext,
+        isActive: @escaping (MenuBarState) -> Bool,
+        handle: @escaping (MouseEvent, Int, MenuBarState, MouseEventDispatcher) -> Bool
+    ) -> MenuBackdropPassThrough? {
+        guard !ids.isEmpty, let dispatcher = context.environment.mouseEventDispatcher else { return nil }
+        return MenuBackdropPassThrough { [weak state, weak dispatcher] event in
+            guard let state, let dispatcher, isActive(state) else { return false }
+            let under = dispatcher.handlerIDs(at: event.x, y: event.y)
+            guard let index = ids.firstIndex(where: under.contains) else { return false }
+            return handle(event, index, state, dispatcher)
+        }
+    }
+
     /// With a menu open, the titles under its dismiss backdrop go on following
     /// the pointer, as a Mac's menu bar does: moved onto another title — or
     /// dragged there, holding the press that opened the menu — the pointer
     /// opens that title's menu instead, with nothing highlighted; pressed on
     /// another title, it opens that one (and the press goes on as a press on a
-    /// closed title does, ``attachTitleRegions(to:_:state:context:)``), and
-    /// on the open menu's own title it closes it; a held press let go on a
-    /// title leaves its menu up. Anywhere else the backdrop has the event.
-    /// With every menu closed there is no backdrop, and the pointer passing
-    /// over the titles opens nothing.
+    /// closed title does), and on the open menu's own title it closes it; a
+    /// held press let go on a title leaves its menu up. Anywhere else the
+    /// backdrop has the event. With every menu closed there is no backdrop,
+    /// and the pointer passing over the titles opens nothing.
     ///
     /// The titles are found by their handlers, `ids`, at the pointer's cell:
     /// the backdrop hears screen coordinates, and the dispatcher knows where
@@ -72,34 +94,32 @@ extension _MenuBarCore {
     func titleTracking(
         _ ids: [HitTestRegion.HandlerID], state: MenuBarState, context: RenderContext
     ) -> MenuBackdropPassThrough? {
-        guard !ids.isEmpty, let dispatcher = context.environment.mouseEventDispatcher else { return nil }
-        return MenuBackdropPassThrough { [weak state, weak dispatcher] event in
-            guard let state, let dispatcher, let open = state.openMenu else { return false }
-            let under = dispatcher.handlerIDs(at: event.x, y: event.y)
-            guard let index = ids.firstIndex(where: under.contains) else { return false }
-            switch event.phase {
-            case .moved, .entered:
-                guard index != open else { return false }
-                state.open(index, withSelection: false)
-                return true
-            case .dragged where event.button == .left:
-                if index != open { state.open(index, withSelection: false) }
-                return true
-            case .pressed where event.button == .left:
-                if index == open {
-                    state.close()
-                } else {
+        menuTitleBackdrop(
+            ids, state: state, context: context,
+            isActive: { $0.openMenu != nil },
+            handle: { event, index, state, dispatcher in
+                guard let open = state.openMenu else { return false }
+                switch event.phase {
+                case .moved, .entered:
+                    guard index != open else { return false }
                     state.open(index, withSelection: false)
-                    dispatcher.handOffGesture()
-                    dispatcher.pressOpenedPopup(state.openedPopup)
+                    return true
+                case .dragged where event.button == .left:
+                    if index != open { state.open(index, withSelection: false) }
+                    return true
+                case .pressed where event.button == .left:
+                    if index == open {
+                        state.close()
+                    } else {
+                        Self.openFromPointer(index, in: state, dispatcher: dispatcher)
+                    }
+                    return true
+                case .released where event.button == .left:
+                    return true
+                default:
+                    return false
                 }
-                return true
-            case .released where event.button == .left:
-                return true
-            default:
-                return false
-            }
-        }
+            })
     }
 
     // A page's key before a command's: deviation W7. Which terminals send

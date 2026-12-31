@@ -124,24 +124,22 @@ extension _MenuBarCore {
     private func barModeTracking(
         _ ids: [HitTestRegion.HandlerID], state: MenuBarState, context: RenderContext
     ) -> MenuBackdropPassThrough? {
-        guard !ids.isEmpty, let dispatcher = context.environment.mouseEventDispatcher else { return nil }
-        return MenuBackdropPassThrough { [weak state, weak dispatcher] event in
-            guard let state, let dispatcher, let highlighted = state.highlightedTitle else { return false }
-            let under = dispatcher.handlerIDs(at: event.x, y: event.y)
-            guard let index = ids.firstIndex(where: under.contains) else { return false }
-            switch event.phase {
-            case .moved, .entered:
-                guard index != highlighted else { return false }
-                state.highlight(index)
-                return true
-            case .pressed where event.button == .left:
-                state.open(index, withSelection: false)
-                dispatcher.handOffGesture()
-                dispatcher.pressOpenedPopup(state.openedPopup)
-                return true
-            default:
-                return false
-            }
-        }
+        menuTitleBackdrop(
+            ids, state: state, context: context,
+            isActive: { $0.highlightedTitle != nil },
+            handle: { event, index, state, dispatcher in
+                guard let highlighted = state.highlightedTitle else { return false }
+                switch event.phase {
+                case .moved, .entered:
+                    guard index != highlighted else { return false }
+                    state.highlight(index)
+                    return true
+                case .pressed where event.button == .left:
+                    Self.openFromPointer(index, in: state, dispatcher: dispatcher)
+                    return true
+                default:
+                    return false
+                }
+            })
     }
 }
