@@ -412,6 +412,13 @@ extension InputHandler {
             modalSection: focusManager.activeModalSectionID)
     }
 
+    /// State carried between the pre-overlay and overlay/focus stages of
+    /// ``dispatchPress(_:appHasHeard:)``.
+    private struct PressDispatchState {
+        var textInputWaits = false
+        var focusDeclinedEscape = false
+    }
+
     /// The five-layer chain for a key going down or repeating — everything
     /// ``handle(_:)`` does but the release and the legacy fallback.
     ///
@@ -419,6 +426,19 @@ extension InputHandler {
     ///   were offered `event` already, and left it: they aren't offered it again.
     @MainActor
     private func dispatchPress(_ event: KeyEvent, appHasHeard: Bool = false) -> Bool {
+        var state = PressDispatchState()
+        return dispatchPreOverlay(event, appHasHeard: appHasHeard, state: &state)
+            || dispatchOverlayAndFocus(event, appHasHeard: appHasHeard, state: state)
+            || dispatchGlobalFallbacks(event, appHasHeard: appHasHeard)
+    }
+
+    /// Focus path `onKeyPress`, early Layer 0 text input, modal-claimed ESC
+    /// pre-route, focused `.onExitCommand`, Layer 0.5 mid-drag navigators, and
+    /// Layer 1 status bar items.
+    @MainActor
+    private func dispatchPreOverlay(
+        _ event: KeyEvent, appHasHeard: Bool, state: inout PressDispatchState
+    ) -> Bool {
         // The focus path: SwiftUI's `onKeyPress` handlers on the way to the
         // focused view, outermost first, BEFORE the focused control has the
         // key — a text input included, so a `.handled` letter is never typed.
@@ -456,8 +476,8 @@ extension InputHandler {
         // are a Layer 2 handler: the drop-down holds the keyboard, so the
         // arrows, a typed letter and Return are its own, and the text input is
         // offered only what the drop-down leaves, below Layer 2.
-        let textInputWaits = focusManager.hasTextInputFocus && keyEventDispatcher.grabIsAheadOfTextInput
-        if focusManager.hasTextInputFocus, !textInputWaits, offerToTextInput(event) {
+        state.textInputWaits = focusManager.hasTextInputFocus && keyEventDispatcher.grabIsAheadOfTextInput
+        if focusManager.hasTextInputFocus, !state.textInputWaits, offerToTextInput(event) {
             return true
         }
 
@@ -473,14 +493,13 @@ extension InputHandler {
         // SAME event to the focus system a second time — a dispatch can
         // have side effects (a list consuming its one-shot ESC claim, a
         // handler advancing internal state) even when it returns false.
-        var focusDeclinedEscape = false
         if event.key == .escape, statusBar.escapeLabelOverride != nil,
             !focusManager.hasTextInputFocus
         {
             if focusManager.dispatchKeyEvent(event, commands: focusedViewCommands) {
                 return true
             }
-            focusDeclinedEscape = true
+            state.focusDeclinedEscape = true
         }
 
         // The exit command (`.onExitCommand`) of a view that holds or contains
@@ -490,7 +509,7 @@ extension InputHandler {
         // from a focused board whose exit command was to fill it again. Only
         // the command stage, which nothing but an exit command answers
         // Escape at — a control's own Escape still comes after the bar.
-        if event.key == .escape, !focusDeclinedEscape, !focusManager.hasTextInputFocus,
+        if event.key == .escape, !state.focusDeclinedEscape, !focusManager.hasTextInputFocus,
             focusedViewCommands(event)
         {
             return true
@@ -508,10 +527,16 @@ extension InputHandler {
         }
 
         // Layer 1: Status bar items with actions
-        if statusBar.handleKeyEvent(event) {
-            return true
-        }
+        return statusBar.handleKeyEvent(event)
+    }
 
+    /// Layers 2 and 2.5 view handlers and open-menu type select, late Layer 0
+    /// text input behind an unfocused drop-down, Layer 2.75 help key, and
+    /// Layer 3 focus system dispatch.
+    @MainActor
+    private func dispatchOverlayAndFocus(
+        _ event: KeyEvent, appHasHeard: Bool, state: PressDispatchState
+    ) -> Bool {
         // Layer 2: View-registered key handlers (onKeyEvent, Menu arrow keys).
         //
         // Layer 2.5: an open menu's type select. The menu holds the keyboard
@@ -527,7 +552,7 @@ extension InputHandler {
         // drop-down has what the drop-down left. That is Tab and F7, which
         // close the drop-down and then move the focus on from the field, as
         // they do from a focused picker.
-        if textInputWaits, offerToTextInput(event) {
+        if state.textInputWaits, offerToTextInput(event) {
             return true
         }
 
@@ -549,13 +574,15 @@ extension InputHandler {
         // An arrow the focused control left goes to an app's shortcut on it
         // before the focus moves with it (O-11 (a)), and so do Tab, ⇧⇥, ⌃⇥,
         // F7 and ⇧F7 (Q1215-A, Q1215-TABKEY): declined here, Layer 3.5 fires it.
-        if !focusManager.hasTextInputFocus, !focusDeclinedEscape,
-            focusManager.dispatchKeyEvent(
+        return !focusManager.hasTextInputFocus && !state.focusDeclinedEscape
+            && focusManager.dispatchKeyEvent(
                 event, commands: focusedViewCommands, appShortcutClaims: appShortcutClaims)
-        {
-            return true
-        }
+    }
 
+    /// Layer 3.5 semantic shortcuts and Layer 4 default bindings (quit, undo
+    /// and redo, Ctrl-Z suspend, and global chrome shortcuts).
+    @MainActor
+    private func dispatchGlobalFallbacks(_ event: KeyEvent, appHasHeard: Bool) -> Bool {
         // Layer 3.5: semantic shortcut actions — the default button
         // (Return/Enter) and the cancel button (Escape), à la SwiftUI's
         // `.keyboardShortcut(.defaultAction / .cancelAction)`. Reached only
