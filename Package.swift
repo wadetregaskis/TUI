@@ -717,7 +717,9 @@ let package = Package(
         // panels pays for no menu bar, and neither pays for this (the owner, 2026-11-01).
         .target(
             name: "TUIDocuments",
-            dependencies: ["TUIApp", "TUICommands", "TUIFilePanels", "TUIFoundation", "TUIPresentation", "TUIView"],
+            dependencies: [
+                "TUIApp", "TUICommands", "TUICore", "TUIFilePanels", "TUIFoundation", "TUIPresentation", "TUIView",
+            ],
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
         ),
 
