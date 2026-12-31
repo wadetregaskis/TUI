@@ -192,7 +192,8 @@ extension ChildView {
     }
 
     private static func layoutPriority(ofView view: any View) -> Double {
-        (layoutValue(for: ObjectIdentifier(LayoutPriorityKey.self), in: view) as? Double) ?? 0
+        let value = (layoutValue(for: ObjectIdentifier(LayoutPriorityKey.self), in: view) as? Double) ?? 0
+        return value.isNaN ? 0 : value
     }
 
     /// This child's length along a stack's axis when offered none of it — what it

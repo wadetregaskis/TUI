@@ -844,9 +844,12 @@ extension LinearSpace {
     /// children it clips are the lowest in priority, last in order first: a
     /// child served first is not the first to go.
     private static func distribute(
-        byPriority priorities: [Double], naturalSizes: [Int], isFlexible: [Bool], isSpacer: (Int) -> Bool, available: Int, gaps: StackGaps,
+        byPriority rawPriorities: [Double], naturalSizes: [Int], isFlexible: [Bool], isSpacer: (Int) -> Bool, available: Int, gaps: StackGaps,
         minimum: (Int) -> Int, group: (_ members: [Int], _ available: Int) -> [Int]
     ) -> [Int] {
+        // Normalize NaN to the default priority 0 so sorting preserves strict
+        // weak ordering and NaN-priority children are not dropped to size 0.
+        let priorities = rawPriorities.contains(where: \.isNaN) ? rawPriorities.map { $0.isNaN ? 0 : $0 } : rawPriorities
         // Whether a group takes its natural sizes whatever the minimums below it
         // are: none of it fills, so it takes no more than those, and they fit
         // beside every lower child at ITS natural size, which no minimum exceeds.

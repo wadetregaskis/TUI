@@ -364,4 +364,38 @@ struct LayoutPriorityTests {
         ).first ?? ""
         #expect(drawn.hasPrefix("abc de"), "got '\(drawn)'")
     }
+
+    @Test("A NaN layoutPriority is treated as 0 rather than vanishing or breaking sort order")
+    func nanLayoutPriorityActsAsZero() {
+        let drawn = row(width: 10) {
+            Text("Keep")
+            Text("Gone").layoutPriority(.nan)
+        }
+        #expect(drawn.contains("Keep"), "got '\(drawn)'")
+        #expect(drawn.contains("Gone"), "NaN priority vanished: '\(drawn)'")
+        #expect(ChildView(Text("Gone").layoutPriority(.nan)).layoutPriority == 0)
+
+        let priorities: [Double] = [
+            1, .nan, 0, .nan, 2, 0, .nan, -1, 1, .nan,
+            0, 2, .nan, -1, 0, .nan, 1, 0, .nan, 0,
+        ]
+        let normalized = priorities.map { $0.isNaN ? 0 : $0 }
+        let naturals = [Int](repeating: 4, count: priorities.count)
+        let flexible = [Bool](repeating: false, count: priorities.count)
+        let room = LinearSpace.distribute(
+            naturalSizes: naturals, isFlexible: flexible, available: 40,
+            priorities: priorities, minimumSize: { _ in 1 })
+        let expectedRoom = LinearSpace.distribute(
+            naturalSizes: naturals, isFlexible: flexible, available: 40,
+            priorities: normalized, minimumSize: { _ in 1 })
+        #expect(room == expectedRoom)
+
+        let tight = LinearSpace.distribute(
+            naturalSizes: naturals, isFlexible: flexible, available: 10,
+            priorities: priorities, minimumSize: { _ in 1 })
+        let expectedTight = LinearSpace.distribute(
+            naturalSizes: naturals, isFlexible: flexible, available: 10,
+            priorities: normalized, minimumSize: { _ in 1 })
+        #expect(tight == expectedTight)
+    }
 }
