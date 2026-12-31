@@ -209,11 +209,25 @@ package enum FileDocumentWrite {
         do {
             let wrapper = try document.fileWrapper(
                 configuration: FileDocumentWriteConfiguration(
-                    contentType: type, existingFile: existing.flatMap { try? FileWrapper(url: $0) }))
+                    contentType: type, existingFile: try existingWrapper(at: existing)))
             try write(wrapper, to: url, existing: existing)
             return .success(url)
         } catch {
             return .failure(error)
+        }
+    }
+
+    /// Reads the existing file wrapper at `url`, treating only a missing file
+    /// (deleted externally before save) as `nil` and propagating all other
+    /// read errors so a save never silently discards an unreadable package.
+    static func existingWrapper(at url: URL?) throws -> FileWrapper? {
+        guard let url else { return nil }
+        do {
+            return try FileWrapper(url: url)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+            return nil
+        } catch let error as POSIXError where error.code == .ENOENT {
+            return nil
         }
     }
 

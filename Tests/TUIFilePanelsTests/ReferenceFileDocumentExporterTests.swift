@@ -104,4 +104,45 @@ struct ReferenceFileDocumentExporterTests {
         }
         #expect(!driver.screen().contains("notes.md"))
     }
+
+    #if !os(Windows)
+        @Test("Write fails instead of passing nil existingFile when reading the existing package fails")
+        func writePropagatesExistingReadError() async throws {
+            guard getuid() != 0 else { return }
+            let fixture = try FilePanelFixture()
+            let unreadable = fixture.url("locked.pkg")
+            try FileManager.default.createDirectory(at: unreadable, withIntermediateDirectories: true)
+            try Data("keep".utf8).write(to: unreadable.appendingPathComponent("inside.txt"))
+            try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: unreadable.path)
+            defer {
+                try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: unreadable.path)
+                fixture.remove()
+            }
+
+            let destination = fixture.url("out.txt")
+            let result = await FileDocumentWrite.write(
+                TextObject(text: "overwrite"), as: .plainText, to: destination, existing: unreadable)
+            guard case .failure = result else {
+                Issue.record("Expected write to fail when existing file cannot be read, got \(result)")
+                return
+            }
+            #expect(!FileManager.default.fileExists(atPath: destination.path))
+        }
+    #endif
+
+    @Test("Write treats a missing existing file as nil and succeeds")
+    func writeTreatsMissingExistingAsNil() async throws {
+        let fixture = try FilePanelFixture()
+        defer { fixture.remove() }
+        let missing = fixture.url("deleted-before-save.txt")
+        let destination = fixture.url("saved.txt")
+        let result = await FileDocumentWrite.write(
+            TextObject(text: "fresh"), as: .plainText, to: destination, existing: missing)
+        guard case .success(let written) = result else {
+            Issue.record("Expected write to succeed when existing file is missing, got \(result)")
+            return
+        }
+        #expect(written == destination)
+        #expect(contents(destination) == "fresh")
+    }
 }
