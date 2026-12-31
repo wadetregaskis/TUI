@@ -98,9 +98,15 @@ extension AnimatedImageDecoder {
         onProgress: (@Sendable (AnimatedImage) -> Void)? = nil
     ) -> AnimatedImage? {
         guard let structure = GIFStructure(data), structure.frameCount > 1,
-            fits(width: structure.width, height: structure.height, maxPixelCount: maxPixelCount),
-            let length = try? PlatformImageLoader.stbLength(forByteCount: data.count)
+            fits(width: structure.width, height: structure.height, maxPixelCount: maxPixelCount)
         else { return nil }
+        let length: Int32
+        do {
+            length = try PlatformImageLoader.stbLength(forByteCount: data.count)
+        } catch {
+            DiagnosticChannel.emit("[image] cannot decode GIF of \(data.count) bytes: \(error)\n")
+            return nil
+        }
         let plan = FramePlan(
             canvasWidth: structure.width, canvasHeight: structure.height, frameCount: structure.frameCount,
             byteBudget: byteBudget, frameLimit: frameLimit, reduction: reduction)
@@ -115,25 +121,18 @@ extension AnimatedImageDecoder {
             var delay: Int32 = 0
             var width: Int32 = 0
             var height: Int32 = 0
-            var lastPublishNanos: UInt64 = 0
-            var lastPublishedCount = 0
+            var progress = AnimatedImageProgressThrottle()
             while let pixels = unsafe stb_gif_reader_next(reader, &delay, &width, &height) {
                 guard !Task.isCancelled else { return nil }
                 builder.add(delayNanos: AnimatedImage.delayNanos(milliseconds: Int(delay))) {
                     unsafe RGBAImage(rgbaBytes: pixels, width: Int(width), height: Int(height))
                 }
-                if let onProgress, builder.frames.count >= 2, builder.frames.count < plannedDelays.count,
-                    builder.frames.count > lastPublishedCount
-                {
-                    let now = MonotonicClock.nowNanoseconds
-                    if lastPublishedCount == 0 || builder.frames.count <= 4 || now &- lastPublishNanos >= 16_000_000 {
-                        lastPublishedCount = builder.frames.count
-                        lastPublishNanos = now
-                        onProgress(
-                            AnimatedImage(
-                                width: structure.width, height: structure.height, frames: builder.frames,
-                                plannedDelaysNanos: plannedDelays, plays: structure.plays, isComplete: false))
-                    }
+                progress.publishIfDue(
+                    frameCount: builder.frames.count, plannedCount: plannedDelays.count, onProgress: onProgress
+                ) {
+                    AnimatedImage(
+                        width: structure.width, height: structure.height, frames: builder.frames,
+                        plannedDelaysNanos: plannedDelays, plays: structure.plays, isComplete: false)
                 }
             }
             return builder.frames

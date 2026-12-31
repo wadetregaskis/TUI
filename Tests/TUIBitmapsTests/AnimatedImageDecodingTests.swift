@@ -11,6 +11,7 @@ import Synchronization
 import Testing
 
 @testable import TUIImage
+@testable import TUITestSupport
 
 #if canImport(ImageIO)
     import ImageIO
@@ -436,5 +437,24 @@ struct AnimatedImageDecodingTests {
             #expect(!AnimatedImageDecoder.mayAnimate(head: hugeMax))
             #expect(!AnimatedImageDecoder.mayAnimate(head: huge32))
         #endif
+    }
+
+    @Test("An unreadable existing file path reports a diagnostic instead of failing silently")
+    func unreadablePathReportsDiagnostic() throws {
+        let dir = TestFiles.folder
+            .appendingPathComponent("tui-anim-dir-\(UUID().uuidString)", isDirectory: true)
+        let logFile = TestFiles.folder
+            .appendingPathComponent("tui-anim-diag-\(UUID().uuidString).log")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: dir)
+            try? FileManager.default.removeItem(at: logFile)
+        }
+        let result = AnimatedImageDecoder.decodeStreaming(
+            atPath: dir.path, maxPixelCount: nil, onProgress: nil, diagnosticsDestination: logFile.path)
+        #expect(result == nil)
+        let logged = try #require(String(bytes: Data(contentsOf: logFile), encoding: .utf8))
+        #expect(logged.contains("could not read"), "\(logged)")
+        #expect(logged.contains(dir.lastPathComponent), "\(logged)")
     }
 }

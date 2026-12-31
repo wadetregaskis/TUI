@@ -10,6 +10,7 @@
 #if os(Windows)
 
 import Foundation
+import TUICore
 import WinSDK
 
 extension AnimatedImageDecoder {
@@ -29,12 +30,17 @@ extension AnimatedImageDecoder {
     static func decodeWebPWithWIC(
         _ data: Data, maxPixelCount: Int?, byteBudget: Int, frameLimit: Int, reduction: Int = 1
     ) -> AnimatedImage? {
-        try? unsafe WICSession.run { session -> AnimatedImage? in
-            let decoder = try unsafe session.decoder(data: data)
-            defer { _ = unsafe decoder.pointee.lpVtbl.pointee.Release(decoder) }
-            return try unsafe session.animation(
-                of: decoder, maxPixelCount: maxPixelCount, byteBudget: byteBudget, frameLimit: frameLimit,
-                reduction: reduction)
+        do {
+            return try unsafe WICSession.run { session -> AnimatedImage? in
+                let decoder = try unsafe session.decoder(data: data)
+                defer { _ = unsafe decoder.pointee.lpVtbl.pointee.Release(decoder) }
+                return try unsafe session.animation(
+                    of: decoder, maxPixelCount: maxPixelCount, byteBudget: byteBudget, frameLimit: frameLimit,
+                    reduction: reduction)
+            }
+        } catch {
+            DiagnosticChannel.emit("[image] WIC animated WebP decode failed: \(error)\n")
+            return nil
         }
     }
 }
@@ -47,7 +53,11 @@ extension WICSession {
         reduction: Int
     ) throws -> AnimatedImage? {
         var count: UINT = 0
-        _ = unsafe decoder.pointee.lpVtbl.pointee.GetFrameCount(decoder, &count)
+        let hr = unsafe decoder.pointee.lpVtbl.pointee.GetFrameCount(decoder, &count)
+        guard hr == S_OK else {
+            DiagnosticChannel.emit("[image] WIC GetFrameCount failed (HRESULT \(hr))\n")
+            return nil
+        }
         guard count > 1 else { return nil }
         let first = try unsafe frame(0, of: decoder)
         let canvas = unsafe Self.size(of: first)
@@ -99,7 +109,14 @@ extension WICSession {
     /// `frame`'s pixels, as straight-alpha RGBA, or `nil` where they could
     /// not be read.
     private static func pixels(of frame: UnsafeMutablePointer<IWICBitmapFrameDecode>) -> RGBAImage? {
-        try? unsafe frame.withMemoryRebound(to: IWICBitmapSource.self, capacity: 1) { try unsafe straightRGBA(of: $0) }
+        do {
+            return try unsafe frame.withMemoryRebound(to: IWICBitmapSource.self, capacity: 1) {
+                try unsafe straightRGBA(of: $0)
+            }
+        } catch {
+            DiagnosticChannel.emit("[image] WIC frame pixel decode failed: \(error)\n")
+            return nil
+        }
     }
 }
 

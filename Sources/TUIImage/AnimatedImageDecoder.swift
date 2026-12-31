@@ -101,11 +101,17 @@ package enum AnimatedImageDecoder {
     /// finishes decoding.
     package static func decodeStreaming(
         atPath path: String, maxPixelCount: Int?, reduction: Int = 1,
-        onProgress: (@Sendable (AnimatedImage) -> Void)?
+        onProgress: (@Sendable (AnimatedImage) -> Void)?,
+        diagnosticsDestination: String? = DiagnosticChannel.destination
     ) -> AnimatedImage? {
-        guard let size = PlatformImageLoader.byteCount(ofFileAt: path),
-            size <= fileByteLimit, let data = try? PlatformImageLoader.fileBytes(atPath: path)
-        else { return nil }
+        guard let size = PlatformImageLoader.byteCount(ofFileAt: path), size <= fileByteLimit else { return nil }
+        let data: Data
+        do {
+            data = try PlatformImageLoader.fileBytes(atPath: path)
+        } catch {
+            DiagnosticChannel.emit("[image] could not read \(path): \(error)\n", to: diagnosticsDestination)
+            return nil
+        }
         return decodeStreaming(data, maxPixelCount: maxPixelCount, reduction: reduction, onProgress: onProgress)
     }
 
@@ -160,6 +166,30 @@ package enum AnimatedImageDecoder {
         guard width > 0, height > 0 else { return false }
         let (pixels, overflowed) = width.multipliedReportingOverflow(by: height)
         return !overflowed && pixels <= min(canvasPixelLimit, maxPixelCount ?? .max)
+    }
+}
+
+/// Throttles streaming partial-animation callbacks so the first snapshot lands
+/// at two frames, frames 3 and 4 land eagerly, and later snapshots publish at
+/// most once every 16 ms.
+struct AnimatedImageProgressThrottle {
+    private var lastPublishNanos: UInt64 = 0
+    private var lastPublishedCount = 0
+
+    mutating func publishIfDue(
+        frameCount: Int, plannedCount: Int,
+        onProgress: (@Sendable (AnimatedImage) -> Void)?,
+        makeImage: () -> AnimatedImage
+    ) {
+        guard let onProgress, frameCount >= 2, frameCount < plannedCount,
+            frameCount > lastPublishedCount
+        else { return }
+        let now = MonotonicClock.nowNanoseconds
+        if lastPublishedCount == 0 || frameCount <= 4 || now &- lastPublishNanos >= 16_000_000 {
+            lastPublishedCount = frameCount
+            lastPublishNanos = now
+            onProgress(makeImage())
+        }
     }
 }
 
@@ -255,25 +285,24 @@ package enum AnimatedImageDecoder {
 
             var builder = AnimatedImageBuilder(plan: plan)
             let loader = PlatformImageLoader()
-            var lastPublishNanos: UInt64 = 0
-            var lastPublishedCount = 0
+            var progress = AnimatedImageProgressThrottle()
             for index in 0..<count {
                 guard !Task.isCancelled else { return nil }
                 builder.add(delayNanos: rawDelays[index]) {
-                    CGImageSourceCreateImageAtIndex(source, index, nil).flatMap { try? loader.decode($0, maxPixelCount: nil) }
-                }
-                if let onProgress, builder.frames.count >= 2, builder.frames.count < plannedDelays.count,
-                    builder.frames.count > lastPublishedCount
-                {
-                    let now = MonotonicClock.nowNanoseconds
-                    if lastPublishedCount == 0 || builder.frames.count <= 4 || now &- lastPublishNanos >= 16_000_000 {
-                        lastPublishedCount = builder.frames.count
-                        lastPublishNanos = now
-                        onProgress(
-                            AnimatedImage(
-                                width: width, height: height, frames: builder.frames,
-                                plannedDelaysNanos: plannedDelays, plays: plays, isComplete: false))
+                    guard let cgImage = CGImageSourceCreateImageAtIndex(source, index, nil) else { return nil }
+                    do {
+                        return try loader.decode(cgImage, maxPixelCount: nil)
+                    } catch {
+                        DiagnosticChannel.emit("[image] could not decode frame \(index): \(error)\n")
+                        return nil
                     }
+                }
+                progress.publishIfDue(
+                    frameCount: builder.frames.count, plannedCount: plannedDelays.count, onProgress: onProgress
+                ) {
+                    AnimatedImage(
+                        width: width, height: height, frames: builder.frames,
+                        plannedDelaysNanos: plannedDelays, plays: plays, isComplete: false)
                 }
             }
             guard builder.frames.count > 1 else { return nil }
