@@ -52,13 +52,20 @@ extension DocumentSession {
     /// other failure, so that an error which recovers and fails for ever
     /// comes to an end; nor for a document since replaced, which a recovery
     /// would not reach.
+    /// Presents a failure alert, abandoning any work waiting on a superseded one.
+    func showFailure(
+        _ detail: DocumentFailure, waiting: PendingWork? = nil, recoverable: RecoverableSave? = nil
+    ) {
+        let earlier = activeFailure?.waiting
+        activeFailure = ActiveFailure(detail: detail, waiting: waiting, recoverable: recoverable)
+        earlier?.abandoned()
+    }
+
     func saveFailed(_ request: SaveRequest, to url: URL, _ error: any Error) {
         let isShown = request.document == documentNumber
-        let earlier = waitingOnFailedSave
-        waitingOnFailedSave = isShown ? request.next : nil
         let recoverable = isShown && !request.isRetry ? error as? any RecoverableError : nil
         let options = recoverable?.recoveryOptions ?? []
-        recoverableSave =
+        let recoverySave =
             options.isEmpty ? nil : recoverable.map { RecoverableSave(error: $0, request: request, url: url) }
         var message = error.localizedDescription
         if !options.isEmpty {
@@ -67,10 +74,12 @@ extension DocumentSession {
             let suggestion = LocalizationService.shared.string(for: LocalizationKey.Document.saveFailedSuggestion)
             message += "\n\(suggestion)"
         }
-        failure = DocumentFailure(
-            title: Self.failureTitle(LocalizationKey.Document.saveFailed, url.lastPathComponent),
-            message: message, offersSaveAs: isShown && options.isEmpty, recoveryOptions: options)
-        earlier?.abandoned()
+        showFailure(
+            DocumentFailure(
+                title: Self.failureTitle(LocalizationKey.Document.saveFailed, url.lastPathComponent),
+                message: message, offersSaveAs: isShown && options.isEmpty, recoveryOptions: options),
+            waiting: isShown ? request.next : nil,
+            recoverable: recoverySave)
         if !isShown { request.next?.abandoned() }
     }
 
@@ -88,15 +97,13 @@ extension DocumentSession {
     /// (``saveFailed(_:to:_:)``): Save As… and Cancel. The person's next
     /// Save is a first try again.
     func answerRecovery(_ index: Int) {
-        guard var save = recoverableSave else {
+        guard let current = activeFailure, var save = current.recoverable else {
             assertionFailure("a recovery option with no failed save to recover")
             return
         }
-        recoverableSave = nil
-        save.request.next = waitingOnFailedSave
+        activeFailure = nil
+        save.request.next = current.waiting
         save.request.isRetry = true
-        waitingOnFailedSave = nil
-        failure = nil
         // Whatever an earlier recovery not yet answered waited with is given
         // up: its answer, if it comes, is no longer awaited.
         awaitedRecovery?.request.next?.abandoned()
@@ -129,18 +136,13 @@ extension DocumentSession {
     /// The failed save's Save As…: the panel, for another file, and what
     /// waited on the save waits on that.
     func answerSaveAsAfterFailure() {
-        let next = waitingOnFailedSave
-        waitingOnFailedSave = nil
-        recoverableSave = nil
-        failure = nil
+        let next = activeFailure?.waiting
+        activeFailure = nil
         guard store.hasDocument else {
             next?.abandoned()
             return
         }
-        // As in `saveAs()`: what waited on the panel before is given up.
-        waitingOnSavePanel?.abandoned()
-        waitingOnSavePanel = next
-        isSavePanelShown = true
+        presentPrompt(.savePanel(next: next))
     }
 
     /// The failure's alert went, by its Cancel or its OK, or with no answer:
@@ -148,10 +150,8 @@ extension DocumentSession {
     /// what waited on a failed save is abandoned. Its error is not asked to
     /// recover.
     func dismissFailure() {
-        let next = waitingOnFailedSave
-        waitingOnFailedSave = nil
-        recoverableSave = nil
-        failure = nil
+        let next = activeFailure?.waiting
+        activeFailure = nil
         next?.abandoned()
     }
 }

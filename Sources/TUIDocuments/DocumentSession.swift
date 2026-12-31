@@ -56,49 +56,187 @@ final class DocumentSession {
     /// one, its `@State` above all, is not kept for the next.
     var documentNumber = 0
 
+    /// The single modal panel or question currently active or awaiting its
+    /// callback right after dismissal. Failure alerts are held separately in
+    /// ``activeFailure`` so a failed save stays reported even if the user
+    /// opens a "Save changes?" prompt and replaces the document underneath it.
+    enum ActivePrompt {
+        case openPanel
+        case savePanel(next: PendingWork?)
+        case saveChanges(next: PendingWork?)
+        case changedFile(request: SaveRequest)
+        case format(request: SaveRequest, question: FormatQuestion)
+        case existingFile(request: SaveRequest, question: FormatQuestion)
+        case oldFile(question: OldFileQuestion, next: PendingWork?)
+
+        /// Any work waiting on this prompt, to abandon when superseded.
+        var pendingWork: PendingWork? {
+            switch self {
+            case .openPanel: nil
+            case .savePanel(let next), .saveChanges(let next), .oldFile(_, let next): next
+            case .changedFile(let request), .format(let request, _), .existingFile(let request, _): request.next
+            }
+        }
+    }
+
+    /// A failure alert and its associated waiting work or recovery option.
+    struct ActiveFailure {
+        var detail: DocumentFailure
+        var waiting: PendingWork?
+        var recoverable: RecoverableSave?
+    }
+
+    /// The active modal prompt and its associated continuation/request state.
+    var activePrompt: ActivePrompt?
+
+    /// The active failure alert, if any.
+    var activeFailure: ActiveFailure?
+
+    /// Whether ``activePrompt`` is currently presented; cleared by SwiftUI
+    /// bindings right before panel/alert callbacks read the prompt's payload.
+    var isPromptPresented = false
+
+    /// Kept after the format question closes so alert teardown retains its text.
+    @ObservationIgnored var lastFormatQuestion: FormatQuestion?
+
+    /// Kept after the old-file question closes so alert teardown retains its text.
+    @ObservationIgnored var lastOldFileQuestion: OldFileQuestion?
+
     /// Whether the open panel is up.
-    var isOpenPanelShown = false
+    var isOpenPanelShown: Bool {
+        get { isPromptPresented && matchesOpenPanel }
+        set { setPromptFlag(newValue, matches: matchesOpenPanel, make: .openPanel) }
+    }
 
     /// Whether the save panel is up.
-    var isSavePanelShown = false
+    var isSavePanelShown: Bool {
+        get { isPromptPresented && matchesSavePanel }
+        set { setPromptFlag(newValue, matches: matchesSavePanel, make: .savePanel(next: nil)) }
+    }
 
     /// Whether the question about unsaved changes is up.
-    var isAskingToSave = false
+    var isAskingToSave: Bool {
+        get { isPromptPresented && matchesSaveChanges }
+        set { setPromptFlag(newValue, matches: matchesSaveChanges, make: .saveChanges(next: nil)) }
+    }
 
     /// Whether the question about a file another program has changed since
     /// the document was read or written is up.
-    var isAskingAboutChangedFile = false
+    var isAskingAboutChangedFile: Bool {
+        get {
+            guard isPromptPresented, case .changedFile = activePrompt else { return false }
+            return true
+        }
+        set {
+            if !newValue, case .changedFile = activePrompt { isPromptPresented = false }
+        }
+    }
 
     /// Whether the question about a save that cannot keep the file's format
     /// is up.
-    var isAskingAboutFormat = false
+    var isAskingAboutFormat: Bool {
+        get {
+            guard isPromptPresented, case .format = activePrompt else { return false }
+            return true
+        }
+        set {
+            if !newValue, case .format = activePrompt { isPromptPresented = false }
+        }
+    }
 
-    /// What that question is about, kept after its answer for the alert to
-    /// go with its words.
-    var formatAsked: FormatQuestion?
+    /// What the format or existing-file question is about, kept after its
+    /// answer for the alert to go with its words.
+    var formatAsked: FormatQuestion? {
+        switch activePrompt {
+        case .format(_, let question), .existingFile(_, let question): question
+        default: lastFormatQuestion
+        }
+    }
 
     /// Whether the question about a file already at the name a converted
     /// document is to be saved under is up.
-    var isAskingAboutExistingFile = false
+    var isAskingAboutExistingFile: Bool {
+        get {
+            guard isPromptPresented, case .existingFile = activePrompt else { return false }
+            return true
+        }
+        set {
+            if !newValue, case .existingFile = activePrompt { isPromptPresented = false }
+        }
+    }
 
     /// Whether the question about the file a converted document left behind
     /// is up.
-    var isAskingAboutOldFile = false
+    var isAskingAboutOldFile: Bool {
+        get {
+            guard isPromptPresented, case .oldFile = activePrompt else { return false }
+            return true
+        }
+        set {
+            if !newValue, case .oldFile = activePrompt { isPromptPresented = false }
+        }
+    }
 
-    /// What that question is about, kept after its answer for the alert to
-    /// go with its words.
-    var oldFileAsked: OldFileQuestion?
+    /// What the old-file question is about, kept after its answer for the
+    /// alert to go with its words.
+    var oldFileAsked: OldFileQuestion? {
+        if case .oldFile(let question, _) = activePrompt { return question }
+        return lastOldFileQuestion
+    }
 
     /// What went wrong, while an alert says so. A failed save of the document
     /// shown offers Save As… there (``DocumentFailure/offersSaveAs``), or its
     /// error's own ways on (``DocumentFailure/recoveryOptions``).
-    var failure: DocumentFailure?
+    var failure: DocumentFailure? {
+        get { activeFailure?.detail }
+        set {
+            if let newValue {
+                activeFailure = ActiveFailure(detail: newValue, waiting: nil, recoverable: nil)
+            } else {
+                activeFailure = nil
+            }
+        }
+    }
 
-    /// What waits on the answer to the question about unsaved changes.
-    @ObservationIgnored private var waitingOnAnswer: PendingWork?
+    private var matchesOpenPanel: Bool {
+        if case .openPanel = activePrompt { true } else { false }
+    }
 
-    /// What waits on the save panel, and then on its save.
-    @ObservationIgnored var waitingOnSavePanel: PendingWork?
+    private var matchesSavePanel: Bool {
+        if case .savePanel = activePrompt { true } else { false }
+    }
+
+    private var matchesSaveChanges: Bool {
+        if case .saveChanges = activePrompt { true } else { false }
+    }
+
+    private func setPromptFlag(_ show: Bool, matches: Bool, make: @autoclosure () -> ActivePrompt) {
+        if show {
+            guard !matches || !isPromptPresented else { return }
+            presentPrompt(make())
+        } else if matches {
+            isPromptPresented = false
+        }
+    }
+
+    /// Replaces the active prompt, abandoning any pending work on the prompt
+    /// it supersedes so continuations never stall.
+    func presentPrompt(_ prompt: ActivePrompt) {
+        let superseded = activePrompt?.pendingWork
+        if case .format(_, let question) = prompt { lastFormatQuestion = question }
+        if case .existingFile(_, let question) = prompt { lastFormatQuestion = question }
+        if case .oldFile(let question, _) = prompt { lastOldFileQuestion = question }
+        activePrompt = prompt
+        isPromptPresented = true
+        superseded?.abandoned()
+    }
+
+    /// Clears the active prompt without abandoning its work (callers extract
+    /// and handle the work themselves).
+    func clearPrompt() {
+        activePrompt = nil
+        isPromptPresented = false
+    }
 
     /// The saves asked for whose turn has not come, in order: one is written
     /// at a time (``startNextSave()``).
@@ -107,20 +245,6 @@ final class DocumentSession {
     /// Whether a save is being written.
     @ObservationIgnored var isWriting = false
 
-    /// The save that waits on the question about a changed file.
-    @ObservationIgnored var waitingOnChangedFile: SaveRequest?
-
-    /// The save that waits on the question about the file's format.
-    @ObservationIgnored var waitingOnFormat: SaveRequest?
-
-    /// The save that waits on the question about a file already at a
-    /// converted document's new name.
-    @ObservationIgnored var waitingOnExistingFile: SaveRequest?
-
-    /// What waited on the save of a converted document, while the question
-    /// about the file it left behind is up: it goes on once that is answered.
-    @ObservationIgnored var waitingOnOldFile: PendingWork?
-
     /// Moves a file to the Trash: the system's, unless a test hands in its
     /// own, whose files must not land in the Trash of whoever runs the tests.
     @ObservationIgnored var moveToTrash: (URL) throws -> Void = DocumentTrash.move
@@ -128,14 +252,6 @@ final class DocumentSession {
     /// Whether the person has said that this document's file may be written
     /// in another format than it was read as: asked once a document.
     @ObservationIgnored var permitsFormatChange = false
-
-    /// What waited on a save that failed, while the alert that says so offers
-    /// Save As…: it goes on from the panel, or is abandoned with the alert.
-    @ObservationIgnored var waitingOnFailedSave: PendingWork?
-
-    /// The failed save whose error's own ways on the alert offers, while it
-    /// does (``DocumentFailure/recoveryOptions``).
-    @ObservationIgnored var recoverableSave: RecoverableSave?
 
     /// The failed save whose error has been asked to recover, until it
     /// answers; what waited on the save is in its request.
@@ -182,10 +298,9 @@ final class DocumentSession {
         self.isViewer = isViewer
         self.contentType = Self.firstType(of: store)
         if let initialDocumentURL {
-            self.isOpenPanelShown = false
             openInitial(initialDocumentURL, createIfMissing: createIfMissing)
         } else {
-            self.isOpenPanelShown = !store.hasDocument
+            if !store.hasDocument { presentPrompt(.openPanel) }
             watch()
         }
     }
@@ -210,9 +325,10 @@ final class DocumentSession {
             watch()
         } catch {
             watch()
-            failure = DocumentFailure(
-                title: Self.failureTitle(LocalizationKey.Document.openFailed, rawURL.lastPathComponent),
-                message: error.localizedDescription)
+            showFailure(
+                DocumentFailure(
+                    title: Self.failureTitle(LocalizationKey.Document.openFailed, rawURL.lastPathComponent),
+                    message: error.localizedDescription))
         }
     }
 
@@ -350,9 +466,10 @@ final class DocumentSession {
             } catch is CancellationError {
                 // The person kept the document: the answer to their own question.
             } catch {
-                failure = DocumentFailure(
-                    title: Self.failureTitle(LocalizationKey.Document.openFailed, url.lastPathComponent),
-                    message: error.localizedDescription)
+                showFailure(
+                    DocumentFailure(
+                        title: Self.failureTitle(LocalizationKey.Document.openFailed, url.lastPathComponent),
+                        message: error.localizedDescription))
             }
         }
     }
@@ -432,38 +549,29 @@ final class DocumentSession {
     /// `state` is what its file was when it was read.
     private func show(fileURL url: URL?, contentType type: UTType, state: DocumentFileState? = nil) {
         openGeneration &+= 1
-        waitingOnAnswer?.abandoned()
-        waitingOnAnswer = nil
-        isAskingToSave = false
-        // The questions about the last document's file go with it, and so
-        // does what was answered about its format.
-        let asked = [waitingOnChangedFile, waitingOnFormat, waitingOnExistingFile]
-        waitingOnChangedFile = nil
-        isAskingAboutChangedFile = false
-        waitingOnFormat = nil
-        isAskingAboutFormat = false
-        waitingOnExistingFile = nil
-        isAskingAboutExistingFile = false
         permitsFormatChange = false
-        for save in asked { save?.next?.abandoned() }
-        // And the one about the file the last document left behind: that
-        // file stays, and what waited on the answer waited to replace a
-        // document already replaced.
-        let leftBehind = waitingOnOldFile
-        waitingOnOldFile = nil
-        isAskingAboutOldFile = false
-        leftBehind?.abandoned()
+        switch activePrompt {
+        case .saveChanges(let next), .oldFile(_, let next):
+            clearPrompt()
+            next?.abandoned()
+        case .changedFile(let request), .format(let request, _), .existingFile(let request, _):
+            clearPrompt()
+            request.next?.abandoned()
+        case .openPanel, .savePanel, nil:
+            break
+        }
         // An alert about a failed save is about the last document too: what
-        // waited on that save is given up, and Save As… there would save this
-        // one, so the alert goes on saying what failed and offers no more.
-        let waited = waitingOnFailedSave
-        waitingOnFailedSave = nil
-        waited?.abandoned()
-        if failure?.offersSaveAs == true { failure?.offersSaveAs = false }
-        // Nor its error's own ways on, which would change this document; and
-        // a recovery already asked for has no save left to try again.
-        recoverableSave = nil
-        failure?.recoveryOptions = []
+        // waited on that save is given up, and Save As… or recovery options
+        // would target this document instead, so keep only the message.
+        if var currentFailure = activeFailure {
+            let waited = currentFailure.waiting
+            currentFailure.waiting = nil
+            currentFailure.recoverable = nil
+            currentFailure.detail.offersSaveAs = false
+            currentFailure.detail.recoveryOptions = []
+            activeFailure = currentFailure
+            waited?.abandoned()
+        }
         let recovering = awaitedRecovery
         awaitedRecovery = nil
         recovering?.request.next?.abandoned()
@@ -500,29 +608,27 @@ final class DocumentSession {
             work.run()
             return
         }
-        waitingOnAnswer?.abandoned()
-        waitingOnAnswer = work
-        isAskingToSave = true
+        presentPrompt(.saveChanges(next: work))
     }
 
     /// The question's Save.
     func answerSave() {
-        let work = waitingOnAnswer
-        waitingOnAnswer = nil
+        guard case .saveChanges(let work) = activePrompt else { return }
+        clearPrompt()
         save(then: work)
     }
 
     /// The question's Don't Save.
     func answerDontSave() {
-        let work = waitingOnAnswer
-        waitingOnAnswer = nil
+        guard case .saveChanges(let work) = activePrompt else { return }
+        clearPrompt()
         work?.run()
     }
 
     /// The question's Cancel.
     func answerCancel() {
-        let work = waitingOnAnswer
-        waitingOnAnswer = nil
+        guard case .saveChanges(let work) = activePrompt else { return }
+        clearPrompt()
         work?.abandoned()
     }
 }

@@ -102,9 +102,7 @@ extension DocumentSession {
         guard store.hasDocument else { return }
         // What waited on the panel no longer will: tell it, as every other
         // replacement does, or an `openDocument(at:)` behind it never returns.
-        waitingOnSavePanel?.abandoned()
-        waitingOnSavePanel = nil
-        isSavePanelShown = true
+        presentPrompt(.savePanel(next: nil))
     }
 
     /// Saves, and goes on to `next` once that worked.
@@ -118,15 +116,20 @@ extension DocumentSession {
 
     /// The save panel chose `url`.
     func savePanelChose(_ url: URL) {
-        let next = waitingOnSavePanel
-        waitingOnSavePanel = nil
+        let next: PendingWork?
+        if case .savePanel(let waiting) = activePrompt {
+            next = waiting
+            clearPrompt()
+        } else {
+            next = nil
+        }
         requestSave(SaveRequest(url: url, next: next, document: documentNumber))
     }
 
     /// The save panel went without a choice.
     func savePanelCancelled() {
-        let next = waitingOnSavePanel
-        waitingOnSavePanel = nil
+        guard case .savePanel(let next) = activePrompt else { return }
+        clearPrompt()
         next?.abandoned()
     }
 
@@ -134,9 +137,12 @@ extension DocumentSession {
 
     /// Whether a save has the turn: one is being written, or asked about.
     private var isSaving: Bool {
-        isWriting || (waitingOnChangedFile != nil && isAskingAboutChangedFile)
-            || (waitingOnFormat != nil && isAskingAboutFormat)
-            || (waitingOnExistingFile != nil && isAskingAboutExistingFile)
+        if isWriting { return true }
+        guard isPromptPresented else { return false }
+        switch activePrompt {
+        case .changedFile, .format, .existingFile: return true
+        default: return false
+        }
     }
 
     /// Puts `request` in the line, and begins it if nothing is before it.
@@ -169,26 +175,19 @@ extension DocumentSession {
     /// file another program has changed since the document was read or
     /// written.
     func startNextSave() {
-        if let asked = waitingOnChangedFile, !isAskingAboutChangedFile {
-            // The question went without an answer: the file is kept.
-            waitingOnChangedFile = nil
-            asked.next?.abandoned()
-        }
-        if let asked = waitingOnFormat, !isAskingAboutFormat {
-            // And so here: nothing is written.
-            waitingOnFormat = nil
-            asked.next?.abandoned()
-        }
-        if let asked = waitingOnExistingFile, !isAskingAboutExistingFile {
-            // Nor here: the file at that name is kept.
-            waitingOnExistingFile = nil
-            asked.next?.abandoned()
-        }
-        if let waited = waitingOnOldFile, !isAskingAboutOldFile {
-            // The old file stays, as with Keep, but what waited is not run
-            // on a question nobody answered.
-            waitingOnOldFile = nil
-            waited.abandoned()
+        if !isPromptPresented {
+            switch activePrompt {
+            case .changedFile(let request), .format(let request, _), .existingFile(let request, _):
+                clearPrompt()
+                request.next?.abandoned()
+            case .oldFile(_, let waited):
+                // The old file stays, as with Keep, but what waited is not run
+                // on a question nobody answered.
+                clearPrompt()
+                waited?.abandoned()
+            case .openPanel, .savePanel, .saveChanges, nil:
+                break
+            }
         }
         while !isSaving, !savesWaiting.isEmpty {
             var request = savesWaiting.removeFirst()
@@ -197,24 +196,18 @@ extension DocumentSession {
                 continue
             }
             guard let url = request.url ?? fileToSaveOver else {
-                // As in `saveAs()`: what waited on the panel before is given up.
-                waitingOnSavePanel?.abandoned()
-                waitingOnSavePanel = request.next
-                isSavePanelShown = true
+                presentPrompt(.savePanel(next: request.next))
                 continue
             }
             if url == fileURL, let question = formatQuestion(for: request) {
-                waitingOnFormat = request
-                formatAsked = question
-                isAskingAboutFormat = true
+                presentPrompt(.format(request: request, question: question))
                 return
             }
             if url == fileURL, !request.overwrites, let known = fileState, let found = DocumentFileState(of: url),
                 found != known
             {
                 request.url = url
-                waitingOnChangedFile = request
-                isAskingAboutChangedFile = true
+                presentPrompt(.changedFile(request: request))
                 return
             }
             write(request, to: url)
@@ -375,9 +368,8 @@ extension DocumentSession {
     /// The changed file's question's Save Anyway: the save has its turn again,
     /// and writes.
     func answerSaveAnyway() {
-        guard var request = waitingOnChangedFile else { return }
-        waitingOnChangedFile = nil
-        isAskingAboutChangedFile = false
+        guard case .changedFile(var request) = activePrompt else { return }
+        clearPrompt()
         request.overwrites = true
         savesWaiting.insert(request, at: 0)
         startNextSave()
@@ -387,9 +379,8 @@ extension DocumentSession {
     /// stays edited, and what waited on the save is abandoned; so are the
     /// saves of the same file that waited behind it, which would ask again.
     func answerKeepFile() {
-        guard let request = waitingOnChangedFile else { return }
-        waitingOnChangedFile = nil
-        isAskingAboutChangedFile = false
+        guard case .changedFile(let request) = activePrompt else { return }
+        clearPrompt()
         request.next?.abandoned()
         giveUpPlainSaves(of: request.document)
         startNextSave()
@@ -410,9 +401,8 @@ extension DocumentSession {
     /// writes over the file in the other format. Later saves of this document
     /// do not ask: its type is then the one written.
     func answerReplaceFile() {
-        guard let request = waitingOnFormat else { return }
-        waitingOnFormat = nil
-        isAskingAboutFormat = false
+        guard case .format(let request, _) = activePrompt else { return }
+        clearPrompt()
         permitsFormatChange = true
         savesWaiting.insert(request, at: 0)
         startNextSave()
@@ -421,22 +411,18 @@ extension DocumentSession {
     /// The format question's Save As…: the panel, for a separate file, and
     /// what waited on the save waits on that.
     func answerSaveAsInstead() {
-        guard let request = waitingOnFormat else { return }
-        waitingOnFormat = nil
-        isAskingAboutFormat = false
+        guard case .format(let request, _) = activePrompt else { return }
+        clearPrompt()
         giveUpPlainSaves(of: request.document)
-        waitingOnSavePanel?.abandoned()
-        waitingOnSavePanel = request.next
-        isSavePanelShown = true
+        presentPrompt(.savePanel(next: request.next))
         startNextSave()
     }
 
     /// The format question's Cancel: nothing is written, the document stays
     /// edited, and what waited on the save is abandoned.
     func answerKeepFormat() {
-        guard let request = waitingOnFormat else { return }
-        waitingOnFormat = nil
-        isAskingAboutFormat = false
+        guard case .format(let request, _) = activePrompt else { return }
+        clearPrompt()
         request.next?.abandoned()
         giveUpPlainSaves(of: request.document)
         startNextSave()
