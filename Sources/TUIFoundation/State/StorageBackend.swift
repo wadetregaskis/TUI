@@ -9,6 +9,7 @@
 
 import Foundation
 import Observation
+import TUICore
 
 // MARK: - Storage Backend Protocol
 
@@ -90,9 +91,12 @@ public protocol StorageBackend: Sendable {
     /// The value stored for `key` decoded as `T`, or `nil` when there is none
     /// or it does not decode as `T`, together with the key's ``StoredKey``.
     ///
-    /// Called on every read. A value that does not decode is not an error:
-    /// the reader falls back to its default, which is ``AppStorage``'s defined
-    /// behaviour when a stored value predates a change of type.
+    /// Called on every read. A value that does not decode is not a
+    /// `StorageDiagnostics` failure: the reader falls back to its default,
+    /// which is ``AppStorage``'s defined behaviour when a stored value predates
+    /// a change of type. Built-in stores emit a one-shot diagnostic on
+    /// ``DiagnosticChannel`` outside their lock for corrupt JSON bytes (and for
+    /// schema mismatches when `TUI_DIAGNOSTICS_FILE` is set).
     func entry<T: Codable>(forKey key: String, as type: T.Type) -> (value: T?, key: StoredKey)
 
     /// Stores `value` for `key`, and returns the key's ``StoredKey``, through
@@ -217,6 +221,10 @@ final class StoredEntry {
     /// The last value `data` decoded to, or was stored as, and its type.
     private var decoded: (value: Any, type: ObjectIdentifier)?
 
+    /// Types whose decode failure for the current `data` has already been
+    /// reported, so a bad value emits at most once rather than on every frame.
+    private var reportedDecodeTypes: Set<ObjectIdentifier> = []
+
     /// The key as Observation sees it.
     let key: StoredKey
 
@@ -229,25 +237,51 @@ final class StoredEntry {
     }
 
     /// The stored value as `T`, from the kept value when it is a `T`, else
-    /// decoded from the bytes and kept.
+    /// decoded from the bytes and kept — returning any diagnostic message to
+    /// emit on ``DiagnosticChannel`` *after* the store releases its lock.
+    ///
+    /// Corrupt JSON reports once per distinct `(data, T)` even when
+    /// `diagnosticsDestination` is `nil`; schema mismatches report once only
+    /// when a diagnostic file is configured, so routine upgrades do not write
+    /// to a live terminal's stderr. `StorageDiagnostics` is never called.
     ///
     /// `T` is inferred rather than passed as a metatype, because a built-in
     /// store calls this inside its `Mutex`, and a `T.Type` is not `Sendable`.
-    func value<T: Codable>() -> T? {
+    func value<T: Codable>(
+        forKey key: String,
+        diagnosticsDestination: String? = DiagnosticChannel.destination
+    ) -> (value: T?, diagnostic: String?) {
         // The very type, not merely one the kept value casts to: an `as?` alone
         // would also answer for a type a fresh decode of the bytes might not.
         if let decoded, decoded.type == ObjectIdentifier(T.self), let value = decoded.value as? T {
-            return value
+            return (value, nil)
         }
-        guard let data, let value = try? JSONDecoder().decode(T.self, from: data) else { return nil }
-        keep(value)
-        return value
+        guard let data else { return (nil, nil) }
+        do {
+            let value = try JSONDecoder().decode(T.self, from: data)
+            keep(value)
+            return (value, nil)
+        } catch {
+            let isCorrupt: Bool
+            if case DecodingError.dataCorrupted = error {
+                isCorrupt = true
+            } else {
+                isCorrupt = false
+            }
+            guard isCorrupt || diagnosticsDestination != nil,
+                reportedDecodeTypes.insert(ObjectIdentifier(T.self)).inserted
+            else {
+                return (nil, nil)
+            }
+            return (nil, "[storage] could not decode key \"\(key)\" as \(T.self): \(error)\n")
+        }
     }
 
     /// Records a new value and the bytes it was encoded to.
     func set<T: Codable>(_ value: T, encoded data: Data) {
         self.data = data
         decoded = nil
+        if !reportedDecodeTypes.isEmpty { reportedDecodeTypes.removeAll() }
         keep(value)
     }
 
@@ -258,12 +292,14 @@ final class StoredEntry {
         guard data != self.data else { return }
         self.data = data
         decoded = nil
+        if !reportedDecodeTypes.isEmpty { reportedDecodeTypes.removeAll() }
     }
 
     /// Records that nothing is stored for the key.
     func clear() {
         data = nil
         decoded = nil
+        if !reportedDecodeTypes.isEmpty { reportedDecodeTypes.removeAll() }
     }
 
     private func keep<T>(_ value: T) {

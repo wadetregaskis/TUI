@@ -200,16 +200,18 @@ extension JSONFileBacking {
     /// Served from memory, never from disk, because this is read on the
     /// render path: the value the bytes last decoded to when it is a `T`, else
     /// decoded from the bytes the file was loaded into at init (see
-    /// `StoredEntry`). A decode failure is silent for the reason the whole
-    /// family shares: falling back to the caller's default is ``AppStorage``'s
-    /// defined behaviour, not an error — and reporting it would fire every
-    /// frame for as long as the value stayed in the file. See
-    /// ``StorageDiagnostics``.
+    /// `StoredEntry`). A decode failure never reports to ``StorageDiagnostics``:
+    /// falling back to the caller's default is ``AppStorage``'s defined
+    /// behaviour, not a storage failure. Corrupt bytes (and schema mismatches
+    /// when `TUI_DIAGNOSTICS_FILE` is set) emit once per distinct `(data, T)`
+    /// on ``DiagnosticChannel`` after the lock is released.
     func entry<T: Codable>(forKey key: String, as type: T.Type) -> (value: T?, key: StoredKey) {
-        let (read, stored) = state.withLock { state -> (StoredValue<T?>, StoredKey) in
+        let (read, stored, diagnostic) = state.withLock { state -> (StoredValue<T?>, StoredKey, String?) in
             let entry = state.entry(key)
-            return (StoredValue(entry.value()), entry.key)
+            let (value, diagnostic) = entry.value(forKey: key) as (T?, String?)
+            return (StoredValue(value), entry.key, diagnostic)
         }
+        if let diagnostic { DiagnosticChannel.emit(diagnostic) }
         return (read.value, stored)
     }
 

@@ -7,6 +7,7 @@
 import Foundation
 import Testing
 
+@testable import TUICore
 @testable import TUIFoundation
 @testable import TUITestSupport
 
@@ -65,5 +66,60 @@ struct StoredEntryTests {
             storage.setValue("second", forKey: "name")
             #expect(storage.value(forKey: "name") == Optional("second"))
         }
+    }
+
+    @Test("Corrupt JSON bytes return nil, emit a one-shot diagnostic, and do not report to StorageDiagnostics")
+    func corruptJSONEmitsOnceWithoutStorageDiagnostics() throws {
+        let logFile = TestFiles.folder.appendingPathComponent("tui.stored-entry.\(UUID().uuidString).log")
+        defer { try? FileManager.default.removeItem(at: logFile) }
+
+        let key = "corrupt-\(UUID().uuidString)"
+        let entry = StoredEntry(data: Data("{not json".utf8))
+        let first: (value: Int?, diagnostic: String?) = entry.value(forKey: key, diagnosticsDestination: logFile.path)
+        #expect(first.value == nil)
+        let message = try #require(first.diagnostic)
+        #expect(message.contains(key), "\(message)")
+        DiagnosticChannel.emit(message, to: logFile.path)
+        let logged = try #require(String(bytes: Data(contentsOf: logFile), encoding: .utf8))
+        #expect(logged.contains(key), "\(logged)")
+
+        // Same corrupt bytes and type stay silent on subsequent reads.
+        let second: (value: Int?, diagnostic: String?) = entry.value(forKey: key, diagnosticsDestination: logFile.path)
+        #expect(second.value == nil)
+        #expect(second.diagnostic == nil)
+
+        // New corrupt bytes report once again.
+        entry.reload(Data("[broken".utf8))
+        let third: (value: Int?, diagnostic: String?) = entry.value(forKey: key, diagnosticsDestination: logFile.path)
+        #expect(third.value == nil)
+        #expect(third.diagnostic != nil)
+
+        // Corrupt JSON still reports once when no diagnostic file is configured.
+        entry.reload(Data("{still bad".utf8))
+        let noFile: (value: Int?, diagnostic: String?) = entry.value(forKey: key, diagnosticsDestination: nil)
+        #expect(noFile.value == nil)
+        #expect(noFile.diagnostic != nil)
+
+        // Not a StorageDiagnostics failure: read fallback remains separate.
+        #expect(StorageDiagnostics.lastFailure?.key != key)
+    }
+
+    @Test("A schema mismatch reports only when a diagnostic file is configured")
+    func schemaMismatchRespectsDiagnosticDestination() {
+        let entry = StoredEntry(data: Data(#""a string""#.utf8))
+        let silent: (value: Int?, diagnostic: String?) = entry.value(
+            forKey: "migrated", diagnosticsDestination: nil)
+        #expect(silent.value == nil)
+        #expect(silent.diagnostic == nil)
+
+        let reported: (value: Int?, diagnostic: String?) = entry.value(
+            forKey: "migrated", diagnosticsDestination: "/tmp/tui-test-diag.log")
+        #expect(reported.value == nil)
+        #expect(reported.diagnostic?.contains("migrated") == true)
+
+        let repeated: (value: Int?, diagnostic: String?) = entry.value(
+            forKey: "migrated", diagnosticsDestination: "/tmp/tui-test-diag.log")
+        #expect(repeated.value == nil)
+        #expect(repeated.diagnostic == nil)
     }
 }

@@ -167,12 +167,14 @@ import TUICore
         /// may have written them — but decoded only when they are not the bytes
         /// the kept value came from (see `StoredEntry`).
         ///
-        /// A decode failure is deliberately silent: reading a key whose stored
-        /// shape no longer matches `T` — a type that gained a field between
-        /// releases — falls back to the caller's default, which is
-        /// ``AppStorage``'s defined behaviour rather than an error condition.
-        /// This runs on the render path, so it also must not report per frame.
-        /// Write failures, which are genuinely lossy, DO report (see
+        /// A decode failure never reports to ``StorageDiagnostics``: reading a
+        /// key whose stored shape no longer matches `T` — a type that gained a
+        /// field between releases — falls back to the caller's default, which
+        /// is ``AppStorage``'s defined behaviour rather than a storage failure.
+        /// Corrupt bytes (and schema mismatches when `TUI_DIAGNOSTICS_FILE` is
+        /// set) emit once per distinct `(data, T)` on ``DiagnosticChannel``
+        /// after the lock is released. Write failures, which are genuinely
+        /// lossy, DO report to ``StorageDiagnostics`` (see
         /// ``store(_:forKey:)``).
         public func entry<T: Codable>(forKey key: String, as type: T.Type) -> (value: T?, key: StoredKey) {
             if sceneStateSuite == nil { return sceneStateEntry(forKey: key) }
@@ -184,11 +186,14 @@ import TUICore
                 return (stored, found)
             }
             let data = defaults.data(forKey: key)
-            let (read, stored, new) = state.withLock { state -> (StoredValue<T?>, StoredKey, [(key: String, stored: StoredKey)]) in
+            let (read, stored, new, diagnostic) = state.withLock { state
+                -> (StoredValue<T?>, StoredKey, [(key: String, stored: StoredKey)], String?) in
                 let entry = state.entry(key)
                 entry.reload(data)
-                return (StoredValue(entry.value()), entry.key, state.takeUnwatched())
+                let (value, diagnostic) = entry.value(forKey: key) as (T?, String?)
+                return (StoredValue(value), entry.key, state.takeUnwatched(), diagnostic)
             }
+            if let diagnostic { DiagnosticChannel.emit(diagnostic) }
             watch(new)
             return (read.value, stored)
         }
@@ -270,18 +275,22 @@ import TUICore
         /// that kept their own would each write the other's records away.
         private func sceneStateEntry<T: Codable>(forKey key: String) -> (value: T?, key: StoredKey) {
             let rereads = key == SceneStorageSessions.ledgerKey
-            if !rereads, let kept = state.withLock({ state -> (StoredValue<T?>, StoredKey)? in
+            if !rereads, let kept = state.withLock({ state -> (StoredValue<T?>, StoredKey, String?)? in
                 guard state.adopted.contains(key), let entry = state.entries[key] else { return nil }
-                return (StoredValue(entry.value()), entry.key)
+                let (value, diagnostic) = entry.value(forKey: key) as (T?, String?)
+                return (StoredValue(value), entry.key, diagnostic)
             }) {
+                if let diagnostic = kept.2 { DiagnosticChannel.emit(diagnostic) }
                 return (kept.0.value, kept.1)
             }
             let data = defaults.data(forKey: key)
-            let (read, stored) = state.withLock { state -> (StoredValue<T?>, StoredKey) in
+            let (read, stored, diagnostic) = state.withLock { state -> (StoredValue<T?>, StoredKey, String?) in
                 let entry = state.entry(key)
                 if rereads || state.adopted.insert(key).inserted { entry.reload(data) }
-                return (StoredValue(entry.value()), entry.key)
+                let (value, diagnostic) = entry.value(forKey: key) as (T?, String?)
+                return (StoredValue(value), entry.key, diagnostic)
             }
+            if let diagnostic { DiagnosticChannel.emit(diagnostic) }
             return (read.value, stored)
         }
 
