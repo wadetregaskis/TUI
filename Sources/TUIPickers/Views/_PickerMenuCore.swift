@@ -330,9 +330,10 @@ struct _PickerMenuCore<SelectionValue: Hashable>: View, Renderable, Layoutable {
         let canOpen = !isDisabled && !handler.itemValues.isEmpty
         switch handler.beginPresentedSync(isPresented, canOpen: canOpen, context: context) {
         case .open:
+            handler.highlightSelection()
+            // A pointer resting over the drop-down takes no row until it moves.
+            handler.highlight.noteOpened(byKeyboard: true)
             handler.isOpen = true
-            handler.highlightedIndex = handler.itemValues.firstIndex(of: handler.selection.wrappedValue)
-                ?? handler.itemValues.indices.first
         case .close:
             handler.isOpen = false
         case .none:

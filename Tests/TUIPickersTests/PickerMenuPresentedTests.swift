@@ -114,4 +114,23 @@ struct PickerMenuPresentedTests {
         #expect(model.isOpen, "and nothing wrote the binding")
         #expect(model.kind == "String")
     }
+
+    @Test("Opening programmatically snaps the highlight off a selectionDisabled selected option")
+    func programmaticOpenSkipsDisabledSelection() {
+        let model = PickerPresentedModel()
+        let app = TestApp(width: 40, height: 12) {
+            Picker("Type", selection: model.kindBinding, isPresented: model.isOpenBinding) {
+                Text("String").tag("String").selectionDisabled(true)
+                Text("Number").tag("Number")
+                Text("Boolean").tag("Boolean")
+            }
+        }
+
+        model.isOpen = true
+        #expect(app.screen.text.contains("Number"))
+        app.press(.enter)
+        _ = app.screen
+        #expect(!model.isOpen)
+        #expect(model.kind == "Number", "expected nearest enabled option, got \(model.kind)")
+    }
 }
