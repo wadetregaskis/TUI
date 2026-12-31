@@ -204,15 +204,15 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
         // alert (a long message) built against the full height would lose its
         // bottom rows — the action buttons and bottom border — under the status
         // bar. Building against `overlayContentHeight` keeps the footer visible.
-        var alertContext = context
-            .withChildIdentity(erasedType: AlertPanel<Actions>.self, index: 1)
-            .withAvailableWidth(context.environment.terminalWidth)
-            .withAvailableHeight(context.environment.overlayContentHeight)
-        alertContext.environment.activeFocusSectionID = sectionID
+        let dismissAlert = isPresented
+        var alertContext = PresentationHost.childContext(
+            context.withChildIdentity(erasedType: AlertPanel<Actions>.self, index: 1),
+            sectionID: sectionID,
+            availableHeight: context.environment.overlayContentHeight,
+            dismiss: DismissAction { dismissAlert.wrappedValue = false })
         // Its buttons' posts are the alert's (`NotificationLayer`).
         alertContext.environment.notificationOwner = NotificationOwner(
             window: alertContext.environment.notificationService?.owner?.window, presentation: sectionID)
-        alertContext.leavePresenter()
         alertContext.environment.dialogPresentsError = presentsError
         // Choosing an action dismisses the alert, as it does in SwiftUI: an
         // alert is a question, and any of its buttons is an answer. `Button`
@@ -222,7 +222,6 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
         //
         // Deliberately set on the ALERT's context only: the page beneath is
         // rendered from `contentContext`, so its buttons never see it.
-        let dismissAlert = isPresented
         alertContext.environment.dismissMenu = DismissMenuAction {
             dismissAlert.wrappedValue = false
         }
@@ -232,15 +231,6 @@ nonisolated package struct AlertPresentationModifier<Content: View, Actions: Vie
         // higher up the page said about menus. Re-asserted rather than merely
         // left alone, because the environment cascades in from outside.
         alertContext.environment.menuActionDismissBehavior = .enabled
-        // And the SwiftUI-facing spelling of the same thing. `dismissMenu` is
-        // the internal channel `Button` consults; `\.dismiss` is what an app
-        // author writes. Without it the alert's own actions inherit the
-        // top-level meaning of dismissal, which is to quit the application.
-        // Closes without choosing, exactly as `dismissMenu` does.
-        alertContext.environment.isPresented = true
-        alertContext.environment.dismiss = DismissAction {
-            dismissAlert.wrappedValue = false
-        }
         var alertBuffer = context.drawingPresentedContent(sectionID: sectionID) {
             alert.renderPresentedDialog(
                 context: alertContext,
@@ -346,15 +336,15 @@ private enum AlertWait {
         // a memoised replay of this subtree would skip it, leaving an alert
         // that no longer grabs focus. Declare it so memos decline caching.
         context.environment.volatileReadTracker?.recordRenderSideEffect()
-        let focusManager = context.environment.focusManager
-        if !sectionIsTaken { takeSection(sectionID, context: context) }
-        // Mark this section input-grabbing so the app's global default key
-        // bindings (appearance, theme) don't fire behind the alert.
-        focusManager?.markSectionModal(id: sectionID)
-        // …and take the keyboard, so only handlers rendered inside the alert
-        // run. Isolation already covers the page BENEATH; this also covers a
-        // sibling elsewhere in the tree.
-        context.environment.keyEventDispatcher!.grabInput(sectionID: sectionID)
+        let isPresented = self.isPresented
+        // Marks the section modal (suppressing global chrome bindings), grabs
+        // keyboard input, and dismisses with the host sheet without running any
+        // action, as SwiftUI's alert does.
+        PresentationHost.activateModalSection(
+            id: sectionID, context: context, activateSection: !sectionIsTaken
+        ) {
+            isPresented.wrappedValue = false
+        }
         // A claim on Escape made before this, outside the alert, names a key
         // the alert now holds (`StatusBarState.withdrawEscapeClaim`).
         context.environment.statusBar?.withdrawEscapeClaim()
@@ -387,10 +377,6 @@ private enum AlertWait {
         // A disabled cancel button cannot be chosen by pointer or keyboard, so
         // Escape does not choose it either; nor is one invented when the alert
         // has neither. Both cases just close.
-        let isPresented = self.isPresented
-        // Dismissed with the sheet it was presented from, as SwiftUI's is: its
-        // binding set false, and no action run.
-        focusManager?.noteClosingWithHost(id: sectionID) { isPresented.wrappedValue = false }
         let cancel = resolvedActions.escapeAction
         let dismiss = {
             cancel?.button.action()

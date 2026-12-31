@@ -464,25 +464,15 @@ nonisolated package struct ModalPresentationModifier<Content: View, Modal: View>
         // Declare them so value/measure memos decline caching.
         context.environment.volatileReadTracker?.recordRenderSideEffect()
         let focusManager = context.environment.focusManager
-        focusManager?.registerSection(id: sectionID)
-        // As a PRESENTED section: an alert or popover opened from inside
-        // this modal holds the active section on top of it, and plain
-        // activation took it back from that surface on every frame — see
-        // `FocusManager.activatePresentedSection(id:)`.
-        focusManager?.activatePresentedSection(id: sectionID)
+        // As a PRESENTED section (an alert or popover opened from inside this
+        // modal holds the active section on top of it), marked modal so chrome
+        // bindings don't fire behind it, grabbing input, and closing with any
+        // host sheet (`onDismissWithHost`).
+        PresentationHost.activateModalSection(
+            id: sectionID, context: context, onCloseWithHost: onDismissWithHost)
         // Entered: shrunk to a detent that docks it live, the sheet keeps the
         // focus where it is (`renderLive`).
         if focusManager?.isBackdrop == false { presentationEntry(context: context).hasEntered = true }
-        // Mark this section input-grabbing so the app's global default key
-        // bindings (appearance/theme) don't fire behind the modal.
-        focusManager?.markSectionModal(id: sectionID)
-        // …and take the keyboard, so only handlers rendered inside the
-        // modal run. Isolation already covers the page BENEATH; this
-        // also covers a sibling elsewhere in the tree.
-        context.environment.keyEventDispatcher!.grabInput(sectionID: sectionID)
-        // Its `onDismiss` runs if the sheet it was presented from is dismissed
-        // while it is up (``onDismissWithHost``).
-        if let onDismissWithHost { focusManager?.noteClosingWithHost(id: sectionID, action: onDismissWithHost) }
         // A claim on Escape made before this, outside the modal, names a key
         // the modal now holds (`StatusBarState.withdrawEscapeClaim`).
         context.environment.statusBar?.withdrawEscapeClaim()

@@ -47,3 +47,57 @@ extension EnvironmentValues {
         focusManager?.presentationRoot(of: activeFocusSectionID) ?? activeFocusSectionID
     }
 }
+
+/// Shared section activation and child render-context setup for modal-like
+/// presenters (popovers, sheets, covers, and alerts).
+package enum PresentationHost {
+    /// Registers (unless `activateSection` is `false`), activates as a
+    /// presented section, marks modal, grabs input, and optionally marks
+    /// focus-optional and host-coupled dismissal for `sectionID`.
+    @MainActor
+    package static func activateModalSection(
+        id sectionID: String,
+        context: RenderContext,
+        activateSection: Bool = true,
+        focusOptional: Bool = false,
+        onCloseWithHost: (() -> Void)? = nil
+    ) {
+        let focusManager = context.environment.focusManager
+        if activateSection {
+            focusManager?.registerSection(id: sectionID)
+            focusManager?.activatePresentedSection(id: sectionID)
+        }
+        focusManager?.markSectionModal(id: sectionID)
+        if focusOptional {
+            focusManager?.markSectionFocusOptional(id: sectionID)
+        }
+        if let onCloseWithHost {
+            focusManager?.noteClosingWithHost(id: sectionID, action: onCloseWithHost)
+        }
+        context.environment.keyEventDispatcher!.grabInput(sectionID: sectionID)
+    }
+
+    /// Configures a presented surface's child render context with overlay
+    /// dimensions, active focus section, cleared presenter environment,
+    /// `isPresented`, `dismiss`, and an optional `dismissalGate`.
+    @MainActor
+    package static func childContext(
+        _ base: RenderContext,
+        sectionID: String,
+        availableHeight: Int,
+        gate: DismissalGate? = nil,
+        dismiss: DismissAction
+    ) -> RenderContext {
+        var child = base
+            .withAvailableWidth(base.environment.terminalWidth)
+            .withAvailableHeight(availableHeight)
+        child.environment.activeFocusSectionID = sectionID
+        child.leavePresenter()
+        child.environment.isPresented = true
+        child.environment.dismiss = dismiss
+        if let gate {
+            child.environment.dismissalGate = gate
+        }
+        return child
+    }
+}

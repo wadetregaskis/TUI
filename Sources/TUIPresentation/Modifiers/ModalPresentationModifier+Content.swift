@@ -34,12 +34,15 @@ import TUIFoundation
         // `isPresented:` forms keep the positional slot: nothing about them
         // varies, and re-keying a presentation that is about nothing would only
         // throw its state away.
-        var modalContext =
-            (itemKey.map { context.withChildIdentity(erasedType: Modal.self, key: $0) }
-            ?? context.withChildIdentity(type: Modal.self, index: 1))
-            .withAvailableWidth(context.environment.terminalWidth)
-            .withAvailableHeight(overlayHeight)
-        modalContext.environment.activeFocusSectionID = sectionID
+        let modalBase =
+            itemKey.map { context.withChildIdentity(erasedType: Modal.self, key: $0) }
+            ?? context.withChildIdentity(type: Modal.self, index: 1)
+        var modalContext = PresentationHost.childContext(
+            modalBase,
+            sectionID: sectionID,
+            availableHeight: overlayHeight,
+            gate: gate,
+            dismiss: dismissAction(context: context))
         // Its content's posts are the sheet's: on top of it while it is on top
         // (`NotificationLayer`).
         modalContext.environment.notificationOwner = NotificationOwner(
@@ -48,10 +51,6 @@ import TUIFoundation
         // the window's bars are inert while it is up.
         modalContext.environment.presentationHostsToolbar = true
         modalContext.environment.presentationToolbar = presentationToolbar(context: context)
-        modalContext.leavePresenter()
-        modalContext.environment.dismiss = dismissAction(context: context)
-        modalContext.environment.isPresented = true
-        modalContext.environment.dismissalGate = gate
         return modalContext
     }
 

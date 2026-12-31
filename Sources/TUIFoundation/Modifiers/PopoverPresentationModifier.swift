@@ -143,28 +143,18 @@ nonisolated package struct PopoverPresentationModifier<Content: View, Popover: V
             gate.dismiss { isPresented.wrappedValue = false }
         }
 
-        let focusManager = context.environment.focusManager
-        focusManager?.registerSection(id: sectionID)
-        // As a PRESENTED section: a sheet or menu opened from a control in the
-        // popover holds the active section on top of it, and plain activation
-        // took it back from that surface on every frame — see
-        // `FocusManager.activatePresentedSection(id:)`.
-        focusManager?.activatePresentedSection(id: sectionID)
-        // Input-grabbing, so the app's chrome hotkeys don't fire behind it.
-        focusManager?.markSectionModal(id: sectionID)
-        // A popover holds arbitrary content, which may be entirely
-        // non-focusable (a paragraph of text). Without this the end of the
-        // render pass would hand the focus to whatever it could find — outside
-        // the popover.
-        focusManager?.markSectionFocusOptional(id: sectionID)
-        // Closed with the sheet it was presented from: its binding set false
-        // as the sheet goes, sooner than SwiftUI sets it. SwiftUI leaves it
-        // true until the sheet is presented again, then clears it and does
-        // not show the popover (`Tools/SwiftUIProbes/Stacked presentations
-        // (HUNT-PRESENT)`, steps 16 and 17); the popover's state goes with the
-        // sheet's content, so nothing is left to know it by then.
-        focusManager?.noteClosingWithHost(id: sectionID) { isPresented.wrappedValue = false }
-        context.environment.keyEventDispatcher!.grabInput(sectionID: sectionID)
+        // As a PRESENTED section (a sheet or menu opened from a control in the
+        // popover holds the active section on top of it), input-grabbing so
+        // chrome hotkeys don't fire behind it, focus-optional because a popover
+        // may hold non-focusable text, and closed with any host sheet.
+        // SwiftUI leaves a closed host's popover binding true until reopened
+        // (`Stacked presentations`, steps 16-17); here the popover's state goes
+        // with the sheet's content, so it clears on host close.
+        PresentationHost.activateModalSection(
+            id: sectionID, context: context, focusOptional: true
+        ) {
+            isPresented.wrappedValue = false
+        }
         if PresentationTraits.preventTermination(of: popover) {
             context.environment.statusBar?.preventQuit()
         }
@@ -201,12 +191,21 @@ nonisolated package struct PopoverPresentationModifier<Content: View, Popover: V
         // Keyed by the item, for the `item:` form — so a popover reopened for a
         // different row is a different view, with its own `@State`. See
         // ``ModalPresentationModifier``'s own keying for the whole reasoning.
-        var popoverContext =
-            (itemKey.map { context.withChildIdentity(erasedType: Popover.self, key: $0) }
-            ?? context.withChildIdentity(type: Popover.self, index: 1))
-            .withAvailableWidth(context.environment.terminalWidth)
-            .withAvailableHeight(context.environment.overlayContentHeight)
-        popoverContext.environment.activeFocusSectionID = sectionID
+        // `@Environment(\.dismiss)` closes the popover rather than quitting,
+        // kept stable across frames via `DismissAction.forPresentation`.
+        let popoverBase =
+            itemKey.map { context.withChildIdentity(erasedType: Popover.self, key: $0) }
+            ?? context.withChildIdentity(type: Popover.self, index: 1)
+        var popoverContext = PresentationHost.childContext(
+            popoverBase,
+            sectionID: sectionID,
+            availableHeight: context.environment.overlayContentHeight,
+            gate: gate,
+            dismiss: DismissAction.forPresentation(
+                context: context, propertyIndex: StateIndex.dismiss
+            ) {
+                isPresented.wrappedValue = false
+            })
         // Where the content's state lies, for the frame it goes.
         notePresentedContent(at: popoverContext.identity, context: context)
         // Inside the view it was presented from, for the order its
@@ -219,19 +218,6 @@ nonisolated package struct PopoverPresentationModifier<Content: View, Popover: V
         // It holds the keyboard, so a sheet presented from it is a modal
         // (`LiveSheet.dock`).
         popoverContext.environment.isInModalPresentation = true
-        popoverContext.leavePresenter()
-        // `@Environment(\.dismiss)` inside the popover closes the POPOVER — the
-        // same act as its Escape handler above. Left unset it would mean the
-        // top-level dismissal, which is to quit the application.
-        popoverContext.environment.isPresented = true
-        // The same action every frame, or every memo in the popover keyed by
-        // its environment missed on every frame (`DismissAction.forPresentation`).
-        popoverContext.environment.dismiss = DismissAction.forPresentation(
-            context: context, propertyIndex: StateIndex.dismiss
-        ) {
-            isPresented.wrappedValue = false
-        }
-        popoverContext.environment.dismissalGate = gate
 
         var panel = gate.drawingContent(context: context) {
             context.drawingPresentedContent(sectionID: sectionID) {
