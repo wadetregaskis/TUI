@@ -123,19 +123,21 @@ struct FilePanelColumnView: View {
     static func trail(selected: URL?, deepest: String?) -> [String] {
         guard let selected else { return [] }
         let folder = selected.panelStandardized.path
-        guard let deepest, deepest != folder, isAtOrBelow(deepest, folder) else { return [folder] }
+        guard let deepest, !FolderPath.equals(deepest, folder), isAtOrBelow(deepest, folder),
+            let suffix = FolderPath.relativeSuffix(of: deepest, inside: folder)
+        else { return [folder] }
         var paths = [folder]
         var current = folder
-        for component in deepest.dropFirst(folder.count).split(separator: "/") {
+        for component in suffix.split(separator: "/") {
             current = FolderPath.withSlash(current) + component
             paths.append(current)
         }
         return paths
     }
 
-    /// Whether the folder at `path` is `folder` or inside it.
+    /// Whether the folder at `path` is `folder` or inside it by UTF-8 bytes.
     static func isAtOrBelow(_ path: String, _ folder: String) -> Bool {
-        path == folder || path.hasPrefix(FolderPath.withSlash(folder))
+        FolderPath.equals(path, folder) || FolderPath.isInside(path, folder: folder)
     }
 
     /// The columns, each the same kind of view whether or not it is the
@@ -290,13 +292,11 @@ struct FilePanelColumnView: View {
     /// than as a path inside `path`.
     static func row(toward next: String?, in rows: [FileEntry], of path: String) -> URL? {
         guard let next else { return nil }
-        let base = FolderPath.withSlash(path)
-        if next.hasPrefix(base) {
-            let name = next.dropFirst(base.count)
-            guard let row = rows.first(where: { $0.name == name }) else { return nil }
-            if row.url.panelStandardized.path == next { return row.url }
+        if let name = FolderPath.relativeSuffix(of: next, inside: path) {
+            guard let row = rows.first(where: { FolderPath.equals($0.name, String(name)) }) else { return nil }
+            if FolderPath.equals(row.url.panelStandardized.path, next) { return row.url }
         }
-        return rows.first { $0.url.panelStandardized.path == next }?.url
+        return rows.first { FolderPath.equals($0.url.panelStandardized.path, next) }?.url
     }
 
     /// The folder shown's column's selection is the panel's; another's is the

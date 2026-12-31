@@ -46,6 +46,26 @@ enum FolderPath {
         path.hasSuffix("/") ? path : path + "/"
     }
 
+    /// Whether `lhs` and `rhs` hold the exact same UTF-8 path bytes
+    /// (distinguishing canonically equivalent NFC and NFD spellings).
+    static func equals(_ lhs: String, _ rhs: String) -> Bool {
+        lhs.utf8.elementsEqual(rhs.utf8)
+    }
+
+    /// Whether `path` is strictly inside `folder` by UTF-8 path bytes.
+    static func isInside(_ path: String, folder: String) -> Bool {
+        let prefix = withSlash(folder)
+        return !equals(withSlash(path), prefix) && path.utf8.starts(with: prefix.utf8)
+    }
+
+    /// The portion of `path` after `folder`'s trailing slash when `path` is
+    /// strictly inside `folder` by UTF-8 path bytes; `nil` otherwise.
+    static func relativeSuffix(of path: String, inside folder: String) -> Substring? {
+        let prefix = withSlash(folder)
+        guard !equals(withSlash(path), prefix), path.utf8.starts(with: prefix.utf8) else { return nil }
+        return Substring(path.utf8.dropFirst(prefix.utf8.count))
+    }
+
     /// The folder holding `folder`, standardised; `nil` at a root, which has
     /// none: `/`, and on Windows a drive's.
     static func parent(of folder: URL) -> URL? {

@@ -482,11 +482,10 @@ final class FileBrowser {
         var beneath: [FileEntry] = []
         // Only the branches beneath the folder shown: the column view reads
         // the folders above it too, which no selection here is in.
-        let base = FolderPath.withSlash(directory.path)
         for url in urls {
             if let index = rowIndex[url] {
                 shown.append(index)
-            } else if let entry = folderEntry(for: url), entry.url.path.hasPrefix(base) {
+            } else if let entry = folderEntry(for: url), FolderPath.isInside(entry.url.path, folder: directory.path) {
                 beneath.append(entry)
             }
         }

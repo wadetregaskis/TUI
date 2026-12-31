@@ -225,9 +225,9 @@ extension FileBrowser {
             folderArrangements[directory.path] = rowsArrangement
         }
         let target = folder.panelStandardized.path
-        let inside = FolderPath.withSlash(target)
         let isKeptPath: (String) -> Bool = { path in
-            path == target || path == "/" || target.hasPrefix(FolderPath.withSlash(path)) || path.hasPrefix(inside)
+            FolderPath.equals(path, target) || path == "/"
+                || FolderPath.isInside(target, folder: path) || FolderPath.isInside(path, folder: target)
         }
         folderListings = folderListings.filter { isKeptPath($0.key) }
         folderFailures = folderFailures.filter { isKeptPath($0.key) }

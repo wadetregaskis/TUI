@@ -16,9 +16,8 @@ extension FilePanel {
     /// rows spell their URLs (`DirectoryListing`); `nil` where `deeper` is not
     /// inside `folder`.
     static func folder(in folder: URL, toward deeper: URL) -> URL? {
-        let base = folder.path.hasSuffix("/") ? folder.path : folder.path + "/"
-        guard deeper.path.hasPrefix(base),
-            let component = deeper.path.dropFirst(base.count).split(separator: "/").first
+        guard let suffix = FolderPath.relativeSuffix(of: deeper.path, inside: folder.path),
+            let component = suffix.split(separator: "/").first
         else { return nil }
         return folder.appendingPathComponent(String(component))
     }

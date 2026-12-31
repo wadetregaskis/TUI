@@ -79,13 +79,11 @@ struct FilePanelListView: View {
             return
         }
         browser.openBranches.remove(url)
-        let rawPrefix = FolderPath.withSlash(url.path)
-        let stdPrefix = FolderPath.withSlash(url.panelStandardized.path)
+        let rawFolder = url.path
+        let stdFolder = url.panelStandardized.path
         func isDescendant(_ candidate: URL) -> Bool {
-            let raw = candidate.path
-            if FolderPath.withSlash(raw) != rawPrefix, raw.hasPrefix(rawPrefix) { return true }
-            let std = candidate.panelStandardized.path
-            return FolderPath.withSlash(std) != stdPrefix && std.hasPrefix(stdPrefix)
+            FolderPath.isInside(candidate.path, folder: rawFolder)
+                || FolderPath.isInside(candidate.panelStandardized.path, folder: stdFolder)
         }
         if allowsMultipleSelection {
             let remaining = selection.wrappedValue.filter { !isDescendant($0) }

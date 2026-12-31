@@ -155,8 +155,8 @@ struct FilePanelPathBar: View {
         let path = folder.panelStandardized.path
         let homePath = home.panelStandardized.path
         guard homePath.count > 1 else { return path }
-        if path == homePath { return "~" }
-        if path.hasPrefix(homePath + "/") { return "~" + path.dropFirst(homePath.count) }
+        if FolderPath.equals(path, homePath) { return "~" }
+        if let suffix = FolderPath.relativeSuffix(of: path, inside: homePath) { return "~/" + suffix }
         return path
     }
 }
@@ -184,9 +184,9 @@ struct FilePanelPathSegment: Equatable {
         let homePath = home.panelStandardized.path
         var segments: [Self]
         var rest: Substring
-        if homePath.count > 1, path == homePath || path.hasPrefix(homePath + "/") {
+        if homePath.count > 1, FolderPath.equals(path, homePath) || FolderPath.isInside(path, folder: homePath) {
             segments = [Self(label: "~", path: homePath)]
-            rest = path.dropFirst(homePath.count)
+            rest = FolderPath.relativeSuffix(of: path, inside: homePath) ?? ""
         } else {
             #if os(Windows)
                 // A drive's root first, `C:`, as Windows writes a drive.

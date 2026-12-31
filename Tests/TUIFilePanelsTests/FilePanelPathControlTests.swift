@@ -74,6 +74,47 @@ struct FilePanelPathControlTests {
         #expect(shortened[1].path == all.last?.path)
     }
 
+    @Test("NFC and NFD path spellings are treated as distinct byte sequences")
+    func nfcAndNfdPathsStayDistinct() {
+        let nfc = "/Users/caf\u{00E9}"
+        let nfd = "/Users/cafe\u{0301}"
+        #expect(!FolderPath.equals(nfc, nfd))
+        #expect(FolderPath.equals(nfc, nfc))
+        #expect(!FolderPath.isInside(nfd + "/Docs", folder: nfc))
+        #expect(FolderPath.isInside(nfc + "/Docs", folder: nfc))
+        #expect(FolderPath.relativeSuffix(of: nfd + "/Docs", inside: nfc) == nil)
+        #expect(FolderPath.relativeSuffix(of: nfc + "/Docs", inside: nfc) == "Docs")
+        #expect(!FilePanelColumnView.isAtOrBelow(nfd, nfc))
+        #expect(!FilePanelColumnView.isAtOrBelow(nfd + "/Docs", nfc))
+        #expect(FilePanelColumnView.isAtOrBelow(nfc + "/Docs", nfc))
+
+        // Darwin's `URL(fileURLWithPath:).path` decomposes NFC into NFD before
+        // `FolderPath` sees it, so only raw-string `toward` vs URL stays distinct
+        // here; Linux keeps both URLs byte-exact.
+        let row = FilePanelColumnView.row(
+            toward: nfc + "/Docs",
+            in: [
+                FileEntry(
+                    url: URL(fileURLWithPath: nfd + "/Docs", isDirectory: true),
+                    name: "Docs", isFolder: true, isHidden: false, isSymbolicLink: false,
+                    contentType: .folder, size: nil, modified: nil, kind: "Folder", isChoosable: true)
+            ],
+            of: nfd)
+        #expect(row == nil)
+
+        #if !canImport(Darwin)
+            let display = FilePanelPathBar.displayPath(
+                of: URL(fileURLWithPath: nfd + "/Docs", isDirectory: true),
+                home: URL(fileURLWithPath: nfc, isDirectory: true))
+            #expect(display == nfd + "/Docs", "expected NFD path left intact under NFC home, got \(display)")
+
+            let deeper = FilePanel.folder(
+                in: URL(fileURLWithPath: nfc, isDirectory: true),
+                toward: URL(fileURLWithPath: nfd + "/Docs", isDirectory: true))
+            #expect(deeper == nil, "NFD path is not inside NFC folder by UTF-8 bytes")
+        #endif
+    }
+
     @Test("Narrow, a path of two segments shortens the last rather than hide the first")
     func twoSegmentsKeepTheFirst() {
         let all = Segment.all(of: URL(fileURLWithPath: "/Users/someone/A-rather-long-folder-name"), home: Self.home)
