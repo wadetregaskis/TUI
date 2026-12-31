@@ -98,7 +98,11 @@ public struct PhaseAnimator<Phase: Equatable, Content: View> {
     }
 
     /// The content, drawn at the current phase.
-    @MainActor public var body: some View {
+    @MainActor @ViewBuilder public var body: some View {
+        syncedPhaseContent
+    }
+
+    @MainActor private var syncedPhaseContent: some View {
         // Keep the latest phases and animation on `run` so in-flight step
         // completions never index a stale captured snapshot of `self`.
         run.phases = phases
