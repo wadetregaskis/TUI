@@ -71,16 +71,19 @@ extension FocusManager {
     /// in one.
     package func activatePresentedSection(id: String) {
         if let active = activeSectionIdentifier, active != id, isDrawn(active, inside: id) { return }
-        if var section = activeSectionIdentifier, section != id {
+        if let active = activeSectionIdentifier, active != id {
             // Bounded by the table's size rather than by reaching a root: the
             // table is pruned only on dismissal, and nothing stops it holding a
             // cycle of modal sections an unbounded walk would never leave.
+            // Climb non-modal child sections to their enclosing modal so a
+            // sibling modal opened over a child `.focusSection` still yields.
+            var section = enclosingPreviousModal(from: active)
             var remaining = sectionRevertTarget.count
             while remaining > 0, previousModalSectionIDs.contains(section),
                 let below = sectionRevertTarget[section]
             {
-                if below == id { return }
-                section = below
+                if below == id || isDrawn(below, inside: id) { return }
+                section = enclosingPreviousModal(from: below)
                 remaining -= 1
             }
         }
@@ -178,19 +181,24 @@ extension FocusManager {
         (presentationDismissals[id] ?? previousPresentationDismissals[id])?.undrawn?()
     }
 
+    /// Climbs from `start` through `presenter(of:)` until reaching a section
+    /// marked modal on the previous pass (or running out of enclosing hosts).
+    private func enclosingPreviousModal(from start: String) -> String {
+        var current = start
+        var climb = sectionPresenters.count + previousSectionPresenters.count + 1
+        while climb > 0, !previousModalSectionIDs.contains(current), let host = presenter(of: current) {
+            current = host
+            climb -= 1
+        }
+        return current
+    }
+
     /// The live non-passive section a vanished presented surface reverts to,
     /// walking `sectionRevertTarget` only through sections marked modal on the
     /// previous pass (`previousModalSectionIDs`), as ``activatePresentedSection``
     /// does, so non-modal Tab/push edges are never followed.
     func revertedPresentedSection(from vanishedID: String) -> String? {
-        var current = vanishedID
-        if !previousModalSectionIDs.contains(current) {
-            var climb = sectionPresenters.count + previousSectionPresenters.count + 1
-            while climb > 0, !previousModalSectionIDs.contains(current), let host = presenter(of: current) {
-                current = host
-                climb -= 1
-            }
-        }
+        var current = enclosingPreviousModal(from: vanishedID)
         var remaining = sectionRevertTarget.count
         while remaining > 0, previousModalSectionIDs.contains(current),
             let below = sectionRevertTarget.removeValue(forKey: current)
