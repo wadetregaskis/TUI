@@ -361,4 +361,23 @@ struct FileWrapperTests {
         #expect(children[nfc] == nfc.utf8.count)
         #expect(children["1__#$!@%!#__\(nfd)"] == nfd.utf8.count)
     }
+
+    #if !canImport(ObjectiveC)
+        @Test("Portable writeNode propagates the source read error instead of blaming the destination")
+        func portableWriteNodeReportsSourceReadError() throws {
+            let folder = try Folder()
+            let source = folder.url("missing-source.txt")
+            let destination = folder.url("destination.txt")
+            try Data("hello".utf8).write(to: source)
+            let wrapper = try FileWrapper(url: source, options: [])
+            try FileManager.default.removeItem(at: source)
+
+            let thrown = #expect(throws: (any Error).self) {
+                try wrapper.write(to: destination, options: [], originalContentsURL: nil)
+            }
+            let message = String(describing: try #require(thrown))
+            #expect(message.contains(source.lastPathComponent), "\(message)")
+            #expect(!message.contains(destination.lastPathComponent), "\(message)")
+        }
+    #endif
 }

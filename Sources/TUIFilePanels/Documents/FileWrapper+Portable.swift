@@ -337,12 +337,18 @@ import Foundation
         /// Writes the node to `url`, with nothing atomic about it.
         private func writeNode(to url: URL) throws {
             switch node {
-            case .regular:
-                guard let contents = regularFileContents else {
+            case .regular(let contents, let source):
+                let bytes: Data
+                if let contents {
+                    bytes = contents
+                } else if let source {
+                    bytes = try Data(contentsOf: source)
+                    node = .regular(bytes, source: source)
+                } else {
                     throw CocoaError(.fileReadNoSuchFile, userInfo: [NSFilePathErrorKey: url.path])
                 }
                 narrowNewFile(at: url)
-                try contents.write(to: url)
+                try bytes.write(to: url)
             case .directory(let children):
                 try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
                 for (key, child) in children {
