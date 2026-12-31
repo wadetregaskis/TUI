@@ -162,4 +162,37 @@ struct SettleScrollPositionTests {
                 "\(granularity): one line hidden, one spent, got \(handler.scrollOffset)")
         }
     }
+
+    @Test("reportScrollPosition clamps anchor.y and zero rowLineBudget without failing or jumping out of bounds")
+    func reportScrollPositionClampsAnchorYAndZeroBudget() {
+        for anchorY in [Double.infinity, 2.0] {
+            var position = ScrollPosition(idType: Int.self)
+            let binding = Binding(get: { position }, set: { position = $0 })
+            var context = makeBareRenderContext(width: 20, height: 5)
+            context.environment.scrollPositionBinding = ScrollPositionBinding(
+                binding, anchor: UnitPoint(x: 0, y: anchorY))
+            let handler = ItemListHandler<Int>(
+                focusID: "list", itemCount: 20, viewportHeight: 5,
+                selectionMode: .single, canBeFocused: true)
+            handler.contentHeight = 5
+            handler.drawsScrollIndicators = false
+            handler.reportScrollPosition(rowID: { AnyHashable($0) }, context: context)
+            #expect(
+                position.viewID(type: Int.self) == 4,
+                "anchorY \(anchorY) should clamp to bottom visible row (4), got \(String(describing: position.viewID(type: Int.self)))")
+        }
+
+        // Zero contentHeight must not compute a negative line index.
+        var zeroPosition = ScrollPosition(idType: Int.self)
+        let zeroBinding = Binding(get: { zeroPosition }, set: { zeroPosition = $0 })
+        var zeroContext = makeBareRenderContext(width: 20, height: 0)
+        zeroContext.environment.scrollPositionBinding = ScrollPositionBinding(
+            zeroBinding, anchor: UnitPoint(x: 0, y: 1.0))
+        let zeroHandler = ItemListHandler<Int>(
+            focusID: "list", itemCount: 5, viewportHeight: 0,
+            selectionMode: .single, canBeFocused: true)
+        zeroHandler.contentHeight = 0
+        zeroHandler.reportScrollPosition(rowID: { AnyHashable($0) }, context: zeroContext)
+        #expect(zeroPosition.viewID(type: Int.self) == 0)
+    }
 }

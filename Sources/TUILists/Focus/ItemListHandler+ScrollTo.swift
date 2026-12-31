@@ -133,13 +133,14 @@ extension ItemListHandler {
             userScrolledSinceRender = false
             return
         }
-        if glide == nil,
+        if glide == nil {
+            let anchorY = min(1, max(0, position.anchor.y))
             // `Int(cells:)`: the anchor is `.scrollPosition(_:anchor:)`'s (CONC-5).
-            let row = row(atRowLine: Int(cells: (Double(rowLineBudget - 1) * position.anchor.y).rounded(.down))),
-            let id = rowID(row)
-        {
-            position.report(
-                id, trackedBy: self, at: \.positionTracking, userScrolled: userScrolledSinceRender, context: context)
+            let rowLine = Int(cells: (Double(max(0, rowLineBudget - 1)) * anchorY).rounded(.down))
+            if let row = row(atRowLine: rowLine), let id = rowID(row) {
+                position.report(
+                    id, trackedBy: self, at: \.positionTracking, userScrolled: userScrolledSinceRender, context: context)
+            }
         }
         if userScrolledSinceRender {
             userScrolledSinceRender = false
