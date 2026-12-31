@@ -155,6 +155,44 @@ struct OutputCaptureTests {
         #expect(spool.forEachRecord(from: -1) { _, _, _ in true } == -1)
     }
 
+    @Test("The spool reports write and read I/O failures once per instance")
+    func ioErrorsEmitDiagnosticOnce() throws {
+        let diagPath = Self.temporaryPath()
+        let filePath = Self.temporaryPath()
+        defer {
+            try? FileManager.default.removeItem(atPath: diagPath)
+            try? FileManager.default.removeItem(atPath: filePath)
+        }
+
+        // Write failure: a read-only handle rejects writes with EBADF/EACCES.
+        // Non-empty so Foundation issues read(2) on the write-only handle below
+        // instead of returning nil immediately at size 0.
+        try Data("x".utf8).write(to: URL(fileURLWithPath: filePath))
+        let readOnly = try #require(FileHandle(forReadingAtPath: filePath))
+        let observed = Mutex<Int>(0)
+        let writeSpool = OutputSpool(
+            path: filePath, handle: readOnly, diagnosticDestination: diagPath,
+            observer: { _, _ in observed.withLock { $0 += 1 } })
+        defer { writeSpool.close() }
+        writeSpool.append(.standardOutput, Array("first".utf8)[...])
+        writeSpool.append(.standardOutput, Array("second".utf8)[...])
+        #expect(writeSpool.length == 0)
+        #expect(observed.withLock { $0 } == 0)
+        let writeLog = try String(contentsOfFile: diagPath, encoding: .utf8)
+        let writeLines = writeLog.split(separator: "\n")
+        #expect(writeLines.count == 1 && writeLines[0].contains("OutputSpool write failed"), "\(writeLog)")
+
+        // Read failure: a write-only handle seeks and then rejects read() with EBADF.
+        let readSpool = OutputSpool(path: filePath, diagnosticDestination: diagPath)
+        let writeOnly1 = try #require(FileHandle(forWritingAtPath: filePath))
+        let writeOnly2 = try #require(FileHandle(forWritingAtPath: filePath))
+        #expect(readSpool.forEachRecord(using: writeOnly1) { _, _, _ in true } == 0)
+        #expect(readSpool.forEachRecord(using: writeOnly2) { _, _, _ in true } == 0)
+        let combinedLog = try String(contentsOfFile: diagPath, encoding: .utf8)
+        let readLines = combinedLog.split(separator: "\n").filter { $0.contains("OutputSpool read failed") }
+        #expect(readLines.count == 1, "\(combinedLog)")
+    }
+
     /// The file is the shape the documentation gives, so it can be read by
     /// eye after a crash.
     @Test("A record's header is its stream's letter, eight hex digits and a line feed")

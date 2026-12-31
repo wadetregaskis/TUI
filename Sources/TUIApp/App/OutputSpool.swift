@@ -9,6 +9,7 @@
 
 import Foundation
 import Synchronization
+import TUICore
 
 // No capture on wasip1 (`OutputCapture`), so no spool either.
 #if !canImport(WASILibc)
@@ -63,6 +64,9 @@ final class OutputSpool: Sendable {
     /// crash path where it is.
     private let created: (@Sendable (String) -> Void)?
 
+    /// Where one-shot I/O error diagnostics are written.
+    private let diagnosticDestination: String?
+
     private struct State: ~Copyable {
         var handle: FileHandle?
         /// Whether making the file failed, or ``close()`` was called: nothing
@@ -70,19 +74,28 @@ final class OutputSpool: Sendable {
         var closed = false
         /// The file's length.
         var length = 0
+        /// Ensures write and read I/O failures emit at most once per spool.
+        var reportedWriteError = false
+        var reportedReadError = false
     }
 
     /// - Parameters:
     ///   - path: Where the file is made. It must not exist.
+    ///   - handle: An already-open file handle to append to, or `nil` to make the file on first append.
+    ///   - diagnosticDestination: Override for where one-shot I/O failure diagnostics are written.
     ///   - observer: Called with each record appended.
     ///   - created: Called once the file exists.
     init(
-        path: String, observer: (@Sendable (CapturedStream, Data) -> Void)? = nil,
+        path: String, handle: FileHandle? = nil,
+        diagnosticDestination: String? = DiagnosticChannel.destination,
+        observer: (@Sendable (CapturedStream, Data) -> Void)? = nil,
         created: (@Sendable (String) -> Void)? = nil
     ) {
         self.path = path
+        self.diagnosticDestination = diagnosticDestination
         self.observer = observer
         self.created = created
+        if let handle { state.withLock { $0.handle = handle } }
     }
 
     /// A path for a new spool in `directory`, named for this process: the
@@ -115,8 +128,8 @@ final class OutputSpool: Sendable {
         var record = Data(capacity: Self.headerLength + payload.count)
         record.append(contentsOf: Self.header(stream, count: payload.count))
         record.append(contentsOf: payload)
-        let (wrote, madeNow) = state.withLock { state -> (wrote: Bool, madeNow: Bool) in
-            guard !state.closed else { return (false, false) }
+        let (wrote, madeNow, writeError) = state.withLock { state -> (wrote: Bool, madeNow: Bool, writeError: String?) in
+            guard !state.closed else { return (false, false, nil) }
             var madeNow = false
             if state.handle == nil {
                 guard
@@ -125,16 +138,23 @@ final class OutputSpool: Sendable {
                     let handle = FileHandle(forWritingAtPath: path)
                 else {
                     state.closed = true
-                    return (false, false)
+                    return (false, false, nil)
                 }
                 state.handle = handle
                 madeNow = true
             }
             // A failed write (a full disk) loses this record, never the app.
-            guard (try? state.handle?.write(contentsOf: record)) != nil else { return (false, madeNow) }
+            do {
+                try state.handle?.write(contentsOf: record)
+            } catch {
+                let message = state.reportedWriteError ? nil : "OutputSpool write failed for \(path): \(error)\n"
+                state.reportedWriteError = true
+                return (false, madeNow, message)
+            }
             state.length += record.count
-            return (true, madeNow)
+            return (true, madeNow, nil)
         }
+        if let writeError { DiagnosticChannel.emit(writeError, to: diagnosticDestination) }
         if madeNow { created?(path) }
         if wrote { observer?(stream, record.dropFirst(Self.headerLength)) }
     }
@@ -196,6 +216,16 @@ final class OutputSpool: Sendable {
         from offset: Int = 0, _ body: (CapturedStream, Data, _ offset: Int) -> Bool
     ) -> Int {
         guard offset >= 0, let reader = FileHandle(forReadingAtPath: path) else { return offset }
+        return forEachRecord(from: offset, using: reader, body)
+    }
+
+    /// Reads records from `reader` starting at `offset`, closing `reader` when done.
+    @discardableResult
+    func forEachRecord(
+        from offset: Int = 0, using reader: FileHandle,
+        _ body: (CapturedStream, Data, _ offset: Int) -> Bool
+    ) -> Int {
+        guard offset >= 0 else { return offset }
         defer { try? reader.close() }
         var position = offset
         do {
@@ -224,6 +254,14 @@ final class OutputSpool: Sendable {
                 guard body(stream, payload, start) else { return position }
             }
         } catch {
+            let shouldReport = state.withLock { state -> Bool in
+                guard !state.reportedReadError else { return false }
+                state.reportedReadError = true
+                return true
+            }
+            if shouldReport {
+                DiagnosticChannel.emit("OutputSpool read failed for \(path): \(error)\n", to: diagnosticDestination)
+            }
             // I/O failure stops at the last complete record delivered.
             return position
         }
