@@ -160,6 +160,34 @@ public struct DocumentGroup<Document, Content: View> {
 
     /// Whether the document can be changed and saved here.
     let isViewer: Bool
+
+    /// Optional file URL to open when the window first appears.
+    var initialDocumentURL: URL?
+
+    /// On an editor, create a new document bound to `initialDocumentURL` if
+    /// that file does not exist on disk.
+    var createsInitialDocumentIfMissing = false
+}
+
+extension DocumentGroup {
+    /// Opens `url` when the document window first launches instead of starting
+    /// with a blank untitled document (for editors) or the open panel (for
+    /// viewers).
+    ///
+    /// - Parameters:
+    ///   - url: The file to open at launch, or `nil` for the default launch
+    ///     behaviour.
+    ///   - createIfMissing: On an editor, if `url` does not exist on disk,
+    ///     create a new document bound to `url` so Save writes straight to it
+    ///     without opening the save panel. Ignored by viewers.
+    /// - Returns: A copy of this document group configured with the launch
+    ///   file.
+    nonisolated public func initialDocument(url: URL?, createIfMissing: Bool = false) -> Self {
+        var copy = self
+        copy.initialDocumentURL = url
+        copy.createsInitialDocumentIfMissing = createIfMissing
+        return copy
+    }
 }
 
 // In an extension, so the type is not isolated to the main actor as the
@@ -169,7 +197,11 @@ extension DocumentGroup: Scene {
     /// The scene: the one window, with its File commands.
     @MainActor public var body: some Scene {
         WindowGroup {
-            DocumentWindow(makeStore: makeStore, isViewer: isViewer, content: content)
+            DocumentWindow(
+                makeStore: makeStore, isViewer: isViewer,
+                initialDocumentURL: initialDocumentURL,
+                createsInitialDocumentIfMissing: createsInitialDocumentIfMissing,
+                content: content)
         }
         .commands {
             DocumentCommands(isViewer: isViewer)

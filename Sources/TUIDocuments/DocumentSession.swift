@@ -172,13 +172,66 @@ final class DocumentSession {
         var abandoned: () -> Void = {}
     }
 
-    /// A viewer opens with the open panel up, having nothing to show.
-    init(store: any DocumentStore, isViewer: Bool) {
+    /// A viewer opens with the open panel up, having nothing to show, unless
+    /// an initial document URL was supplied for launch.
+    init(
+        store: any DocumentStore, isViewer: Bool,
+        initialDocumentURL: URL? = nil, createIfMissing: Bool = false
+    ) {
         self.store = store
         self.isViewer = isViewer
         self.contentType = Self.firstType(of: store)
-        self.isOpenPanelShown = !store.hasDocument
-        watch()
+        if let initialDocumentURL {
+            self.isOpenPanelShown = false
+            openInitial(initialDocumentURL, createIfMissing: createIfMissing)
+        } else {
+            self.isOpenPanelShown = !store.hasDocument
+            watch()
+        }
+    }
+
+    private func openInitial(_ rawURL: URL, createIfMissing: Bool) {
+        do {
+            let url = try FileDocumentRead.fileToRead(at: rawURL, among: store.readableContentTypes)
+            let type = FileDocumentRead.contentType(of: url, among: store.readableContentTypes)
+            let state = DocumentFileState(of: url)
+            try store.readInitial(from: url, as: type)
+            show(fileURL: url, contentType: type, state: state)
+        } catch where store.canMakeNew && createIfMissing && Self.isMissingFileError(error) {
+            let type = FileDocumentRead.contentType(of: rawURL, among: store.readableContentTypes)
+            let boundType = store.writableContentTypes.contains(type) ? type : Self.firstType(of: store)
+            if !store.hasDocument { store.makeNew() }
+            fileURL = rawURL
+            lastFolder = rawURL.deletingLastPathComponent()
+            contentType = boundType
+            diskContentType = nil
+            isEdited = false
+            isFileWritable = true
+            watch()
+        } catch {
+            watch()
+            failure = DocumentFailure(
+                title: Self.failureTitle(LocalizationKey.Document.openFailed, rawURL.lastPathComponent),
+                message: error.localizedDescription)
+        }
+    }
+
+    private static func isMissingFileError(_ error: any Error) -> Bool {
+        if let cocoa = error as? CocoaError,
+            cocoa.code == .fileReadNoSuchFile || cocoa.code == .fileNoSuchFile
+        {
+            return true
+        }
+        #if !os(Windows)
+            if let posix = error as? POSIXError, posix.code == .ENOENT { return true }
+        #endif
+        let nsError = error as NSError
+        if nsError.domain == NSCocoaErrorDomain,
+            nsError.code == NSFileReadNoSuchFileError || nsError.code == NSFileNoSuchFileError
+        {
+            return true
+        }
+        return nsError.domain == NSPOSIXErrorDomain && nsError.code == 2
     }
 
     private static func firstType(of store: any DocumentStore) -> UTType {

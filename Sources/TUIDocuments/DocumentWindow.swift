@@ -46,6 +46,8 @@ final class DocumentWindowKeeper {
 struct DocumentWindow<Content: View>: View {
     let makeStore: @MainActor @Sendable () -> any DocumentStore
     let isViewer: Bool
+    var initialDocumentURL: URL?
+    var createsInitialDocumentIfMissing = false
     let content: (Any) -> Content?
 
     @State private var keeper = DocumentWindowKeeper()
@@ -61,7 +63,12 @@ struct DocumentWindow<Content: View>: View {
     @Environment(\.focusManager) private var focusManager
 
     var body: some View {
-        let session = keeper.session { DocumentSession(store: makeStore(), isViewer: isViewer) }
+        let session = keeper.session {
+            DocumentSession(
+                store: makeStore(), isViewer: isViewer,
+                initialDocumentURL: initialDocumentURL,
+                createIfMissing: createsInitialDocumentIfMissing)
+        }
         session.undoManager = undoManager
         chooseFocus(for: session)
         // The quit key's question goes outside the dialog's presenter, which

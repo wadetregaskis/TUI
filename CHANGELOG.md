@@ -17,6 +17,8 @@ deprecated or superseded spellings outright instead of keeping compatibility shi
 
 **Outlines over computed or class-backed trees can opt into caching with `View.outlineDataVersion(_:)`.** Supplying an equality-comparable version token lets hierarchical `List` and `Table` outlines skip re-flattening across passes while the token matches and splice only changed branches when expansion toggles. In debug builds, outlines that repeatedly re-flatten without storage comparison or a version emit a one-shot diagnostic.
 
+**`DocumentGroup.initialDocument(url:createIfMissing:)` opens a launch file directly.** Passing an existing URL shows it on the first frame without flashing an empty untitled document, and setting `createIfMissing: true` on an editor binds a new document to a missing URL so Save writes straight to it without opening the save panel. Viewers ignore `createIfMissing`.
+
 **`.mask` with a colour or gradient keeps its masked content without colour.** Under `NO_COLOR`, `TERM=dumb`, or a `.noColor` colour cap, a mask drawn from a `Color` or gradient emitted no background escapes and masked the whole view out; the mask is now rasterised for coverage at full depth while the masked view still honours the terminal's colour depth.
 
 **Animated rows no longer flash black in Apple Terminal.** Rows with emoji on the right (such as a sidebar beside a

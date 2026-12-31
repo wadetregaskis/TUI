@@ -45,6 +45,11 @@ protocol DocumentStore: AnyObject {
     /// edits made during the read can be asked about first.
     func read(from url: URL, as type: UTType) async throws -> @MainActor () -> Void
 
+    /// Reads the document at `url` synchronously, replacing the one held when
+    /// it succeeds, or throws. Used for `DocumentGroup.initialDocument` so the
+    /// first frame shows the opened file without flashing an untitled document.
+    func readInitial(from url: URL, as type: UTType) throws
+
     /// Writes the document to `url`, where the file at `existing` is its
     /// current one, if it has one.
     func save(to url: URL, as type: UTType, existing: URL?) async -> Result<URL, any Error>
@@ -67,6 +72,10 @@ protocol DocumentStore: AnyObject {
 }
 
 extension DocumentStore {
+    func readInitial(from url: URL, as type: UTType) throws {
+        throw CocoaError(.featureUnsupported)
+    }
+
     func prepareSave(to url: URL, as type: UTType, existing: URL?) -> @MainActor () async -> Result<URL, any Error> {
         { await self.save(to: url, as: type, existing: existing) }
     }
@@ -106,6 +115,12 @@ final class FileDocumentStore<Document: FileDocument>: DocumentStore {
     func read(from url: URL, as type: UTType) async throws -> @MainActor () -> Void {
         let read = try await FileDocumentRead.read(Document.self, from: url, as: type)
         return { self.document = read }
+    }
+
+    func readInitial(from url: URL, as type: UTType) throws {
+        document = try Document(
+            configuration: FileDocumentReadConfiguration(
+                contentType: type, file: FileWrapper(url: url, options: .immediate)))
     }
 
     func save(to url: URL, as type: UTType, existing: URL?) async -> Result<URL, any Error> {
@@ -194,6 +209,14 @@ final class ReferenceDocumentStore<Document: ReferenceFileDocument>: DocumentSto
             self.watchGeneration &+= 1
             self.document = read
         }
+    }
+
+    func readInitial(from url: URL, as type: UTType) throws {
+        let read = try Document(
+            configuration: FileDocumentReadConfiguration(
+                contentType: type, file: FileWrapper(url: url, options: .immediate)))
+        watchGeneration &+= 1
+        document = read
     }
 
     func save(to url: URL, as type: UTType, existing: URL?) async -> Result<URL, any Error> {

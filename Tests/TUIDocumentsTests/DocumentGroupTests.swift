@@ -61,6 +61,111 @@ struct DocumentSceneTests {
         #expect(app.text.contains("env=none true"))
     }
 
+    @Test("initialDocument(url: nil) keeps the default untitled launch")
+    func initialDocumentNil() {
+        struct NilLaunchApp: App {
+            init() {}
+            var body: some Scene {
+                DocumentGroup(newDocument: Note()) { NotePage(file: $0) }
+                    .initialDocument(url: nil)
+            }
+        }
+        let app = TestApp(NilLaunchApp(), width: 90, height: 28)
+        app.advance(by: .zero)
+        #expect(app.title == "Untitled", "\(app.title)")
+        #expect(app.text.contains("text=new"))
+        #expect(app.text.contains("file=none editable=true"))
+    }
+
+    @Test("initialDocument opens an existing file on the first frame without flashing Untitled")
+    func initialDocumentExisting() throws {
+        let folder = try DocumentFolder()
+        let url = try folder.write("opened at launch", "launch.txt")
+        DocumentProbe.shared.url = url
+        struct ExistingLaunchApp: App {
+            let url = MainActor.assumeIsolated { DocumentProbe.shared.url }
+            init() {}
+            var body: some Scene {
+                DocumentGroup(newDocument: Note()) { NotePage(file: $0) }
+                    .initialDocument(url: url)
+            }
+        }
+        let app = TestApp(ExistingLaunchApp(), width: 90, height: 28)
+        app.advance(by: .zero)
+        #expect(app.title == "launch.txt", "\(app.title)")
+        #expect(!app.saysEdited)
+        #expect(app.text.contains("text=opened at launch"))
+        #expect(app.text.contains("file=launch.txt editable=true"))
+    }
+
+    @Test("initialDocument shows an open-failure alert for a missing file when createIfMissing is false")
+    func initialDocumentMissingWithoutCreate() throws {
+        let folder = try DocumentFolder()
+        let missing = folder.url("missing.txt")
+        DocumentProbe.shared.url = missing
+        struct MissingLaunchApp: App {
+            let url = MainActor.assumeIsolated { DocumentProbe.shared.url }
+            init() {}
+            var body: some Scene {
+                DocumentGroup(newDocument: Note()) { NotePage(file: $0) }
+                    .initialDocument(url: url, createIfMissing: false)
+            }
+        }
+        let app = TestApp(MissingLaunchApp(), width: 90, height: 28)
+        app.advance(by: .zero)
+        #expect(app.title == "Untitled", "\(app.title)")
+        #expect(app.text.contains("missing.txt"), "\(app.text)")
+        #expect(!FileManager.default.fileExists(atPath: missing.path))
+    }
+
+    @Test("initialDocument(createIfMissing: true) binds a new editor document to the URL and saves straight to it")
+    func initialDocumentCreateIfMissing() async throws {
+        let folder = try DocumentFolder()
+        let target = folder.url("created.txt")
+        DocumentProbe.shared.url = target
+        struct CreateLaunchApp: App {
+            let url = MainActor.assumeIsolated { DocumentProbe.shared.url }
+            init() {}
+            var body: some Scene {
+                DocumentGroup(newDocument: Note()) { NotePage(file: $0) }
+                    .initialDocument(url: url, createIfMissing: true)
+            }
+        }
+        let app = TestApp(CreateLaunchApp(), width: 90, height: 28)
+        app.advance(by: .zero)
+        #expect(app.title == "created.txt", "\(app.title)")
+        #expect(!app.saysEdited)
+        #expect(app.text.contains("text=new"))
+        #expect(app.text.contains("file=created.txt editable=true"))
+
+        app.tap("change")
+        await app.see("text=new!")
+        app.command("s")
+        try await app.wait(until: { FileManager.default.fileExists(atPath: target.path) })
+        #expect(!app.text.contains("Save As:"))
+        #expect(try String(contentsOf: target, encoding: .utf8) == "new!")
+        try await app.wait(until: { !app.saysEdited })
+    }
+
+    @Test("initialDocument(createIfMissing: true) is ignored by viewers")
+    func initialDocumentCreateIgnoredByViewer() throws {
+        let folder = try DocumentFolder()
+        let missing = folder.url("readonly.txt")
+        DocumentProbe.shared.url = missing
+        struct ViewerMissingApp: App {
+            let url = MainActor.assumeIsolated { DocumentProbe.shared.url }
+            init() {}
+            var body: some Scene {
+                DocumentGroup(viewing: Note.self) { NotePage(file: $0) }
+                    .initialDocument(url: url, createIfMissing: true)
+            }
+        }
+        let app = TestApp(ViewerMissingApp(), width: 90, height: 28)
+        app.advance(by: .zero)
+        #expect(app.text.contains("readonly.txt"), "\(app.text)")
+        #expect(!FileManager.default.fileExists(atPath: missing.path))
+    }
+
     @Test("The File menu has New, Open…, Save and Save As…, and what it needs of Close")
     func fileMenu() async {
         let app = await launched()

@@ -13,6 +13,7 @@ DocumentGroup.init(newDocument:editor:) | @preconcurrency nonisolated init(newDo
 DocumentGroup.init(newDocument:editor:) | @preconcurrency nonisolated init(newDocument: @escaping () -> Document, @ViewBuilder editor: @escaping (ReferenceFileDocumentConfiguration<Document>) -> Content) [extension where Document : ReferenceFileDocument, Content : View]
 DocumentGroup.init(viewing:viewer:) | nonisolated init(viewing documentType: Document.Type, @ViewBuilder viewer: @escaping (FileDocumentConfiguration<Document>) -> Content) [extension where Document : FileDocument, Content : View]
 DocumentGroup.init(viewing:viewer:) | nonisolated init(viewing documentType: Document.Type, @ViewBuilder viewer: @escaping (ReferenceFileDocumentConfiguration<Document>) -> Content) [extension where Document : ReferenceFileDocument, Content : View]
+DocumentGroup.initialDocument(url:createIfMissing:) | nonisolated func initialDocument(url: URL?, createIfMissing: Bool = false) -> DocumentGroup<Document, Content> [extension where Content : View]
 EnvironmentValues.documentConfiguration | var documentConfiguration: DocumentConfiguration? { get set }
 EnvironmentValues.newDocument | var newDocument: NewDocumentAction { get set }
 EnvironmentValues.openDocument | var openDocument: OpenDocumentAction { get set }
