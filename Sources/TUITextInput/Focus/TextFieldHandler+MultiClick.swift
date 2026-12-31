@@ -27,6 +27,23 @@ enum TextSelectionGranularity {
     }
 }
 
+/// The run first selected by a double- or triple-click, kept so a drag
+/// afterwards extends by runs while leaving that initial run selected.
+struct MultiClickSelection<Bound: Comparable> {
+    var granularity: TextSelectionGranularity
+    var start: Bound
+    var end: Bound
+
+    /// Returns the anchor and head covering both the initial run and `runStart...runEnd`.
+    func extended(to runStart: Bound, _ runEnd: Bound) -> (anchor: Bound, head: Bound) {
+        if runStart < start {
+            (anchor: end, head: runStart)
+        } else {
+            (anchor: start, head: max(runEnd, end))
+        }
+    }
+}
+
 extension TextFieldHandler {
     /// The run of `granularity` around the character at `offset`.
     ///
@@ -58,7 +75,7 @@ extension TextFieldHandler {
     /// remembers it for a drag that follows to extend from.
     func selectRun(_ granularity: TextSelectionGranularity, around offset: Int) {
         let range = range(of: granularity, around: offset)
-        multiClickRun = (granularity, range)
+        multiClickRun = MultiClickSelection(granularity: granularity, start: range.lowerBound, end: range.upperBound)
         selectionAnchor = range.lowerBound
         cursorPosition = range.upperBound
         rowEdgeHead = nil
@@ -70,15 +87,11 @@ extension TextFieldHandler {
     /// drag goes. Returns `false`, changing nothing, when the press was not a
     /// multi-click.
     func extendRun(to offset: Int) -> Bool {
-        guard let (granularity, clicked) = multiClickRun else { return false }
-        let range = range(of: granularity, around: offset)
-        if range.lowerBound < clicked.lowerBound {
-            selectionAnchor = clicked.upperBound
-            cursorPosition = range.lowerBound
-        } else {
-            selectionAnchor = clicked.lowerBound
-            cursorPosition = max(range.upperBound, clicked.upperBound)
-        }
+        guard let clicked = multiClickRun else { return false }
+        let range = range(of: clicked.granularity, around: offset)
+        let (anchor, head) = clicked.extended(to: range.lowerBound, range.upperBound)
+        selectionAnchor = anchor
+        cursorPosition = head
         rowEdgeHead = nil
         return true
     }

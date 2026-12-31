@@ -104,9 +104,7 @@ final class TextEditorHandler: PersistedFocusable {
     /// The run a double- or triple-click selected, and what it is a run of,
     /// for a drag after it to extend by (``extendRun(to:)``); `nil` after any
     /// other press.
-    var multiClickRun: (
-        granularity: TextSelectionGranularity, start: TextEditorPosition, end: TextEditorPosition
-    )?
+    var multiClickRun: MultiClickSelection<TextEditorPosition>?
 
     /// A selection's head that a drag or a Shift-click put on a wrapped row's
     /// first character under `.upstream`, or on its end (after its last

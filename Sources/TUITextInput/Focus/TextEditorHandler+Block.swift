@@ -33,6 +33,21 @@ struct TextEditorBlock: Equatable {
     /// The columns it takes of each row; empty while both corners are in one
     /// column.
     var columns: Range<Int> { min(anchor.x, head.x)..<max(anchor.x, head.x) }
+
+    /// Moves the moving corner to `point`, swapping corners when Shift has
+    /// gone down or come up since the last step, and clamps the row using
+    /// `clampRow`. The swap itself moves nothing: the corner the pointer takes
+    /// over keeps its distance from it.
+    mutating func extend(to point: CellPoint, shift: Bool, clampRow: (Int) -> Int) {
+        if shift != shiftHeld {
+            shiftHeld = shift
+            swap(&anchor, &head)
+            pointerOffset = CellPoint(x: head.x - point.x, y: head.y - point.y)
+        }
+        head = CellPoint(
+            x: max(0, point.x + pointerOffset.x),
+            y: clampRow(point.y + pointerOffset.y))
+    }
 }
 
 extension TextEditorHandler {
@@ -59,15 +74,9 @@ extension TextEditorHandler {
     /// the pointer takes over keeps its distance from it.
     func extendBlock(to point: CellPoint, shift: Bool) {
         guard var current = block else { return }
-        if shift != current.shiftHeld {
-            current.shiftHeld = shift
-            swap(&current.anchor, &current.head)
-            current.pointerOffset = CellPoint(x: current.head.x - point.x, y: current.head.y - point.y)
+        current.extend(to: point, shift: shift) { row in
+            wrappedRows().map { $0.clampedRow(row) } ?? min(max(0, row), sidewaysRows().rowCount - 1)
         }
-        let row = point.y + current.pointerOffset.y
-        current.head = CellPoint(
-            x: max(0, point.x + current.pointerOffset.x),
-            y: wrappedRows().map { $0.clampedRow(row) } ?? min(max(0, row), sidewaysRows().rowCount - 1))
         block = current
     }
 

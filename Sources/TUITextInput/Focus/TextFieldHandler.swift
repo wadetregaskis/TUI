@@ -193,7 +193,7 @@ final class TextFieldHandler: PersistedFocusable {
     /// The run a double- or triple-click selected, and what it is a run of,
     /// for a drag after it to extend by (``extendRun(to:)``); `nil` after any
     /// other press.
-    var multiClickRun: (granularity: TextSelectionGranularity, range: Range<Int>)?
+    var multiClickRun: MultiClickSelection<Int>?
 
     /// A selection's head that a drag or a Shift-click put on a vertical
     /// field's wrapped row's first character under `.upstream`, or on its end

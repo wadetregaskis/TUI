@@ -48,11 +48,13 @@ extension TextFieldHandler {
         // The pointer's gestures in progress: carried where the edit leaves
         // their text be, dropped where it took it.
         multiClickRun = multiClickRun.flatMap { run in
-            let bytes = Self.utf8Offset(ofCharacter: run.range.lowerBound, in: seen)..<Self.utf8Offset(
-                ofCharacter: run.range.upperBound, in: seen)
+            let bytes = Self.utf8Offset(ofCharacter: run.start, in: seen)..<Self.utf8Offset(
+                ofCharacter: run.end, in: seen)
             guard case .moved(let moved) = placed.carry(bytes) else { return nil }
             let lower = Self.characterOffset(ofUTF8: moved.lowerBound, in: current)
-            return (run.granularity, lower..<max(lower, Self.characterOffset(ofUTF8: moved.upperBound, in: current)))
+            return MultiClickSelection(
+                granularity: run.granularity, start: lower,
+                end: max(lower, Self.characterOffset(ofUTF8: moved.upperBound, in: current)))
         }
         pressAnchor = pressAnchor.map { press in
             let byte = Self.utf8Offset(ofCharacter: press, in: seen)

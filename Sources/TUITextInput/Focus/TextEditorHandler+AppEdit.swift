@@ -118,7 +118,7 @@ extension TextEditorHandler {
         }
         multiClickRun = multiClickRun.flatMap { run in
             carried(run.start, run.end, through: placed, from: before, to: after).map {
-                (run.granularity, $0.0, $0.1)
+                MultiClickSelection(granularity: run.granularity, start: $0.0, end: $0.1)
             }
         }
         pressAnchor = pressAnchor.map { press in

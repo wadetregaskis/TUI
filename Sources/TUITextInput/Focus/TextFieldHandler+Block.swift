@@ -22,15 +22,8 @@ extension TextFieldHandler {
     /// corner moves whenever Shift goes down or comes up during the drag.
     func extendBlock(to point: CellPoint, shift: Bool) {
         guard var current = block else { return }
-        if shift != current.shiftHeld {
-            current.shiftHeld = shift
-            swap(&current.anchor, &current.head)
-            current.pointerOffset = CellPoint(x: current.head.x - point.x, y: current.head.y - point.y)
-        }
         let lastRow = max(0, (softWrapLayout()?.rows.count ?? 1) - 1)
-        current.head = CellPoint(
-            x: max(0, point.x + current.pointerOffset.x),
-            y: min(max(0, point.y + current.pointerOffset.y), lastRow))
+        current.extend(to: point, shift: shift) { min(max(0, $0), lastRow) }
         block = current
     }
 

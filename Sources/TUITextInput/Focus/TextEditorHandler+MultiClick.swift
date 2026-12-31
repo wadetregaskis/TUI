@@ -47,7 +47,7 @@ extension TextEditorHandler {
     /// and remembers it for a drag that follows to extend from.
     func selectRun(_ granularity: TextSelectionGranularity, around position: TextEditorPosition) {
         let run = range(of: granularity, around: position)
-        multiClickRun = (granularity, run.start, run.end)
+        multiClickRun = MultiClickSelection(granularity: granularity, start: run.start, end: run.end)
         selectionAnchor = run.start
         moveCursor(toLine: run.end.line, column: run.end.column)
         rowEdgeHead = nil
@@ -61,14 +61,8 @@ extension TextEditorHandler {
     func extendRun(to position: TextEditorPosition) -> Bool {
         guard let clicked = multiClickRun else { return false }
         let run = range(of: clicked.granularity, around: position)
-        let head: TextEditorPosition
-        if run.start < clicked.start {
-            selectionAnchor = clicked.end
-            head = run.start
-        } else {
-            selectionAnchor = clicked.start
-            head = max(run.end, clicked.end)
-        }
+        let (anchor, head) = clicked.extended(to: run.start, run.end)
+        selectionAnchor = anchor
         moveCursor(toLine: head.line, column: head.column)
         rowEdgeHead = nil
         return true
