@@ -55,96 +55,79 @@ struct LazyGridTests {
 
     // MARK: - Track Resolution
 
-    @Test("flexible tracks split what is left after the gaps")
-    func flexibleSplitsEvenly() {
-        // 32 cells, three tracks, two single-cell gaps → 30 to divide.
-        let tracks = GridItem.resolve(
-            Array(repeating: GridItem(.flexible()), count: 3), available: 32)
-        #expect(tracks.map(\.extent) == [10, 10, 10] as [Int])
+    nonisolated struct AdaptiveCase: Sendable, CustomTestStringConvertible {
+        let minimum: Int
+        let available: Int
+        let expectedCount: Int
+        let fillsAvailable: Bool
+        var testDescription: String { "min \(minimum) in \(available)" }
     }
 
-    @Test("a remainder that will not divide is handed out a cell at a time")
-    func remainderGoesRound() {
-        // 33 cells − 2 gaps = 31 over three tracks: 11/10/10, never 10/10/10
-        // with a cell dropped on the floor.
-        let tracks = GridItem.resolve(
-            Array(repeating: GridItem(.flexible()), count: 3), available: 33)
-        let total: Int = tracks.map(\.extent).reduce(0, +)
-        #expect(total == 31)
-        #expect(tracks.map(\.extent).max()! - tracks.map(\.extent).min()! <= 1)
-    }
+    @Test("flexible tracks split what is left after the gaps, distributing remainders evenly")
+    func flexibleTracksSplitAndDistribute() {
+        let even = GridItem.resolve(Array(repeating: GridItem(.flexible()), count: 3), available: 32)
+        #expect(even.map(\.extent) == [10, 10, 10] as [Int])
 
-    @Test("fixed tracks keep their size and leave the rest unclaimed")
-    func fixedIsFixed() {
-        let tracks = GridItem.resolve([GridItem(.fixed(4)), GridItem(.fixed(6))], available: 40)
-        #expect(tracks.map(\.extent) == [4, 6])
-    }
-
-    @Test("flexible tracks stop at their maximum")
-    func flexibleRespectsMaximum() {
-        let tracks = GridItem.resolve(
-            [GridItem(.flexible(minimum: 2, maximum: 5)), GridItem(.flexible())], available: 40)
-        #expect(tracks[0].extent == 5, "capped")
-        #expect(tracks[1].extent == 34, "and the other takes everything else")
-    }
-
-    /// The point of `.adaptive`: the track COUNT is an output.
-    @Test("adaptive fits as many tracks as it can")
-    func adaptiveCounts() {
-        // Minimum 4 + a 1-cell gap = 5 per track; 23 cells fits four.
-        let tracks = GridItem.resolve([GridItem(.adaptive(minimum: 4))], available: 23)
-        #expect(tracks.count == 4)
-        // …and then the leftover is shared out, so the row is fully used.
-        let used = tracks.reduce(0) { $0 + $1.extent } + (tracks.count - 1)
-        #expect(used == 23, "\(tracks.map(\.extent))")
-    }
-
-    /// The gap goes BETWEEN tracks, so *n* tracks need *n−1* of them — and the
-    /// track that just fits is the one whose trailing gap would have run off the
-    /// end. Counting a gap per track loses a whole column at every exact fit,
-    /// which is invisible at most widths: these are the widths where it shows.
-    ///
-    /// With a 4-cell minimum and a 1-cell gap, five tracks need 5×4 + 4 = 24.
-    @Test("the last track needs no gap after it")
-    func gapsGoBetween() {
-        let item = [GridItem(.adaptive(minimum: 4))]
-        let counts = [23, 24, 28, 29].map { GridItem.resolve(item, available: $0).count }
-        #expect(counts == [4, 5, 5, 6], "\(counts)")
-
-        // …and the resolved tracks really do fit the width they claimed to.
-        for available in [23, 24, 28, 29] {
-            let tracks = GridItem.resolve(item, available: available)
-            let used = tracks.reduce(0) { $0 + $1.extent } + (tracks.count - 1)
-            #expect(used <= available, "\(tracks.count) tracks over-filled \(available)")
+        // Verify exact gap+extent conservation and <=1 remainder spread across widths.
+        for available in [10, 20, 32, 33, 47] {
+            let tracks = GridItem.resolve(Array(repeating: GridItem(.flexible()), count: 3), available: available)
+            let total = tracks.map(\.extent).reduce(0, +)
+            #expect(total == available - 2, "available \(available): \(tracks.map(\.extent))")
+            #expect(tracks.map(\.extent).max()! - tracks.map(\.extent).min()! <= 1)
         }
     }
 
-    @Test("adaptive reflows as the width changes")
-    func adaptiveReflows() {
-        let item = [GridItem(.adaptive(minimum: 5))]
-        let counts = [12, 24, 60].map { GridItem.resolve(item, available: $0).count }
-        #expect(counts == [2, 4, 10], "\(counts)")
+    @Test("fixed tracks keep their size and flexible tracks stop at their maximum")
+    func fixedAndMaximumBounds() {
+        let fixed = GridItem.resolve([GridItem(.fixed(4)), GridItem(.fixed(6))], available: 40)
+        #expect(fixed.map(\.extent) == [4, 6])
+
+        let capped = GridItem.resolve(
+            [GridItem(.flexible(minimum: 2, maximum: 5)), GridItem(.flexible())], available: 40)
+        #expect(capped[0].extent == 5, "capped")
+        #expect(capped[1].extent == 34, "and the other takes everything else")
     }
 
-    /// A grid too narrow for even one track still renders one, clipped, rather
-    /// than vanishing — a blank region is far harder to diagnose than a squeezed
-    /// one.
-    @Test("adaptive yields one track when nothing fits")
-    func adaptiveNeverEmpty() {
-        let tracks = GridItem.resolve([GridItem(.adaptive(minimum: 20))], available: 4)
-        #expect(tracks.count == 1)
+    /// Adaptive fits as many tracks as it can (counting gaps only between tracks),
+    /// shares leftover space, and falls back to one track when nothing fits.
+    @Test(
+        "adaptive resolves exact track counts and stays within available width",
+        arguments: [
+            AdaptiveCase(minimum: 4, available: 23, expectedCount: 4, fillsAvailable: true),
+            AdaptiveCase(minimum: 4, available: 24, expectedCount: 5, fillsAvailable: true),
+            AdaptiveCase(minimum: 4, available: 28, expectedCount: 5, fillsAvailable: true),
+            AdaptiveCase(minimum: 4, available: 29, expectedCount: 6, fillsAvailable: true),
+            AdaptiveCase(minimum: 5, available: 12, expectedCount: 2, fillsAvailable: true),
+            AdaptiveCase(minimum: 5, available: 24, expectedCount: 4, fillsAvailable: true),
+            AdaptiveCase(minimum: 5, available: 60, expectedCount: 10, fillsAvailable: true),
+            AdaptiveCase(minimum: 20, available: 4, expectedCount: 1, fillsAvailable: false),
+        ])
+    func adaptiveResolution(_ testCase: AdaptiveCase) {
+        let tracks = GridItem.resolve([GridItem(.adaptive(minimum: testCase.minimum))], available: testCase.available)
+        #expect(tracks.count == testCase.expectedCount)
+        if testCase.fillsAvailable {
+            let used = tracks.reduce(0) { $0 + $1.extent } + (tracks.count - 1)
+            #expect(used == testCase.available, "\(tracks.map(\.extent))")
+        }
     }
 
-    @Test("no width means no tracks")
-    func nothingFits() {
+    @Test("adaptive track counts are monotonic with available width")
+    func adaptiveMonotonicity() {
+        let item = [GridItem(.adaptive(minimum: 4))]
+        var previous = 0
+        for available in 1...40 {
+            let count = GridItem.resolve(item, available: available).count
+            #expect(count >= previous, "width \(available) shrank count from \(previous) to \(count)")
+            previous = count
+        }
+    }
+
+    @Test("no width means no tracks, and a track's own spacing overrides the grid's")
+    func emptyAndPerTrackSpacing() {
         #expect(GridItem.resolve([GridItem(.flexible())], available: 0).isEmpty)
         #expect(GridItem.resolve([], available: 40).isEmpty)
-    }
 
-    @Test("a track's own spacing overrides the grid's")
-    func perTrackSpacing() {
-        let tracks = GridItem.resolve(
-            [GridItem(.fixed(3), spacing: 4), GridItem(.fixed(3))], available: 40)
+        let tracks = GridItem.resolve([GridItem(.fixed(3), spacing: 4), GridItem(.fixed(3))], available: 40)
         #expect(tracks[0].spacing == 4)
         #expect(tracks[1].spacing == GridItem.defaultSpacing(wrapping: .vertical))
     }

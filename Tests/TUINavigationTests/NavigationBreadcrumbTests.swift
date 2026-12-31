@@ -31,25 +31,43 @@ struct NavigationBreadcrumbTests {
         (crumbs ?? []).map { NavigationCrumbs.lead + $0.label }.joined()
     }
 
-    @Test("The root alone is not a trail")
-    func rootAloneHasNoTrail() {
-        // Nothing to go back to, so the bar has nothing a trail would add.
-        #expect(trail(["Library"], width: 80) == nil)
-        #expect(trail([], width: 80) == nil)
+    nonisolated struct TrailCase: Sendable, CustomTestStringConvertible {
+        let name: String
+        let titles: [String]
+        let width: Int
+        let expectedRendered: String?
+        let expectedCount: Int?
+        var testDescription: String { name }
     }
 
-    @Test("Every crumb shows when they fit")
-    func fullTrail() {
-        let crumbs = trail(["Library", "Albums", "Track"], width: 80)
-        #expect(rendered(crumbs) == " Library › Albums › Track")
+    @Test(
+        "Breadcrumb trails degrade across full, elided, untitled, and fallback cases",
+        arguments: [
+            TrailCase(name: "root alone", titles: ["Library"], width: 80, expectedRendered: nil, expectedCount: nil),
+            TrailCase(name: "empty stack", titles: [], width: 80, expectedRendered: nil, expectedCount: nil),
+            TrailCase(
+                name: "full trail", titles: ["Library", "Albums", "Track"], width: 80,
+                expectedRendered: " Library › Albums › Track", expectedCount: 5),
+            TrailCase(
+                name: "too narrow falls back", titles: ["Library", "Albums", "Track"], width: 8,
+                expectedRendered: nil, expectedCount: nil),
+            TrailCase(
+                name: "untitled keeps slot", titles: ["Library", "", "Track"], width: 80,
+                expectedRendered: " Library › … › Track", expectedCount: 5),
+        ])
+    func trailCases(_ testCase: TrailCase) {
+        let crumbs = trail(testCase.titles, width: testCase.width)
+        if let expectedRendered = testCase.expectedRendered {
+            #expect(rendered(crumbs) == expectedRendered)
+            #expect(crumbs?.count == testCase.expectedCount)
+        } else {
+            #expect(crumbs == nil)
+        }
     }
 
     @Test("Only the earlier crumbs navigate")
-    func onlyAncestorsAreButtons() {
-        guard let crumbs = trail(["Library", "Albums", "Track"], width: 80) else {
-            Issue.record("no trail")
-            return
-        }
+    func onlyAncestorsAreButtons() throws {
+        let crumbs = try #require(trail(["Library", "Albums", "Track"], width: 80))
         // Root and middle pop to their own depth; the current screen and the
         // separators go nowhere — you are already there, and a separator is
         // punctuation.
@@ -57,8 +75,8 @@ struct NavigationBreadcrumbTests {
         #expect(targets == [0, nil, 1, nil, nil], "targets: \(targets)")
     }
 
-    @Test("A trail too wide elides its middle, keeping both ends")
-    func elidedTrail() {
+    @Test("A trail too wide elides its middle, keeping both ends and counting the lead")
+    func elidedTrailAndWidthBudget() {
         let titles = ["Library", "Albums", "Nineteen Ninety Nine", "Track"]
         let full = rendered(trail(titles, width: 80))
         #expect(full.contains("Nineteen Ninety Nine"))
@@ -66,38 +84,26 @@ struct NavigationBreadcrumbTests {
         // One cell narrower than the full trail forces the elision.
         let crumbs = trail(titles, width: full.count - 1)
         #expect(rendered(crumbs) == " Library › … › Track", "got: \(rendered(crumbs))")
-        // …and the surviving root still navigates, which is the point of
-        // keeping that end rather than the nearest parent.
         #expect(crumbs?.first?.popsTo == 0)
+
+        // The width budget counts the blanks each crumb sits behind.
+        let simple = ["Library", "Albums", "Track"]
+        let simpleFull = rendered(trail(simple, width: 200))
+        #expect(simpleFull == " Library › Albums › Track")
+        #expect(trail(simple, width: simpleFull.count) != nil)
+        #expect(rendered(trail(simple, width: simpleFull.count - 1)) != simpleFull)
     }
 
-    @Test("The width budget counts the blanks the crumbs sit behind")
-    func widthCountsTheLead() {
-        // The regression this pins: a trail measured on labels alone fits at a
-        // width where the rendered bar — one blank cell per crumb — does not,
-        // so the trail is drawn and then runs off the end instead of
-        // degrading. One cell under the true width must not fit.
-        let titles = ["Library", "Albums", "Track"]
-        let full = rendered(trail(titles, width: 200))
-        #expect(full == " Library › Albums › Track")
-        #expect(trail(titles, width: full.count) != nil)
-        #expect(rendered(trail(titles, width: full.count - 1)) != full)
-    }
-
-    @Test("Too narrow for even the elided trail falls back to the Back button")
-    func fallsBackToBackButton() {
-        // `nil` is the signal the bar uses to draw `‹ Back` and the title, so
-        // a cramped terminal degrades rather than showing a mangled trail.
-        #expect(trail(["Library", "Albums", "Track"], width: 8) == nil)
-    }
-
-    @Test("A screen that published no title still holds its place")
-    func untitledScreenKeepsItsSlot() {
-        // An empty title would otherwise collapse two separators together and
-        // read as a trail one level shorter than it is.
-        let crumbs = trail(["Library", "", "Track"], width: 80)
-        #expect(rendered(crumbs) == " Library › … › Track", "got: \(rendered(crumbs))")
-        #expect(crumbs?.count == 5, "an untitled screen still gets a crumb")
+    @Test("Rendered trail length never exceeds the budget and shrinks monotonically with width")
+    func trailWidthInvariant() {
+        let titles = ["Library", "Albums", "Nineteen Ninety Nine", "Track"]
+        var previousLength = 0
+        for width in 0...60 {
+            let text = rendered(trail(titles, width: width))
+            #expect(text.count <= width, "width \(width) overflowed with '\(text)'")
+            #expect(text.count >= previousLength, "width \(width) shrank from \(previousLength) to \(text.count)")
+            previousLength = text.count
+        }
     }
 }
 
